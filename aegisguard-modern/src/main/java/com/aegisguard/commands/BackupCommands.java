@@ -4,7 +4,6 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
 import com.aegisguard.snapshots.ClaimSnapshot;
-import com.aegisguard.snapshots.RestoreScope;
 import org.bukkit.entity.Player;
 
 import java.text.SimpleDateFormat;
@@ -12,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -129,8 +127,9 @@ final class BackupCommands extends CommandBase {
                     }
                     lastBackupAt.put(p.getUniqueId(), System.currentTimeMillis());
                     pruneSelfBackups(plot);
-                    sendKey(p, "backup_created", "&aBackup saved" + (label.isEmpty() ? ""
-                            : "&a — &f" + label) + "&a. &f/ag backup list&a shows your restore points.");
+                    sendKey(p, "backup_created",
+                            "&aBackup saved{LABEL}&a. &f/ag backup list&a shows your restore points.",
+                            Map.of("LABEL", label.isEmpty() ? "" : "&a — &f" + label));
                 }));
     }
 
@@ -205,6 +204,13 @@ final class BackupCommands extends CommandBase {
         if (wait != null && wait.snapshotId.equals(target.getSnapshotId())
                 && wait.expiresAt > System.currentTimeMillis()) {
             pending.remove(p.getUniqueId());
+            long cooldownLeft = plugin.snapshots().selfRestore().cooldownRemainingMillis(p.getUniqueId());
+            if (cooldownLeft > 0L) {
+                sendKey(p, "backup_restore_cooldown",
+                        "&eYou can restore again in &f{MINUTES}&e minute(s).",
+                        Map.of("MINUTES", String.valueOf(Math.max(1L, cooldownLeft / 60_000L))));
+                return;
+            }
             runRestore(p, target);
             return;
         }
@@ -216,13 +222,14 @@ final class BackupCommands extends CommandBase {
                         "ID", args[2]));
     }
 
+    /**
+     * Owner self-restore — safe scopes only (roles, members, bans, passes, boards, looks).
+     * Money, land size, sale/rent state, levels, and chest contents are never touched;
+     * the full scope set remains available to staff restores.
+     */
     private void runRestore(Player p, ClaimSnapshot target) {
-        EnumSet<RestoreScope> scopes = EnumSet.of(RestoreScope.FULL_DATA);
-        if (plugin.getConfig().getBoolean("self_backup.block_copies", false)) {
-            scopes.add(RestoreScope.BUILD);
-        }
         sendKey(p, "backup_restoring", "&7Restoring your plot from the snapshot…");
-        plugin.snapshots().restoreAsync(target.getSnapshotId(), p.getUniqueId(), scopes)
+        plugin.snapshots().selfRestore().run(target.getSnapshotId(), p.getUniqueId())
                 .whenComplete((result, error) -> plugin.runMain(p, () -> {
                     if (error != null || result == null || !result.dataRestored()) {
                         sendKey(p, "backup_restore_failed",

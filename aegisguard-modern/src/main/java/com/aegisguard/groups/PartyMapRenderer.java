@@ -37,8 +37,12 @@ public final class PartyMapRenderer extends MapRenderer {
 
     private final AegisGuard plugin;
     private final PartyService parties;
+    private static final long FACE_RETRY_MS = 300_000L; // failed fetches back off 5 minutes
+
     private final Map<UUID, BufferedImage> faces = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> faceLoading = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> faceRetryAt = new ConcurrentHashMap<>();
+    private final Map<UUID, BufferedImage> fallbacks = new ConcurrentHashMap<>();
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5)).build();
 
@@ -70,9 +74,11 @@ public final class PartyMapRenderer extends MapRenderer {
             Location target = parties.positionOf(memberId);
             if (target == null || target.getWorld() == null
                     || !target.getWorld().equals(from.getWorld())) continue;
-            BufferedImage face = faces.computeIfAbsent(memberId,
-                    id -> requestFace(id));
-            if (face == null) continue;
+            BufferedImage face = faces.get(memberId);
+            if (face == null) {
+                requestFace(memberId);
+                face = fallbackIcon(memberId); // always visible, even without a skin
+            }
             int px = projectX(target.getBlockX(), centerX, scale);
             int pz = projectZ(target.getBlockZ(), centerZ, scale);
             drawCursor(canvas, px, pz, face);
@@ -116,28 +122,50 @@ public final class PartyMapRenderer extends MapRenderer {
         } catch (Throwable ignored) { }
     }
 
-    /** Kick an async skin fetch once per member; render skips until the face arrives. */
-    private BufferedImage requestFace(UUID memberId) {
-        if (faceLoading.putIfAbsent(memberId, Boolean.TRUE) != null) return null;
+    /** Kick an async skin fetch once per member; failures back off instead of retrying per frame. */
+    private void requestFace(UUID memberId) {
+        Long retryAt = faceRetryAt.get(memberId);
+        if (retryAt != null && retryAt > System.currentTimeMillis()) return;
+        if (faceLoading.putIfAbsent(memberId, Boolean.TRUE) != null) return;
         plugin.scheduler().runAsync(() -> {
             try {
                 BufferedImage face = fetchFace(memberId);
-                if (face != null) faces.put(memberId, face);
+                if (face != null) {
+                    faces.put(memberId, face);
+                    faceRetryAt.remove(memberId);
+                } else {
+                    faceRetryAt.put(memberId, System.currentTimeMillis() + FACE_RETRY_MS);
+                }
             } catch (Throwable ignored) {
+                faceRetryAt.put(memberId, System.currentTimeMillis() + FACE_RETRY_MS);
             } finally {
                 faceLoading.remove(memberId);
             }
         });
-        return null;
+    }
+
+    /** A bright per-member marker so players without fetchable skins still show on the radar. */
+    private BufferedImage fallbackIcon(UUID memberId) {
+        return fallbacks.computeIfAbsent(memberId, PartyMapRenderer::buildFallbackIcon);
+    }
+
+    private static BufferedImage buildFallbackIcon(UUID memberId) {
+        BufferedImage icon = new BufferedImage(CURSOR, CURSOR, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = icon.createGraphics();
+        float hue = ((memberId.hashCode() & 0x7fffffff) % 360) / 360f;
+        g.setColor(java.awt.Color.getHSBColor(hue, 0.7f, 0.9f));
+        g.fillOval(1, 1, CURSOR - 2, CURSOR - 2);
+        g.setColor(java.awt.Color.WHITE);
+        g.drawOval(1, 1, CURSOR - 3, CURSOR - 3);
+        g.dispose();
+        return icon;
     }
 
     /** Downloads the member's skin and crops the face (base + hat overlay). */
     private BufferedImage fetchFace(UUID memberId) throws Exception {
-        Player player = Bukkit.getPlayer(memberId);
-        if (player == null) return null;
-        java.net.URL skin = player.getPlayerProfile().getTextures().getSkin();
+        String skin = parties.skinUrlOf(memberId);
         if (skin == null) return null;
-        HttpRequest request = HttpRequest.newBuilder(URI.create(skin.toString()))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(skin))
                 .timeout(Duration.ofSeconds(8)).GET().build();
         HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
         if (response.statusCode() != 200) return null;

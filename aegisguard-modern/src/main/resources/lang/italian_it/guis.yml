@@ -5024,3 +5024,64 @@ snapshot_delete_hint: '&cSuggerimento: &7Maiusc + clic destro per eliminare ques
 snapshot_rollback_hint: '&eSuggerimento: &7Maiusc + clic sinistro per ripristinare questo snapshot.'
 snapshot_rollback_partial: '&6Ripristino parziale; il lotto resta bloccato in manutenzione per revisione dello staff.'
 zone_status_rented: '&cAffittato'
+
+# ======================================
+# 1.4.5 - Esplora backup (/ag backup)
+# ======================================
+backup_gui_title: '&6Backup — {PLOT}'
+backup_warning_name: '&e⚠ Leggi prima di ripristinare'
+backup_warning_lore:
+- '&7I backup salvano i dati del tuo lotto —'
+- '&7impostazioni, ruoli, membri, ban, bacheche e'
+- '&7aspetto. Un ripristino riporta solo quelli al'
+- '&7punto scelto; mai soldi, dimensioni del lotto,'
+- '&7vendite, affitti, livelli o il contenuto'
+- '&7attuale delle tue casse.'
+- ' '
+backup_engine_native:
+- '&8Il ripristino dei blocchi è integrato —'
+- '&8nessun componente aggiuntivo, anche su Folia.'
+- '&8Le casse tengono ciò che contengono ora;'
+- '&8i cartelli riprendono il testo salvato.'
+backup_engine_worldedit:
+- '&8I blocchi passano per il modulo world-edit'
+- '&8di questo server (WorldEdit o FAWE).'
+- '&8Le casse tengono ciò che contengono ora.'
+backup_engine_none:
+- '&8Questo server non ha un motore di blocchi —'
+- '&8i ripristini sono solo dati. Chiedi allo staff'
+- '&8del motore integrato o di WorldEdit.'
+backup_risk_lore:
+- ' '
+- '&cRipristina a tuo rischio.'
+- '&7Un ripristino è definitivo — le modifiche'
+- '&7successive vanno perse. Se qualcosa va storto,'
+- '&7chiedi a un admin — lo staff conserva punti'
+- '&7di ripristino più profondi.'
+backup_item_reason_default: 'Cattura'
+backup_item_lore_staff:
+- '&7I ripristini passano per lo staff —'
+- '&7chiedi a un admin di tornare indietro.'
+backup_item_lore_armed:
+- '&e⚠ Clicca ancora per ripristinare!'
+- '&7Il lotto torna a questo punto.'
+- '&8Definitivo — le modifiche successive vanno perse.'
+- '&8A tuo rischio — gli admin possono aiutare.'
+backup_item_lore_idle:
+- '&aClicca per preparare un ripristino,'
+- '&aclicca di nuovo per confermare.'
+backup_item_name: '&f{TIME}'
+backup_item_name_armed: '&c⚠ Ripristina {TIME}'
+backup_new_name: '&a✚ Nuovo backup'
+backup_new_lore:
+- '&7Cattura questo lotto subito.'
+- '&7Come /ag backup.'
+
+# ======================================
+# 1.4.5 - Mappa del gruppo
+# ======================================
+party_map_name: '&e⚑ Mappa del gruppo'
+party_map_lore:
+- '&7La tua squadra appare come icone di teste.'
+- '&7I ping sono segnalati in rosso.'
+- '&8/ag party hide &7— esci dalla mappa'

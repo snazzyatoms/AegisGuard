@@ -28,6 +28,7 @@ public class SnapshotManager {
     
     private final AegisGuard plugin;
     private final BuildBackupService plotBuildBackup;
+    private final SelfRestoreService selfRestore;
     private final AutomaticPlayerBackupService automaticPlayerBackups;
     private final RestoreOperationStore operationStore;
     private final File file;
@@ -44,6 +45,7 @@ public class SnapshotManager {
     public SnapshotManager(AegisGuard plugin) {
         this.plugin = plugin;
         this.plotBuildBackup = createBuildBackupService(plugin);
+        this.selfRestore = new SelfRestoreService(plugin);
         this.automaticPlayerBackups = new AutomaticPlayerBackupService(plugin, this);
         this.file = new File(plugin.getDataFolder(), "claim-snapshots.yml");
         this.operationStore = new RestoreOperationStore(
@@ -52,6 +54,11 @@ public class SnapshotManager {
 
     public BuildBackupService buildBackup() {
         return plotBuildBackup;
+    }
+
+    /** Owner self-restores: safe scopes, live container contents, and the restore cooldown. */
+    public SelfRestoreService selfRestore() {
+        return selfRestore;
     }
 
     private static BuildBackupService createBuildBackupService(AegisGuard plugin) {
@@ -681,11 +688,14 @@ public class SnapshotManager {
 
     private void runTrackedBuildRestore(ClaimSnapshot snapshot, RestoreOperation operation,
                                         CompletableFuture<RestoreResult> future) {
+        BuildBackupService.ContainerPolicy containers = RestoreScope.isSelfService(operation.scopes())
+                ? BuildBackupService.ContainerPolicy.KEEP_LIVE
+                : BuildBackupService.ContainerPolicy.RESTORE_SAVED;
         restoreTrackedAsync(snapshot, operation.completedBuildTiles(),
                 (tileId, success) -> {
                     operation.checkpointBuildTile(tileId, success, System.currentTimeMillis());
                     return persistOperationsAsync();
-                }).whenComplete((report, error) -> {
+                }, containers).whenComplete((report, error) -> {
             if (error != null || report == null) {
                 operation.markBuildResult("FAILED", System.currentTimeMillis());
                 finishAfterMutation(operation, future, PlotBuildBackup.RestoreQueueResult.FAILED,
@@ -708,8 +718,9 @@ public class SnapshotManager {
 
     private CompletableFuture<PlotBuildBackup.TrackedRestoreResult> restoreTrackedAsync(
             ClaimSnapshot snapshot, Set<String> alreadyCompleted,
-            java.util.function.BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint) {
-        return plotBuildBackup.restoreTracked(snapshot, alreadyCompleted, checkpoint);
+            java.util.function.BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint,
+            BuildBackupService.ContainerPolicy containers) {
+        return plotBuildBackup.restoreTracked(snapshot, alreadyCompleted, checkpoint, containers);
     }
 
     /**
@@ -1541,6 +1552,14 @@ public class SnapshotManager {
             plot.setTreasuryBalance(snapshot.getTreasuryBalance());
             plot.setGroupId(snapshot.getGroupId());
             plot.setGroupName(snapshot.getGroupName());
+        } else if (scopes.contains(RestoreScope.PRESENTATION)) {
+            // Cosmetic identity only — never owner, bounds, treasury, biome, warp, or group.
+            plot.setPlotName(snapshot.getPlotName());
+            plot.setDescription(snapshot.getDescription());
+            plot.setWelcomeMessage(snapshot.getWelcomeMessage());
+            plot.setFarewellMessage(snapshot.getFarewellMessage());
+            plot.setEntryTitle(snapshot.getEntryTitle());
+            plot.setEntrySubtitle(snapshot.getEntrySubtitle());
         }
         if (scopes.contains(RestoreScope.FLAGS)) {
             plot.getFlags().clear();

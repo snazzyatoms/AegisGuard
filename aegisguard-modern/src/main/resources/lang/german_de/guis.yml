@@ -5029,3 +5029,64 @@ snapshot_delete_hint: '&cTipp: &7Shift-Rechtsklick, um diesen Snapshot zu lösch
 snapshot_rollback_hint: '&eTipp: &7Shift-Linksklick, um diesen Snapshot zurückzusetzen.'
 snapshot_rollback_partial: '&6Wiederherstellung teilweise; das Grundstück bleibt zur Prüfung durch das Team gesperrt.'
 zone_status_rented: '&cVermietet'
+
+# ======================================
+# 1.4.5 - Sicherungs-Browser (/ag backup)
+# ======================================
+backup_gui_title: '&6Sicherungen — {PLOT}'
+backup_warning_name: '&e⚠ Vor dem Wiederherstellen lesen'
+backup_warning_lore:
+- '&7Sicherungen speichern die Daten deines'
+- '&7Grundstücks — Einstellungen, Rollen, Mitglieder,'
+- '&7Banns, Tafeln und Aussehen. Eine Wiederherstellung'
+- '&7setzt nur diese zurück — nie Geld, Grundstücks-'
+- '&7größe, Verkäufe, Mieten, Level oder den aktuellen'
+- '&7Inhalt deiner Truhen.'
+- ' '
+backup_engine_native:
+- '&8Block-Wiederherstellung ist eingebaut —'
+- '&8keine Zusatzmodule nötig, auch auf Folia.'
+- '&8Truhen behalten ihren aktuellen Inhalt;'
+- '&8Schilder bekommen ihren Text zurück.'
+backup_engine_worldedit:
+- '&8Blöcke laufen über das World-Edit-Modul'
+- '&8dieses Servers (WorldEdit oder FAWE).'
+- '&8Truhen behalten ihren aktuellen Inhalt.'
+backup_engine_none:
+- '&8Dieser Server hat keine Block-Engine —'
+- '&8Wiederherstellungen sind reine Daten.'
+- '&8Frag das Team nach der eingebauten Engine.'
+backup_risk_lore:
+- ' '
+- '&cWiederherstellen auf eigene Gefahr.'
+- '&7Eine Wiederherstellung ist endgültig — spätere'
+- '&7Änderungen gehen verloren. Wenn etwas schiefgeht,'
+- '&7frag einen Admin — das Team hat tiefere'
+- '&7Wiederherstellungspunkte.'
+backup_item_reason_default: 'Sicherung'
+backup_item_lore_staff:
+- '&7Wiederherstellungen laufen über das Team —'
+- '&7bitte einen Admin um ein Zurücksetzen.'
+backup_item_lore_armed:
+- '&e⚠ Nochmals klicken zum Wiederherstellen!'
+- '&7Das Grundstück wird auf diesen Punkt gesetzt.'
+- '&8Endgültig — spätere Änderungen gehen verloren.'
+- '&8Auf eigene Gefahr — Admins können helfen.'
+backup_item_lore_idle:
+- '&aKlicken zum Vormerken,'
+- '&anochmals klicken zum Bestätigen.'
+backup_item_name: '&f{TIME}'
+backup_item_name_armed: '&c⚠ Wiederherstellen {TIME}'
+backup_new_name: '&a✚ Neue Sicherung'
+backup_new_lore:
+- '&7Sichert dieses Grundstück sofort.'
+- '&7Wie /ag backup.'
+
+# ======================================
+# 1.4.5 - Gruppenkarte
+# ======================================
+party_map_name: '&e⚑ Gruppenkarte'
+party_map_lore:
+- '&7Deine Truppe erscheint als Kopf-Symbole.'
+- '&7Pings sind rot markiert.'
+- '&8/ag party hide &7— von der Karte verschwinden'

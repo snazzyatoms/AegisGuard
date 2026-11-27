@@ -5028,3 +5028,63 @@ snapshot_delete_hint: '&cWskazówka: &7Shift + PPM, aby usunąć tę migawkę.'
 snapshot_rollback_hint: '&eWskazówka: &7Shift + LPM, aby przywrócić tę migawkę.'
 snapshot_rollback_partial: '&6Przywrócenie częściowe; działka pozostaje zablokowana do przeglądu przez ekipę.'
 zone_status_rented: '&cWynajęta'
+
+# ======================================
+# 1.4.5 - Przeglądarka kopii (/ag backup)
+# ======================================
+backup_gui_title: '&6Kopie — {PLOT}'
+backup_warning_name: '&e⚠ Przeczytaj przed przywróceniem'
+backup_warning_lore:
+- '&7Kopie zapisują dane działki — ustawienia,'
+- '&7role, członków, bany, tablice i wygląd.'
+- '&7Przywracanie cofa tylko to — nigdy pieniądze,'
+- '&7rozmiar działki, sprzedaże, najem, poziomy'
+- '&7ani zawartość skrzyń w tej chwili.'
+- ' '
+backup_engine_native:
+- '&8Przywracanie bloków jest wbudowane —'
+- '&8bez dodatków, nawet na Folii.'
+- '&8Skrzynie zachowują bieżącą zawartość;'
+- '&8tabliczki odzyskują zapisany tekst.'
+backup_engine_worldedit:
+- '&8Bloki przechodzą przez moduł world-edit'
+- '&8tego serwera (WorldEdit lub FAWE).'
+- '&8Skrzynie zachowują bieżącą zawartość.'
+backup_engine_none:
+- '&8Ten serwer nie ma silnika bloków —'
+- '&8przywracania to tylko dane. Zapytaj'
+- '&8administrację o wbudowany silnik.'
+backup_risk_lore:
+- ' '
+- '&cPrzywracasz na własne ryzyko.'
+- '&7Przywrócenia nie da się cofnąć — późniejsze'
+- '&7zmiany przepadną. Jeśli coś pójdzie źle,'
+- '&7poproś admina — administracja ma głębsze'
+- '&7punkty przywracania.'
+backup_item_reason_default: 'Migawka'
+backup_item_lore_staff:
+- '&7Przywracanie przechodzi przez administrację —'
+- '&7poproś admina o cofnięcie.'
+backup_item_lore_armed:
+- '&e⚠ Kliknij ponownie, aby przywrócić!'
+- '&7Działka wróci do tego punktu.'
+- '&8Nieodwracalne — późniejsze zmiany przepadną.'
+- '&8Na własne ryzyko — admini mogą pomóc.'
+backup_item_lore_idle:
+- '&aKliknij, aby uzbroić przywracanie,'
+- '&aponownie, aby potwierdzić.'
+backup_item_name: '&f{TIME}'
+backup_item_name_armed: '&c⚠ Przywróć {TIME}'
+backup_new_name: '&a✚ Nowa kopia'
+backup_new_lore:
+- '&7Zapisuje tę działkę od razu.'
+- '&7Jak /ag backup.'
+
+# ======================================
+# 1.4.5 - Mapa drużyny
+# ======================================
+party_map_name: '&e⚑ Mapa drużyny'
+party_map_lore:
+- '&7Twoja ekipa to ikony głów.'
+- '&7Pingi oznaczone na czerwono.'
+- '&8/ag party hide &7— zniknij z mapy'

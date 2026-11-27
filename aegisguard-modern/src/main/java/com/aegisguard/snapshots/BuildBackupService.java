@@ -15,6 +15,13 @@ import java.util.function.BiFunction;
  * Implementations must remain safe when WorldEdit or FAWE is not installed.
  */
 public interface BuildBackupService {
+    /**
+     * How a build restore treats containers. Staff restores put saved contents back;
+     * owner self-restores keep whatever a container holds right now (broken ones come
+     * back empty), so a restore can never duplicate items.
+     */
+    enum ContainerPolicy { RESTORE_SAVED, KEEP_LIVE }
+
     boolean isConfiguredOn();
     boolean isReady();
     PlotBuildBackup.IntegrationInfo integrationInfo();
@@ -28,9 +35,15 @@ public interface BuildBackupService {
     CompletableFuture<PlotBuildBackup.CaptureResult> captureAsync(
             Plot plot, ClaimSnapshot snapshot, boolean featureEnabled);
     Set<UUID> activeCaptureIds();
+    default CompletableFuture<PlotBuildBackup.TrackedRestoreResult> restoreTracked(
+            ClaimSnapshot snapshot, Set<String> alreadyCompleted,
+            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint) {
+        return restoreTracked(snapshot, alreadyCompleted, checkpoint, ContainerPolicy.RESTORE_SAVED);
+    }
     CompletableFuture<PlotBuildBackup.TrackedRestoreResult> restoreTracked(
             ClaimSnapshot snapshot, Set<String> alreadyCompleted,
-            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint);
+            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint,
+            ContainerPolicy containers);
     CompletableFuture<List<String>> expectedBuildTilesAsync(UUID snapshotId);
     void deleteSchematic(UUID snapshotId);
     CompletableFuture<PlotBuildBackup.StorageReport> maintainStorageAsync(boolean dryRun);

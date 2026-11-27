@@ -44,6 +44,8 @@ public final class PartyService implements Listener {
      *  another entity's state off its own region). */
     private final Map<UUID, org.bukkit.Location> lastPositions = new ConcurrentHashMap<>();
     private final Map<UUID, String> memberNames = new ConcurrentHashMap<>();
+    /** Skin URL per member, captured on the member's entity thread (for the party map). */
+    private final Map<UUID, String> memberSkins = new ConcurrentHashMap<>();
     /** Per-player preferences: see the tracker / hide own position. */
     private final Map<UUID, Boolean> trackPref = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> hidePref = new ConcurrentHashMap<>();
@@ -361,6 +363,11 @@ public final class PartyService implements Listener {
         return playerId == null ? null : memberNames.get(playerId);
     }
 
+    /** Cached skin URL captured on the member's own thread (null if never seen). */
+    public String skinUrlOf(UUID playerId) {
+        return playerId == null ? null : memberSkins.get(playerId);
+    }
+
     public boolean toggleTrack(UUID playerId) {
         boolean next = !showsTracker(playerId);
         trackPref.put(playerId, next);
@@ -398,6 +405,10 @@ public final class PartyService implements Listener {
      *  distance and party map both read the cache); only the HUD honors the toggle. */
     private void tickMember(Party party, Player member, boolean tracking) {
         memberNames.put(member.getUniqueId(), member.getName());
+        try {
+            java.net.URL skin = member.getPlayerProfile().getTextures().getSkin();
+            if (skin != null) memberSkins.put(member.getUniqueId(), skin.toString());
+        } catch (Throwable ignored) { }
         if (!isHidden(member.getUniqueId())) {
             lastPositions.put(member.getUniqueId(), member.getLocation().clone());
         }
@@ -419,13 +430,13 @@ public final class PartyService implements Listener {
             double distance = sameWorld ? from.distance(target) : Double.MAX_VALUE;
             entries.add(new Entry(distance, "§f" + name + "§7" + (sameWorld
                     ? " " + compassArrow(from, target) + " " + (int) Math.round(distance) + "m"
-                    : " §8·other realm")));
+                    : " " + hudKey(viewer, "party_hud_other_realm", "&8·other realm"))));
         }
         org.bukkit.Location ping = party.pingPoint();
         if (ping != null && ping.getWorld() != null && ping.getWorld().equals(from.getWorld())) {
             double distance = from.distance(ping);
-            entries.add(new Entry(distance, "§d◎ ping§7 " + compassArrow(from, ping)
-                    + " " + (int) Math.round(distance) + "m"));
+            entries.add(new Entry(distance, hudKey(viewer, "party_hud_ping", "&d◎ ping")
+                    + "§7 " + compassArrow(from, ping) + " " + (int) Math.round(distance) + "m"));
         }
         if (entries.isEmpty()) return null;
         int max = Math.max(1, plugin.getConfig().getInt("party.tracker_max_entries", 3));
@@ -436,6 +447,14 @@ public final class PartyService implements Listener {
             hud.append(entries.get(i).text());
         }
         return hud.toString();
+    }
+
+    /** Localized HUD fragment (action bar text goes through the codex like chat). */
+    private String hudKey(Player viewer, String key, String fallback) {
+        try {
+            if (plugin.gui() != null) return plugin.gui().tr(viewer, key, fallback);
+        } catch (Throwable ignored) { }
+        return fallback;
     }
 
     /** 8-sector arrow for the bearing from viewer to target, relative to the viewer's yaw. */

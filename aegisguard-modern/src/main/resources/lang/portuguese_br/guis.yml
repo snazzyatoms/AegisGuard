@@ -5025,3 +5025,64 @@ snapshot_delete_hint: '&cDica: &7Shift + clique direito para excluir este snapsh
 snapshot_rollback_hint: '&eDica: &7Shift + clique esquerdo para restaurar este snapshot.'
 snapshot_rollback_partial: '&6A restauração é parcial; o lote permanece bloqueado em manutenção para revisão da equipe.'
 zone_status_rented: '&cAlugado'
+
+# ======================================
+# 1.4.5 - Navegador de backups (/ag backup)
+# ======================================
+backup_gui_title: '&6Backups — {PLOT}'
+backup_warning_name: '&e⚠ Leia antes de restaurar'
+backup_warning_lore:
+- '&7Os backups guardam os dados do seu terreno —'
+- '&7configurações, cargos, membros, banimentos,'
+- '&7quadros e aparência. Restaurar só traz isso de'
+- '&7volta; nunca dinheiro, tamanho do terreno,'
+- '&7vendas, aluguéis, níveis nem o que está'
+- '&7nos seus baús agora.'
+- ' '
+backup_engine_native:
+- '&8A restauração de blocos é embutida —'
+- '&8sem complementos, até no Folia.'
+- '&8Os baús mantêm o conteúdo atual;'
+- '&8as placas recuperam o texto salvo.'
+backup_engine_worldedit:
+- '&8Os blocos passam pelo complemento world-edit'
+- '&8deste servidor (WorldEdit ou FAWE).'
+- '&8Os baús mantêm o conteúdo atual.'
+backup_engine_none:
+- '&8Este servidor não tem motor de blocos —'
+- '&8as restaurações são só dados. Pergunte à equipe'
+- '&8sobre o motor embutido ou WorldEdit.'
+backup_risk_lore:
+- ' '
+- '&cRestaure por sua conta e risco.'
+- '&7Uma restauração não pode ser desfeita — mudanças'
+- '&7posteriores se perdem. Se algo der errado,'
+- '&7peça a um admin — a equipe guarda pontos de'
+- '&7restauração mais profundos.'
+backup_item_reason_default: 'Captura'
+backup_item_lore_staff:
+- '&7As restaurações passam pela equipe —'
+- '&7peça a um admin para reverter.'
+backup_item_lore_armed:
+- '&e⚠ Clique de novo para restaurar!'
+- '&7O terreno volta a este ponto.'
+- '&8Não pode ser desfeito — mudanças se perdem.'
+- '&8Por sua conta — os admins podem ajudar.'
+backup_item_lore_idle:
+- '&aClique para armar uma restauração,'
+- '&ade novo para confirmar.'
+backup_item_name: '&f{TIME}'
+backup_item_name_armed: '&c⚠ Restaurar {TIME}'
+backup_new_name: '&a✚ Novo backup'
+backup_new_lore:
+- '&7Captura este terreno agora.'
+- '&7Igual a /ag backup.'
+
+# ======================================
+# 1.4.5 - Mapa do grupo
+# ======================================
+party_map_name: '&e⚑ Mapa do grupo'
+party_map_lore:
+- '&7Sua equipe aparece como ícones de cabeças.'
+- '&7Pings marcados em vermelho.'
+- '&8/ag party hide &7— saia do mapa'

@@ -549,7 +549,9 @@ public final class NativeBuildBackupService implements BuildBackupService {
     @Override
     public CompletableFuture<TrackedRestoreResult> restoreTracked(
             ClaimSnapshot snapshot, Set<String> alreadyCompleted,
-            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint) {
+            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint,
+            ContainerPolicy containers) {
+        ContainerPolicy policy = containers == null ? ContainerPolicy.RESTORE_SAVED : containers;
         Set<String> completed = ConcurrentHashMap.newKeySet();
         if (alreadyCompleted != null) completed.addAll(alreadyCompleted);
         Set<String> failed = ConcurrentHashMap.newKeySet();
@@ -601,7 +603,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                                     } catch (IOException error) {
                                         return CompletableFuture.failedFuture(error);
                                     }
-                                    return readAndPasteAsync(snapshot, world, file)
+                                    return readAndPasteAsync(snapshot, world, file, policy)
                                             .thenCompose(success -> {
                                                 if (success) completed.add(entry.fileName());
                                                 else failed.add(entry.fileName());
@@ -650,12 +652,13 @@ public final class NativeBuildBackupService implements BuildBackupService {
     }
 
     /** Reads the tile on the async executor, then applies it in rate-limited region slices. */
-    private CompletableFuture<Boolean> readAndPasteAsync(ClaimSnapshot snapshot, World world, File file) {
+    private CompletableFuture<Boolean> readAndPasteAsync(ClaimSnapshot snapshot, World world, File file,
+                                                         ContainerPolicy policy) {
         CompletableFuture<Boolean> result = new CompletableFuture<>();
         AegisScheduler.DispatchResult async = plugin.scheduler().runAsync(() -> {
             try {
                 NativeTile tile = readTile(file);
-                pasteTile(snapshot, world, tile, result);
+                pasteTile(snapshot, world, tile, policy, result);
             } catch (Throwable error) {
                 plugin.getLogger().log(Level.WARNING,
                         "[PlotBackup] Failed to read native tile " + file.getName(), error);
@@ -671,13 +674,16 @@ public final class NativeBuildBackupService implements BuildBackupService {
      * _blocks_per_tick) so a large tile never stalls its region. Physics are suppressed
      * during the bulk pass, matching fast-paste behaviour.
      */
-    private void pasteTile(ClaimSnapshot snapshot, World world, NativeTile tile,
+    private void pasteTile(ClaimSnapshot snapshot, World world, NativeTile tile, ContainerPolicy policy,
                            CompletableFuture<Boolean> result) {
         int budget = Math.max(256, plugin.getConfig().getInt(
                 "snapshots.build_backup.native_blocks_per_tick", 8192));
         int total = tile.indices().length;
         int[] cursor = {0};
         boolean[] hadUnknown = {false};
+        boolean keepLive = policy == ContainerPolicy.KEEP_LIVE;
+        // KEEP_LIVE: what each container holds right now, captured just before it is overwritten.
+        Map<Block, ItemStack[]> liveContents = new java.util.LinkedHashMap<>();
         java.util.concurrent.atomic.AtomicBoolean dispatched = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable[] slice = new Runnable[1];
         slice[0] = () -> {
@@ -690,8 +696,9 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     String data = tile.palette().get(tile.indices()[i]);
                     try {
                         BlockData blockData = Bukkit.createBlockData(data);
-                        world.getBlockAt(tile.minX() + relX, tile.minY() + relY, tile.minZ() + relZ)
-                                .setBlockData(blockData, false);
+                        Block block = world.getBlockAt(tile.minX() + relX, tile.minY() + relY, tile.minZ() + relZ);
+                        if (keepLive) ContainerBlocks.captureAndClear(block, liveContents);
+                        block.setBlockData(blockData, false);
                     } catch (IllegalArgumentException unknownBlock) {
                         hadUnknown[0] = true;
                     }
@@ -701,7 +708,12 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     dispatched.set(false);
                     scheduleSlice(world, tile, slice[0], result, dispatched);
                 } else {
-                    restoreBlockStates(world, tile);
+                    if (keepLive) {
+                        restoreSigns(world, tile);
+                        ContainerBlocks.returnLive(liveContents);
+                    } else {
+                        restoreBlockStates(world, tile);
+                    }
                     if (hadUnknown[0]) {
                         plugin.getLogger().warning("[PlotBackup] Native tile for snapshot "
                                 + snapshot.getSnapshotId() + " contained block types this server "
@@ -755,6 +767,26 @@ public final class NativeBuildBackupService implements BuildBackupService {
                 plugin.getLogger().fine("[PlotBackup] Skipped restoring block entity at native tile offset "
                         + state.relX() + "," + state.relY() + "," + state.relZ()
                         + ": " + safeMessage(error));
+            }
+        }
+    }
+
+    /** Self-restores: signs get their saved text back; saved container items are never applied. */
+    private void restoreSigns(World world, NativeTile tile) {
+        for (StoredState state : tile.states()) {
+            if (!"sign".equals(state.type())) continue;
+            try {
+                Block block = world.getBlockAt(tile.minX() + state.relX(),
+                        tile.minY() + state.relY(), tile.minZ() + state.relZ());
+                Object payload = deserializePayload(state.payload());
+                if (payload instanceof Map<?, ?> map && block.getState() instanceof Sign sign
+                        && map.get("front") instanceof List<?> lines) {
+                    applySignLines(sign, lines);
+                    sign.update(true, false);
+                }
+            } catch (Throwable error) {
+                plugin.getLogger().fine("[PlotBackup] Skipped restoring sign at native tile offset "
+                        + state.relX() + "," + state.relY() + "," + state.relZ() + ": " + safeMessage(error));
             }
         }
     }

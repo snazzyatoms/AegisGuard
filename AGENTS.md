@@ -12,10 +12,10 @@
 # Compile only
 mvn clean compile -f aegisguard-modern/pom.xml
 
-# Run the full unit-test suite (513 tests)
+# Run the full unit-test suite (571 tests)
 mvn test -f aegisguard-modern/pom.xml
 
-# Build the release JARs (produces AegisGuard-1.4.0.jar and AegisGuard-1.4.0-dev-api.jar)
+# Build the release JARs (produces AegisGuard-1.4.5.jar and AegisGuard-1.4.5-dev-api.jar)
 mvn clean package -f aegisguard-modern/pom.xml -DskipTests
 ```
 
@@ -35,3 +35,13 @@ mvn clean package -f aegisguard-modern/pom.xml -DskipTests
 
 ## GUI Conventions
 - `/agadmin` (Staff Command Center) stays a flat sectioned launcher: four color-banded rows (Policy / Territory & Claims / Recovery & Integrity / Content & Maintenance), every tool one click. When the tool count outgrows the bands, promote the section frame panes into clickable category sub-menus — the `addSectionFrame` + `aegis_action` routing already supports that move. `InterfaceQualityContractTest` pins the section keys, pane colors, `SLOT_TOOL_ARENA = 38`, and action names.
+
+## Self-Restore Safety Contract
+- Owner restores (`/ag backup`, backup GUI) route only through `SelfRestoreService` + `RestoreScope.selfService(...)`. `SELF_SERVICE` marks the scope set; `RestoreScope.normalize` strips `FULL_DATA`, `IDENTITY_AND_BOUNDS`, `PLOT_SETTINGS`, `ECONOMY`, `PROGRESSION`, `SOCIAL`, `ZONES_AND_STALLS` — even if a caller mixes markers. Never call `restoreAsync` for a player with raw `FULL_DATA`.
+- Presentation (name, greetings, particles, arrival style) restores via `PRESENTATION`, the `else if` of `PLOT_SETTINGS`; saved spawns apply only while `spawnInsideBounds` holds.
+- Build restores under `SELF_SERVICE` use `ContainerPolicy.KEEP_LIVE` (chests keep live contents); staff restores keep `RESTORE_SAVED`. `SelfBackupSafetyContractTest` pins all of it.
+- Restore cooldown: `self_backup.restore_cooldown_minutes` (default 10) stamps on success in `SelfRestoreService`.
+
+## Localization Discipline
+- No raw user-facing strings in commands/services/GUIs — `sendKey`/`plugin.gui().tr(…)` with the key present in `lang/modern_english/` and mirrored into `codex/modern_english.yml`, then translated into all 9 packs (`LanguageParityTest` + `LanguageKeyCoverageTest` enforce).
+- New `sendKey` text with player/party names uses `{PLAYER}`/`{PARTY}`/`{MEMBERS}` placeholders — never `+ name +` concatenation, which translations can't reorder.

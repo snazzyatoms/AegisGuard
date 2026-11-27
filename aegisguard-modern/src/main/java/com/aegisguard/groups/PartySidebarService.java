@@ -148,8 +148,10 @@ public final class PartySidebarService {
             shown++;
         }
         int overflow = ordered.size() - shown - hiddenOffline;
-        if (overflow > 0) lines.add("§7+" + overflow + " more…");
-        if (hiddenOffline > 0) lines.add("§8+" + hiddenOffline + " offline");
+        if (overflow > 0) lines.add(tr(viewer, "party_sidebar_more", "&7+{COUNT} more…",
+                Map.of("COUNT", String.valueOf(overflow))));
+        if (hiddenOffline > 0) lines.add(tr(viewer, "party_sidebar_offline_count",
+                "&8+{COUNT} offline", Map.of("COUNT", String.valueOf(hiddenOffline))));
         return lines;
     }
 
@@ -161,11 +163,14 @@ public final class PartySidebarService {
             PartyService.RemoteMember remote = plugin.parties() == null
                     ? null : plugin.parties().remoteStatus(id);
             if (remote != null && remote.online()) {
-                return "§b" + (leader ? "★ " : "● ") + remote.name() + " §8@" + remote.server();
+                return "§b" + (leader ? "★ " : "● ") + remote.name() + " "
+                        + tr(viewer, "party_sidebar_remote_at", "&8@{SERVER}",
+                                Map.of("SERVER", remote.server()));
             }
             String name = remote != null ? remote.name()
                     : p != null ? p.getName() : Bukkit.getOfflinePlayer(id).getName();
-            return "§7" + (leader ? "★ " : "○ ") + (name == null ? "?" : name) + " §8offline";
+            return "§7" + (leader ? "★ " : "○ ") + (name == null ? "?" : name) + " "
+                    + tr(viewer, "party_sidebar_offline", "&8offline");
         }
         String nameColor = leader ? "§6" : "§f";
         String suffix = "";
@@ -187,6 +192,18 @@ public final class PartySidebarService {
             }
         }
         return nameColor + (leader ? "★ " : "● ") + p.getName() + suffix;
+    }
+
+    /** Localized sidebar fragment via the codex (falls back to English when absent). */
+    private String tr(Player viewer, String key, String fallback) {
+        return tr(viewer, key, fallback, Map.of());
+    }
+
+    private String tr(Player viewer, String key, String fallback, Map<String, String> placeholders) {
+        try {
+            if (plugin.gui() != null) return plugin.gui().tr(viewer, key, fallback, placeholders);
+        } catch (Throwable ignored) { }
+        return fallback;
     }
 
     /** Applies (or updates) the sidebar on the viewer's entity thread. */

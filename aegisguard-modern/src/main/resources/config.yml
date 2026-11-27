@@ -307,6 +307,9 @@ self_backup:
   # "self" lets owners roll back themselves; "staff" makes restore requests
   # tell players to contact an admin instead.
   restore_mode: self
+  # Minutes between self-restores per player (0 disables). Restores are the
+  # disruptive half of the feature — a plot rewinds while players keep building.
+  restore_cooldown_minutes: 10
   # Include build copies in self-service restores (uses the engine selected by
   # snapshots.build_backup.engine — built-in by default, WorldEdit/FAWE if set).
   block_copies: false

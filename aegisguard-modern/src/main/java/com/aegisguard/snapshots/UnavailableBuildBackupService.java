@@ -93,7 +93,8 @@ final class UnavailableBuildBackupService implements BuildBackupService {
     @Override
     public CompletableFuture<PlotBuildBackup.TrackedRestoreResult> restoreTracked(
             ClaimSnapshot snapshot, Set<String> alreadyCompleted,
-            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint) {
+            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint,
+            ContainerPolicy containers) {
         return CompletableFuture.completedFuture(new PlotBuildBackup.TrackedRestoreResult(
                 PlotBuildBackup.RestoreQueueResult.NO_BACKUP,
                 alreadyCompleted == null ? Set.of() : alreadyCompleted, Set.of(), Set.of()));

@@ -5028,3 +5028,65 @@ snapshot_delete_hint: '&cAstuce : &7Maj + clic droit pour supprimer ce snapshot.
 snapshot_rollback_hint: '&eAstuce : &7Maj + clic gauche pour restaurer ce snapshot.'
 snapshot_rollback_partial: '&6Restauration partielle ; la parcelle reste verrouillée pour examen par le staff.'
 zone_status_rented: '&cLouée'
+
+# ======================================
+# 1.4.5 - Explorateur de sauvegardes (/ag backup)
+# ======================================
+backup_gui_title: '&6Sauvegardes — {PLOT}'
+backup_warning_name: '&e⚠ À lire avant de restaurer'
+backup_warning_lore:
+- '&7Les sauvegardes gardent les données de votre'
+- '&7parcelle — réglages, rôles, membres, bannis,'
+- '&7tableaux et apparence. Restaurer les ramène au'
+- '&7point choisi ; jamais l''argent, la taille du'
+- '&7terrain, les ventes, les loyers, les niveaux,'
+- '&7ni le contenu actuel de vos coffres.'
+- ' '
+backup_engine_native:
+- '&8La restauration des blocs est intégrée —'
+- '&8aucun module requis, même sur Folia.'
+- '&8Les coffres gardent leur contenu actuel ;'
+- '&8les panneaux retrouvent leur texte.'
+backup_engine_worldedit:
+- '&8Les blocs passent par le module world-edit'
+- '&8de ce serveur (WorldEdit ou FAWE).'
+- '&8Les coffres gardent leur contenu actuel.'
+backup_engine_none:
+- '&8Ce serveur n''a pas de moteur de blocs —'
+- '&8les restaurations ne rendent que les données.'
+- '&8Demandez au staff pour le moteur intégré.'
+backup_risk_lore:
+- ' '
+- '&cRestaurez à vos risques et périls.'
+- '&7Une restauration est irréversible — les'
+- '&7changements ultérieurs sont perdus. En cas de'
+- '&7problème, demandez à un admin — le staff'
+- '&7garde des points de restauration plus complets.'
+backup_item_reason_default: 'Capture'
+backup_item_lore_staff:
+- '&7Les restaurations passent par le staff —'
+- '&7demandez à un admin de revenir en arrière.'
+backup_item_lore_armed:
+- '&e⚠ Cliquez encore pour restaurer !'
+- '&7La parcelle revient à ce point.'
+- '&8Irréversible — les changements sont perdus.'
+- '&8À vos risques — les admins peuvent aider.'
+backup_item_lore_idle:
+- '&aCliquez pour armer une restauration,'
+- '&aencore une fois pour confirmer.'
+backup_item_name: '&f{TIME}'
+backup_item_name_armed: '&c⚠ Restaurer {TIME}'
+backup_new_name: '&a✚ Nouvelle sauvegarde'
+backup_new_lore:
+- '&7Capture cette parcelle immédiatement.'
+- '&7Identique à /ag backup.'
+
+
+# ======================================
+# 1.4.5 - Carte de groupe
+# ======================================
+party_map_name: '&e⚑ Carte de groupe'
+party_map_lore:
+- '&7Votre équipe apparaît en icônes de têtes.'
+- '&7Les pings sont marqués en rouge.'
+- '&8/ag party hide &7— quittez la carte'

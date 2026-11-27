@@ -375,7 +375,9 @@ public final class PlotBuildBackup implements BuildBackupService {
      */
     public CompletableFuture<TrackedRestoreResult> restoreTracked(
             ClaimSnapshot snapshot, Set<String> alreadyCompleted,
-            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint) {
+            BiFunction<String, Boolean, CompletableFuture<Void>> checkpoint,
+            ContainerPolicy containers) {
+        ContainerPolicy policy = containers == null ? ContainerPolicy.RESTORE_SAVED : containers;
         if (snapshot == null) return CompletableFuture.completedFuture(new TrackedRestoreResult(
                 RestoreQueueResult.NO_BACKUP, Set.of(), Set.of(), Set.of()));
         Set<String> completed = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -427,7 +429,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                                 }
                                 Location target = new Location(world, entry.minX(), metadata.minY(), entry.minZ());
                                 return readAndPasteAsync(snapshot, world, target, file,
-                                        entry.minX(), metadata.minY(), entry.minZ())
+                                        entry.minX(), metadata.minY(), entry.minZ(), policy)
                                         .thenCompose(success -> {
                                             if (success) completed.add(entry.fileName());
                                             else failed.add(entry.fileName());
@@ -653,14 +655,15 @@ public final class PlotBuildBackup implements BuildBackupService {
                                                           File file,
                                                           int destMinX,
                                                           int destMinY,
-                                                          int destMinZ) {
+                                                          int destMinZ,
+                                                          ContainerPolicy policy) {
         CompletableFuture<Boolean> result = new CompletableFuture<>();
         AegisScheduler.DispatchResult async = plugin.scheduler().runAsync(() -> {
             try {
                 Clipboard clipboard = readClipboard(file);
                 AegisScheduler.DispatchResult region = plugin.scheduler().runAt(target,
                         () -> result.complete(restoreClipboard(snapshot, world, clipboard,
-                                destMinX, destMinY, destMinZ)));
+                                destMinX, destMinY, destMinZ, policy)));
                 if (!region.accepted()) result.complete(false);
             } catch (Throwable error) {
                 plugin.getLogger().log(Level.WARNING,
@@ -681,7 +684,7 @@ public final class PlotBuildBackup implements BuildBackupService {
     }
 
     private boolean restoreClipboard(ClaimSnapshot snapshot, org.bukkit.World bukkitWorld, Clipboard clipboard,
-                                  int destMinX, int destMinY, int destMinZ) {
+                                  int destMinX, int destMinY, int destMinZ, ContainerPolicy policy) {
         try {
             BlockVector3 to = alignedPasteTo(
                     BlockVector3.at(destMinX, destMinY, destMinZ),
@@ -689,15 +692,44 @@ public final class PlotBuildBackup implements BuildBackupService {
                     clipboard.getOrigin()
             );
             boolean copyEntities = plugin.getConfig().getBoolean("snapshots.build_backup.copy_entities", false);
+            boolean keepLive = policy == ContainerPolicy.KEEP_LIVE;
+            BlockVector3 shift = to.subtract(clipboard.getOrigin());
+            // KEEP_LIVE: saved container positions are masked out of the paste (live containers stay
+            // exactly as they are); live containers the paste will overwrite are emptied first and
+            // their items dropped back in place afterwards; broken containers return empty.
+            java.util.Map<org.bukkit.block.Block, org.bukkit.inventory.ItemStack[]> displaced =
+                    new java.util.LinkedHashMap<>();
+            List<BlockVector3> savedContainers = new ArrayList<>();
+            if (keepLive) {
+                for (BlockVector3 source : clipboard.getRegion()) {
+                    BlockVector3 dest = source.add(shift);
+                    org.bukkit.block.Block live = bukkitWorld.getBlockAt(dest.getX(), dest.getY(), dest.getZ());
+                    if (ContainerBlocks.mayHoldItems(BukkitAdapter.adapt(clipboard.getBlock(source).getBlockType()))) {
+                        savedContainers.add(source);
+                    } else {
+                        ContainerBlocks.captureAndClear(live, displaced);
+                    }
+                }
+            }
             World weWorld = BukkitAdapter.adapt(bukkitWorld);
             try (EditSession editSession = WorldEdit.getInstance().newEditSession(weWorld)) {
-                Operation paste = new ClipboardHolder(clipboard)
+                var builder = new ClipboardHolder(clipboard)
                         .createPaste(editSession)
                         .to(to)
                         .copyEntities(copyEntities)
-                        .ignoreAirBlocks(false)
-                        .build();
+                        .ignoreAirBlocks(false);
+                if (keepLive) builder = builder.maskSource(new SkipContainersMask(clipboard));
+                Operation paste = builder.build();
                 Operations.complete(paste);
+            }
+            if (keepLive) {
+                ContainerBlocks.returnLive(displaced);
+                for (BlockVector3 source : savedContainers) {
+                    BlockVector3 dest = source.add(shift);
+                    org.bukkit.block.Block live = bukkitWorld.getBlockAt(dest.getX(), dest.getY(), dest.getZ());
+                    if (ContainerBlocks.mayHoldItems(live.getType())) continue;
+                    live.setBlockData(BukkitAdapter.adapt(clipboard.getBlock(source)), false);
+                }
             }
             plugin.getLogger().info("[PlotBackup] Restored schematic for plot " + snapshot.getPlotId()
                     + " from snapshot " + snapshot.getSnapshotId());
@@ -706,6 +738,25 @@ public final class PlotBuildBackup implements BuildBackupService {
             plugin.getLogger().log(Level.WARNING, "[PlotBackup] Failed to restore builds for snapshot "
                     + snapshot.getSnapshotId(), t);
             return false;
+        }
+    }
+
+    /** Source mask for self-restores: every clipboard position except saved containers is pasted. */
+    private static final class SkipContainersMask implements com.sk89q.worldedit.function.mask.Mask {
+        private final Clipboard clipboard;
+
+        SkipContainersMask(Clipboard clipboard) {
+            this.clipboard = clipboard;
+        }
+
+        @Override
+        public boolean test(BlockVector3 vector) {
+            return !ContainerBlocks.mayHoldItems(BukkitAdapter.adapt(clipboard.getBlock(vector).getBlockType()));
+        }
+
+        @Override
+        public com.sk89q.worldedit.function.mask.Mask2D toMask2D() {
+            return null;
         }
     }
 

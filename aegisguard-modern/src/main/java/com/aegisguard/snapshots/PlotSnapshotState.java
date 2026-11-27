@@ -120,6 +120,7 @@ final class PlotSnapshotState {
         YamlConfiguration yaml = decode(encoded);
         EnumSet<RestoreScope> scopes = RestoreScope.normalize(requestedScopes);
         if (scopes.contains(RestoreScope.PLOT_SETTINGS)) restoreSettings(plot, yaml);
+        else if (scopes.contains(RestoreScope.PRESENTATION)) restorePresentation(plot, yaml);
         if (scopes.contains(RestoreScope.ECONOMY)) restoreEconomy(plot, yaml);
         if (scopes.contains(RestoreScope.PROGRESSION)) restoreProgression(plot, yaml);
         if (scopes.contains(RestoreScope.SOCIAL)) restoreSocial(plot, yaml);
@@ -164,6 +165,35 @@ final class PlotSnapshotState {
         for (String raw : yaml.getStringList("settings.locked_members")) {
             UUID id = uuid(raw);
             if (id != null) plot.lockMember(id);
+        }
+    }
+
+    /**
+     * Owner self-restores: looks and arrival style only. Never touches warp, heir, member
+     * caps, sale/rent state, or progression. The saved spawn is kept only when it still lies
+     * inside the plot's current bounds.
+     */
+    private static void restorePresentation(Plot plot, YamlConfiguration yaml) {
+        plot.setBorderParticle(yaml.getString("settings.border_particle"));
+        plot.setAmbientParticle(yaml.getString("settings.ambient_particle"));
+        plot.setEntryEffect(yaml.getString("settings.entry_effect"));
+        plot.setArrivalMode(Plot.ArrivalMode.parse(yaml.getString("settings.arrival_mode")));
+        plot.setAllowTravelerOverride(yaml.getBoolean("settings.allow_traveler_override", false));
+        String spawn = yaml.getString("settings.spawn");
+        if (spawnInsideBounds(plot, spawn)) plot.setSpawnLocationFromString(spawn);
+    }
+
+    static boolean spawnInsideBounds(Plot plot, String serialized) {
+        if (plot == null || serialized == null || serialized.isBlank()) return false;
+        String[] parts = serialized.split(",");
+        if (parts.length < 4 || !parts[0].equals(plot.getWorldName())) return false;
+        try {
+            double x = Double.parseDouble(parts[1]);
+            double z = Double.parseDouble(parts[3]);
+            return x >= Math.min(plot.getX1(), plot.getX2()) && x < Math.max(plot.getX1(), plot.getX2()) + 1
+                    && z >= Math.min(plot.getZ1(), plot.getZ2()) && z < Math.max(plot.getZ1(), plot.getZ2()) + 1;
+        } catch (NumberFormatException ignored) {
+            return false;
         }
     }
 

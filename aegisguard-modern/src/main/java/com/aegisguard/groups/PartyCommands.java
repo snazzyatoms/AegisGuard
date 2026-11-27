@@ -35,7 +35,9 @@ public final class PartyCommands extends CommandBase {
                 if (party == null) {
                     sendKey(p, "party_create_failed", "&cCould not create a party right now.");
                 } else {
-                    sendKey(p, "party_created", "&aParty formed: &f" + party.getName() + "&a. Invite friends with &f/ag party invite <player>&a.");
+                    sendKey(p, "party_created",
+                            "&aParty formed: &f{PARTY}&a. Invite friends with &f/ag party invite <player>&a.",
+                            Map.of("PARTY", party.getName()));
                 }
             }
             case "invite" -> {
@@ -51,11 +53,13 @@ public final class PartyCommands extends CommandBase {
                     return;
                 }
                 if (parties.invite(p, target)) {
-                    sendKey(p, "party_invited", "&aInvited &f" + target.getName() + "&a to your party.");
+                    sendKey(p, "party_invited", "&aInvited &f{PLAYER}&a to your party.",
+                            Map.of("PLAYER", target.getName()));
                     Player t = target;
                     plugin.scheduler().runEntity(t, () ->
                                     sendKey(t, "party_invite_received",
-                                            "&e" + p.getName() + " invited you to their party. &f/ag party accept&e to join."),
+                                            "&e{PLAYER} invited you to their party. &f/ag party accept&e to join.",
+                                            Map.of("PLAYER", p.getName())),
                             () -> { });
                 } else {
                     sendKey(p, "party_invite_failed", "&cCould not invite that player (party full, already grouped, or cooling down).");
@@ -66,10 +70,11 @@ public final class PartyCommands extends CommandBase {
                 switch (result) {
                     case JOINED -> {
                         Party party = parties.partyOf(p.getUniqueId());
-                        sendKey(p, "party_joined", "&aYou joined &f" + (party == null ? "the party" : party.getName()) + "&a.");
+                        sendKey(p, "party_joined", "&aYou joined &f{PARTY}&a.",
+                                Map.of("PARTY", party == null ? "the party" : party.getName()));
                         for (Player member : parties.onlineMembers(p.getUniqueId())) {
                             if (!member.equals(p)) sendKey(member, "party_member_joined",
-                                    "&a" + p.getName() + " joined the party.");
+                                    "&a{PLAYER} joined the party.", Map.of("PLAYER", p.getName()));
                         }
                     }
                     case PARTY_FULL -> sendKey(p, "party_full", "&cThat party is full.");
@@ -88,7 +93,8 @@ public final class PartyCommands extends CommandBase {
                 } else {
                     sendKey(p, "party_left", "&7You left the party.");
                     for (Player member : parties.onlineMembers(p.getUniqueId())) {
-                        sendKey(member, "party_member_left", "&7" + p.getName() + " left the party.");
+                        sendKey(member, "party_member_left",
+                            "&7{PLAYER} left the party.", Map.of("PLAYER", p.getName()));
                     }
                 }
             }
@@ -101,7 +107,8 @@ public final class PartyCommands extends CommandBase {
                     return;
                 }
                 if (parties.kick(p, targetId)) {
-                    sendKey(p, "party_kicked", "&eRemoved &f" + target.getName() + "&e from the party.");
+                    sendKey(p, "party_kicked", "&eRemoved &f{PLAYER}&e from the party.",
+                            Map.of("PLAYER", target.getName()));
                     Player t = target;
                     plugin.scheduler().runEntity(t, () ->
                                     sendKey(t, "party_kick_received", "&cYou were removed from the party."),
@@ -118,7 +125,8 @@ public final class PartyCommands extends CommandBase {
                     return;
                 }
                 if (parties.promote(p, target.getUniqueId())) {
-                    sendKey(p, "party_promoted", "&6★ &e" + target.getName() + " now leads the party.");
+                    sendKey(p, "party_promoted", "&6★ &e{PLAYER} now leads the party.",
+                            Map.of("PLAYER", target.getName()));
                     Player t = target;
                     plugin.scheduler().runEntity(t, () ->
                                     sendKey(t, "party_promoted_you", "&6★ You now lead the party."),
@@ -146,7 +154,8 @@ public final class PartyCommands extends CommandBase {
                     sendKey(p, "party_rally_set", "&6⚑ Rally point set. &fMembers: /ag party rally &6to join you.");
                     for (Player member : parties.onlineMembers(p.getUniqueId())) {
                         if (!member.equals(p)) sendKey(member, "party_rally_called",
-                                "&6⚑ " + p.getName() + " called a rally — &f/ag party rally &6to join them.");
+                                "&6⚑ {PLAYER} called a rally — &f/ag party rally &6to join them.",
+                                Map.of("PLAYER", p.getName()));
                     }
                 } else {
                     // Member answers the call — self-consenting teleport.
@@ -193,7 +202,8 @@ public final class PartyCommands extends CommandBase {
                 }
                 for (Player member : parties.onlineMembers(p.getUniqueId())) {
                     sendKey(member, "party_ping_marked",
-                            "&d◎ " + p.getName() + " marked a spot — watch your tracker & party map.");
+                            "&d◎ {PLAYER} marked a spot — watch your tracker & party map.",
+                            Map.of("PLAYER", p.getName()));
                 }
             }
             case "map" -> {
@@ -275,8 +285,8 @@ public final class PartyCommands extends CommandBase {
             sb.append(leader ? "&6★ " : online ? "&f" : "&7");
             sb.append(name == null ? "?" : name);
         }
-        sendKey(p, "party_info", "&6" + view.title() + " &8— &f{MEMBERS}",
-                Map.of("MEMBERS", sb.toString()));
+        sendKey(p, "party_info", "&6{PARTY} &8— &f{MEMBERS}",
+                Map.of("PARTY", view.title(), "MEMBERS", sb.toString()));
     }
 
     /**
@@ -293,11 +303,16 @@ public final class PartyCommands extends CommandBase {
                 new org.bukkit.inventory.ItemStack(org.bukkit.Material.FILLED_MAP);
         if (item.getItemMeta() instanceof org.bukkit.inventory.meta.MapMeta meta) {
             meta.setMapView(view);
-            meta.setDisplayName("§e⚑ Party Map");
-            meta.setLore(java.util.List.of(
+            meta.setDisplayName(plugin.gui() == null ? "§e⚑ Party Map"
+                    : plugin.gui().tr(p, "party_map_name", "&e⚑ Party Map"));
+            meta.setLore(plugin.gui() == null ? java.util.List.of(
                     "§7Your crew shows as head icons.",
                     "§7Pings are flagged in red.",
-                    "§8/ag party hide §7— go off the map"));
+                    "§8/ag party hide §7— go off the map")
+                    : plugin.gui().trList(p, "party_map_lore", java.util.List.of(
+                            "&7Your crew shows as head icons.",
+                            "&7Pings are flagged in red.",
+                            "&8/ag party hide &7— go off the map")));
             item.setItemMeta(meta);
         }
         java.util.Map<Integer, org.bukkit.inventory.ItemStack> leftover =

@@ -5022,3 +5022,64 @@ snapshot_delete_hint: '&cTip: &7Shift-Right-Click to delete this snapshot.'
 snapshot_rollback_hint: '&eTip: &7Shift-Left-Click to rollback this snapshot.'
 snapshot_rollback_partial: '&6Restore is partial; the plot remains maintenance-locked for staff review.'
 zone_status_rented: '&cRented'
+
+# ======================================
+# 1.4.5 - Backup browser (/ag backup)
+# ======================================
+backup_gui_title: '&6Backups — {PLOT}'
+backup_warning_name: '&e⚠ Read before restoring'
+backup_warning_lore:
+- '&7Backups save your plot''s data — settings,'
+- '&7roles, members, bans, boards, and looks.'
+- '&7Restoring rewinds those to the point you'
+- '&7pick; it never touches money, land size,'
+- '&7sales, rentals, levels, or what''s in'
+- '&7your chests right now.'
+- ' '
+backup_engine_native:
+- '&8Full block restores are built in —'
+- '&8no add-ons needed, even on Folia.'
+- '&8Chests keep what''s in them now; signs'
+- '&8get their saved text back.'
+backup_engine_worldedit:
+- '&8Block restores run through this server''s'
+- '&8world-edit add-on (WorldEdit or FAWE).'
+- '&8Chests keep what''s in them now.'
+backup_engine_none:
+- '&8This server has no block-restore engine —'
+- '&8restores are data-only. Ask staff about'
+- '&8enabling the built-in engine or WorldEdit.'
+backup_risk_lore:
+- ' '
+- '&cUse restores at your own risk.'
+- '&7A restore can''t be undone — later'
+- '&7changes are lost. If something goes'
+- '&7wrong, ask a server admin — staff'
+- '&7keep their own deeper restore points.'
+backup_item_reason_default: 'Snapshot'
+backup_item_lore_staff:
+- '&7Restores go through staff —'
+- '&7ask an admin to roll this back.'
+backup_item_lore_armed:
+- '&e⚠ Click again to restore!'
+- '&7This rewinds the plot to this point.'
+- '&8Can''t be undone — later changes are lost.'
+- '&8At your own risk — admins can help if it goes wrong.'
+backup_item_lore_idle:
+- '&aClick to arm a restore,'
+- '&aclick again to confirm.'
+backup_item_name: '&f{TIME}'
+backup_item_name_armed: '&c⚠ Restore {TIME}'
+backup_new_name: '&a✚ New backup'
+backup_new_lore:
+- '&7Snapshot this plot right now.'
+- '&7Same as /ag backup.'
+
+# ======================================
+# 1.4.5 - Party map item
+# ======================================
+party_map_name: '&e⚑ Party Map'
+party_map_lore:
+- '&7Your crew shows as head icons.'
+- '&7Pings are flagged in red.'
+- '&8/ag party hide &7— go off the map'

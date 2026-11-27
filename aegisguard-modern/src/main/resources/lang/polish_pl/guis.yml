@@ -5088,3 +5088,34 @@ party_map_lore:
 - '&7Twoja ekipa to ikony głów.'
 - '&7Pingi oznaczone na czerwono.'
 - '&8/ag party hide &7— zniknij z mapy'
+
+# 1.4.5 - Kategorie narzędzi ekipy + auto-kopie
+button_back_staff: '&fWróć do narzędzi ekipy'
+back_staff_lore:
+- '&7Wróć do kategorii narzędzi ekipy.'
+section_marker_lore:
+- '&7Ta sekcja.'
+button_admin_auto_backups: '&eAutomatyczne kopie działek'
+admin_auto_backups_lore:
+- '&7Co: stopniowe automatyczne kopie działek —'
+- '&7domyślnie dane, opcjonalnie bloki.'
+- '&7Kiedy: ochrona bez angażowania ekipy.'
+- ' '
+- '&8Ograniczone partie, dławione TPS, limit retencji.'
+- '&eKliknij, by przełączyć.'
+button_admin_auto_backup_builds: '&eAuto-kopie: z blokami'
+admin_auto_backup_builds_lore:
+- '&7Co: dołącz bloki świata do automatycznych kopii —'
+- '&7wbudowany silnik nie wymaga dodatków.'
+- '&7Kiedy: pełne przywracania, nie tylko dane.'
+- ' '
+- '&8Kosztuje dysk + CPU; retencja ograniczona.'
+- '&eKliknij, by przełączyć.'
+button_admin_backup_entities: '&eKopie: z bytami'
+admin_backup_entities_lore:
+- '&7Co: dołącz byty do kopii bloków —'
+- '&7ramki, stojaki na zbroję, obrazy.'
+- '&7Kiedy: udekorowane działki wracają w całości.'
+- ' '
+- '&8Obowiązuje przy każdym zapisie bloków.'
+- '&eKliknij, by przełączyć.'

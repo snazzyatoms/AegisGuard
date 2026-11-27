@@ -6054,3 +6054,36 @@ party_map_lore:
 - '&7Your crew shows as head icons.'
 - '&7Pings are flagged in red.'
 - '&8/ag party hide &7— go off the map'
+
+# ======================================
+# 1.4.5 - Staff Tools categories + auto-backup controls
+# ======================================
+button_back_staff: '&fReturn to Staff Tools'
+back_staff_lore:
+- '&7Return to the staff tool categories.'
+section_marker_lore:
+- '&7This section.'
+button_admin_auto_backups: '&eAuto Plot Backups'
+admin_auto_backups_lore:
+- '&7What: gradual automatic plot backups — data by'
+- '&7default, with an optional built-in build pass.'
+- '&7When: protection without relying on staff.'
+- ' '
+- '&8Bounded batches, TPS-throttled, retention-capped.'
+- '&eClick to toggle.'
+button_admin_auto_backup_builds: '&eAuto Backups: Include Builds'
+admin_auto_backup_builds_lore:
+- '&7What: include world blocks in automatic backups —'
+- '&7the built-in engine needs no extra plugins.'
+- '&7When: you want full rollbacks, not just data.'
+- ' '
+- '&8Costs disk + CPU; retention stays bounded.'
+- '&eClick to toggle.'
+button_admin_backup_entities: '&eBuild Backups: Include Entities'
+admin_backup_entities_lore:
+- '&7What: include entities in build copies —'
+- '&7item frames, armor stands, paintings.'
+- '&7When: decorated plots should restore fully.'
+- ' '
+- '&8Applies wherever a build copy is captured.'
+- '&eClick to toggle.'

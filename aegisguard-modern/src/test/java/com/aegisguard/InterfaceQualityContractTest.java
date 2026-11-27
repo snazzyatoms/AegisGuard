@@ -134,6 +134,18 @@ class InterfaceQualityContractTest {
         }
         assertTrue(admin.contains("SLOT_TOGGLE_EXPANSION_MODE"));
         assertTrue(admin.contains("SLOT_TOOL_CONVERT"));
+        // Categorized sub-menus: hub bands open panels, panels return to the hub.
+        for (String action : List.of("open_cat_policy", "open_cat_territory",
+                "open_cat_recovery", "open_cat_content", "back_staff")) {
+            assertTrue(admin.contains("\"" + action + "\""), action + " must route through handleClick");
+        }
+        assertTrue(admin.contains("enum Category"),
+                "the holder carries a category so handlers reopen the panel they came from");
+        assertTrue(admin.contains("holder.category()"));
+        // Automatic backups are controllable in-menu, engine-agnostic (no WorldEdit required).
+        assertTrue(admin.contains("snapshots.automatic_player.enabled"));
+        assertTrue(admin.contains("snapshots.automatic_player.build_backup.enabled"));
+        assertTrue(admin.contains("snapshots.build_backup.copy_entities"));
     }
 
     @Test

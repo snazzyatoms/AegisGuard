@@ -34,7 +34,7 @@ mvn clean package -f aegisguard-modern/pom.xml -DskipTests
 - Keep `AegisGuard CurseForge description.md` and `AegisGuard CurseForge description FINAL.txt` in sync — they are the same listing copy.
 
 ## GUI Conventions
-- `/agadmin` (Staff Command Center) stays a flat sectioned launcher: four color-banded rows (Policy / Territory & Claims / Recovery & Integrity / Content & Maintenance), every tool one click. When the tool count outgrows the bands, promote the section frame panes into clickable category sub-menus — the `addSectionFrame` + `aegis_action` routing already supports that move. `InterfaceQualityContractTest` pins the section keys, pane colors, `SLOT_TOOL_ARENA = 38`, and action names.
+- `/agadmin` (Staff Command Center) is a **hub + category sub-menus**: the hub shows four color-banded category cards (Policy / Territory & Claims / Recovery / Content & Maintenance); each band and its card open a sub-menu. `AdminHolder` carries a `Category` so toggles/handlers reopen the panel they came from. Tools keep their legacy slot coordinates inside their sub-menu. `InterfaceQualityContractTest` pins the section keys, pane colors, `SLOT_TOOL_ARENA = 38`, `open_cat_*`/`back_staff` actions, and the in-menu auto-backup toggles.
 
 ## Self-Restore Safety Contract
 - Owner restores (`/ag backup`, backup GUI) route only through `SelfRestoreService` + `RestoreScope.selfService(...)`. `SELF_SERVICE` marks the scope set; `RestoreScope.normalize` strips `FULL_DATA`, `IDENTITY_AND_BOUNDS`, `PLOT_SETTINGS`, `ECONOMY`, `PROGRESSION`, `SOCIAL`, `ZONES_AND_STALLS` — even if a caller mixes markers. Never call `restoreAsync` for a player with raw `FULL_DATA`.

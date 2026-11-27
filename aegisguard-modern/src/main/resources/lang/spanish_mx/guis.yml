@@ -4525,3 +4525,34 @@ party_map_lore:
 - '&7Tu equipo aparece como íconos de cabezas.'
 - '&7Los pings se marcan en rojo.'
 - '&8/ag party hide &7— sal del mapa'
+
+# 1.4.5 - Categorías de herramientas de staff + respaldos automáticos
+button_back_staff: '&fVolver a herramientas de staff'
+back_staff_lore:
+- '&7Volver a las categorías de herramientas de staff.'
+section_marker_lore:
+- '&7Esta sección.'
+button_admin_auto_backups: '&eRespaldos automáticos de terrenos'
+admin_auto_backups_lore:
+- '&7Qué: respaldos graduales de terrenos — datos por'
+- '&7defecto, con captura de bloques opcional.'
+- '&7Cuándo: protección sin depender del staff.'
+- ' '
+- '&8Lotes limitados, regulados por TPS, retención topada.'
+- '&eClic para alternar.'
+button_admin_auto_backup_builds: '&eRespaldos auto: con bloques'
+admin_auto_backup_builds_lore:
+- '&7Qué: incluye bloques del mundo en los respaldos'
+- '&7automáticos — el motor integrado basta.'
+- '&7Cuándo: restauraciones completas, no solo datos.'
+- ' '
+- '&8Cuesta disco + CPU; retención limitada.'
+- '&eClic para alternar.'
+button_admin_backup_entities: '&eRespaldos: con entidades'
+admin_backup_entities_lore:
+- '&7Qué: incluye entidades en las copias —'
+- '&7marcos, soportes de armadura, cuadros.'
+- '&7Cuándo: los terrenos decorados regresan enteros.'
+- ' '
+- '&8Aplica en toda captura de bloques.'
+- '&eClic para alternar.'

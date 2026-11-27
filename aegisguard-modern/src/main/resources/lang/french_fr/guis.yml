@@ -5090,3 +5090,34 @@ party_map_lore:
 - '&7Votre équipe apparaît en icônes de têtes.'
 - '&7Les pings sont marqués en rouge.'
 - '&8/ag party hide &7— quittez la carte'
+
+# 1.4.5 - Catégories outils staff + sauvegardes auto
+button_back_staff: '&fRetour aux outils du staff'
+back_staff_lore:
+- '&7Retour aux catégories d''outils du staff.'
+section_marker_lore:
+- '&7Cette section.'
+button_admin_auto_backups: '&eSauvegardes auto des terrains'
+admin_auto_backups_lore:
+- '&7Quoi : sauvegardes graduelles des terrains —'
+- '&7données par défaut, passe de blocs en option.'
+- '&7Quand : une protection sans dépendre du staff.'
+- ' '
+- '&8Lots bornés, limités par le TPS, rétention plafonnée.'
+- '&eCliquez pour basculer.'
+button_admin_auto_backup_builds: '&eSauvegardes auto : blocs inclus'
+admin_auto_backup_builds_lore:
+- '&7Quoi : inclure les blocs du monde dans les'
+- '&7sauvegardes auto — le moteur intégré suffit.'
+- '&7Quand : restaurations complètes, pas que des données.'
+- ' '
+- '&8Coûte disque + CPU ; rétention bornée.'
+- '&eCliquez pour basculer.'
+button_admin_backup_entities: '&eSauvegardes : entités incluses'
+admin_backup_entities_lore:
+- '&7Quoi : inclure les entités dans les copies —'
+- '&7cadres, porte-armures, tableaux.'
+- '&7Quand : les terrains décorés se restaurent en entier.'
+- ' '
+- '&8S''applique à toute capture de blocs.'
+- '&eCliquez pour basculer.'

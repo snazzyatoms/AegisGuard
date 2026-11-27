@@ -5090,3 +5090,34 @@ party_map_lore:
 - '&7Deine Truppe erscheint als Kopf-Symbole.'
 - '&7Pings sind rot markiert.'
 - '&8/ag party hide &7— von der Karte verschwinden'
+
+# 1.4.5 - Staff-Tool-Kategorien + Auto-Backups
+button_back_staff: '&fZurück zu den Staff-Tools'
+back_staff_lore:
+- '&7Zurück zu den Staff-Tool-Kategorien.'
+section_marker_lore:
+- '&7Dieser Bereich.'
+button_admin_auto_backups: '&eAutomatische Plot-Backups'
+admin_auto_backups_lore:
+- '&7Was: schrittweise automatische Plot-Backups —'
+- '&7standardmäßig Daten, optional mit Block-Pass.'
+- '&7Wann: Schutz ohne Staff-Aufwand.'
+- ' '
+- '&8Begrenzte Batches, TPS-gedrosselt, Retention gedeckelt.'
+- '&eKlicken zum Umschalten.'
+button_admin_auto_backup_builds: '&eAuto-Backups: mit Blöcken'
+admin_auto_backup_builds_lore:
+- '&7Was: Weltblöcke in Auto-Backups einbeziehen —'
+- '&7die eingebaute Engine braucht keine Zusatzplugins.'
+- '&7Wann: volle Rücksetzungen statt nur Daten.'
+- ' '
+- '&8Kostet Plattenplatz + CPU; Retention bleibt begrenzt.'
+- '&eKlicken zum Umschalten.'
+button_admin_backup_entities: '&eBackups: mit Entities'
+admin_backup_entities_lore:
+- '&7Was: Entities in Blockkopien einbeziehen —'
+- '&7Rahmen, Rüstungsständer, Gemälde.'
+- '&7Wann: dekorierte Plots sollen komplett zurückkehren.'
+- ' '
+- '&8Gilt für jede Block-Erfassung.'
+- '&eKlicken zum Umschalten.'

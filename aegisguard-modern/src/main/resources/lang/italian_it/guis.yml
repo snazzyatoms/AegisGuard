@@ -5085,3 +5085,34 @@ party_map_lore:
 - '&7La tua squadra appare come icone di teste.'
 - '&7I ping sono segnalati in rosso.'
 - '&8/ag party hide &7— esci dalla mappa'
+
+# 1.4.5 - Categorie strumenti staff + backup automatici
+button_back_staff: '&fTorna agli strumenti staff'
+back_staff_lore:
+- '&7Torna alle categorie degli strumenti staff.'
+section_marker_lore:
+- '&7Questa sezione.'
+button_admin_auto_backups: '&eBackup automatici dei lotti'
+admin_auto_backups_lore:
+- '&7Cosa: backup graduali dei lotti — solo dati'
+- '&7di default, con passata blocchi opzionale.'
+- '&7Quando: protezione senza dipendere dallo staff.'
+- ' '
+- '&8Lotti limitati, frenati dal TPS, retention limitata.'
+- '&eClicca per alternare.'
+button_admin_auto_backup_builds: '&eBackup auto: blocchi inclusi'
+admin_auto_backup_builds_lore:
+- '&7Cosa: include i blocchi del mondo nei backup'
+- '&7automatici — il motore integrato basta da solo.'
+- '&7Quando: ripristini completi, non solo dati.'
+- ' '
+- '&8Costa disco + CPU; retention limitata.'
+- '&eClicca per alternare.'
+button_admin_backup_entities: '&eBackup: entità incluse'
+admin_backup_entities_lore:
+- '&7Cosa: include le entità nelle copie —'
+- '&7cornici, supporti armatura, quadri.'
+- '&7Quando: i lotti decorati tornano interi.'
+- ' '
+- '&8Vale per ogni cattura di blocchi.'
+- '&eClicca per alternare.'

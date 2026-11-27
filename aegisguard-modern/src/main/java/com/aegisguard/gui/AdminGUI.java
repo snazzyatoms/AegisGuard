@@ -79,19 +79,48 @@ public class AdminGUI {
         this.plugin = plugin;
     }
 
+    /** Hub + one sub-menu per section; the holder carries the page so handlers reopen where they started. */
+    public enum Category { HUB, POLICY, TERRITORY, RECOVERY, CONTENT }
+
     public static class AdminHolder implements InventoryHolder {
+        private final Category category;
+        public AdminHolder() { this(Category.HUB); }
+        public AdminHolder(Category category) { this.category = category == null ? Category.HUB : category; }
+        public Category category() { return category; }
         @Override public Inventory getInventory() { return null; }
     }
 
+    private static Material categoryIcon(Category category) {
+        return switch (category) {
+            case POLICY -> Material.SHIELD;
+            case TERRITORY -> Material.LODESTONE;
+            case RECOVERY -> Material.TOTEM_OF_UNDYING;
+            case CONTENT -> Material.ENDER_CHEST;
+            default -> Material.ENCHANTED_GOLDEN_APPLE;
+        };
+    }
+
     public void open(Player player) {
+        open(player, Category.HUB);
+    }
+
+    public void open(Player player, Category category) {
         if (!plugin.isAdmin(player)) {
             sendKey(player, "no_perm", "&cError: You do not have permission for this.");
             plugin.effects().playError(player);
             return;
         }
+        if (category == Category.HUB) {
+            openHub(player);
+        } else {
+            openCategory(player, category);
+        }
+    }
 
+    /** Category cards: each colored band is one large click target into its sub-menu. */
+    private void openHub(Player player) {
         String title = plugin.gui().title(player, "admin_menu_title", "&c&l⚔ High Guardian Tools ⚔");
-        Inventory inv = Bukkit.createInventory(new AdminHolder(), SIZE, title);
+        Inventory inv = Bukkit.createInventory(new AdminHolder(Category.HUB), SIZE, title);
 
         ItemStack filler = GUIManager.getFiller();
         int[] borderSlots = {
@@ -118,29 +147,194 @@ public class AdminGUI {
                 "staff_policy_section_name", "&eOperational Policy",
                 "staff_policy_section_lore",
                 List.of(
-                        "&7This row: server-wide operating policy.",
-                        "&7Toggle only during maintenance windows",
-                        "&7when you understand the side effects."
+                        "&7Server-wide operating policy toggles.",
+                        "&7Maintenance, proxy sync, limits, cleanup.",
+                        " ",
+                        "&eClick to open the policy panel."
                 ),
-                9, 16, 17);
+                "open_cat_policy",
+                9, 10, 11, 12, 13, 14, 15, 16, 17);
         addSectionFrame(player, inv, Material.LIME_STAINED_GLASS_PANE,
                 "staff_territory_section_name", "&aTerritory & Claims",
                 "staff_territory_section_lore",
                 List.of(
                         "&7Browse claims, convert plots, set spawn,",
-                        "&7world rules, and expansion requests."
+                        "&7world rules, and expansion requests.",
+                        " ",
+                        "&eClick to open the territory panel."
                 ),
+                "open_cat_territory",
                 18, 19, 20, 21, 22, 23, 24, 25, 26);
         addSectionFrame(player, inv, Material.MAGENTA_STAINED_GLASS_PANE,
                 "staff_recovery_section_name", "&dRecovery",
                 recoverySectionLoreKey(),
                 recoverySectionLoreDefault(),
+                "open_cat_recovery",
                 27, 28, 29, 30, 31, 32, 33, 34, 35);
         addSectionFrame(player, inv, Material.CYAN_STAINED_GLASS_PANE,
                 "staff_toolbelt_section_name", "&bContent & Maintenance",
                 "staff_modules_section_lore",
-                List.of("&7Routes, Arena, Season, and server upkeep."),
+                List.of(
+                        "&7Routes, Arena, Season, and server upkeep.",
+                        " ",
+                        "&eClick to open the content panel."
+                ),
+                "open_cat_content",
                 36, 37, 38, 39, 40, 41, 42, 43, 44);
+
+        inv.setItem(13, categoryCard(player, Category.POLICY));
+        inv.setItem(22, categoryCard(player, Category.TERRITORY));
+        inv.setItem(31, categoryCard(player, Category.RECOVERY));
+        inv.setItem(40, categoryCard(player, Category.CONTENT));
+
+        addNavBar(player, inv, "back_main");
+        player.openInventory(inv);
+        plugin.effects().playMenuOpen(player);
+    }
+
+    /** One sub-menu per category; tools keep their hub slot positions. */
+    private void openCategory(Player player, Category category) {
+        Inventory inv = Bukkit.createInventory(new AdminHolder(category), SIZE,
+                plugin.gui().title(player, sectionNameKey(category), sectionNameFallback(category)));
+
+        Material band = switch (category) {
+            case POLICY -> Material.YELLOW_STAINED_GLASS_PANE;
+            case TERRITORY -> Material.LIME_STAINED_GLASS_PANE;
+            case RECOVERY -> Material.MAGENTA_STAINED_GLASS_PANE;
+            default -> Material.CYAN_STAINED_GLASS_PANE;
+        };
+        for (int slot : new int[] { 0, 1, 2, 3, 5, 6, 7, 8 }) {
+            ItemStack marker = GUIManager.createItem(band,
+                    plugin.gui().tr(player, sectionNameKey(category), sectionNameFallback(category)),
+                    plugin.gui().trList(player, "section_marker_lore", List.of("&7This section.")));
+            tagAction(marker, "section_marker");
+            inv.setItem(slot, marker);
+        }
+        inv.setItem(4, categoryCard(player, category));
+
+        switch (category) {
+            case POLICY -> populatePolicy(player, inv);
+            case TERRITORY -> {
+                addExpansionQueueItems(player, inv);
+                addPlotListItem(player, inv);
+                addWorldControlsItem(player, inv);
+                addTerritoryOpsItems(player, inv);
+            }
+            case RECOVERY -> {
+                addDiagnosticsItem(player, inv);
+                addSnapshotItems(player, inv);
+                addMigrationItem(player, inv);
+                addAuditItem(player, inv);
+            }
+            default -> {
+                addContentUpkeepItems(player, inv);
+                addContentGameItems(player, inv);
+            }
+        }
+
+        addNavBar(player, inv, "back_staff");
+        player.openInventory(inv);
+        plugin.effects().playMenuOpen(player);
+    }
+
+    private String sectionNameKey(Category category) {
+        return switch (category) {
+            case POLICY -> "staff_policy_section_name";
+            case TERRITORY -> "staff_territory_section_name";
+            case RECOVERY -> "staff_recovery_section_name";
+            case CONTENT -> "staff_toolbelt_section_name";
+            default -> "admin_menu_title";
+        };
+    }
+
+    private String sectionNameFallback(Category category) {
+        return switch (category) {
+            case POLICY -> "&eOperational Policy";
+            case TERRITORY -> "&aTerritory & Claims";
+            case RECOVERY -> "&dRecovery";
+            case CONTENT -> "&bContent & Maintenance";
+            default -> "&c&l⚔ High Guardian Tools ⚔";
+        };
+    }
+
+    /** The clickable card centered in each hub band and atop each sub-menu. */
+    private ItemStack categoryCard(Player player, Category category) {
+        ItemStack card = GUIManager.createItem(categoryIcon(category),
+                plugin.gui().tr(player, sectionNameKey(category), sectionNameFallback(category)),
+                plugin.gui().trList(player, categoryCardLoreKey(category), categoryCardLoreDefault(category)));
+        tagAction(card, "open_cat_" + category.name().toLowerCase());
+        return card;
+    }
+
+    private String categoryCardLoreKey(Category category) {
+        return switch (category) {
+            case POLICY -> "staff_policy_section_lore";
+            case TERRITORY -> "staff_territory_section_lore";
+            case RECOVERY -> recoverySectionLoreKey();
+            case CONTENT -> "staff_modules_section_lore";
+            default -> "staff_command_center_lore";
+        };
+    }
+
+    private List<String> categoryCardLoreDefault(Category category) {
+        return switch (category) {
+            case POLICY -> List.of("&7Maintenance, proxy, limits, cleanup toggles.");
+            case TERRITORY -> List.of("&7Claims, spawn, world rules, expansion queue.");
+            case RECOVERY -> recoverySectionLoreDefault();
+            case CONTENT -> List.of("&7Routes, Arena, Season, and server upkeep.");
+            default -> List.of();
+        };
+    }
+
+    private void addNavBar(Player player, Inventory inv, String backAction) {
+        ItemStack close = GUIManager.createItem(
+                Material.BARRIER,
+                plugin.gui().tr(player, "button_exit", "&c✖ Close"),
+                plugin.gui().trList(player, "exit_lore", List.of("&7Close this menu."))
+        );
+        tagAction(close, "close_menu");
+        inv.setItem(SLOT_NAV_EXIT, close);
+
+        ItemStack settings = GUIManager.createItem(
+                Material.COMPARATOR,
+                plugin.gui().tr(player, "button_player_settings", "&e⚙ Settings"),
+                plugin.gui().trList(player, "player_settings_lore",
+                        List.of("&7Adjust language, sounds,", "&7and notification settings."))
+        );
+        tagAction(settings, "open_settings");
+        inv.setItem(SLOT_NAV_SETTINGS, settings);
+
+        boolean staffBack = "back_staff".equals(backAction);
+        ItemStack back = GUIManager.createItem(
+                Material.ARROW,
+                plugin.gui().tr(player,
+                        staffBack ? "button_back_staff" : "button_back_menu",
+                        staffBack ? "&fReturn to Staff Tools" : "&fReturn to Menu"),
+                plugin.gui().trList(player,
+                        staffBack ? "back_staff_lore" : "back_menu_lore",
+                        staffBack
+                                ? List.of("&7Return to the staff tool categories.")
+                                : List.of("&7Return to the main dashboard."))
+        );
+        tagAction(back, backAction);
+        inv.setItem(SLOT_NAV_BACK, back);
+    }
+
+    /** Fill a row with same-styled panes that all perform one action — the band is the button. */
+    private void addSectionFrame(Player player, Inventory inv, Material material,
+                               String titleKey, String titleFallback,
+                               String loreKey, List<String> loreFallback,
+                               String action, int... slots) {
+        String title = plugin.gui().tr(player, titleKey, titleFallback);
+        List<String> lore = plugin.gui().trList(player, loreKey, loreFallback);
+        for (int slot : slots) {
+            ItemStack marker = GUIManager.createItem(material, title, lore);
+            tagAction(marker, action);
+            inv.setItem(slot, marker);
+        }
+    }
+
+    private void populatePolicy(Player player, Inventory inv) {
 
         // --- SETTINGS TOGGLES (harmless left, power/risk right) ---
         addToggle(player, inv, SLOT_TOGGLE_BROADCAST,
@@ -221,7 +415,9 @@ public class AdminGUI {
         if (mod(com.aegisguard.config.Modules.Id.EXPANSIONS)) {
             addExpansionModeToggle(player, inv);
         }
+    }
 
+    private void addExpansionQueueItems(Player player, Inventory inv) {
         if (mod(com.aegisguard.config.Modules.Id.EXPANSIONS)) {
         ItemStack requests = GUIManager.createItem(
                 Material.AMETHYST_CLUSTER,
@@ -249,7 +445,9 @@ public class AdminGUI {
         tagAction(instantApprovals, "open_instant_approvals");
         inv.setItem(SLOT_TOOL_INSTANT_APPROVALS, instantApprovals);
         }
+    }
 
+    private void addPlotListItem(Player player, Inventory inv) {
         ItemStack plotList = GUIManager.createItem(
                 Material.WRITABLE_BOOK,
                 plugin.gui().tr(player, "admin_plot_list_title", "&bPlot List"),
@@ -262,7 +460,9 @@ public class AdminGUI {
         );
         tagAction(plotList, "open_plot_list");
         inv.setItem(SLOT_TOOL_PLOT_LIST, plotList);
+    }
 
+    private void addDiagnosticsItem(Player player, Inventory inv) {
         ItemStack diagnostics = GUIManager.createItem(
                 Material.COMPASS,
                 plugin.gui().tr(player, "button_admin_diagnostics", "&bDiagnostics"),
@@ -276,7 +476,9 @@ public class AdminGUI {
         );
         tagAction(diagnostics, "open_diagnostics");
         inv.setItem(SLOT_TOOL_DIAGNOSTICS, diagnostics);
+    }
 
+    private void addContentUpkeepItems(Player player, Inventory inv) {
         // Reload All Settings (tagged)
         ItemStack reloadAll = GUIManager.createItem(
                 Material.REDSTONE,
@@ -322,7 +524,9 @@ public class AdminGUI {
         );
         tagAction(refreshLang, "refresh_lang");
         inv.setItem(SLOT_TOOL_REFRESH_LANG, refreshLang);
+    }
 
+    private void addSnapshotItems(Player player, Inventory inv) {
         // Snapshots (enabled/disabled) (tagged either way)
         boolean snapshotsEnabled = plugin.getSnapshotManager() != null
                 && mod(com.aegisguard.config.Modules.Id.SNAPSHOTS);
@@ -337,7 +541,56 @@ public class AdminGUI {
             inv.setItem(SLOT_TOOL_SNAPSHOTS, snapshots);
             addSnapshotScheduleButton(player, inv);
         }
+        addAutoBackupItems(player, inv);
+    }
 
+    /** In-menu controls for the automatic backup pipeline — the built-in engine needs no WorldEdit. */
+    private void addAutoBackupItems(Player player, Inventory inv) {
+        addToggle(player, inv, 33,
+                "snapshots.automatic_player.enabled",
+                "button_admin_auto_backups", "admin_auto_backups_lore",
+                Material.ENDER_CHEST, false,
+                List.of(
+                        "&7What: gradual automatic plot backups — data by",
+                        "&7default, with an optional built-in build pass.",
+                        "&7When: protection without relying on staff.",
+                        " ",
+                        "&8Bounded batches, TPS-throttled, retention-capped.",
+                        "&eClick to toggle."
+                ),
+                "toggle_auto_player_backups"
+        );
+        addToggle(player, inv, 34,
+                "snapshots.automatic_player.build_backup.enabled",
+                "button_admin_auto_backup_builds", "admin_auto_backup_builds_lore",
+                Material.BRICKS, false,
+                List.of(
+                        "&7What: include world blocks in automatic backups —",
+                        "&7the built-in engine needs no extra plugins.",
+                        "&7When: you want full rollbacks, not just data.",
+                        " ",
+                        "&8Costs disk + CPU; retention stays bounded.",
+                        "&eClick to toggle."
+                ),
+                "toggle_auto_backup_builds"
+        );
+        addToggle(player, inv, 35,
+                "snapshots.build_backup.copy_entities",
+                "button_admin_backup_entities", "admin_backup_entities_lore",
+                Material.ARMOR_STAND, false,
+                List.of(
+                        "&7What: include entities in build copies —",
+                        "&7item frames, armor stands, paintings.",
+                        "&7When: decorated plots should restore fully.",
+                        " ",
+                        "&8Applies wherever a build copy is captured.",
+                        "&eClick to toggle."
+                ),
+                "toggle_backup_entities"
+        );
+    }
+
+    private void addWorldControlsItem(Player player, Inventory inv) {
         ItemStack worldControls = GUIManager.createItem(
                 Material.LECTERN,
                 plugin.gui().tr(player, "button_admin_world_controls", "&b🌍 World Controls"),
@@ -351,7 +604,9 @@ public class AdminGUI {
         );
         tagAction(worldControls, "open_world_controls");
         inv.setItem(SLOT_TOOL_WORLD_CONTROLS, worldControls);
+    }
 
+    private void addMigrationItem(Player player, Inventory inv) {
         ItemStack migration = GUIManager.createItem(
                 Material.BLAZE_ROD,
                 plugin.gui().tr(player, "button_admin_migration", "&6Migration Wizard"),
@@ -366,7 +621,9 @@ public class AdminGUI {
         );
         tagAction(migration, "open_migration");
         inv.setItem(SLOT_TOOL_MIGRATION, migration);
+    }
 
+    private void addContentGameItems(Player player, Inventory inv) {
         if (mod(com.aegisguard.config.Modules.Id.ROUTES)
                 && (player.hasPermission("aegis.admin.routes") || plugin.isAdmin(player))) {
             ItemStack routes = GUIManager.createItem(
@@ -416,7 +673,9 @@ public class AdminGUI {
             tagAction(arena, "open_arena");
             inv.setItem(SLOT_TOOL_ARENA, arena);
         }
+    }
 
+    private void addAuditItem(Player player, Inventory inv) {
         if (mod(com.aegisguard.config.Modules.Id.AUDIT)
                 && player.hasPermission("aegis.admin.audit")) {
             ItemStack auditLedger = GUIManager.createItem(
@@ -433,7 +692,9 @@ public class AdminGUI {
             tagAction(auditLedger, "open_audit");
             inv.setItem(SLOT_TOOL_AUDIT_LEDGER, auditLedger);
         }
+    }
 
+    private void addTerritoryOpsItems(Player player, Inventory inv) {
         ItemStack setSpawn = GUIManager.createItem(
                 Material.RESPAWN_ANCHOR,
                 plugin.gui().tr(player, "button_admin_set_spawn", "&aSet Current Plot as Spawn"),
@@ -467,40 +728,12 @@ public class AdminGUI {
         );
         tagAction(convert, "open_convert_server");
         inv.setItem(SLOT_TOOL_CONVERT, convert);
-
-        ItemStack close = GUIManager.createItem(
-                Material.BARRIER,
-                plugin.gui().tr(player, "button_exit", "&c✖ Close"),
-                plugin.gui().trList(player, "exit_lore", List.of("&7Close this menu."))
-        );
-        tagAction(close, "close_menu");
-        inv.setItem(SLOT_NAV_EXIT, close);
-
-        ItemStack settings = GUIManager.createItem(
-                Material.COMPARATOR,
-                plugin.gui().tr(player, "button_player_settings", "&e⚙ Settings"),
-                plugin.gui().trList(player, "player_settings_lore",
-                        List.of("&7Adjust language, sounds,", "&7and notification settings."))
-        );
-        tagAction(settings, "open_settings");
-        inv.setItem(SLOT_NAV_SETTINGS, settings);
-
-        // --- NAVIGATION ---
-        ItemStack back = GUIManager.createItem(
-                Material.ARROW,
-                plugin.gui().tr(player, "button_back_menu", "&fReturn to Menu"),
-                plugin.gui().trList(player, "back_menu_lore", List.of("&7Return to the main dashboard."))
-        );
-        tagAction(back, "back_main");
-        inv.setItem(SLOT_NAV_BACK, back);
-
-        player.openInventory(inv);
-        plugin.effects().playMenuOpen(player);
     }
 
     public void handleClick(Player player, InventoryClickEvent e) {
         // Only respond when the TOP inventory is ours.
-        if (!(e.getView().getTopInventory().getHolder() instanceof AdminHolder)) return;
+        if (!(e.getView().getTopInventory().getHolder() instanceof AdminHolder holder)) return;
+        Category from = holder.category();
 
         // Cancel everything (prevents item stealing / shift-moves).
         e.setCancelled(true);
@@ -523,16 +756,26 @@ public class AdminGUI {
         if (action == null || action.isBlank()) return;
 
         switch (action) {
+            // --- Category navigation ---
+            case "open_cat_policy" -> { plugin.effects().playMenuFlip(player); open(player, Category.POLICY); }
+            case "open_cat_territory" -> { plugin.effects().playMenuFlip(player); open(player, Category.TERRITORY); }
+            case "open_cat_recovery" -> { plugin.effects().playMenuFlip(player); open(player, Category.RECOVERY); }
+            case "open_cat_content" -> { plugin.effects().playMenuFlip(player); open(player, Category.CONTENT); }
+            case "back_staff" -> { plugin.effects().playMenuFlip(player); open(player); }
+
             // --- Toggles ---
-            case "toggle_auto_remove_banned" -> { GUIManager.playClick(player); toggleAndReopen(player, "admin.auto_remove_banned", false); }
-            case "toggle_bypass_claim_limit" -> { GUIManager.playClick(player); toggleAndReopen(player, "admin.bypass_claim_limit", false); }
-            case "toggle_broadcast_admin_actions" -> { GUIManager.playClick(player); toggleAndReopen(player, "admin.broadcast_admin_actions", false); }
-            case "toggle_unlimited_plots" -> { GUIManager.playClick(player); toggleAndReopen(player, "admin.unlimited_plots", true); }
-            case "toggle_proxy_sync" -> { GUIManager.playClick(player); toggleAndReopen(player, "sync.proxy.enabled", false); }
-            case "toggle_low_overhead_mode" -> { GUIManager.playClick(player); toggleAndReopen(player, "performance.low_overhead_mode", false); }
+            case "toggle_auto_remove_banned" -> { GUIManager.playClick(player); toggleAndReopen(player, "admin.auto_remove_banned", false, from); }
+            case "toggle_bypass_claim_limit" -> { GUIManager.playClick(player); toggleAndReopen(player, "admin.bypass_claim_limit", false, from); }
+            case "toggle_broadcast_admin_actions" -> { GUIManager.playClick(player); toggleAndReopen(player, "admin.broadcast_admin_actions", false, from); }
+            case "toggle_unlimited_plots" -> { GUIManager.playClick(player); toggleAndReopen(player, "admin.unlimited_plots", true, from); }
+            case "toggle_proxy_sync" -> { GUIManager.playClick(player); toggleAndReopen(player, "sync.proxy.enabled", false, from); }
+            case "toggle_low_overhead_mode" -> { GUIManager.playClick(player); toggleAndReopen(player, "performance.low_overhead_mode", false, from); }
+            case "toggle_auto_player_backups" -> { GUIManager.playClick(player); toggleAndReopen(player, "snapshots.automatic_player.enabled", false, from); }
+            case "toggle_auto_backup_builds" -> { GUIManager.playClick(player); toggleAndReopen(player, "snapshots.automatic_player.build_backup.enabled", false, from); }
+            case "toggle_backup_entities" -> { GUIManager.playClick(player); toggleAndReopen(player, "snapshots.build_backup.copy_entities", false, from); }
             case "toggle_expansion_approval_mode" -> {
                 if (!mod(com.aegisguard.config.Modules.Id.EXPANSIONS)) return;
-                GUIManager.playClick(player); cycleExpansionApprovalMode(player);
+                GUIManager.playClick(player); cycleExpansionApprovalMode(player, from);
             }
 
             // --- Tools ---
@@ -548,8 +791,8 @@ public class AdminGUI {
             case "open_plot_list" -> { plugin.gui().plotList().open(player, 0); plugin.effects().playMenuFlip(player); }
             case "open_diagnostics" -> { plugin.gui().doctor().open(player); plugin.effects().playMenuFlip(player); }
 
-            case "reload_all" -> handleReloadAll(player);
-            case "refresh_lang" -> handleRefreshLang(player);
+            case "reload_all" -> handleReloadAll(player, from);
+            case "refresh_lang" -> handleRefreshLang(player, from);
 
             case "open_snapshots" -> {
                 if (!mod(com.aegisguard.config.Modules.Id.SNAPSHOTS) || plugin.getSnapshotManager() == null) {
@@ -563,7 +806,7 @@ public class AdminGUI {
             case "cycle_snapshot_schedule" -> {
                 if (!mod(com.aegisguard.config.Modules.Id.SNAPSHOTS)) return;
                 GUIManager.playClick(player);
-                cycleSnapshotSchedule(player);
+                cycleSnapshotSchedule(player, from);
             }
 
             case "open_world_controls" -> {
@@ -626,7 +869,7 @@ public class AdminGUI {
 
 
 
-            case "set_current_plot_spawn" -> setCurrentPlotAsSpawn(player);
+            case "set_current_plot_spawn" -> setCurrentPlotAsSpawn(player, from);
             case "open_convert_server" -> {
                 plugin.effects().playMenuFlip(player);
                 plugin.gui().convertToServer().openFromStanding(player);
@@ -646,7 +889,7 @@ public class AdminGUI {
         }
     }
 
-    private void setCurrentPlotAsSpawn(Player player) {
+    private void setCurrentPlotAsSpawn(Player player, Category from) {
         Plot plot = plugin.store().getPlotAt(player.getLocation());
         if (plot == null || !plot.isServerZone()) {
             sendKey(player, "spawn_requires_staff_plot", "&cStand inside a staff/server plot to set Spawn.");
@@ -680,12 +923,12 @@ public class AdminGUI {
         plugin.store().savePlot(plot);
         sendKey(player, "spawn_destination_set", "&aThis staff plot is now the public Spawn destination.");
         plugin.effects().playConfirm(player);
-        open(player);
+        open(player, from);
     }
 
     // --- 1.2.6 QoL: safer reload handlers split out for clarity ---
 
-    private void handleReloadAll(Player player) {
+    private void handleReloadAll(Player player, Category from) {
         plugin.effects().playMenuFlip(player);
         sendKey(player, "admin_reloading", "&eReloading AegisGuard settings...");
 
@@ -723,12 +966,12 @@ public class AdminGUI {
             plugin.runMain(player, () -> {
                 sendKey(player, "admin_reload_complete", "&aReload complete.");
                 plugin.effects().playConfirm(player);
-                open(player);
+                open(player, from);
             });
         });
     }
 
-    private void handleRefreshLang(Player player) {
+    private void handleRefreshLang(Player player, Category from) {
         plugin.effects().playMenuFlip(player);
         sendKey(player, "admin_refreshing_lang", "&aRefreshing language packs...");
 
@@ -748,7 +991,7 @@ public class AdminGUI {
             plugin.runMain(player, () -> {
                 sendKey(player, "admin_refresh_lang_complete", "&aLanguage packs refreshed.");
                 plugin.effects().playConfirm(player);
-                open(player);
+                open(player, from);
             });
         });
     }
@@ -875,7 +1118,7 @@ public class AdminGUI {
      * Cycle expansions.approval_mode between QUEUE and INSTANT, persist to config.yml,
      * and keep the preferred nested key in sync so runtime reads update immediately.
      */
-    private void cycleExpansionApprovalMode(Player p) {
+    private void cycleExpansionApprovalMode(Player p, Category from) {
         boolean nextInstant = !isExpansionInstantMode();
         String next = nextInstant ? "INSTANT" : "QUEUE";
 
@@ -913,7 +1156,7 @@ public class AdminGUI {
                                 : "&6Expansion approval set to Queue (staff review)."
                 );
                 plugin.effects().playConfirm(p);
-                open(p);
+                open(p, from);
             });
         });
     }
@@ -924,7 +1167,7 @@ public class AdminGUI {
      * - Save config on the server/global thread, then reopen for the player.
      * - Reload cfg wrapper (if present) on main thread.
      */
-    private void toggleAndReopen(Player p, String path, boolean def) {
+    private void toggleAndReopen(Player p, String path, boolean def, Category from) {
         boolean current = plugin.getConfig().getBoolean(path, def);
         boolean next = !current;
 
@@ -949,7 +1192,7 @@ public class AdminGUI {
                 String msg = next ? "&aSetting enabled." : "&cSetting disabled.";
                 sendKey(p, next ? "admin_setting_enabled" : "admin_setting_disabled", msg);
 
-                open(p);
+                open(p, from);
             });
         });
     }
@@ -996,7 +1239,7 @@ public class AdminGUI {
         inv.setItem(SLOT_TOOL_SNAPSHOT_SCHEDULE, it);
     }
 
-    private void cycleSnapshotSchedule(Player p) {
+    private void cycleSnapshotSchedule(Player p, Category from) {
         if (plugin.getSnapshotManager() == null) {
             sendKey(p, "snapshots_disabled", "&cSnapshots are disabled.");
             plugin.effects().playError(p);
@@ -1018,7 +1261,7 @@ public class AdminGUI {
                         Map.of("MINUTES", String.valueOf(next)));
                 p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
                 plugin.effects().playConfirm(p);
-                open(p);
+                open(p, from);
             });
         });
     }

@@ -83,7 +83,7 @@ player_settings_lore:
 - '&7Personal preferences and tongue.'
 admin_menu_title: '&c✦ High Guardian Tools ✦'
 admin_menu_lore:
-- '&7Operator Access Only'
+- '&7Staff Access Only'
 button_claimblocks_exchange: '&aClaimBlock Exchange'
 claimblocks_exchange_lore:
 - '&7Buy or sell ClaimBlocks with coin.'
@@ -781,7 +781,7 @@ admin_snapshots_lore:
 - ' '
 - '&7Saves plot records: owner, wards,'
 - '&7company, and bounds. Not world-blocks.'
-- '&eEnable snapshots.build_backup and install WorldEdit/FAWE.'
+- '&eEnable snapshots.build_backup — the built-in engine keeps the masonry.'
 button_admin_snapshots_disabled: '&8📸 Snapshots Disabled'
 admin_snapshots_disabled_lore:
 - '&7Snapshot system is disabled.'
@@ -4411,7 +4411,7 @@ staff_territory_section_lore:
 staff_recovery_section_name: '&dRecovery'
 staff_recovery_section_lore:
   - '&7Plot-data copies, audit, doctor,'
-  - '&7and migration. Copies save no masonry.'
+  - '&7and migration. Masonry copies via config.'
 staff_modules_section_lore:
   - '&7Routes, Arena, tongue refresh, and reload.'
 button_admin_snapshot_schedule: '&dTimed Copies: {STATE}'
@@ -4437,7 +4437,8 @@ snapshot_create_here_lore:
   - ' '
   - '&eClick to copy.'
   - ' '
-  - '&eEnable snapshots.build_backup and install WorldEdit/FAWE.'
+  - '&eEnable snapshots.build_backup — the built-in'
+  - '&eengine keeps the masonry; WorldEdit be optional.'
 snapshot_create_server_zones_name: '&bCopy All Server Holdings'
 snapshot_create_server_zones_lore:
   - '&7Copy plot data for every server or spawn plot.'
@@ -4449,41 +4450,42 @@ snapshot_scope_header_lore:
   - '&7Claim copies save plot records:'
   - '&7owner, wards, company, and bounds.'
   - ' '
-  - '&eEnable snapshots.build_backup and install WorldEdit/FAWE.'
+  - '&eEnable snapshots.build_backup — the built-in'
+  - '&eengine keeps the masonry; WorldEdit be optional.'
 snapshot_create_no_plot: '&cStand within a holding to copy it.'
 snapshot_create_no_server_zones: '&cNo server holdings were found to copy.'
-snapshot_created_here_builds: '&aSaved plot data and queued a WorldEdit build backup.'
+snapshot_created_here_builds: '&aSaved plot data and queued a masonry backup.'
 snapshot_created_here_too_large: '&aSaved plot data. Build copy skipped: plot exceeds max_volume.'
 snapshot_create_here_lore_builds:
-  - '&7Copy plot data for the claim you stand in.'
-  - '&aAlso copies world blocks via WorldEdit/FAWE.'
+  - '&7Copy plot data for the land thou standest in.'
+  - '&aAlso keeps the world-blocks by the built-in engine.'
   - ' '
-  - '&eClick to create.'
+  - '&eClick to copy.'
 snapshot_create_here_lore_need_we:
-  - '&7Copy plot data for the claim you stand in.'
-  - '&eInstall WorldEdit or FAWE to enable build copies.'
+  - '&7Copy plot data for the land thou standest in.'
+  - '&eThe build-engine be unavailable — records only.'
   - ' '
-  - '&eClick to create plot-data snapshot.'
+  - '&eClick to copy plot records.'
 snapshot_scope_header_lore_builds:
-  - '&7Claim snapshots save plot records.'
-  - '&aBuild copies are on for this plot when size allows.'
-  - '&7Restore pastes blocks after claim-data rollback.'
+  - '&7Claim copies save plot records.'
+  - '&aMasonry copies be on when the size alloweth.'
+  - '&7Restore layeth blocks after the records return.'
 snapshot_scope_header_lore_need_we:
-  - '&7Claim snapshots save plot records.'
-  - '&eInstall WorldEdit or FAWE to copy builds.'
+  - '&7Claim copies save plot records.'
+  - '&eThe build-engine be unavailable — records only.'
 admin_snapshots_lore_builds:
   - '&7What: browse recovery points and restore claims.'
-  - '&aWorldEdit build copies are enabled for staff snapshots.'
+  - '&aMasonry copies be enabled for staff copies.'
   - ' '
-  - '&cRollback overwrites the live claim — confirm carefully.'
+  - '&cRollback overwriteth the living claim — confirm carefully.'
   - '&eClick to open.'
 admin_snapshots_lore_need_we:
   - '&7What: browse recovery points and restore claims.'
-  - '&eInstall WorldEdit or FAWE to copy builds.'
+  - '&eThe build-engine be unavailable — records only.'
   - ' '
   - '&eClick to open.'
 staff_recovery_section_lore_builds:
-  - '&7Claim snapshots, optional WorldEdit build copies,'
+  - '&7Plot copies, masonry copies if thou wilst,'
   - '&7audit, doctor, and migration.'
 snapshot_item_lore_builds:
   - '&7Owner: &f{OWNER}'
@@ -4494,10 +4496,10 @@ snapshot_item_lore_builds:
   - '&7Triggered By: &f{ACTOR}'
   - '&7Radius: &a{RADIUS}'
   - ' '
-  - '&aThis snapshot includes a WorldEdit build copy.'
-  - '&cRollback overwrites the live claim.'
+  - '&aThis copy keepeth the masonry.'
+  - '&cRollback overwriteth the living claim.'
   - '&aShift-Left-Click: &7Rollback (confirm twice)'
-  - '&cShift-Right-Click: &7Delete this snapshot'
+  - '&cShift-Right-Click: &7Delete this copy'
 
 snapshot_created_here: '&aPlot-data copy saved. Masonry was not taken.'
 snapshot_created_server_zones: '&aSaved {COUNT} server-holding copies. Full masonry backups were queued where enabled and fitting.'
@@ -6025,3 +6027,12 @@ admin_backup_entities_lore:
 - '&eClick to toggle.'
 
 admin_cat_open_hint: '&eClick to open this panel.'
+
+button_plot_backups: '&b📸 Plot Copies'
+plot_backups_lore:
+  - '&7Save and rewind restore-marks for'
+  - '&7thy claim — built in, no add-ons.'
+  - ' '
+  - '&eClick to open.'
+plot_backups_locked_lore:
+  - '&cStand upon land thou ownest to manage its copies.'

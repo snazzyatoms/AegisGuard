@@ -1136,7 +1136,7 @@ admin_snapshots_lore:
 - ' '
 - '&7Saves plot records: owner, flags,'
 - '&7members, and bounds. Not world blocks unless build backup is on.'
-- '&eEnable snapshots.build_backup and install WorldEdit/FAWE.'
+- '&eEnable snapshots.build_backup — the built-in engine handles blocks.'
 button_admin_snapshots_disabled: '&8📸 Disabled'
 admin_snapshots_disabled_lore:
 - '&7Claim snapshots are disabled in config.'
@@ -4396,7 +4396,7 @@ staff_territory_section_lore:
 staff_recovery_section_name: '&dRecovery'
 staff_recovery_section_lore:
   - '&7Claim-data snapshots, audit, doctor,'
-  - '&7and migration. Build copies need WorldEdit.'
+  - '&7and migration. Enable build copies in config.'
 staff_modules_section_lore:
   - '&7Routes, Arena, language refresh, and reload.'
 button_admin_snapshot_schedule: '&dAuto Snapshots: {STATE}'
@@ -4422,16 +4422,16 @@ snapshot_create_here_lore:
   - ' '
   - '&eClick to create.'
   - ' '
-  - '&eEnable snapshots.build_backup and install'
-  - '&eWorldEdit or FAWE for full plot backups.'
+  - '&eEnable snapshots.build_backup — the built-in'
+  - '&eengine copies blocks; WorldEdit/FAWE optional.'
 snapshot_create_here_lore_builds:
   - '&7Copy plot data for the claim you stand in.'
-  - '&aAlso copies world blocks via WorldEdit/FAWE.'
+  - '&aAlso copies world blocks via the built-in engine.'
   - ' '
   - '&eClick to create.'
 snapshot_create_here_lore_need_we:
   - '&7Copy plot data for the claim you stand in.'
-  - '&eInstall WorldEdit or FAWE to enable build copies.'
+  - '&eBuild-copy engine unavailable — data only.'
   - ' '
   - '&eClick to create plot-data snapshot.'
 snapshot_create_server_zones_name: '&bSnapshot All Server Zones'
@@ -4445,19 +4445,19 @@ snapshot_scope_header_lore:
   - '&7Claim snapshots save plot records:'
   - '&7owner, flags, members, and bounds.'
   - ' '
-  - '&eEnable snapshots.build_backup and install'
-  - '&eWorldEdit or FAWE for full plot backups.'
+  - '&eEnable snapshots.build_backup — the built-in'
+  - '&eengine copies blocks; WorldEdit/FAWE optional.'
 snapshot_scope_header_lore_builds:
   - '&7Claim snapshots save plot records.'
   - '&aBuild copies are on for this plot when size allows.'
   - '&7Restore pastes blocks after claim-data rollback.'
 snapshot_scope_header_lore_need_we:
   - '&7Claim snapshots save plot records.'
-  - '&eInstall WorldEdit or FAWE to copy builds.'
+  - '&eBuild-copy engine unavailable — data only.'
 snapshot_create_no_plot: '&cStand inside a plot to snapshot it.'
 snapshot_create_no_server_zones: '&cNo server plots were found to snapshot.'
 snapshot_created_here: '&aSaved plot-data snapshot. Builds were not copied.'
-snapshot_created_here_builds: '&aSaved plot data and queued a WorldEdit build backup.'
+snapshot_created_here_builds: '&aSaved plot data and queued a build backup.'
 snapshot_created_here_too_large: '&aSaved plot data. Build copy skipped: plot exceeds max_volume.'
 snapshot_created_server_zones: '&aSaved {COUNT} server-zone snapshots. Full build backups were queued where enabled and compatible.'
 codex_root_whats_new_name: '&eWhat''s New in 1.4.5'
@@ -4838,7 +4838,7 @@ plot_chat_button_lore:
 - '&7for members of this claim.'
 
 admin_menu_lore:
-- '&7Operator-only access'
+- '&7Staff-only access'
 
 auction_item_lore:
 - '&7Current bid: &e{BID}'
@@ -6089,3 +6089,12 @@ admin_backup_entities_lore:
 - '&eClick to toggle.'
 
 admin_cat_open_hint: '&eClick to open this panel.'
+
+button_plot_backups: '&b📸 Plot Backups'
+plot_backups_lore:
+  - '&7Save and rewind restore points for'
+  - '&7your claim — built in, no add-ons.'
+  - ' '
+  - '&eClick to open.'
+plot_backups_locked_lore:
+  - '&cStand on a plot you own to manage backups.'

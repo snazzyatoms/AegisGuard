@@ -25,6 +25,7 @@ public class PlayerGUI {
     private static final int SLOT_INFO = 4;
     private static final int SLOT_SHORTCUT_FLAGS = 20;
     private static final int SLOT_SHORTCUT_STATUS = 21;
+    private static final int SLOT_SHORTCUT_BACKUPS = 22;
     private static final int SLOT_SHORTCUT_TRAVEL = 23;
     private static final int SLOT_SHORTCUT_MARKET = 24;
     private static final int SLOT_DOOR_TERRITORY = 29;
@@ -177,6 +178,20 @@ public class PlayerGUI {
                     Material.COMPASS,
                     t(player, "visit_gui_title", "&a🧭 Travel"),
                     tl(player, "visit_button_lore", List.of("&7Visit plots, warps, beacons,", "&7and arrival settings."))
+            ));
+        }
+
+        if (ctx.showBackups) {
+            boolean ownPlot = ctx.plot != null && (ctx.plot.isOwner(player.getUniqueId()) || ctx.admin);
+            inv.setItem(SLOT_SHORTCUT_BACKUPS, GUIManager.createItem(
+                    ownPlot ? Material.SPYGLASS : Material.GRAY_DYE,
+                    t(player, "button_plot_backups", "&b📸 Plot Backups"),
+                    tl(player, ownPlot ? "plot_backups_lore" : "plot_backups_locked_lore",
+                            ownPlot
+                                    ? List.of("&7Save and rewind restore points for", "&7your claim — built in, no add-ons.",
+                                    " ",
+                                    "&eClick to open.")
+                                    : List.of("&cStand on a plot you own to manage backups."))
             ));
         }
 
@@ -443,7 +458,7 @@ public class PlayerGUI {
             inv.setItem(SLOT_ADMIN, GUIManager.createItem(
                     Material.REDSTONE_BLOCK,
                     t(player, "admin_menu_title", "&c🛠 Admin Menu"),
-                    tl(player, "admin_menu_lore", List.of("&7Operator Access Only"))
+                    tl(player, "admin_menu_lore", List.of("&7Staff Access Only"))
             ));
             ItemStack reloadHub = GUIManager.createItem(
                     Material.REDSTONE,
@@ -540,6 +555,9 @@ public class PlayerGUI {
                 if (!mod(com.aegisguard.config.Modules.Id.TRAVEL)) return false;
                 plugin.gui().travelHub().open(player);
                 return true;
+            }
+            case SLOT_SHORTCUT_BACKUPS -> {
+                return openBackups(player, plot);
             }
             case SLOT_SHORTCUT_MARKET -> {
                 return openMarket(player, plot);
@@ -786,6 +804,24 @@ public class PlayerGUI {
         return true;
     }
 
+    private boolean openBackups(Player player, Plot plot) {
+        boolean enabled = plugin.getConfig().getBoolean("self_backup.enabled", true);
+        try {
+            enabled = enabled && plugin.modules().on(com.aegisguard.config.Modules.Id.SELF_BACKUP);
+        } catch (Throwable ignored) { }
+        if (!enabled || (!player.hasPermission("aegis.backup") && !plugin.isAdmin(player))) {
+            return false;
+        }
+        if (plot == null || (!plot.isOwner(player.getUniqueId()) && !plugin.isAdmin(player))) {
+            send(player, "backup_stand_on_own_plot", "&cStand on a plot you own to manage its backups.");
+            return true;
+        }
+        if (plugin.gui().backup() != null) {
+            plugin.gui().backup().open(player, plot, 0);
+        }
+        return true;
+    }
+
     private boolean openZoning(Player player, Plot plot, boolean canManage) {
         if (!mod(com.aegisguard.config.Modules.Id.ZONING)) return false;
         com.aegisguard.data.Zone rentedZone = plot == null ? null : plot.getRentedZoneAt(player.getLocation());
@@ -842,6 +878,7 @@ public class PlayerGUI {
         final boolean showPlotChat;
         final boolean showGatherings;
         final boolean showSuccession;
+        final boolean showBackups;
 
         private Context(PlayerGUI gui, Player player) {
             this.plot = gui.plugin.store().getPlotAt(player.getLocation());
@@ -887,6 +924,11 @@ public class PlayerGUI {
             this.showPlotChat = gui.mod(com.aegisguard.config.Modules.Id.PLOT_CHAT);
             this.showGatherings = gui.mod(com.aegisguard.config.Modules.Id.GATHERINGS);
             this.showSuccession = gui.mod(com.aegisguard.config.Modules.Id.SUCCESSION);
+            boolean backups = gui.mod(com.aegisguard.config.Modules.Id.SELF_BACKUP)
+                    && gui.plugin.getConfig().getBoolean("self_backup.enabled", true)
+                    && gui.plugin.gui().backup() != null;
+            this.showBackups = backups
+                    && (player.hasPermission("aegis.backup") || this.admin);
             this.localMarket = plot != null
                     && gui.plugin.marketBridges() != null
                     && gui.plugin.marketBridges().preferLocalWhenInPlot()

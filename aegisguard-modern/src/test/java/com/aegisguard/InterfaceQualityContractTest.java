@@ -88,6 +88,7 @@ class InterfaceQualityContractTest {
         assertTrue(player.contains("HUB, TERRITORY, ACCESS, ECONOMY, EXPLORE"));
         assertTrue(player.contains("SLOT_SHORTCUT_FLAGS"));
         assertTrue(player.contains("SLOT_SHORTCUT_STATUS"));
+        assertTrue(player.contains("SLOT_SHORTCUT_BACKUPS"));
         assertTrue(player.contains("SLOT_SHORTCUT_TRAVEL"));
         assertTrue(player.contains("SLOT_SHORTCUT_MARKET"));
         assertTrue(player.contains("SLOT_DOOR_TERRITORY"));

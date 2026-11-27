@@ -68,7 +68,7 @@ public final class DoctorRepairGUI {
         if (action == null) return;
 
         switch (action) {
-            case "doctor_back" -> plugin.gui().admin().open(player);
+            case "doctor_back" -> plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.RECOVERY);
             case "doctor_exit" -> {
                 player.closeInventory();
                 plugin.effects().playMenuClose(player);

@@ -126,7 +126,7 @@ public final class SeasonAdminGUI {
         int slot = event.getRawSlot();
         SeasonService seasons = plugin.seasons();
         if (slot == 48) {
-            plugin.gui().admin().open(player);
+            plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.CONTENT);
             plugin.effects().playMenuFlip(player);
             return;
         }

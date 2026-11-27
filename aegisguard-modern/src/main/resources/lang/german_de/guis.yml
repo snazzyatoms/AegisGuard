@@ -5121,3 +5121,5 @@ admin_backup_entities_lore:
 - ' '
 - '&8Gilt für jede Block-Erfassung.'
 - '&eKlicken zum Umschalten.'
+
+admin_cat_open_hint: '&eKlicken zum Öffnen dieses Bereichs.'

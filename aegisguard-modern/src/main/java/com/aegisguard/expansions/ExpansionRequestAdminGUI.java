@@ -306,7 +306,7 @@ public class ExpansionRequestAdminGUI {
                     plugin.effects().playMenuFlip(player);
                     return;
                 }
-                case "back_admin" -> { plugin.gui().admin().open(player); plugin.effects().playMenuFlip(player); return; }
+                case "back_admin" -> { plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY); plugin.effects().playMenuFlip(player); return; }
                 case "close_menu" -> { player.closeInventory(); plugin.effects().playMenuClose(player); return; }
                 case "expansion_none" -> { plugin.effects().playError(player); return; }
                 case "expansion_entry" -> { /* continue */ }

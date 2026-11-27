@@ -195,7 +195,7 @@ public final class WorldControlsGUI {
         int slot = event.getRawSlot();
         if (holder.worldName() == null) {
             if (slot == 45) openList(player, holder.page() - 1);
-            else if (slot == 48) plugin.gui().admin().open(player);
+            else if (slot == 48) plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY);
             else if (slot == 49) close(player);
             else if (slot == 53) openList(player, holder.page() + 1);
             else if (slot >= 9 && slot < 45) {

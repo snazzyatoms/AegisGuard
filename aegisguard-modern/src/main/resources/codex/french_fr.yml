@@ -6137,3 +6137,5 @@ admin_backup_entities_lore:
 - ' '
 - '&8S''applique à toute capture de blocs.'
 - '&eCliquez pour basculer.'
+
+admin_cat_open_hint: '&eCliquez pour ouvrir ce panneau.'

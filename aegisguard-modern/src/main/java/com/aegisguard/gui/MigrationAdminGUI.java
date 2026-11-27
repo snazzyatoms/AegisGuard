@@ -344,7 +344,7 @@ public class MigrationAdminGUI {
                 plugin.gui().doctor().open(player);
             }
             case "close_menu" -> { player.closeInventory(); plugin.effects().playMenuClose(player); }
-            case "back_admin" -> { plugin.gui().admin().open(player); plugin.effects().playMenuFlip(player); }
+            case "back_admin" -> { plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.RECOVERY); plugin.effects().playMenuFlip(player); }
             case "back_wizard" -> open(player, holder.getSuggested());
             case "preview_griefprevention" -> preview(player, SourcePlugin.GRIEFPREVENTION);
             case "preview_griefdefender" -> preview(player, SourcePlugin.GRIEFDEFENDER);

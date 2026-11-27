@@ -49,7 +49,6 @@ public class AdminGUI {
     private static final int SLOT_TOGGLE_AUTO_REMOVE = 15;
     private static final int SLOT_TOGGLE_EXPANSION_MODE = 16;
 
-    private static final int SLOT_SECTION_TERRITORY = 18;
     private static final int SLOT_TOOL_PLOT_LIST     = 19;
     private static final int SLOT_TOOL_CONVERT        = 20;
     private static final int SLOT_TOOL_SET_SPAWN      = 21;
@@ -57,14 +56,12 @@ public class AdminGUI {
     private static final int SLOT_TOOL_REQUESTS      = 23;
     private static final int SLOT_TOOL_INSTANT_APPROVALS = 24;
 
-    private static final int SLOT_SECTION_RECOVERY = 27;
     private static final int SLOT_TOOL_SNAPSHOTS     = 28;
     private static final int SLOT_TOOL_SNAPSHOT_SCHEDULE = 29;
     private static final int SLOT_TOOL_DIAGNOSTICS   = 30;
     private static final int SLOT_TOOL_MIGRATION      = 31;
     private static final int SLOT_TOOL_AUDIT_LEDGER   = 32;
 
-    private static final int SLOT_SECTION_MODULES = 36;
     private static final int SLOT_TOOL_ROUTES         = 37;
     private static final int SLOT_TOOL_ARENA          = 38;
     private static final int SLOT_TOOL_SEASON         = 39;
@@ -210,7 +207,12 @@ public class AdminGUI {
             tagAction(marker, "section_marker");
             inv.setItem(slot, marker);
         }
-        inv.setItem(4, categoryCard(player, category));
+        // The header card describes the open panel — inert, not a re-entry.
+        ItemStack header = GUIManager.createItem(categoryIcon(category),
+                plugin.gui().tr(player, sectionNameKey(category), sectionNameFallback(category)),
+                plugin.gui().trList(player, categoryCardLoreKey(category), categoryCardLoreDefault(category)));
+        tagAction(header, "section_marker");
+        inv.setItem(4, header);
 
         switch (category) {
             case POLICY -> populatePolicy(player, inv);
@@ -233,6 +235,8 @@ public class AdminGUI {
         }
 
         addNavBar(player, inv, "back_staff");
+        ItemStack filler = GUIManager.getFiller();
+        for (int slot : new int[] { 45, 46, 50, 51, 52, 53 }) inv.setItem(slot, filler);
         player.openInventory(inv);
         plugin.effects().playMenuOpen(player);
     }
@@ -257,11 +261,13 @@ public class AdminGUI {
         };
     }
 
-    /** The clickable card centered in each hub band and atop each sub-menu. */
+    /** The clickable card centered in each hub band. */
     private ItemStack categoryCard(Player player, Category category) {
-        ItemStack card = GUIManager.createItem(categoryIcon(category),
-                plugin.gui().tr(player, sectionNameKey(category), sectionNameFallback(category)),
+        List<String> lore = new java.util.ArrayList<>(
                 plugin.gui().trList(player, categoryCardLoreKey(category), categoryCardLoreDefault(category)));
+        lore.add(plugin.gui().tr(player, "admin_cat_open_hint", "&eClick to open this panel."));
+        ItemStack card = GUIManager.createItem(categoryIcon(category),
+                plugin.gui().tr(player, sectionNameKey(category), sectionNameFallback(category)), lore);
         tagAction(card, "open_cat_" + category.name().toLowerCase());
         return card;
     }
@@ -1195,19 +1201,6 @@ public class AdminGUI {
                 open(p, from);
             });
         });
-    }
-
-    private void addSectionFrame(Player player, Inventory inv, Material material,
-                                 String titleKey, String titleFallback,
-                                 String loreKey, List<String> loreFallback,
-                                 int... slots) {
-        String title = plugin.gui().tr(player, titleKey, titleFallback);
-        List<String> lore = plugin.gui().trList(player, loreKey, loreFallback);
-        for (int slot : slots) {
-            ItemStack marker = GUIManager.createItem(material, title, lore);
-            tagAction(marker, "section_marker");
-            inv.setItem(slot, marker);
-        }
     }
 
     private void addSnapshotScheduleButton(Player p, Inventory inv) {

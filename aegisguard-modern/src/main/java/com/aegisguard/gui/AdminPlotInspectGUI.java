@@ -208,7 +208,7 @@ public class AdminPlotInspectGUI {
                     player.closeInventory();
                 });
             }
-            case "back_admin" -> plugin.gui().admin().open(player);
+            case "back_admin" -> plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY);
             case "close_menu" -> {
                 player.closeInventory();
                 plugin.effects().playMenuClose(player);

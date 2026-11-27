@@ -192,7 +192,7 @@ public class RouteAdminGUI {
         if (e.getCurrentItem() == null || !canEdit(player)) return;
 
         int slot = e.getRawSlot();
-        if (slot == 45) { plugin.gui().admin().open(player); return; }
+        if (slot == 45) { plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.CONTENT); return; }
         if (slot == 49) { player.closeInventory(); return; }
 
         if (slot == 40) {

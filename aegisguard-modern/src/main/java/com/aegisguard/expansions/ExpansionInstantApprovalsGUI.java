@@ -277,7 +277,7 @@ public class ExpansionInstantApprovalsGUI {
             case "prev_page" -> { open(player, page - 1); plugin.effects().playMenuFlip(player); }
             case "next_page" -> { open(player, page + 1); plugin.effects().playMenuFlip(player); }
             case "open_pending" -> { plugin.gui().expansionAdmin().open(player); plugin.effects().playMenuFlip(player); }
-            case "back_admin" -> { plugin.gui().admin().open(player); plugin.effects().playMenuFlip(player); }
+            case "back_admin" -> { plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY); plugin.effects().playMenuFlip(player); }
             case "close_menu" -> { player.closeInventory(); plugin.effects().playMenuClose(player); }
             case "instant_none", "instant_entry" -> {
                 sendSystem(player, "expansion_instant_read_only",

@@ -5116,3 +5116,5 @@ admin_backup_entities_lore:
 - ' '
 - '&8Applies wherever a build copy is captured.'
 - '&eClick to toggle.'
+
+admin_cat_open_hint: '&eClick to open this panel.'

@@ -296,7 +296,7 @@ public class AdminPlotListGUI {
             switch (action) {
                 case "prev_page" -> { openFiltered(player, holder.getOwnerFilter(), holder.getOwnerName(), currentPage - 1); return; }
                 case "next_page" -> { openFiltered(player, holder.getOwnerFilter(), holder.getOwnerName(), currentPage + 1); return; }
-                case "back_admin" -> { plugin.gui().admin().open(player); return; }
+                case "back_admin" -> { plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY); return; }
                 case "close_menu" -> { player.closeInventory(); plugin.effects().playMenuClose(player); return; }
                 case "plot_entry" -> { /* handled below */ }
                 default -> { /* ignore */ }

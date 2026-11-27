@@ -4796,3 +4796,5 @@ admin_backup_entities_lore:
 - ' '
 - '&8Vale para toda captura de bloques.'
 - '&eClic para alternar.'
+
+admin_cat_open_hint: '&eClic para abrir este panel.'

@@ -174,7 +174,7 @@ public class StorageMigrateGUI {
         boolean doctor = Boolean.TRUE.equals(returnToDoctor.remove(player.getUniqueId()));
         plugin.effects().playMenuFlip(player);
         if (doctor) plugin.gui().doctor().open(player);
-        else plugin.gui().admin().open(player);
+        else plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.RECOVERY);
     }
 
     private void fill(Inventory inv) {

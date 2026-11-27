@@ -435,7 +435,7 @@ public class SnapshotAdminGUI {
             switch (action) {
                 case "prev_page" -> { open(player, page - 1, holder.getFilter()); plugin.effects().playMenuFlip(player); return; }
                 case "next_page" -> { open(player, page + 1, holder.getFilter()); plugin.effects().playMenuFlip(player); return; }
-                case "back_admin" -> { plugin.gui().admin().open(player); plugin.effects().playMenuFlip(player); return; }
+                case "back_admin" -> { plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.RECOVERY); plugin.effects().playMenuFlip(player); return; }
                 case "close_menu" -> { player.closeInventory(); plugin.effects().playMenuClose(player); return; }
                 case "snapshots_none" -> { plugin.effects().playError(player); return; }
                 case "create_here" -> { createStandingSnapshot(player, page, holder.getFilter()); return; }

@@ -388,7 +388,7 @@ public class ConvertToServerGUI {
             }
             case "wand_open_admin" -> {
                 plugin.effects().playMenuFlip(player);
-                plugin.gui().admin().open(player);
+                plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY);
             }
             case "convert_close" -> {
                 player.closeInventory();
@@ -412,7 +412,7 @@ public class ConvertToServerGUI {
             }
             case "convert_back_admin" -> {
                 plugin.effects().playMenuFlip(player);
-                plugin.gui().admin().open(player);
+                plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY);
             }
             case "convert_blocked" -> {
                 plugin.effects().playError(player);
@@ -443,7 +443,7 @@ public class ConvertToServerGUI {
             }
             case "convert_confirm_back" -> {
                 if (plot != null) openSelect(player, plot);
-                else plugin.gui().admin().open(player);
+                else plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY);
             }
             case "convert_confirm_yes" -> {
                 if (plot == null) {
@@ -457,7 +457,7 @@ public class ConvertToServerGUI {
                     // Stewardship helper opens Claim Settings when configured; otherwise close cleanly.
                     if (!plugin.cfg().raw().getBoolean("admin.wand.open_settings_after_claim", true)) {
                         player.closeInventory();
-                        plugin.gui().admin().open(player);
+                        plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.TERRITORY);
                     }
                 } else {
                     plugin.effects().playError(player);

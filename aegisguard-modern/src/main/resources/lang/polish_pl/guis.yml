@@ -5119,3 +5119,5 @@ admin_backup_entities_lore:
 - ' '
 - '&8Obowiązuje przy każdym zapisie bloków.'
 - '&eKliknij, by przełączyć.'
+
+admin_cat_open_hint: '&eKliknij, aby otworzyć ten panel.'

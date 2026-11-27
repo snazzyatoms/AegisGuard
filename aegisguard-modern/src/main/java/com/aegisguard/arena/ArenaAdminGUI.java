@@ -213,7 +213,7 @@ public final class ArenaAdminGUI {
 
         if (holder instanceof ArenaAdminHolder menu) {
             if (slot == 45) {
-                plugin.gui().admin().open(player);
+                plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.CONTENT);
                 return;
             }
             if (slot == 49) {

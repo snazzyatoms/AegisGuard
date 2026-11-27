@@ -223,7 +223,7 @@ public class AuditAdminGUI {
         switch (action) {
             case "prev_page" -> { open(player, holder.getFilter(), holder.getPage() - 1); plugin.effects().playMenuFlip(player); }
             case "next_page" -> { open(player, holder.getFilter(), holder.getPage() + 1); plugin.effects().playMenuFlip(player); }
-            case "back_admin" -> { plugin.gui().admin().open(player); plugin.effects().playMenuFlip(player); }
+            case "back_admin" -> { plugin.gui().admin().open(player, com.aegisguard.gui.AdminGUI.Category.RECOVERY); plugin.effects().playMenuFlip(player); }
             case "close_menu" -> { player.closeInventory(); plugin.effects().playMenuClose(player); }
             case "audit_none" -> plugin.effects().playError(player);
             case "cycle_filter" -> { open(player, nextFilter(holder.getFilter()), 0); plugin.effects().playMenuFlip(player); }

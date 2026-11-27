@@ -47,6 +47,9 @@ public enum RestoreScope {
                 : EnumSet.copyOf(requested);
         if (scopes.contains(SELF_SERVICE)) {
             scopes.removeAll(SELF_SERVICE_FORBIDDEN);
+            // A bare marker still means "owner restore" — guarantee the safe subset
+            // rather than restoring nothing because the caller forgot to add scopes.
+            scopes.addAll(SELF_SERVICE_SCOPES);
             return scopes;
         }
         if (scopes.remove(FULL_DATA)) scopes.addAll(DATA_SCOPES);

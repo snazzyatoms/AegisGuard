@@ -185,6 +185,11 @@ public final class PartyService implements Listener {
         Party party = partyByPlayer.remove(playerId);
         if (party == null) return null;
         party.removeMember(playerId);
+        // Cached member state is only meaningful while grouped — drop it so the
+        // caches stay bounded by current party size, not everyone ever grouped.
+        memberNames.remove(playerId);
+        memberSkins.remove(playerId);
+        lastPositions.remove(playerId);
         if (party.isEmpty()) {
             parties.remove(party.getPartyId());
         }

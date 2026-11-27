@@ -38,6 +38,7 @@ public final class PartyMapRenderer extends MapRenderer {
     private final AegisGuard plugin;
     private final PartyService parties;
     private static final long FACE_RETRY_MS = 300_000L; // failed fetches back off 5 minutes
+    private static final int FACE_CACHE_CAP = 1024; // evict-all bound; entries repopulate lazily
 
     private final Map<UUID, BufferedImage> faces = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> faceLoading = new ConcurrentHashMap<>();
@@ -124,6 +125,11 @@ public final class PartyMapRenderer extends MapRenderer {
 
     /** Kick an async skin fetch once per member; failures back off instead of retrying per frame. */
     private void requestFace(UUID memberId) {
+        if (faces.size() > FACE_CACHE_CAP) {
+            // Bounded cache — parties churn players forever; evicted faces simply refetch.
+            faces.clear();
+            faceRetryAt.clear();
+        }
         Long retryAt = faceRetryAt.get(memberId);
         if (retryAt != null && retryAt > System.currentTimeMillis()) return;
         if (faceLoading.putIfAbsent(memberId, Boolean.TRUE) != null) return;
@@ -146,6 +152,7 @@ public final class PartyMapRenderer extends MapRenderer {
 
     /** A bright per-member marker so players without fetchable skins still show on the radar. */
     private BufferedImage fallbackIcon(UUID memberId) {
+        if (fallbacks.size() > FACE_CACHE_CAP) fallbacks.clear();
         return fallbacks.computeIfAbsent(memberId, PartyMapRenderer::buildFallbackIcon);
     }
 

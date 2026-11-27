@@ -74,6 +74,17 @@ class RestoreScopeTest {
     }
 
     @Test
+    void bareSelfServiceMarkerExpandsToTheSafeSubset() {
+        // normalize must read a lone SELF_SERVICE as "an owner restore" — never an
+        // empty restore that silently does nothing.
+        EnumSet<RestoreScope> scopes = RestoreScope.normalize(Set.of(RestoreScope.SELF_SERVICE));
+        assertTrue(scopes.contains(RestoreScope.MEMBERS_AND_ROLES));
+        assertTrue(scopes.contains(RestoreScope.PRESENTATION));
+        assertFalse(scopes.contains(RestoreScope.BUILD));
+        assertFalse(scopes.contains(RestoreScope.ECONOMY));
+    }
+
+    @Test
     void presentationDoesNotExpandIntoFullSettings() {
         EnumSet<RestoreScope> scopes = RestoreScope.normalize(Set.of(RestoreScope.PRESENTATION));
         assertTrue(scopes.contains(RestoreScope.PRESENTATION));

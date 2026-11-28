@@ -4,7 +4,6 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.ArenaParty;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -35,15 +34,17 @@ public final class PartyService implements Listener {
     private final Map<UUID, Party> partyByPlayer = new ConcurrentHashMap<>();
     private final Map<UUID, Party> parties = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastInviteAt = new ConcurrentHashMap<>();
-    private final java.io.File storeFile;
-    /** If a load failed we refuse to overwrite the file with partial state. */
-    private volatile boolean storeHealthy = true;
+    private final PartyRosterStore roster;
+    /** Set once shutdown begins so a late async flush cannot write an emptied roster. */
+    private volatile boolean closed;
     /** Presence learned from remote rosters: memberId → where they are. */
     private final Map<UUID, RemoteMember> remotePresence = new ConcurrentHashMap<>();
     /** Last entity-thread-captured location per online member (tracker never reads
      *  another entity's state off its own region). */
     private final Map<UUID, org.bukkit.Location> lastPositions = new ConcurrentHashMap<>();
     private final Map<UUID, String> memberNames = new ConcurrentHashMap<>();
+    /** Hearts captured on the member's own entity thread. Absent until the first snapshot. */
+    private final Map<UUID, Double> memberHealth = new ConcurrentHashMap<>();
     /** Skin URL per member, captured on the member's entity thread (for the party map). */
     private final Map<UUID, String> memberSkins = new ConcurrentHashMap<>();
     /** Per-player preferences: see the tracker / hide own position. */
@@ -59,8 +60,24 @@ public final class PartyService implements Listener {
 
     public PartyService(AegisGuard plugin) {
         this.plugin = plugin;
-        this.storeFile = new java.io.File(plugin.getDataFolder(), "parties.yml");
-        load();
+        this.roster = new PartyRosterStore(
+                new java.io.File(plugin.getDataFolder(), "parties.yml"), rosterNotices());
+        applyLoaded(roster.load());
+    }
+
+    private PartyRosterStore.Notices rosterNotices() {
+        return new PartyRosterStore.Notices() {
+            @Override
+            public void severe(String key, String fallback, Throwable error, String... kv) {
+                if (error == null) plugin.console().severe(key, fallback, kv);
+                else plugin.console().severe(key, fallback, error, kv);
+            }
+
+            @Override
+            public void warning(String key, String fallback, String... kv) {
+                plugin.console().warning(key, fallback, kv);
+            }
+        };
     }
 
     public void setSidebar(PartySidebarService sidebar) { this.sidebar = sidebar; }
@@ -188,6 +205,7 @@ public final class PartyService implements Listener {
         // Cached member state is only meaningful while grouped — drop it so the
         // caches stay bounded by current party size, not everyone ever grouped.
         memberNames.remove(playerId);
+        memberHealth.remove(playerId);
         memberSkins.remove(playerId);
         lastPositions.remove(playerId);
         if (party.isEmpty()) {
@@ -233,13 +251,9 @@ public final class PartyService implements Listener {
         StringBuilder csv = new StringBuilder();
         for (UUID m : party.getMembers()) {
             if (csv.length() > 0) csv.append(',');
-            Player online = Bukkit.getPlayer(m);
-            RemoteMember known = remotePresence.get(m);
-            String name = online != null ? online.getName()
-                    : known != null ? known.name()
-                    : nameCache(m);
-            boolean on = online != null && online.isOnline();
-            csv.append(m).append('~').append(name == null ? "?" : name).append('~').append(on ? 1 : 0);
+            String name = displayName(m);
+            boolean on = Bukkit.getPlayer(m) != null;
+            csv.append(m).append('~').append(name).append('~').append(on ? 1 : 0);
         }
         fields.put("members", csv.toString());
         plugin.networkChat().publishParty(fields);
@@ -279,10 +293,7 @@ public final class PartyService implements Listener {
         if (memberIds.isEmpty()) return;
 
         Party mirror = parties.get(partyId);
-        boolean anyLocalOnline = memberIds.stream().anyMatch(id -> {
-            Player p = Bukkit.getPlayer(id);
-            return p != null && p.isOnline();
-        });
+        boolean anyLocalOnline = memberIds.stream().anyMatch(id -> Bukkit.getPlayer(id) != null);
         if (mirror == null && anyLocalOnline) {
             mirror = new Party(leaderId, title, partyId);
             parties.put(partyId, mirror);
@@ -310,11 +321,21 @@ public final class PartyService implements Listener {
         return memberId == null ? null : remotePresence.get(memberId);
     }
 
-    private String nameCache(UUID id) {
+    /** Cached display name, then the offline profile. Never reads a live entity. */
+    public String displayName(UUID id) {
+        if (id == null) return "?";
+        String cached = memberNames.get(id);
+        if (cached != null && !cached.isBlank()) return cached;
+        RemoteMember known = remotePresence.get(id);
+        if (known != null && known.name() != null && !known.name().isBlank() && !"?".equals(known.name())) {
+            return known.name();
+        }
         try {
             String name = Bukkit.getOfflinePlayer(id).getName();
-            return name == null ? "?" : name;
-        } catch (Throwable t) { return "?"; }
+            return name == null || name.isBlank() ? "?" : name;
+        } catch (Throwable t) {
+            return "?";
+        }
     }
 
     // ------------------------------------------------------------------
@@ -368,6 +389,11 @@ public final class PartyService implements Listener {
         return playerId == null ? null : memberNames.get(playerId);
     }
 
+    /** Cached health (0–20 scale) captured on the member's own thread, or null if not yet seen. */
+    public Double healthOf(UUID playerId) {
+        return playerId == null ? null : memberHealth.get(playerId);
+    }
+
     /** Cached skin URL captured on the member's own thread (null if never seen). */
     public String skinUrlOf(UUID playerId) {
         return playerId == null ? null : memberSkins.get(playerId);
@@ -400,16 +426,20 @@ public final class PartyService implements Listener {
             }
             for (UUID id : party.getMembers()) {
                 Player member = Bukkit.getPlayer(id);
-                if (member == null || !member.isOnline()) continue;
+                if (member == null) continue;
                 plugin.scheduler().runEntity(member, () -> tickMember(party, member, tracking), () -> { });
             }
         }
     }
 
-    /** Runs on the member's own entity thread. Position capture always runs (the sidebar
-     *  distance and party map both read the cache); only the HUD honors the toggle. */
-    private void tickMember(Party party, Player member, boolean tracking) {
+    /**
+     * Snapshots name, health, skin, and position. Caller must be on {@code member}'s entity thread.
+     * The sidebar and party map read only these caches for anyone except the viewer.
+     */
+    public void captureMember(Player member) {
+        if (member == null) return;
         memberNames.put(member.getUniqueId(), member.getName());
+        memberHealth.put(member.getUniqueId(), member.getHealth());
         try {
             java.net.URL skin = member.getPlayerProfile().getTextures().getSkin();
             if (skin != null) memberSkins.put(member.getUniqueId(), skin.toString());
@@ -417,6 +447,12 @@ public final class PartyService implements Listener {
         if (!isHidden(member.getUniqueId())) {
             lastPositions.put(member.getUniqueId(), member.getLocation().clone());
         }
+    }
+
+    /** Runs on the member's own entity thread. Position capture always runs (the sidebar
+     *  distance and party map both read the cache); only the HUD honors the toggle. */
+    private void tickMember(Party party, Player member, boolean tracking) {
+        captureMember(member);
         if (!tracking || !showsTracker(member.getUniqueId())) return;
         String hud = trackerHud(party, member);
         if (hud != null) com.aegisguard.util.Text.actionBar(member, hud);
@@ -510,7 +546,7 @@ public final class PartyService implements Listener {
         if (party == null) return out;
         for (UUID id : party.getMembers()) {
             Player p = Bukkit.getPlayer(id);
-            if (p != null && p.isOnline()) out.add(p);
+            if (p != null) out.add(p);
         }
         return out;
     }
@@ -550,96 +586,78 @@ public final class PartyService implements Listener {
             try { plugin.scheduler().cancel(trackerTicker); } catch (Throwable ignored) { }
             trackerTicker = null;
         }
-        save();
-        parties.clear();
-        partyByPlayer.clear();
-        lastInviteAt.clear();
-        remotePresence.clear();
-        lastPositions.clear();
-        memberNames.clear();
-        lastPingAt.clear();
+        synchronized (this) {
+            closed = true;
+            flushUnlocked(true);
+            parties.clear();
+            partyByPlayer.clear();
+            lastInviteAt.clear();
+            remotePresence.clear();
+            lastPositions.clear();
+            memberNames.clear();
+            memberHealth.clear();
+            lastPingAt.clear();
+        }
     }
 
     // ------------------------------------------------------------------
-    // Persistence — parties.yml, mirroring alliances.yml's safe-write style.
+    // Persistence — parties.yml. Writes are atomic; a bad load blocks every later write,
+    // including the flush on disable.
 
-    private void load() {
-        if (!storeFile.isFile()) return;
-        YamlConfiguration data;
-        try {
-            data = YamlConfiguration.loadConfiguration(storeFile);
-        } catch (Throwable t) {
-            storeHealthy = false;
-            plugin.getLogger().severe("Could not read parties.yml; keeping it untouched: " + t.getMessage());
-            return;
+    private void applyLoaded(PartyRosterStore.LoadResult result) {
+        if (result == null || result.status() != PartyRosterStore.Status.LOADED) return;
+        for (PartyRosterStore.StoredParty row : result.parties()) {
+            Party party = new Party(row.leader(), row.name(), row.id());
+            for (UUID member : row.members()) party.addMember(member);
+            if (party.isEmpty()) continue;
+            parties.put(party.getPartyId(), party);
+            for (UUID member : party.getMembers()) partyByPlayer.put(member, party);
         }
-        var list = data.getMapList("parties");
-        for (Map<?, ?> row : list) {
-            try {
-                UUID id = UUID.fromString(String.valueOf(row.get("id")));
-                UUID leader = UUID.fromString(String.valueOf(row.get("leader")));
-                String name = row.get("name") == null ? null : String.valueOf(row.get("name"));
-                Party party = new Party(leader, name, id);
-                Object rawMembers = row.get("members");
-                if (rawMembers instanceof java.util.List<?> memberList) {
-                    for (Object m : memberList) {
-                        try {
-                            party.addMember(UUID.fromString(String.valueOf(m)));
-                        } catch (Throwable ignored) { }
-                    }
-                }
-                if (party.isEmpty()) continue;
-                parties.put(party.getPartyId(), party);
-                for (UUID member : party.getMembers()) partyByPlayer.put(member, party);
-            } catch (Throwable skipped) {
-                plugin.getLogger().warning("Skipping malformed parties.yml row: " + skipped.getMessage());
-            }
-        }
-        for (Map<?, ?> row : data.getMapList("prefs")) {
-            try {
-                UUID id = UUID.fromString(String.valueOf(row.get("id")));
-                trackPref.put(id, Boolean.parseBoolean(String.valueOf(row.get("track"))));
-                hidePref.put(id, Boolean.parseBoolean(String.valueOf(row.get("hide"))));
-            } catch (Throwable ignored) { }
+        for (Map.Entry<UUID, PartyRosterStore.StoredPrefs> entry : result.prefs().entrySet()) {
+            trackPref.put(entry.getKey(), entry.getValue().track());
+            hidePref.put(entry.getKey(), entry.getValue().hide());
         }
     }
 
     private void saveAsync() {
-        plugin.scheduler().runAsync(this::save);
+        plugin.scheduler().runAsync(() -> flush(false));
     }
 
-    /** Writes parties.yml; refuses to clobber a file we failed to load. */
-    public synchronized void save() {
-        if (!storeHealthy || !enabled()) return;
-        YamlConfiguration out = new YamlConfiguration();
-        java.util.List<Map<String, Object>> rows = new java.util.ArrayList<>();
-        for (Party party : parties.values()) {
-            Map<String, Object> row = new java.util.HashMap<>();
-            row.put("id", party.getPartyId().toString());
-            row.put("name", party.getName());
-            row.put("leader", party.getLeaderId().toString());
-            java.util.List<String> members = new java.util.ArrayList<>();
-            for (UUID m : party.getMembers()) members.add(m.toString());
-            row.put("members", members);
-            rows.add(row);
+    /** Writes parties.yml when the module is on. Disable calls {@link #flush(boolean)} with force. */
+    public void save() {
+        flush(false);
+    }
+
+    /** {@code forceOnDisable} still writes when {@code party.enabled} is false. */
+    private void flush(boolean forceOnDisable) {
+        synchronized (this) {
+            if (closed && !forceOnDisable) return;
+            flushUnlocked(forceOnDisable);
         }
-        out.set("parties", rows);
-        java.util.List<Map<String, Object>> prefRows = new java.util.ArrayList<>();
+    }
+
+    private void flushUnlocked(boolean forceOnDisable) {
+        if (!PartyRosterStore.shouldWrite(forceOnDisable, enabled(), roster.isHealthy())) {
+            if (!roster.isHealthy()) roster.noteSaveBlocked();
+            return;
+        }
+        roster.save(snapshot());
+    }
+
+    private PartyRosterStore.Snapshot snapshot() {
+        java.util.List<PartyRosterStore.StoredParty> rows = new java.util.ArrayList<>();
+        for (Party party : parties.values()) {
+            rows.add(new PartyRosterStore.StoredParty(
+                    party.getPartyId(), party.getName(), party.getLeaderId(),
+                    java.util.List.copyOf(party.getMembers())));
+        }
+        java.util.Map<UUID, PartyRosterStore.StoredPrefs> prefs = new java.util.LinkedHashMap<>();
         Set<UUID> prefIds = new java.util.HashSet<>(trackPref.keySet());
         prefIds.addAll(hidePref.keySet());
         for (UUID id : prefIds) {
-            Map<String, Object> row = new java.util.HashMap<>();
-            row.put("id", id.toString());
-            row.put("track", showsTracker(id));
-            row.put("hide", isHidden(id));
-            prefRows.add(row);
+            prefs.put(id, new PartyRosterStore.StoredPrefs(showsTracker(id), isHidden(id)));
         }
-        out.set("prefs", prefRows);
-        try {
-            out.save(storeFile);
-        } catch (java.io.IOException e) {
-            plugin.getLogger().warning("Could not save parties.yml; changes remain in memory: " + e.getMessage());
-        }
+        return new PartyRosterStore.Snapshot(rows, prefs);
     }
 
     /** Immutable render model for the sidebar: title + member set + leader. */

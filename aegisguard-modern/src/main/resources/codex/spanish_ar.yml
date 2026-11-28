@@ -5698,6 +5698,13 @@ party_sidebar_remote_at: '&8@{SERVER}'
 party_sidebar_offline: '&8desconectado'
 party_sidebar_more: '&7+{COUNT} más…'
 party_sidebar_offline_count: '&8+{COUNT} desconectados'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST} m'
+log_parties_unreadable: 'No se pudo leer parties.yml ({ERROR}). Se dejó una copia aparte en {ASIDE}. El archivo original quedó intacto y no se va a pisar hasta que lo reparen y reinicien el servidor.'
+log_parties_save_blocked: 'No se va a pisar parties.yml porque falló la carga. Repará el archivo (quedó una copia aparte) y reiniciá. Los cambios del grupo en memoria no se guardan.'
+log_parties_save_failed: 'No se pudo guardar parties.yml; los cambios siguen en memoria: {ERROR}'
+log_parties_row_skipped: 'Se saltea una fila mal formada de parties.yml: {ERROR}'
+log_parties_backup_failed: 'No se pudo copiar parties.yml a {FILE} antes de guardar: {ERROR}'
 
 # ======================================
 # 1.4.5 - Explorador de respaldos (/ag backup)

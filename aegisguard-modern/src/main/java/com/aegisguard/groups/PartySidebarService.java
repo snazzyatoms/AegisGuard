@@ -21,10 +21,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * crowned, offline members greyed. Works for general parties and arena-run
  * parties alike (via {@link PartyService#viewFor}).
  *
- * <p>All scoreboard mutations hop to the owning entity thread on Folia; the
- * refresh loop only collects UUIDs globally and dispatches per player. Boards
- * a player already had are remembered and restored when the party ends, so we
- * never clobber another plugin's sidebar.
+ * <p>The refresh loop runs on the global region and only decides who is online.
+ * Each viewer's board is snapshotted and drawn on that viewer's entity thread.
+ * Health, name, and position for every other member come from caches filled on
+ * that member's own entity thread — the sidebar never calls {@code getHealth}
+ * or {@code getLocation} on someone else's player. Boards a player already had
+ * are remembered and restored when the party ends, so we never clobber another
+ * plugin's sidebar.
  */
 public final class PartySidebarService {
 
@@ -81,7 +84,7 @@ public final class PartySidebarService {
         return plugin.getConfig().getBoolean("party.sidebar.show_offline", true);
     }
 
-    /** Kick a refresh pass (call after membership changes). */
+    /** Schedule a refresh. Safe from a command thread: it does not read other players. */
     public void requestRefresh() { refresh(); }
 
     /** Start the health/name refresh loop. Safe to call once at enable. */
@@ -109,17 +112,19 @@ public final class PartySidebarService {
     private void refresh() {
         if (!sidebarEnabled()) return;
         for (Player viewer : Bukkit.getOnlinePlayers()) {
-            if (viewer == null || !viewer.isOnline()) continue;
-            PartyService.PartyView view = hidden.contains(viewer.getUniqueId())
-                    ? null
-                    : parties.viewFor(viewer.getUniqueId());
+            if (viewer == null) continue;
+            UUID viewerId = viewer.getUniqueId();
+            PartyService.PartyView view = hidden.contains(viewerId) ? null : parties.viewFor(viewerId);
             if (view == null) {
-                if (ourBoards.containsKey(viewer.getUniqueId())) clearBoard(viewer);
+                if (ourBoards.containsKey(viewerId)) clearBoard(viewer);
                 continue;
             }
-            List<String> lines = renderLines(viewer, view);
             Player target = viewer;
-            plugin.scheduler().runEntity(target, () -> applyBoard(target, view.title(), lines), () -> { });
+            plugin.scheduler().runEntity(target, () -> {
+                if (!target.isOnline()) return;
+                parties.captureMember(target);
+                applyBoard(target, view.title(), renderLines(target, view));
+            }, () -> { });
         }
     }
 
@@ -138,13 +143,11 @@ public final class PartySidebarService {
         int hiddenOffline = 0;
         for (UUID id : ordered) {
             if (shown >= max - 1) break;
-            Player member = Bukkit.getPlayer(id);
-            if (!showOffline() && !id.equals(viewer.getUniqueId())
-                    && (member == null || !member.isOnline())) {
+            if (!showOffline() && !id.equals(viewer.getUniqueId()) && Bukkit.getPlayer(id) == null) {
                 hiddenOffline++;
                 continue;
             }
-            lines.add(memberLine(viewer, member, id, view.leaderId()));
+            lines.add(memberLine(viewer, id, view.leaderId()));
             shown++;
         }
         int overflow = ordered.size() - shown - hiddenOffline;
@@ -155,43 +158,59 @@ public final class PartySidebarService {
         return lines;
     }
 
-    private String memberLine(Player viewer, Player p, UUID id, UUID leaderId) {
+    private String memberLine(Player viewer, UUID id, UUID leaderId) {
         boolean leader = id.equals(leaderId);
         boolean minimal = compact.contains(viewer.getUniqueId());
-        if (p == null || !p.isOnline()) {
+        if (Bukkit.getPlayer(id) == null) {
             // Remote member on another backend: name @server, not "offline".
-            PartyService.RemoteMember remote = plugin.parties() == null
-                    ? null : plugin.parties().remoteStatus(id);
+            PartyService.RemoteMember remote = parties.remoteStatus(id);
             if (remote != null && remote.online()) {
                 return "§b" + (leader ? "★ " : "● ") + remote.name() + " "
                         + tr(viewer, "party_sidebar_remote_at", "&8@{SERVER}",
                                 Map.of("SERVER", remote.server()));
             }
-            String name = remote != null ? remote.name()
-                    : p != null ? p.getName() : Bukkit.getOfflinePlayer(id).getName();
-            return "§7" + (leader ? "★ " : "○ ") + (name == null ? "?" : name) + " "
+            String name = remote != null && remote.name() != null && !remote.name().isBlank()
+                    ? remote.name() : parties.displayName(id);
+            return "§7" + (leader ? "★ " : "○ ") + name + " "
                     + tr(viewer, "party_sidebar_offline", "&8offline");
         }
         String nameColor = leader ? "§6" : "§f";
         String suffix = "";
         if (!minimal) {
             if (showHealth()) {
-                int hp = (int) Math.ceil(Math.max(0.0D, Math.min(p.getHealth(), 20.0D)));
-                String hpColor = hp >= 15 ? "§a" : hp >= 8 ? "§e" : "§c";
-                suffix += " " + hpColor + "❤" + hp;
+                Double health = parties.healthOf(id);
+                if (health != null) suffix += healthSuffix(health);
             }
             if (showDistance() && !id.equals(viewer.getUniqueId()) && !parties.isHidden(id)) {
-                try {
-                    org.bukkit.Location target = parties.positionOf(id);
-                    if (target != null && target.getWorld() != null
-                            && target.getWorld().equals(viewer.getWorld())) {
-                        int dist = (int) Math.round(viewer.getLocation().distance(target));
-                        suffix += " §8" + dist + "m";
-                    }
-                } catch (Throwable ignored) { }
+                suffix += distanceSuffix(viewer, id);
             }
         }
-        return nameColor + (leader ? "★ " : "● ") + p.getName() + suffix;
+        String name = parties.displayName(id);
+        return nameColor + (leader ? "★ " : "● ") + name + suffix;
+    }
+
+    /** Hearts from a snapshot. {@code health} is the raw player health, clamped to 0–20. */
+    public static String healthSuffix(double health) {
+        int hp = (int) Math.ceil(Math.max(0.0D, Math.min(health, 20.0D)));
+        String hpColor = hp >= 15 ? "§a" : hp >= 8 ? "§e" : "§c";
+        return " " + hpColor + "❤" + hp;
+    }
+
+    /** Same-world distance from the viewer. Caller is on the viewer's entity thread. */
+    private String distanceSuffix(Player viewer, UUID id) {
+        try {
+            org.bukkit.Location target = parties.positionOf(id);
+            org.bukkit.Location from = viewer.getLocation();
+            if (target == null || from.getWorld() == null || target.getWorld() == null
+                    || !from.getWorld().equals(target.getWorld())) {
+                return "";
+            }
+            int dist = (int) Math.round(from.distance(target));
+            return " " + tr(viewer, "party_sidebar_distance", "&8{DIST}m",
+                    Map.of("DIST", String.valueOf(dist)));
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     /** Localized sidebar fragment via the codex (falls back to English when absent). */

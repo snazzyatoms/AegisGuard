@@ -5996,6 +5996,13 @@ party_sidebar_remote_at: '&8@{SERVER}'
 party_sidebar_offline: '&8offline'
 party_sidebar_more: '&7+{COUNT} more…'
 party_sidebar_offline_count: '&8+{COUNT} offline'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST}m'
+log_parties_unreadable: 'Could not read parties.yml ({ERROR}). A copy was kept aside at {ASIDE}. The original was left untouched and saves are blocked until the file is repaired and the server is restarted.'
+log_parties_save_blocked: 'Refusing to overwrite parties.yml because loading it failed. Repair the file (a copy was kept aside) and restart. In-memory party changes stay unsaved.'
+log_parties_save_failed: 'Could not save parties.yml; changes remain in memory: {ERROR}'
+log_parties_row_skipped: 'Skipping malformed parties.yml row: {ERROR}'
+log_parties_backup_failed: 'Could not copy parties.yml to {FILE} before saving: {ERROR}'
 # 1.4.5 - Backup browser (/ag backup)
 # ======================================
 backup_gui_title: '&6Backups — {PLOT}'

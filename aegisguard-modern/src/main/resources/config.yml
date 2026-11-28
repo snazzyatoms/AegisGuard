@@ -362,9 +362,10 @@ party:
     # sidebar has a hard client limit).
     max_lines: 12
     # Detail switches — players can also go names-only with /ag party hud compact.
+    # Hearts come from a snapshot taken on each member's own region thread.
     show_health: true
-    # Distance ("35m") for same-world members. Disable on strict Folia setups
-    # if cross-region reads concern you — health names still work.
+    # Same-world distance ("35m"), also from that snapshot. Omitted until a
+    # position has been captured, when the member is hidden, or in another world.
     show_distance: true
     # List members who are offline (greyed). Hide them for a cleaner board.
     show_offline: true

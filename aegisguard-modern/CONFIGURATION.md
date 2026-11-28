@@ -1,4 +1,4 @@
-# AegisGuard 1.4.0 Configuration Guide
+# AegisGuard 1.4.5 Configuration Guide
 
 This guide is meant to help server owners set up AegisGuard quickly without having to guess which settings matter first. Players looking for gameplay help should start with the wiki's [Player Handbook](../wiki/Player-Handbook.md); the full install flow is in [Installation](../wiki/Installation.md).
 
@@ -51,6 +51,10 @@ Review these sections in order:
    Optional cooperative PvE dungeon module (`arena.enabled` is on by default; set false to disable).
    Supports Paper and Folia via an internal `ArenaScheduler` (entity/region/global/async).
    On Folia, Arena refuses to enable if required schedulers are missing (`/ag arena diag` shows the path).
+20. `self_backup`
+   Owner restore points from `/ag backup`. Also gated by `modules.self_backup`.
+21. `party`
+   Open-ended groups from `/ag party`, including the sidebar roster. Also gated by `modules.party`.
 
 ## Recommended Profiles
 
@@ -200,15 +204,15 @@ Owners and authorized members use `/ag activity`. Staff use `/agadmin activity` 
 
 ### Configuration migration
 
-`config_schema` is maintained by AegisGuard. Updating from 1.2.7 is a jar swap and server start: missing 1.3.0 keys are merged, live values are kept, and existing plots load as-is. When an older config is detected, version 1.3.0 creates a timestamped file under `plugins/AegisGuard/backups/`, validates critical bounds, and writes a report under `plugins/AegisGuard/reports/`. Migration is refused if the safety backup cannot be created. Staff can confirm with `/agadmin transition` (alias `/agadmin upgrade`). Doctor is optional (`/agadmin doctor scan`) and is not required to keep claims.
+`config_schema` is maintained by AegisGuard (current schema `1317` on 1.4.5). Updating from 1.2.7, 1.3.x, or 1.4.0 is a jar swap and server start: missing keys are merged, live values are kept, and existing plots load as-is. When an older config is detected, AegisGuard creates a timestamped file under `plugins/AegisGuard/backups/`, validates critical bounds, and writes a report under `plugins/AegisGuard/reports/`. Migration is refused if the safety backup cannot be created. Staff can confirm with `/agadmin transition` (alias `/agadmin upgrade`). Doctor is optional (`/agadmin doctor scan`) and is not required to keep claims.
 
 ### Doctor repair tools
 
 Open the visual Doctor tools from the Admin menu or sneak-right-click with the Sentinel's Scepter. Commands remain available: use `/agadmin doctor scan` to inspect plot, marketplace, rental-contract, overlap, and pending-settlement consistency. `/agadmin doctor repair confirm` repairs only deterministic state and creates a plot snapshot before each automatic plot repair. The GUI and command both require a second confirmation before repair. Overlaps, duplicate IDs, missing owners, and unavailable worlds are reported for manual review rather than guessed.
 
-During startup and `/agadmin reload`, AegisGuard adds newly packaged language keys to existing language files without replacing custom values. Before the first merge, the previous file is preserved under `plugins/AegisGuard/backups/language-sync-1.3.0/`.
+During startup and `/agadmin reload`, AegisGuard adds newly packaged language keys to existing language files without replacing custom values. Before the first merge, the previous file is preserved under `plugins/AegisGuard/backups/language-sync-1.2.7/`.
 
-### 1.3.0 access and operations settings
+### Access and operations settings
 
 ### `audit`
 
@@ -272,7 +276,7 @@ Alliance membership alone grants no plot access. Plot owners opt in separately f
 
 ### `teleport_beacons` (Teleport Beacons and Travel Atlas arrival)
 
-Teleport Beacons are pad-to-pad travel placed on claims a player manages. In **1.4.0** each plot owner also chooses how their **public listings** (Visit Discover/Warps, auction visit, market jump) let visitors land. `/ag home` always stays personal plot spawn regardless of these settings.
+Teleport Beacons are pad-to-pad travel placed on claims a player manages. Each plot owner also chooses how their **public listings** (Visit Discover/Warps, auction visit, market jump) let visitors land. `/ag home` always stays personal plot spawn regardless of these settings.
 
 - `enabled`: master switch for pad tools (set `modules.teleport_beacons` and this to `false` to hide pad tools entirely)
 - `force_public_arrival`: network-wide override (default **false**). When `true`, every public listing behaves as if its owner chose beacon arrival (1.3.5-style mandatory pads), ignoring the per-plot choice
@@ -287,7 +291,7 @@ Teleport Beacons are pad-to-pad travel placed on claims a player manages. In **1
 - **classic** — Safe Travel to the plot spawn / listing point (1.3.0 style), even when pads exist
 - **beacon** — visitors **must** land on a public arrival pad; if none exists the trip **fails closed** (`beacon_no_public_arrival`), never a silent fallback
 
-Existing plots default to **classic**, so turning 1.4.0 on never suddenly gates old servers on pads. A plot manager sets the mode with `/ag arrival <classic|beacon>` (running `/ag arrival` with no argument reports the current mode). The choice is persisted in YML, SQL, and versioned plot snapshots, so restores keep it. One block holds at most one pad; startup de-duplicates pads by world/x/y/z, and links stay one directed A→B.
+Existing plots default to **classic**, so an upgrade never suddenly gates old servers on pads. A plot manager sets the mode with `/ag arrival <classic|beacon>` (running `/ag arrival` with no argument reports the current mode). The choice is persisted in YML, SQL, and versioned plot snapshots, so restores keep it. One block holds at most one pad; startup de-duplicates pads by world/x/y/z, and links stay one directed A→B.
 
 ### `travel` (Safe Travel)
 
@@ -373,6 +377,43 @@ If players should use the ClaimBlocks exchange, remember to grant the relevant p
 - Review your `group_plots` anti-abuse values before advertising shared plots to players.
 - Run `/agadmin doctor scan` before and after bulk imports or manual data maintenance.
 - Keep the generated config backup and migration report until the upgraded server has been verified.
+
+### `self_backup`
+
+Owner restore points for the plot they are standing on (`/ag backup`). Also gated by `modules.self_backup`. A restore rewinds the community layer (roles, members, bans, boards, looks) through the same pipeline staff use. Block copies are separate and off until `block_copies` is true.
+
+- `enabled`: master switch
+- `cooldown_minutes`: minutes between self-backups per player (`0` disables the cooldown; default `30`)
+- `max_per_plot`: self-created restore points kept per plot; the oldest prune past this (default `5`)
+- `cost`: optional Vault charge per self-backup (`0` = free)
+- `restore_mode`: `self` lets owners roll back themselves; `staff` tells them to contact an admin instead
+- `restore_cooldown_minutes`: minutes between self-restores per player (`0` disables; default `10`)
+- `block_copies`: include build copies in self-service restores (default `false`). Uses the engine selected by `snapshots.build_backup.engine` (`auto`, `native`, or `worldedit`)
+
+### `party`
+
+Open-ended parties (`/ag party`) for dungeon runs, build sessions, or exploring. Also gated by `modules.party`. Arena-run parties use the same sidebar while grouped. Party chat (`/ag chat party`) relays across the network when `network.chat.relay_channels` is on.
+
+- `enabled`: master switch
+- `max_size`: maximum members, leader included (default `8`)
+- `invite_expire_seconds`: how long a `/ag party invite` stays valid (default `60`)
+- `rally_enabled`: leader-planted rally points members can teleport to
+- `rally_expire_seconds`: how long a rally point stays live (default `120`)
+- `tracking_enabled`: direction and distance above the hotbar, plus `/ag party ping`. Players opt out with `/ag party track` and `/ag party hide`
+- `tracker_interval_ticks`: ticks between tracker refreshes (`20` = 1 second; default `40`)
+- `tracker_max_entries`: HUD rows, nearest members first (default `3`)
+- `ping_enabled`: `/ag party ping` marks a spot on the tracker and party map
+- `ping_expire_seconds`: how long a ping stays marked (default `90`)
+- `ping_beam`: light beam on a ping
+- `map_enabled`: `/ag party map` hands out a radar map with member head icons
+- `network_sync`: publish rosters over the network event bus so the party follows members across backends. Requires `network.enabled`. Remote members show as `name @server`
+- `sync_interval_seconds`: seconds between full roster republications; roster changes also publish immediately (default `60`)
+- `sidebar.enabled`: member roster on the right of the screen; players toggle their own with `/ag party hud`
+- `sidebar.refresh_ticks`: ticks between health and name refreshes (default `20`)
+- `sidebar.max_lines`: member rows before the list collapses into "+N more…" (max `13`; default `12`)
+- `sidebar.show_health`: health on each row. Players can go names-only with `/ag party hud compact`
+- `sidebar.show_distance`: same-world distance such as `35m`. Turn off on strict Folia setups if cross-region reads are a concern
+- `sidebar.show_offline`: list offline members, greyed
 
 ## Arena (optional)
 

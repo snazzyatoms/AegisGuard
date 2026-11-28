@@ -15,7 +15,7 @@ This is a minimal example plugin that uses the public **AegisGuard API**.
    cd ../../aegisguard-modern
    mvn clean package -DskipTests
    ```
-   This creates `../../releases/AegisGuard-1.4.0-dev-api.jar`.
+   This creates `../../releases/AegisGuard-1.4.5-dev-api.jar`.
 
 2. Build this example:
    ```bash
@@ -24,7 +24,7 @@ This is a minimal example plugin that uses the public **AegisGuard API**.
 
 ## Install
 
-1. Install `AegisGuard-1.4.0.jar` on your server.
+1. Install `AegisGuard-1.4.5.jar` on your server.
 2. Place `AegisGuardExampleAddon-1.0.0.jar` in the `plugins` folder.
 3. Start the server.
 

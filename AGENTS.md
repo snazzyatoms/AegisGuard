@@ -12,7 +12,7 @@
 # Compile only
 mvn clean compile -f aegisguard-modern/pom.xml
 
-# Run the full unit-test suite (571 tests)
+# Run the full unit-test suite (572 tests)
 mvn test -f aegisguard-modern/pom.xml
 
 # Build the release JARs (produces AegisGuard-1.4.5.jar and AegisGuard-1.4.5-dev-api.jar)

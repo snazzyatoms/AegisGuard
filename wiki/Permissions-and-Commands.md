@@ -1,13 +1,13 @@
 # Permissions and Commands
 
-This reference lists the main commands and recommended permissions for **AegisGuard** `v1.4.0`.
+This reference lists the main commands and recommended permissions for **AegisGuard** `v1.4.5`.
 
 > **Important notes**
 >
 > - **Claim Status** stays on the Territory row of `/ag menu`. It is a plot snapshot (owner, protections, growth, access), not a separate primary flow.
 > - `/ag biome` opens the per-plot biome picker over the server's allowed list (optional Vault fee).
 > - **Frontier Expansion** is AegisGuard's current presentation for land expansion. It remains the plot-expansion system, presented through a more distinct identity and GUI flow.
-> - Many 1.4.0 features are available through `/ag menu` as well as commands: Guest Passes, Emergency Lockdown, Realm Profile, Routes, Alliance Access, Teleport Beacons, Travel Atlas, Aegis Frequency, alliance radio, staff chat, Visual Presence, Quick-Claim, Stewardship, Caravans, and the first-claim walkthrough.
+> - Many features are available through `/ag menu` as well as commands: Guest Passes, Emergency Lockdown, Realm Profile, Routes, Alliance Access, Teleport Beacons, Travel Atlas, Aegis Frequency, alliance radio, staff chat, Visual Presence, Quick-Claim, Stewardship, Caravans, self-backups, parties, and the first-claim walkthrough.
 > - If a menu icon is missing, that module is turned off on this server.
 > - The recommended permission bundles are `aegis.user` for regular players and `aegis.admin` for administrators.
 
@@ -145,14 +145,14 @@ Linked pads on claims you manage. Travel uses Safe Travel. `/ag home` stays plot
 
 Fee policy is `teleport_beacons.charges.mode`: `owner_choice`, `always`, or `off`.
 
-### Travel Atlas arrival choice (1.4.0)
+### Travel Atlas arrival choice
 
 Each plot manager chooses how their **public listings** (Visit, market jump, and auction visit) let visitors land:
 
 - **classic** — Safe Travel to the plot spawn, even when pads exist (1.3.0 style).
 - **beacon** — visitors must land on a public arrival pad; if none exists the trip fails closed (`beacon_no_public_arrival`) instead of falling back to spawn.
 
-Set the mode with `/ag arrival <classic|beacon>`. Existing plots default to **classic**. A server-wide `teleport_beacons.force_public_arrival: true` requires pad arrival network-wide. `/ag beacon` opens the Atlas **My Beacons** tab. The `config_schema` bumps from `1294` to `1316` on upgrade, with a backup.
+Set the mode with `/ag arrival <classic|beacon>`. Existing plots default to **classic**. A server-wide `teleport_beacons.force_public_arrival: true` requires pad arrival network-wide. `/ag beacon` opens the Atlas **My Beacons** tab. On upgrade, `config_schema` moves to the current value (`1317` on 1.4.5), with a backup.
 
 ---
 
@@ -279,7 +279,7 @@ High-level commands for administrators, owners, and trusted staff.
 | :--- | :--- | :--- |
 | `/agadmin menu` | `aegis.admin` | Open the administrator control panel. |
 | `/agadmin reload` | `aegis.admin` or `aegis.reload` | Reload configuration and language files. |
-| `/agadmin transition` | `aegis.admin` | Confirm 1.2.7, 1.3.0, or 1.3.5 to 1.4.0 upgrade status (aliases `upgrade`, `v130`, `v140`). |
+| `/agadmin transition` | `aegis.admin` | Confirm upgrade status through 1.4.5 from 1.2.7, 1.3.x, or 1.4.0 (aliases `upgrade`, `v130`, `v140`). |
 | `/agadmin health` | `aegis.admin` | Quick staff health check. |
 | `/agadmin staffchat` | `aegis.admin.staffchat` | Toggle staff radio. Alias `/agadmin sc`. Same as `/ag staff`. |
 | `/agadmin bypass` | `aegis.admin.bypass` | Toggle protection-bypass mode. |

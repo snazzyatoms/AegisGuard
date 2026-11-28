@@ -9,6 +9,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.io.File;
@@ -1659,7 +1661,12 @@ public class SQLDataStore implements IDataStore {
         Location location = new Location(world, row.x(), row.y(), row.z());
         plugin.runAt(location, () -> {
             try {
-                location.getBlock().setType(material, false);
+                Block block = location.getBlock();
+                BlockData before = block.getBlockData();
+                block.setType(material, false);
+                if (plugin.blockChanges() != null) {
+                    plugin.blockChanges().logChange(location, before, block.getBlockData());
+                }
                 acknowledgeWildernessRevert(row.id());
             } catch (Throwable error) {
                 wildernessRevertsInFlight.remove(row.id());

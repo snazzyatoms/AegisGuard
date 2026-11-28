@@ -77,7 +77,7 @@ AegisGuard names its systems so menus stay readable. This page translates each n
 | **Snapshot** | A saved claim record (owner, bounds, flags, members, passes, notices) used for rollback. Optional WorldEdit/FAWE build copies add actual blocks. |
 | **`config_schema`** | The config version number. Schema migration merges new keys on upgrade and writes a backup (`1294` → `1316` for 1.4.0). |
 | **`/agadmin transition`** | Confirms an upgrade from 1.2.7/1.3.x completed; aliases `upgrade`, `v130`, `v140`. |
-| **Migration** | Importing claims from GriefPrevention, GriefDefender, or Lands (`/agadmin migrate`). |
+| **Migration** | Importing claims from GriefPrevention, GriefDefender, Lands, or PlotSquared (`/agadmin migrate`). Lands and PlotSquared are import-only. |
 
 ## Network
 

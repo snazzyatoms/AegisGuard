@@ -939,7 +939,7 @@ admin_world_controls_missing_lore:
 button_admin_migration: '&6Migration Wizard'
 admin_migration_lore:
 - '&7What: dry-run, then bring claims from'
-- '&7GriefPrevention, GriefDefender, or Lands.'
+- '&7GriefPrevention, GriefDefender, Lands, or PlotSquared.'
 - '&7When: changing thy protection plugin.'
 - ' '
 - '&cLive import writeth claims — preview first.'
@@ -2397,6 +2397,7 @@ migration_scan_footer_lore:
 migration_source_griefprevention_name: 'GriefPrevention'
 migration_source_griefdefender_name: 'GriefDefender'
 migration_source_lands_name: 'Lands'
+migration_source_plotsquared_name: 'PlotSquared'
 migration_source_detected_lore:
 - '&7Source data was found upon this server.'
 - '&7Run a dry-run preview ere importing.'

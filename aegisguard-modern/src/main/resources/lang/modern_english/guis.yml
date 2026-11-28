@@ -1189,7 +1189,7 @@ admin_world_controls_missing_lore:
 button_admin_migration: '&6Migration Wizard'
 admin_migration_lore:
 - '&7What: dry-run then import GriefPrevention,'
-- '&7GriefDefender, or Lands claims into AegisGuard.'
+- '&7GriefDefender, Lands, or PlotSquared claims into AegisGuard.'
 - '&7When: switching protection plugins.'
 - ' '
 - '&cLive import writes claims — preview first.'
@@ -2326,6 +2326,7 @@ migration_scan_footer_lore:
 migration_source_griefprevention_name: 'GriefPrevention'
 migration_source_griefdefender_name: 'GriefDefender'
 migration_source_lands_name: 'Lands'
+migration_source_plotsquared_name: 'PlotSquared'
 migration_source_detected_lore:
 - '&7Source data was detected on this server.'
 - '&7Run a dry-run preview before importing.'

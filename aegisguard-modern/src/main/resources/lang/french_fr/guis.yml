@@ -1177,7 +1177,7 @@ admin_world_controls_missing_lore:
 button_admin_migration: '&6Assistant de migration'
 admin_migration_lore:
 - '&7Quoi : exécuter à sec puis importer GriefPrevention,'
-- '&7GriefDefender, ou revendications territoriales dans AegisGuard.'
+- '&7GriefDefender, Lands ou parcelles PlotSquared dans AegisGuard.'
 - '&7Quand : changement de plugin de protection.'
 - ' '
 - '&cLive import écrit les revendications — prévisualisez d''abord.'
@@ -2314,6 +2314,7 @@ migration_scan_footer_lore:
 migration_source_griefprevention_name: 'Prévention du deuil'
 migration_source_griefdefender_name: 'DeuilDéfenseur'
 migration_source_lands_name: 'Terres'
+migration_source_plotsquared_name: 'PlotSquared'
 migration_source_detected_lore:
 - '&7Des données sources ont été détectées sur ce serveur.'
 - '&7Exécutez un aperçu à sec avant l''importation.'

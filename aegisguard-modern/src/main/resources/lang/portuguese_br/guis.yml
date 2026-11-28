@@ -1175,7 +1175,7 @@ admin_world_controls_missing_lore:
 button_admin_migration: '&6Assistente de migração'
 admin_migration_lore:
 - '&7O quê: teste e depois importe GriefPrevention,'
-- '&7GriefDefender, ou parcelas de terras em AegisGuard.'
+- '&7GriefDefender, Lands ou lotes PlotSquared no AegisGuard.'
 - '&7Quando: troca de plugins de proteção.'
 - ' '
 - '&cA importação ao vivo grava parcelas — visualize primeiro.'
@@ -2312,6 +2312,7 @@ migration_scan_footer_lore:
 migration_source_griefprevention_name: 'Prevenção do Luto'
 migration_source_griefdefender_name: 'Defensor do Luto'
 migration_source_lands_name: 'Terras'
+migration_source_plotsquared_name: 'PlotSquared'
 migration_source_detected_lore:
 - '&7Os dados de origem foram detectados neste servidor.'
 - '&7Execute uma visualização de teste antes de importar.'

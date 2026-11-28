@@ -94,6 +94,10 @@ public class AegisGuard extends JavaPlugin {
     // Compatibility layer for other protection plugins (WorldGuard, etc.)
     private ProtectionHookManager protectionHooks;
 
+    /** Optional CoreProtect logger. Inactive unless the hook is enabled and bound. */
+    private com.aegisguard.hooks.BlockChangeLogger blockChanges =
+            com.aegisguard.hooks.BlockChangeLogger.inactive();
+
     // Localized console / operational log helper (default language)
     private ConsoleMessages console;
 
@@ -222,6 +226,10 @@ public class AegisGuard extends JavaPlugin {
     public AegisGuardAPI getApi() { return api; }
 
     public ProtectionHookManager protectionHooks() { return protectionHooks; }
+
+    public com.aegisguard.hooks.BlockChangeLogger blockChanges() {
+        return blockChanges == null ? com.aegisguard.hooks.BlockChangeLogger.inactive() : blockChanges;
+    }
     public CodexEngine codex() { return codex; }
 
     public ClaimBlockManager getClaimBlockManager() { return claimBlockManager; }
@@ -598,6 +606,8 @@ public class AegisGuard extends JavaPlugin {
             new AegisPAPIExpansion(this).register();
         }
 
+        refreshCoreProtectHook();
+
         console().info("log_enabled", "AegisGuard enabled.");
         logStartupSummary();
     }
@@ -622,11 +632,48 @@ public class AegisGuard extends JavaPlugin {
             if (hooks.length() > 0) hooks.append(", ");
             hooks.append("PlaceholderAPI");
         }
+        if (blockChanges().active()) {
+            if (hooks.length() > 0) hooks.append(", ");
+            hooks.append("CoreProtect");
+        }
         if (hooks.length() == 0) hooks.append("none");
         getLogger().info("Ready: platform=" + (isFolia ? "Folia" : "Bukkit")
                 + " storage=" + (plotStore instanceof SQLDataStore ? "SQL" : "YML")
                 + " modules=" + enabled + "/" + com.aegisguard.config.Modules.Id.values().length
                 + " hooks=" + hooks);
+    }
+
+    /**
+     * Bind CoreProtect only when the config asks for it and the plugin is installed.
+     * The hook class is loaded by name so a missing CoreProtect jar never breaks enable.
+     * Logging itself runs on the region thread that already owns the block edit.
+     */
+    private void refreshCoreProtectHook() {
+        blockChanges = com.aegisguard.hooks.BlockChangeLogger.inactive();
+        if (!getConfig().getBoolean("hooks.coreprotect.enabled", false)) return;
+        if (Bukkit.getPluginManager().getPlugin("CoreProtect") == null) {
+            console().warning("log_coreprotect_missing",
+                    "CoreProtect logging is enabled, but CoreProtect is not installed.");
+            return;
+        }
+        try {
+            Class<?> type = Class.forName("com.aegisguard.hooks.CoreProtectHook");
+            Object created = type.getMethod("create", AegisGuard.class).invoke(null, this);
+            if (created instanceof com.aegisguard.hooks.BlockChangeLogger logger && logger.active()) {
+                blockChanges = logger;
+                String user = getConfig().getString("hooks.coreprotect.user", "#aegisguard");
+                console().info("log_coreprotect_hooked",
+                        "CoreProtect hook enabled. AegisGuard block edits will be logged as {USER}.",
+                        "USER", user == null || user.isBlank() ? "#aegisguard" : user);
+            } else {
+                console().warning("log_coreprotect_bind_failed",
+                        "CoreProtect is installed, but the logging hook could not bind its API.");
+            }
+        } catch (Throwable error) {
+            console().warning("log_coreprotect_hook_failed",
+                    "Could not enable CoreProtect hook: {ERROR}",
+                    "ERROR", error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());
+        }
     }
 
     private final java.util.Set<String> dynamicCommands = new java.util.HashSet<>();
@@ -1071,6 +1118,7 @@ public class AegisGuard extends JavaPlugin {
         if (worldRules != null) worldRules.reload();
         if (messages != null) messages.reload();
         com.aegisguard.hooks.BedrockClients.bind(this);
+        refreshCoreProtectHook();
         if (pricingCalculator != null) pricingCalculator.reload();
         if (claimBlockExchange != null) claimBlockExchange.reload();
         if (safeTravelService != null) safeTravelService.reload();

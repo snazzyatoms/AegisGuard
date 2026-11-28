@@ -697,8 +697,12 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     try {
                         BlockData blockData = Bukkit.createBlockData(data);
                         Block block = world.getBlockAt(tile.minX() + relX, tile.minY() + relY, tile.minZ() + relZ);
+                        BlockData before = block.getBlockData();
                         if (keepLive) ContainerBlocks.captureAndClear(block, liveContents);
                         block.setBlockData(blockData, false);
+                        if (plugin.blockChanges() != null) {
+                            plugin.blockChanges().logChange(block.getLocation(), before, blockData);
+                        }
                     } catch (IllegalArgumentException unknownBlock) {
                         hadUnknown[0] = true;
                     }

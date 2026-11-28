@@ -618,7 +618,7 @@ public class AdminGUI {
                 plugin.gui().tr(player, "button_admin_migration", "&6Migration Wizard"),
                 plugin.gui().trList(player, "admin_migration_lore", List.of(
                         "&7What: dry-run then import GriefPrevention,",
-                        "&7GriefDefender, or Lands claims into AegisGuard.",
+                        "&7GriefDefender, Lands, or PlotSquared claims into AegisGuard.",
                         "&7When: switching protection plugins.",
                         " ",
                         "&cLive import writes claims — preview first.",

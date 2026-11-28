@@ -15,13 +15,17 @@ authors: [snazzyatoms]
 website: https://github.com/snazzyatoms/AegisGuard/wiki
 folia-supported: true
 
-# Optional integrations. AegisGuard will hook them when present and stay functional when absent.
+# Optional integrations. Every name below has a runtime hook or an import path.
+# AegisGuard stays fully functional when any of them is absent.
+# Lands and PlotSquared are claim importers only — not live protection hooks.
+# CoreProtect records AegisGuard block edits when hooks.coreprotect.enabled is true.
 softdepend:
   # Economy and utility hooks
   - Coffers
   - CoffersLegacy
   - Vault
   - PlaceholderAPI
+  # Logs backup restores and wilderness reverts (hooks.coreprotect.enabled).
   - CoreProtect
 
   # Map and visual sync hooks
@@ -36,14 +40,14 @@ softdepend:
   - WorldGuard
   - GriefPrevention
   - GriefDefender
+  # Claim importer in the migration wizard (not a live protection hook).
   - PlotSquared
   - Towny
   - Residence
+  # Claim importer in the migration wizard (not a live protection hook).
   - Lands
 
   # Gameplay integrations
-  - mcMMO
-  - Jobs
   - voicechat
   - ProtocolLib
 
@@ -301,7 +305,7 @@ permissions:
     default: op
 
   aegis.admin.migrate:
-    description: Open claim migration (GriefPrevention/GriefDefender/Lands) and YML↔SQL storage migration tools.
+    description: Open claim migration (GriefPrevention/GriefDefender/Lands/PlotSquared) and YML↔SQL storage migration tools.
     default: op
 
   aegis.admin.blocks.view:

@@ -1176,7 +1176,7 @@ admin_world_controls_missing_lore:
 button_admin_migration: '&6Migrazione guidata'
 admin_migration_lore:
 - '&7Cosa: prova e poi importa GriefPrevention,'
-- '&7GriefDefender, o rivendicazioni di terre in AegisGuard.'
+- '&7GriefDefender, Lands o lotti PlotSquared in AegisGuard.'
 - '&7Quando: commutazione dei plugin di protezione.'
 - ' '
 - '&cL''importazione live scrive le attestazioni: prima l''anteprima.'
@@ -2313,6 +2313,7 @@ migration_scan_footer_lore:
 migration_source_griefprevention_name: 'Prevenzione del dolore'
 migration_source_griefdefender_name: 'GriefDefender'
 migration_source_lands_name: 'Terre'
+migration_source_plotsquared_name: 'PlotSquared'
 migration_source_detected_lore:
 - '&7I dati di origine sono stati rilevati su questo server.'
 - '&7Esegui un''anteprima di prova prima dell''importazione.'

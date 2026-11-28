@@ -1174,7 +1174,7 @@ admin_world_controls_missing_lore:
 button_admin_migration: '&6Kreator migracji'
 admin_migration_lore:
 - '&7Co: uruchomienie próbne, a następnie zaimportowanie GriefPrevention,'
-- '&7GriefDefender lub kieruje działki do AegisGuard.'
+- '&7GriefDefender, Lands lub działki PlotSquared do AegisGuard.'
 - '&7Kiedy: przełączanie wtyczek ochronnych.'
 - ' '
 - '&cImport na żywo zapisuje oświadczenia — najpierw podgląd.'
@@ -2311,6 +2311,7 @@ migration_scan_footer_lore:
 migration_source_griefprevention_name: 'Zapobieganie smutkowi'
 migration_source_griefdefender_name: 'Obrońca Smutku'
 migration_source_lands_name: 'Ziemie'
+migration_source_plotsquared_name: 'PlotSquared'
 migration_source_detected_lore:
 - '&7Na tym serwerze wykryto dane źródłowe.'
 - '&7Przed importowaniem uruchom podgląd próbny.'

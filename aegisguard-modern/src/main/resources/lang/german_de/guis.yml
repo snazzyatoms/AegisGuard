@@ -1176,7 +1176,7 @@ admin_world_controls_missing_lore:
 button_admin_migration: '&6Migrationsassistent'
 admin_migration_lore:
 - '&7Was: Probelauf durchführen und dann GriefPrevention importieren,'
-- '&7GriefDefender oder Lands-Claims in AegisGuard.'
+- '&7GriefDefender, Lands oder PlotSquared-Claims in AegisGuard.'
 - '&7Wann: Schutz-Plugins wechseln.'
 - ' '
 - '&cLive-Import schreibt Claims – zuerst Vorschau anzeigen.'
@@ -2314,6 +2314,7 @@ migration_scan_footer_lore:
 migration_source_griefprevention_name: 'TrauerPrävention'
 migration_source_griefdefender_name: 'GriefDefender'
 migration_source_lands_name: 'Ländereien'
+migration_source_plotsquared_name: 'PlotSquared'
 migration_source_detected_lore:
 - '&7Quelldaten wurden auf diesem Server erkannt.'
 - '&7Führen Sie vor dem Import eine Probelaufvorschau aus.'

@@ -33,6 +33,7 @@ The following plugins are supported integrations or commonly recommended compani
 | Floodgate / Geyser-Spigot | Bedrock proxy | Optional. AegisGuard detects Bedrock clients at runtime so chest GUIs use left-click and sneak-left. No compile-time Geyser dependency. |
 | BungeeCord / Velocity | Networks | Optional. Enables `/ag hub`, `/ag lobby`, `/ag servers`, remote arena joins, cross-server broadcasts, and Discord link sync over a shared backend. |
 | Simple Voice Chat | Voice groups | Optional softdepend (`voicechat`). When present, Hearth rooms become isolated SVC groups. AegisGuard does not ship a microphone client and still starts without this plugin. |
+| CoreProtect | Block log | Optional. When `hooks.coreprotect.enabled` is true, backup restores and wilderness reverts are written to CoreProtect as `#aegisguard` (or `hooks.coreprotect.user`). AegisGuard still starts if CoreProtect is absent, and the hook stays off until you enable it. |
 | WorldGuard | Global Regions | Can be used for global regions, such as spawn, alongside AegisGuard player claims. Avoid overlapping protection rules unless intentionally configured. |
 | Multiverse | World Management | Compatible with multi-world server setups. |
 | DecentHolograms | Visuals | Generally compatible with AegisGuard visual systems. |
@@ -135,7 +136,7 @@ Do **not** run these plugins as parallel player claim systems in the same world 
 | Towny or Factions | Provides overlapping territory, membership, and land-event handling. |
 | Residence | Uses conflicting region and selection behavior. |
 | RedProtect | Provides conflicting region-protection logic. |
-| PlotSquared | Do not use as a parallel claim system in the same world because plot-world and protection behavior can conflict. |
+| PlotSquared | Do not use as a parallel claim system in the same world because plot-world and protection behavior can conflict. Import classic square plots with the migration wizard, then remove PlotSquared. |
 
 > **Rule of thumb:** If another plugin lets players independently claim and protect land through tools, commands, chunks, or regions, do not use it as a second player-protection system alongside AegisGuard in the same world.
 
@@ -143,7 +144,9 @@ Do **not** run these plugins as parallel player claim systems in the same world 
 
 If moving from a supported protection plugin, use AegisGuard's migration tools instead of running both systems permanently. Review every migration in preview mode and create a full server backup before importing live claim data.
 
-Supported import sources include GriefPrevention, GriefDefender, and Lands. Migration actions can appear in the Staff Audit Ledger where auditing is enabled.
+Supported import sources include GriefPrevention, GriefDefender, Lands, and PlotSquared. Lands and PlotSquared are import-only: there is no live protection hook for either plugin. PlotSquared import reads the SQLite or MySQL claim database and converts classic square plots (default 42×42 with road width 7, or the sizes in `worlds.yml`). Merged PlotSquared plots come in as one adjacent claim per plot cell. Migration actions can appear in the Staff Audit Ledger where auditing is enabled.
+
+mcMMO and Jobs are not softdepends. Their block actions already travel through Bukkit events that AegisGuard cancels, so a dedicated hook would not change who can build. They were removed from `plugin.yml` so the load order does not imply a bridge that does not exist.
 
 ---
 

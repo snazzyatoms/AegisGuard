@@ -6030,6 +6030,7 @@ party_ping_marked: '&d◎ {PLAYER} a marqué un point — surveillez votre suivi
 party_map_disabled: '&cLa carte de groupe est désactivée sur ce serveur.'
 party_map_wait: '&eCarte de groupe déjà remise — laissez quelques secondes.'
 party_map_given: '&aCarte de groupe prête — votre équipe apparaît en icônes de têtes ; les pings sont marqués.'
+party_map_failed: '&cImpossible de préparer la carte de groupe pour le moment.'
 party_hud_compact: '&aPanneau latéral : compact (noms seuls).'
 party_hud_full: '&aPanneau latéral : détaillé (vie + distance).'
 party_hud_usage: '&eUtilisation : /ag party hud [compact|full]'

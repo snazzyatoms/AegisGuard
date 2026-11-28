@@ -6040,6 +6040,7 @@ party_ping_marked: '&d◎ {PLAYER} hat eine Stelle markiert — sieh auf deinen 
 party_map_disabled: '&cDie Gruppenkarte ist auf diesem Server deaktiviert.'
 party_map_wait: '&eGruppenkarte bereits ausgegeben — warte ein paar Sekunden.'
 party_map_given: '&aGruppenkarte bereit — deine Truppe erscheint als Kopf-Symbole; Pings sind markiert.'
+party_map_failed: '&cDie Gruppenkarte konnte gerade nicht vorbereitet werden.'
 party_hud_compact: '&aSeitenleiste: kompakt (nur Namen).'
 party_hud_full: '&aSeitenleiste: vollständig (Leben + Distanz).'
 party_hud_usage: '&eVerwendung: /ag party hud [compact|full]'

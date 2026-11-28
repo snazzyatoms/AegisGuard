@@ -1527,6 +1527,7 @@ party_ping_marked: '&d◎ {PLAYER} oznaczył miejsce — patrz na śledzenie i m
 party_map_disabled: '&cMapa drużyny jest wyłączona na tym serwerze.'
 party_map_wait: '&eMapa drużyny już wręczona — odczekaj kilka sekund.'
 party_map_given: '&aMapa drużyny gotowa — ekipa widoczna jako ikony głów; pingi oznaczone.'
+party_map_failed: '&cNie udało się teraz przygotować mapy drużyny.'
 party_hud_compact: '&aPasek boczny: kompaktowy (same nazwy).'
 party_hud_full: '&aPasek boczny: pełny (życie + dystans).'
 party_hud_usage: '&eUżycie: /ag party hud [compact|full]'

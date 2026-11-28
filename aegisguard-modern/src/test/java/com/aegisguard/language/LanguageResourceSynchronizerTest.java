@@ -27,4 +27,18 @@ class LanguageResourceSynchronizerTest {
         assertEquals(List.of("&7Safe repair tools"), installed.getStringList("doctor.menu.lore"));
         assertEquals(0, LanguageResourceSynchronizer.mergeMissing(installed, packaged));
     }
+
+    @Test
+    void partyMapFailureKeyIsInsertedWithoutReplacingACustomizedLine() {
+        YamlConfiguration installed = new YamlConfiguration();
+        installed.set("party_map_given", "&aCustom");
+        YamlConfiguration packaged = new YamlConfiguration();
+        packaged.set("party_map_given", "&aPack");
+        packaged.set("party_map_failed", "&cCould not prepare a party map right now.");
+
+        assertEquals(1, LanguageResourceSynchronizer.mergeMissing(installed, packaged));
+        assertEquals("&aCustom", installed.getString("party_map_given"));
+        assertEquals("&cCould not prepare a party map right now.", installed.getString("party_map_failed"));
+        assertEquals(0, LanguageResourceSynchronizer.mergeMissing(installed, packaged));
+    }
 }

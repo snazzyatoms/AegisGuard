@@ -1487,6 +1487,7 @@ party_ping_marked: '&d◎ {PLAYER} marked a spot — watch thy tracker & party m
 party_map_disabled: '&cThe party map is disabled upon this realm.'
 party_map_wait: '&eParty map already handed out — give it a few seconds.'
 party_map_given: '&aParty map ready — thy crew shows as head icons; pings are flagged.'
+party_map_failed: '&cThe party map could not be readied upon this realm.'
 party_hud_compact: '&aSidebar: compact (names only).'
 party_hud_full: '&aSidebar: full detail (health + distance).'
 party_hud_usage: '&eUsage: /ag party hud [compact|full]'

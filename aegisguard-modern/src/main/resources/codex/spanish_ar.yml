@@ -5682,6 +5682,7 @@ party_ping_marked: '&d◎ {PLAYER} marcó un punto — mirá tu rastreador y el 
 party_map_disabled: '&cEl mapa del grupo está desactivado en este servidor.'
 party_map_wait: '&eMapa del grupo ya entregado — esperá unos segundos.'
 party_map_given: '&aMapa del grupo listo — tu equipo aparece como íconos de cabezas; los pings están marcados.'
+party_map_failed: '&cNo se pudo armar el mapa del grupo ahora.'
 party_hud_compact: '&aBarra lateral: compacta (solo nombres).'
 party_hud_full: '&aBarra lateral: completa (vida + distancia).'
 party_hud_usage: '&eUso: /ag party hud [compact|full]'

@@ -1533,6 +1533,7 @@ party_ping_marked: '&d◎ {PLAYER} ha segnato un punto — guarda il tracker e l
 party_map_disabled: '&cLa mappa del gruppo è disattivata su questo server.'
 party_map_wait: '&eMappa del gruppo già consegnata — aspetta qualche secondo.'
 party_map_given: '&aMappa del gruppo pronta — la squadra appare come icone di teste; i ping sono segnalati.'
+party_map_failed: '&cImpossibile preparare la mappa del gruppo in questo momento.'
 party_hud_compact: '&aBarra laterale: compatta (solo nomi).'
 party_hud_full: '&aBarra laterale: completa (vita + distanza).'
 party_hud_usage: '&eUso: /ag party hud [compact|full]'

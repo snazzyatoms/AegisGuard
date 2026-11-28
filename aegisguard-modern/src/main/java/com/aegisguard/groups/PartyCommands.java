@@ -15,8 +15,6 @@ import java.util.UUID;
  */
 public final class PartyCommands extends CommandBase {
 
-    private final java.util.Map<java.util.UUID, Long> lastMapAt = new java.util.concurrent.ConcurrentHashMap<>();
-
     public PartyCommands(AegisGuard plugin) {
         super(plugin);
     }
@@ -216,16 +214,22 @@ public final class PartyCommands extends CommandBase {
                     sendKey(p, "party_not_in", "&cYou're not in a party.");
                     return;
                 }
-                long now = System.currentTimeMillis();
-                Long lastMap = lastMapAt.get(p.getUniqueId());
-                if (lastMap != null && now - lastMap < 10_000L) {
-                    sendKey(p, "party_map_wait", "&eParty map already handed out — give it a few seconds.");
+                PartyMapService maps = plugin.partyMaps();
+                if (maps == null) {
+                    sendKey(p, "party_map_failed", "&cCould not prepare a party map right now.");
                     return;
                 }
-                lastMapAt.put(p.getUniqueId(), now);
-                givePartyMap(p, parties);
-                sendKey(p, "party_map_given",
-                        "&aParty map ready — your crew shows as head icons; pings are flagged.");
+                boolean queued = maps.request(p, given -> {
+                    if (given) {
+                        sendKey(p, "party_map_given",
+                                "&aParty map ready — your crew shows as head icons; pings are flagged.");
+                    } else {
+                        sendKey(p, "party_map_failed", "&cCould not prepare a party map right now.");
+                    }
+                });
+                if (!queued) {
+                    sendKey(p, "party_map_wait", "&eParty map already handed out — give it a few seconds.");
+                }
             }
             case "hud", "sidebar" -> {
                 if (plugin.partySidebar() == null) {
@@ -287,37 +291,5 @@ public final class PartyCommands extends CommandBase {
         }
         sendKey(p, "party_info", "&6{PARTY} &8— &f{MEMBERS}",
                 Map.of("PARTY", view.title(), "MEMBERS", sb.toString()));
-    }
-
-    /**
-     * Hands the player a party radar map centered on where they stand. The custom
-     * renderer paints member head icons, the player's own marker, and the party ping.
-     */
-    private void givePartyMap(Player p, PartyService parties) {
-        org.bukkit.map.MapView view = Bukkit.createMap(p.getWorld());
-        view.setScale(org.bukkit.map.MapView.Scale.FAR);
-        view.setCenterX(p.getLocation().getBlockX());
-        view.setCenterZ(p.getLocation().getBlockZ());
-        view.addRenderer(new PartyMapRenderer(plugin, parties));
-        org.bukkit.inventory.ItemStack item =
-                new org.bukkit.inventory.ItemStack(org.bukkit.Material.FILLED_MAP);
-        if (item.getItemMeta() instanceof org.bukkit.inventory.meta.MapMeta meta) {
-            meta.setMapView(view);
-            meta.setDisplayName(plugin.gui() == null ? "§e⚑ Party Map"
-                    : plugin.gui().tr(p, "party_map_name", "&e⚑ Party Map"));
-            meta.setLore(plugin.gui() == null ? java.util.List.of(
-                    "§7Your crew shows as head icons.",
-                    "§7Pings are flagged in red.",
-                    "§8/ag party hide §7— go off the map")
-                    : plugin.gui().trList(p, "party_map_lore", java.util.List.of(
-                            "&7Your crew shows as head icons.",
-                            "&7Pings are flagged in red.",
-                            "&8/ag party hide &7— go off the map")));
-            item.setItemMeta(meta);
-        }
-        java.util.Map<Integer, org.bukkit.inventory.ItemStack> leftover =
-                p.getInventory().addItem(item);
-        leftover.values().forEach(extra ->
-                p.getWorld().dropItemNaturally(p.getLocation(), extra));
     }
 }

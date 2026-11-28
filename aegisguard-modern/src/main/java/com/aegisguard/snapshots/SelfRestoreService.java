@@ -1,7 +1,11 @@
 package com.aegisguard.snapshots;
 
 import com.aegisguard.AegisGuard;
+import org.bukkit.ChatColor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -15,14 +19,37 @@ import java.util.concurrent.ConcurrentHashMap;
  * player restore can never duplicate items, ClaimBlocks, or funds. Staff restores
  * through the admin tools keep the full scope set. A short cooldown
  * ({@code self_backup.restore_cooldown_minutes}) also applies.
+ *
+ * <p>{@code self_backup.restore_mode} is read here. {@code self} runs immediately.
+ * {@code staff} files a {@link RestoreRequest} and {@link #run(UUID, UUID)} refuses
+ * to execute. An approved ticket uses {@link #runApproved(UUID, UUID)}, which is
+ * the same safe scope and cooldown stamp as self mode.
  */
 public final class SelfRestoreService {
+
+    /**
+     * What a player-facing restore attempt did. Execution, when it happens, is
+     * always {@link #execute(UUID, UUID)} with {@link RestoreScope#selfService}.
+     */
+    public sealed interface Attempt {
+        record Started(CompletableFuture<SnapshotManager.RestoreResult> future) implements Attempt {}
+        record Queued(RestoreRequest request, boolean replaced) implements Attempt {}
+        record Duplicate(RestoreRequest existing) implements Attempt {}
+        record Cooldown(long remainingMillis) implements Attempt {}
+        record Unavailable() implements Attempt {}
+    }
 
     private final AegisGuard plugin;
     private final Map<UUID, Long> lastRestoreAt = new ConcurrentHashMap<>();
 
     SelfRestoreService(AegisGuard plugin) {
         this.plugin = plugin;
+    }
+
+    /** {@code true} when owner restores must be filed for staff instead of run immediately. */
+    public boolean staffMode() {
+        return "staff".equalsIgnoreCase(
+                plugin.getConfig().getString("self_backup.restore_mode", "self"));
     }
 
     /** Milliseconds until this player may restore again; {@code <= 0} means they may. */
@@ -33,8 +60,84 @@ public final class SelfRestoreService {
         return lastRestoreAt.getOrDefault(playerId, 0L) + cooldownMs - System.currentTimeMillis();
     }
 
-    /** Starts the restore through the durable pipeline and stamps the cooldown on success. */
+    /**
+     * Player entry used by /ag backup and the backup browser.
+     * Staff mode files a request. Self mode runs {@link #run(UUID, UUID)}.
+     */
+    public Attempt attempt(Player player, com.aegisguard.data.Plot plot, ClaimSnapshot snapshot) {
+        if (player == null || plot == null || snapshot == null || snapshot.getSnapshotId() == null) {
+            return new Attempt.Unavailable();
+        }
+        if (staffMode()) {
+            RestoreRequestService requests = plugin.restoreRequests();
+            if (requests == null) return new Attempt.Unavailable();
+            return requests.file(player, plot, snapshot);
+        }
+        long remaining = cooldownRemainingMillis(player.getUniqueId());
+        if (remaining > 0L) return new Attempt.Cooldown(remaining);
+        return new Attempt.Started(run(snapshot.getSnapshotId(), player.getUniqueId()));
+    }
+
+    /**
+     * Direct player execution. Refuses while restore mode is staff so a caller
+     * cannot skip the approval queue. Approved tickets use {@link #runApproved}.
+     */
     public CompletableFuture<SnapshotManager.RestoreResult> run(UUID snapshotId, UUID playerId) {
+        if (staffMode()) {
+            plugin.getLogger().warning("[SelfRestore] Blocked a direct self-restore while restore_mode is staff.");
+            return CompletableFuture.completedFuture(null);
+        }
+        return execute(snapshotId, playerId);
+    }
+
+    /**
+     * Staff-approved owner restore. Same safe scope and success cooldown as self mode.
+     * The optional request fee is settled by {@link RestoreRequestService}, not here.
+     */
+    public CompletableFuture<SnapshotManager.RestoreResult> runApproved(UUID snapshotId, UUID playerId) {
+        return execute(snapshotId, playerId);
+    }
+
+    /** Tells the acting player what {@link #attempt} did. */
+    public void announce(Player player, Attempt attempt) {
+        if (player == null || attempt == null) return;
+        switch (attempt) {
+            case Attempt.Started started -> {
+                sendKey(player, "backup_restoring", "&7Restoring your plot from the snapshot…");
+                started.future().whenComplete((result, error) -> plugin.runMain(player, () -> {
+                    if (error != null || result == null || !result.dataRestored()) {
+                        sendKey(player, "backup_restore_failed",
+                                "&cThe restore did not complete — staff can check the Audit Ledger.");
+                        return;
+                    }
+                    sendKey(player, "backup_restored", "&aYour plot is back the way it was.");
+                }));
+            }
+            case Attempt.Queued queued -> {
+                Map<String, String> ph = Map.of(
+                        "PLOT", queued.request().plotName(),
+                        "ID", queued.request().shortId());
+                if (queued.replaced()) {
+                    sendKey(player, "backup_restore_replaced",
+                            "&eReplaced your earlier request for &f{PLOT}&e. Staff will review &f{ID}&e.", ph);
+                } else {
+                    sendKey(player, "backup_restore_queued",
+                            "&aRestore request filed for &f{PLOT}&a. Staff will review it. &7Id &f{ID}&7.", ph);
+                }
+            }
+            case Attempt.Duplicate duplicate -> sendKey(player, "backup_restore_duplicate",
+                    "&eA restore of that point is already waiting for staff. Id &f{ID}&e.",
+                    Map.of("ID", duplicate.existing().shortId()));
+            case Attempt.Cooldown cooldown -> sendKey(player, "backup_restore_cooldown",
+                    "&eYou can restore again in &f{MINUTES}&e minute(s).",
+                    Map.of("MINUTES", String.valueOf(Math.max(1L, cooldown.remainingMillis() / 60_000L))));
+            case Attempt.Unavailable ignored -> sendKey(player, "backup_restore_unavailable",
+                    "&cRestore requests are unavailable right now.");
+        }
+    }
+
+    /** Starts the restore through the durable pipeline and stamps the cooldown on success. */
+    private CompletableFuture<SnapshotManager.RestoreResult> execute(UUID snapshotId, UUID playerId) {
         return plugin.snapshots().restoreAsync(snapshotId, playerId,
                         RestoreScope.selfService(
                                 plugin.getConfig().getBoolean("self_backup.block_copies", false)))
@@ -43,5 +146,35 @@ public final class SelfRestoreService {
                         lastRestoreAt.put(playerId, System.currentTimeMillis());
                     }
                 });
+    }
+
+    private void sendKey(CommandSender sender, String key, String fallback) {
+        sendKey(sender, key, fallback, Collections.emptyMap());
+    }
+
+    private void sendKey(CommandSender sender, String key, String fallback, Map<String, String> placeholders) {
+        String msg = fallback;
+        try {
+            if (plugin.codex() != null && sender instanceof Player player) {
+                String tr = plugin.codex().tr(player, key, placeholders);
+                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) msg = tr;
+                else msg = apply(fallback, placeholders);
+            } else {
+                msg = apply(fallback, placeholders);
+            }
+        } catch (Throwable ignored) {
+            msg = apply(fallback, placeholders);
+        }
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
+    }
+
+    private static String apply(String input, Map<String, String> placeholders) {
+        if (input == null || placeholders == null || placeholders.isEmpty()) return input;
+        String out = input;
+        for (Map.Entry<String, String> entry : placeholders.entrySet()) {
+            if (entry.getKey() == null || entry.getKey().isEmpty()) continue;
+            out = out.replace("{" + entry.getKey() + "}", entry.getValue() == null ? "" : entry.getValue());
+        }
+        return out;
     }
 }

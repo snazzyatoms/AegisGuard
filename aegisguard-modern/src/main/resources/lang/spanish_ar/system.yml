@@ -1470,7 +1470,7 @@ backup_created: '&aRespaldo guardado{LABEL}&a. &f/ag backup list&a muestra tus p
 backup_list_empty: '&7Sin puntos de restauración todavía — usá &f/ag backup&7 para guardar uno.'
 backup_list_header: '&bPuntos de restauración de &f{PLOT}&b:'
 backup_list_hint: '&7Retrocedé: &f/ag backup restore <id>&7 — ajustes, roles y miembros vuelven.'
-backup_restore_staff_only: '&cLas restauraciones acá las aprueba el staff — pedile a un admin revertir este terreno.'
+backup_restore_staff_only: "&eAcá las restauraciones se mandan al staff. Usá &f/ag backup restore <id>&e para pedir una."
 backup_restore_usage: '&eUso: &f/ag backup restore <id>&e — encontrá ids con &f/ag backup list&e.'
 backup_restore_not_found: '&cNo hay punto de restauración con ese id. Revisá &f/ag backup list&c.'
 backup_restore_cooldown: '&eVas a poder restaurar de nuevo en &f{MINUTES}&e minuto(s).'
@@ -1478,6 +1478,47 @@ backup_restore_confirm: '&eTu terreno vuelve a &f{TIME}&e. Ejecutá &f/ag backup
 backup_restoring: '&7Restaurando tu terreno desde la captura…'
 backup_restore_failed: '&cLa restauración no se completó — el staff puede revisar el Registro de auditoría.'
 backup_restored: '&aTu terreno volvió a como estaba.'
+backup_restore_confirm_staff: "&eEsto le pide al staff revertir &f{PLOT}&e a &f{TIME}&e. Corré &f/ag backup restore {ID}&e otra vez en 30s para mandar el pedido."
+backup_restore_queued: "&aPedido de restauración enviado para &f{PLOT}&a. El staff lo va a revisar. &7Id &f{ID}&7."
+backup_restore_replaced: "&eReemplazaste tu pedido anterior de &f{PLOT}&e. El staff va a revisar &f{ID}&e."
+backup_restore_duplicate: "&eEse punto ya está esperando al staff. Id &f{ID}&e."
+backup_restore_cannot_afford: "&cAprobar esta restauración cuesta &f{AMOUNT}&c, y ese saldo no está disponible."
+backup_restore_no_economy: "&cEsta restauración tiene una tarifa de &f{AMOUNT}&c, pero la economía no está disponible."
+backup_restore_charged: "&7Se cobró &f{AMOUNT}&7 por la restauración aprobada."
+backup_restore_charge_failed: "&cLa restauración terminó, pero no se pudo cobrar la tarifa de &f{AMOUNT}&c."
+backup_restore_refunded: "&7Se reembolsó &f{AMOUNT}&7 porque la restauración no terminó."
+backup_restore_withdrawn: "&7Retiraste tu pedido de restauración de &f{PLOT}&7."
+backup_restore_none: "&7Este terreno no tiene un pedido de restauración pendiente."
+backup_restore_expired_you: "&eTu pedido de restauración de &f{PLOT}&e venció antes de que el staff lo revise."
+backup_restore_approved_you: "&aEl staff aprobó tu restauración de &f{PLOT}&a. Revirtiendo ahora."
+backup_restore_denied_you: "&cEl staff rechazó tu pedido de restauración de &f{PLOT}&c."
+backup_restore_failed_you: "&cLa restauración aprobada de &f{PLOT}&c no terminó."
+backup_restore_done_you: "&aTu terreno &f{PLOT}&a volvió a como estaba."
+backup_restore_superseded_you: "&eTu pedido de restauración de &f{PLOT}&e fue reemplazado por uno más nuevo."
+backup_restore_staff_notice: "&e{PLAYER}&e pidió restaurar &f{PLOT}&e (&f{ID}&e). &f/agadmin restores"
+backup_restore_staff_header: "&bPedidos de restauración pendientes (&f{COUNT}&b):"
+backup_restore_staff_empty: "&7No hay pedidos de restauración pendientes."
+backup_restore_staff_line: "&8[&e{ID}&8] &f{PLAYER}&7 — terreno &f{PLOT}&7 — {TIME}"
+backup_restore_staff_usage: "&eUso: &f/agadmin restores &7[list|approve <id>|deny <id>]"
+backup_restore_staff_missing: "&cNingún pedido pendiente coincide con &f{ID}&c."
+backup_restore_staff_ambiguous: "&c{ID} coincide con más de un pedido. Usá un id más largo."
+backup_restore_staff_approved: "&aAprobaste la restauración de &f{PLAYER}&a en &f{PLOT}&a."
+backup_restore_staff_denied: "&eRechazaste el pedido de restauración de &f{PLAYER}&e."
+backup_restore_staff_cooldown: "&e{PLAYER}&e puede restaurar de nuevo en &f{MINUTES}&e minuto(s). La solicitud sigue pendiente."
+backup_restore_staff_expired: "&eEse pedido venció antes de poder revisarlo."
+backup_restore_staff_denied_perm: "&cNo podés revisar pedidos de restauración."
+backup_restore_staff_failed: "&cLa restauración de &f{PLAYER}&c en &f{PLOT}&c no terminó."
+backup_restore_unavailable: "&cLos pedidos de restauración no están disponibles ahora."
+backup_list_hint_staff: "&7Mandá un pedido: &f/ag backup restore <id>&7 — el staff lo aprueba antes de que algo cambie."
+backup_restore_status: "&7Restauración pendiente &f{ID}&7 de &f{PLOT}&7, enviada {TIME}."
+admin_help_restores: "&e/agadmin restores [approve|deny <id>] &8- Pedidos de restauración del dueño"
+audit_restore_filed: "Pedido de restauración enviado {ID}"
+audit_restore_superseded: "Reemplazado por un pedido de restauración más nuevo"
+audit_restore_approved: "Pedido de restauración aprobado {ID}"
+audit_restore_denied: "Pedido de restauración rechazado {ID}"
+audit_restore_withdrawn: "Pedido de restauración retirado {ID}"
+audit_restore_failed: "La restauración aprobada falló para {ID}"
+audit_restore_expired: "El pedido de restauración venció {ID}"
 
 # ======================================
 # 1.4.5 - Grupos (/ag party)

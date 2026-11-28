@@ -82,6 +82,12 @@ final class BackupCommands extends CommandBase {
         switch (sub) {
             case "list", "l", "history" -> list(p, plot);
             case "restore", "revert", "undo" -> restore(p, plot, args);
+            case "cancel", "withdraw" -> {
+                if (plugin.restoreRequests() != null) plugin.restoreRequests().withdraw(p, plot);
+            }
+            case "status", "request" -> {
+                if (plugin.restoreRequests() != null) plugin.restoreRequests().sendStatus(p, plot);
+            }
             case "create", "new", "save" -> create(p, plot,
                     args.length > 2 ? String.join(" ", Arrays.copyOfRange(args, 2, args.length)) : "");
             case "" -> {
@@ -296,19 +302,18 @@ final class BackupCommands extends CommandBase {
             sendMsg(p, "  &8[&e" + id + "&8] &f" + fmt.format(new Date(snap.getTimestamp()))
                     + " &7(" + type + reason + "&7)");
         }
-        sendKey(p, "backup_list_hint",
-                "&7Roll back: &f/ag backup restore <id>&7 — settings, roles, and members return.");
+        if (plugin.snapshots().selfRestore().staffMode()) {
+            sendKey(p, "backup_list_hint_staff",
+                    "&7File a request: &f/ag backup restore <id>&7 — staff approve it before anything changes.");
+        } else {
+            sendKey(p, "backup_list_hint",
+                    "&7Roll back: &f/ag backup restore <id>&7 — settings, roles, and members return.");
+        }
     }
 
     // ----------------------------------------------------------- restore
 
     private void restore(Player p, Plot plot, String[] args) {
-        if (!"self".equalsIgnoreCase(
-                plugin.getConfig().getString("self_backup.restore_mode", "self"))) {
-            sendKey(p, "backup_restore_staff_only",
-                    "&cRestores here are staff-approved — ask an admin to roll this plot back.");
-            return;
-        }
         if (args.length < 3) {
             sendKey(p, "backup_restore_usage",
                     "&eUsage: &f/ag backup restore <id>&e — find ids with &f/ag backup list&e.");
@@ -324,41 +329,25 @@ final class BackupCommands extends CommandBase {
         if (wait != null && wait.snapshotId.equals(target.getSnapshotId())
                 && wait.expiresAt > System.currentTimeMillis()) {
             pending.remove(p.getUniqueId());
-            long cooldownLeft = plugin.snapshots().selfRestore().cooldownRemainingMillis(p.getUniqueId());
-            if (cooldownLeft > 0L) {
-                sendKey(p, "backup_restore_cooldown",
-                        "&eYou can restore again in &f{MINUTES}&e minute(s).",
-                        Map.of("MINUTES", String.valueOf(Math.max(1L, cooldownLeft / 60_000L))));
-                return;
-            }
-            runRestore(p, target);
+            plugin.snapshots().selfRestore().announce(p,
+                    plugin.snapshots().selfRestore().attempt(p, plot, target));
             return;
         }
         pending.put(p.getUniqueId(), new PendingRestore(target.getSnapshotId()));
+        String when = new SimpleDateFormat("MMM d, HH:mm", Locale.ROOT)
+                .format(new Date(target.getTimestamp()));
+        if (plugin.snapshots().selfRestore().staffMode()) {
+            String name = plot.getPlotName();
+            sendKey(p, "backup_restore_confirm_staff",
+                    "&eThis asks staff to roll &f{PLOT}&e back to &f{TIME}&e. Run &f/ag backup restore {ID}&e again within 30s to file the request.",
+                    Map.of("PLOT", name == null || name.isBlank() ? "plot" : name,
+                            "TIME", when,
+                            "ID", args[2]));
+            return;
+        }
         sendKey(p, "backup_restore_confirm",
                 "&eThis rolls your plot back to &f{TIME}&e. Run &f/ag backup restore {ID}&e again within 30s to confirm.",
-                Map.of("TIME", new SimpleDateFormat("MMM d, HH:mm", Locale.ROOT)
-                                .format(new Date(target.getTimestamp())),
-                        "ID", args[2]));
-    }
-
-    /**
-     * Owner self-restore — safe scopes only (roles, members, bans, passes, boards, looks).
-     * Money, land size, sale/rent state, levels, and chest contents are never touched;
-     * the full scope set remains available to staff restores.
-     */
-    private void runRestore(Player p, ClaimSnapshot target) {
-        sendKey(p, "backup_restoring", "&7Restoring your plot from the snapshot…");
-        plugin.snapshots().selfRestore().run(target.getSnapshotId(), p.getUniqueId())
-                .whenComplete((result, error) -> plugin.runMain(p, () -> {
-                    if (error != null || result == null || !result.dataRestored()) {
-                        sendKey(p, "backup_restore_failed",
-                                "&cThe restore did not complete — staff can check the Audit Ledger.");
-                        return;
-                    }
-                    sendKey(p, "backup_restored",
-                            "&aYour plot is back the way it was.");
-                }));
+                Map.of("TIME", when, "ID", args[2]));
     }
 
     /** Snapshot lookup by full id or the 8-char prefix shown in the list. */

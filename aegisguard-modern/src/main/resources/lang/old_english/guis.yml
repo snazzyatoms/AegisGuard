@@ -977,6 +977,7 @@ audit_category_claim_block_adjust: 'ClaimBlock Adjustment'
 audit_category_guest_pass: 'Guest Pass'
 audit_category_lockdown: 'Emergency Lockdown'
 audit_category_alliance: 'Alliance'
+audit_category_restore_request: "Restore Plea"
 local_market_stalls_name: '&6Trade Stalls'
 local_market_stalls_lore:
 - '&7Browse built-in TradeStalls and'
@@ -5011,8 +5012,12 @@ backup_risk_lore:
 - '&7their own deeper restore points.'
 backup_item_reason_default: 'Snapshot'
 backup_item_lore_staff:
-- '&7Restores go through the staff —'
-- '&7ask an admin to roll this back.'
+- "&eClick to file a restore plea for the staff."
+- "&7A second click sends the plea."
+backup_item_lore_staff_armed:
+- "&eClick again to file this plea."
+- "&7The staff approve it ere the plot changes."
+- "&8One open plea per plot."
 backup_item_lore_armed:
 - '&e⚠ Click again to restore!'
 - '&7This rewinds the plot to this point.'
@@ -5031,6 +5036,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Party map item
 # ======================================
+button_admin_restore_queue: "&dRestore Pleas"
+admin_restore_queue_lore:
+- "&7What: approve or deny owner restore pleas."
+- "&7When: players wait upon staff restore mode."
+- " "
+- "&eClick to open."
+restore_queue_title: "&dRestore Pleas"
+restore_queue_empty_name: "&7No pleas waiting"
+restore_queue_empty_lore:
+- "&7No owner hath asked to roll a plot back."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Plot: &f{PLOT}"
+- "&7Point: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aClick left again to grant the plea."
+- "&cClick right to refuse it."
+restore_queue_item_lore_armed:
+- "&7Plot: &f{PLOT}"
+- "&7Point: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eClick left to grant this restore."
+- "&cClick right to refuse it."
+
 party_map_name: '&e⚑ Party Map'
 party_map_lore:
 - '&7Thy crew shows as head icons.'

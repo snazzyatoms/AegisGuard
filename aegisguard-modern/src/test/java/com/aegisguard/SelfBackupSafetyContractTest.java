@@ -29,10 +29,14 @@ class SelfBackupSafetyContractTest {
         String commands = read("java/com/aegisguard/commands/BackupCommands.java");
         String gui = read("java/com/aegisguard/snapshots/BackupGUI.java");
         String service = read("java/com/aegisguard/snapshots/SelfRestoreService.java");
-        assertTrue(commands.contains("selfRestore().run("));
-        assertTrue(gui.contains("selfRestore().run("));
+        assertTrue(commands.contains("selfRestore().attempt("));
+        assertTrue(gui.contains("selfRestore().attempt("));
         assertTrue(service.contains("RestoreScope.selfService("),
                 "the shared service is the only place self-restore scopes are chosen");
+        assertTrue(service.contains("self_backup.restore_mode"),
+                "staff-mode gating is read on the shared service, not only at the menus");
+        assertTrue(service.contains("runApproved"),
+                "approved staff requests must reuse the safe self-restore execution");
         // Neither entry point may ask for full data restores on its own.
         assertFalse(commands.contains("RestoreScope.FULL_DATA"));
         assertFalse(gui.contains("RestoreScope.FULL_DATA"));

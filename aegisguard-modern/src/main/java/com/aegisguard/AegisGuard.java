@@ -140,6 +140,7 @@ public class AegisGuard extends JavaPlugin {
 
     // Staff Audit Ledger (1.3.0+)
     private AuditService auditService;
+    private com.aegisguard.snapshots.RestoreRequestService restoreRequestService;
     private com.aegisguard.guestpass.GuestPassService guestPassService;
     private com.aegisguard.lockdown.LockdownService lockdownService;
     private com.aegisguard.routes.RouteService routeService;
@@ -194,6 +195,7 @@ public class AegisGuard extends JavaPlugin {
     private Object arenaTickTask;
     private Object caravanTickTask;
     private Object gatheringTickTask;
+    private Object restoreRequestSweepTask;
     private ClaimBlockTask claimBlockTaskLogic;
     private AegisCommand playerCommand;
 
@@ -278,6 +280,7 @@ public class AegisGuard extends JavaPlugin {
     public ExpansionRequestManager getExpansionRequestManager() { return expansionManager; }
     public ExpansionRequestManager expansions() { return expansionManager; }
     public AuditService audit() { return auditService; }
+    public com.aegisguard.snapshots.RestoreRequestService restoreRequests() { return restoreRequestService; }
     public com.aegisguard.guestpass.GuestPassService guestPasses() { return guestPassService; }
     public com.aegisguard.lockdown.LockdownService lockdown() { return lockdownService; }
     public com.aegisguard.routes.RouteService routes() { return routeService; }
@@ -385,6 +388,7 @@ public class AegisGuard extends JavaPlugin {
         effectUtil = new EffectUtil(this);
         expansionManager = new ExpansionRequestManager(this);
         snapshotManager = new SnapshotManager(this);
+        restoreRequestService = new com.aegisguard.snapshots.RestoreRequestService(this);
         auditService = new AuditService(this);
         guestPassService = new com.aegisguard.guestpass.GuestPassService(this);
         lockdownService = new com.aegisguard.lockdown.LockdownService(this);
@@ -500,6 +504,9 @@ public class AegisGuard extends JavaPlugin {
             loadPersistentState("audit ledger", () -> {
                 if (auditService != null) auditService.load();
             });
+            loadPersistentState("restore requests", () -> {
+                if (restoreRequestService != null) restoreRequestService.load();
+            });
             loadPersistentState("plot groups", () -> {
                 if (groupManager != null) groupManager.load();
                 if (networkSocialSync != null) networkSocialSync.pullGroups(groupManager);
@@ -592,6 +599,7 @@ public class AegisGuard extends JavaPlugin {
         startArenaTickTask();
         startCaravanTickTask();
         startGatheringTickTask();
+        startRestoreRequestSweep();
 
         // PlaceholderAPI (optional)
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
@@ -842,6 +850,13 @@ public class AegisGuard extends JavaPlugin {
         } catch (Throwable t) {
             console().warning("log_save_audit_failed", "Failed to save the audit ledger: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
+        }
+
+        try {
+            if (restoreRequestService != null) restoreRequestService.save();
+        } catch (Throwable t) {
+            getLogger().warning("Failed to save restore requests: "
+                    + (t.getMessage() == null ? "" : t.getMessage()));
         }
 
         try {
@@ -1118,6 +1133,7 @@ public class AegisGuard extends JavaPlugin {
                 if (snapshotManager != null) snapshotManager.save();
                 if (expansionManager != null) expansionManager.save();
                 if (auditService != null && auditService.isDirty()) auditService.save();
+                if (restoreRequestService != null && restoreRequestService.isDirty()) restoreRequestService.save();
                 if (groupManager != null && groupManager.isDirty()) groupManager.save();
                 if (routeService != null && routeService.isDirty()) routeService.save();
                 if (beaconService != null && beaconService.isDirty()) beaconService.save();
@@ -1299,6 +1315,7 @@ public class AegisGuard extends JavaPlugin {
         cancelTaskReflectively(arenaTickTask);
         cancelTaskReflectively(caravanTickTask);
         cancelTaskReflectively(gatheringTickTask);
+        cancelTaskReflectively(restoreRequestSweepTask);
 
         autoSaveTask = null;
         upkeepTask = null;
@@ -1313,6 +1330,7 @@ public class AegisGuard extends JavaPlugin {
         arenaTickTask = null;
         caravanTickTask = null;
         gatheringTickTask = null;
+        restoreRequestSweepTask = null;
 
         startAutoSaver();
         startUpkeepTask();
@@ -1327,6 +1345,16 @@ public class AegisGuard extends JavaPlugin {
         startArenaTickTask();
         startCaravanTickTask();
         startGatheringTickTask();
+        startRestoreRequestSweep();
+    }
+
+    /** Expires staff-mode restore requests. Global region only — never Bukkit.getScheduler(). */
+    private void startRestoreRequestSweep() {
+        long minutes = Math.max(1L, getConfig().getLong("self_backup.staff_requests.sweep_minutes", 5L));
+        long ticks = minutes * 60L * 20L;
+        restoreRequestSweepTask = runGlobalRepeating(() -> {
+            if (restoreRequestService != null) restoreRequestService.sweep();
+        }, ticks, ticks);
     }
 
     private void startRentalExpiryTask() {

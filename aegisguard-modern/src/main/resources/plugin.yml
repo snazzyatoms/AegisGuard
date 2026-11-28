@@ -126,6 +126,7 @@ permissions:
       aegis.admin.activity: true
       aegis.admin.world: true
       aegis.admin.audit: true
+      aegis.admin.restorequeue: true
       aegis.admin.routes: true
       aegis.admin.season: true
       aegis.admin.skill: true
@@ -185,6 +186,7 @@ permissions:
       aegis.admin.activity: true
       aegis.admin.world: true
       aegis.admin.audit: true
+      aegis.admin.restorequeue: true
       aegis.admin.routes: true
       aegis.admin.season: true
       aegis.admin.skill: true
@@ -336,6 +338,10 @@ permissions:
     description: View the staff Audit Ledger (snapshot restores, Doctor repairs, migrations, admin bypass toggles, and ClaimBlock adjustments).
     default: op
 
+  aegis.admin.restorequeue:
+    description: List, approve, and deny owner restore requests filed while self_backup.restore_mode is staff.
+    default: op
+
   aegis.admin.routes:
     description: Create and edit exploration routes with ordered checkpoints.
     default: op
@@ -408,7 +414,7 @@ permissions:
     default: true
 
   aegis.backup:
-    description: Snapshot and restore your own plot (/ag backup, /ag backup list, /ag backup restore).
+    description: Snapshot your own plot and restore it, or file a staff restore request (/ag backup).
     default: true
 
   aegis.party:

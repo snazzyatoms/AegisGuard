@@ -22,7 +22,7 @@ import java.util.UUID;
  * Owner-facing backup browser for /ag backup: every restore point on the plot
  * you own, newest first. Click an entry once to arm the restore, again to
  * confirm — the same confirm-gated flow as /ag backup restore. Honors
- * self_backup.restore_mode (staff mode shows a "contact staff" hint instead).
+ * self_backup.restore_mode (staff mode files a request on the second click).
  */
 public final class BackupGUI {
 
@@ -113,10 +113,15 @@ public final class BackupGUI {
                     ? tr(player, "backup_item_reason_default", "Snapshot") : s.getReason()));
             lore.add("§8" + FMT.format(new Date(s.getTimestamp())));
             lore.add(" ");
-            if (staffMode) {
+            if (staffMode && isArmed) {
+                lore.addAll(trList(player, "backup_item_lore_staff_armed", List.of(
+                        "&eClick again to file this request.",
+                        "&7Staff approve it before the plot changes.",
+                        "&8One open request per plot.")));
+            } else if (staffMode) {
                 lore.addAll(trList(player, "backup_item_lore_staff", List.of(
-                        "&7Restores go through staff —",
-                        "&7ask an admin to roll this back.")));
+                        "&eClick to file a staff restore request.",
+                        "&7A second click sends it to staff.")));
             } else if (isArmed) {
                 lore.addAll(trList(player, "backup_item_lore_armed", List.of(
                         "&e⚠ Click again to restore!",
@@ -211,40 +216,14 @@ public final class BackupGUI {
         if (index >= holder.snapshotIds.size()) return;
         UUID snapshotId = holder.snapshotIds.get(index);
 
-        if ("staff".equalsIgnoreCase(plugin.getConfig().getString("self_backup.restore_mode", "self"))) {
-            sendKey(player, "backup_restore_staff_only",
-                    "&cRestores here are staff-approved — ask an admin to roll this plot back.");
-            return;
-        }
         if (!snapshotId.equals(holder.armed)) {
             open(player, plot, holder.getPage(), snapshotId); // arm it
             return;
         }
-        long cooldownLeft = plugin.snapshots().selfRestore().cooldownRemainingMillis(player.getUniqueId());
-        if (cooldownLeft > 0L) {
-            player.closeInventory();
-            sendKey(player, "backup_restore_cooldown",
-                    "&eYou can restore again in &f{MINUTES}&e minute(s).",
-                    Map.of("MINUTES", String.valueOf(Math.max(1L, cooldownLeft / 60_000L))));
-            return;
-        }
+        ClaimSnapshot target = plugin.snapshots().getSnapshot(snapshotId);
         player.closeInventory();
-        restore(player, plot, snapshotId);
-    }
-
-    /** Same self-service restore the command path runs — safe scopes, live chests, durable. */
-    private void restore(Player player, Plot plot, UUID snapshotId) {
-        sendKey(player, "backup_restoring", "&7Restoring your plot from the snapshot…");
-        plugin.snapshots().selfRestore().run(snapshotId, player.getUniqueId())
-                .whenComplete((result, error) -> plugin.runMain(player, () -> {
-                    if (error != null || result == null || !result.dataRestored()) {
-                        sendKey(player, "backup_restore_failed",
-                                "&cThe restore did not complete — staff can check the Audit Ledger.");
-                        return;
-                    }
-                    sendKey(player, "backup_restored",
-                            "&aRestore complete — your plot is back to how it was.");
-                }));
+        plugin.snapshots().selfRestore().announce(player,
+                plugin.snapshots().selfRestore().attempt(player, plot, target));
     }
 
     private ClaimSnapshot find(List<ClaimSnapshot> snaps, UUID id) {

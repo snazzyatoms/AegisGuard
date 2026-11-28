@@ -94,6 +94,7 @@ public class GUIManager {
     // ✅ Snapshot Admin GUI (Rollback System)
     private SnapshotAdminGUI snapshotAdminGUI;
     private com.aegisguard.snapshots.BackupGUI backupGUI;
+    private com.aegisguard.snapshots.RestoreRequestAdminGUI restoreRequestAdminGUI;
     private final MigrationAdminGUI migrationAdminGUI;
 
     // Staff Audit Ledger (1.3.0+)
@@ -346,6 +347,13 @@ public class GUIManager {
     }
 
     // ✅ Snapshot Admin
+    public com.aegisguard.snapshots.RestoreRequestAdminGUI restoreRequests() {
+        if (restoreRequestAdminGUI == null) {
+            restoreRequestAdminGUI = new com.aegisguard.snapshots.RestoreRequestAdminGUI(plugin);
+        }
+        return restoreRequestAdminGUI;
+    }
+
     public com.aegisguard.snapshots.BackupGUI backup() {
         if (backupGUI == null && plugin.getSnapshotManager() != null) {
             backupGUI = new com.aegisguard.snapshots.BackupGUI(plugin);

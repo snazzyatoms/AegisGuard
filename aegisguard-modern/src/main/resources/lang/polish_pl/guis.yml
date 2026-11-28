@@ -1215,6 +1215,7 @@ audit_category_claim_block_adjust: 'Korekta ClaimBlock'
 audit_category_guest_pass: 'Przepustka gościnna'
 audit_category_lockdown: 'Blokada awaryjna'
 audit_category_alliance: 'Sojusz'
+audit_category_restore_request: "Prośba o przywrócenie"
 toggle_on: '&aWŁ'
 toggle_off: '&cWYŁ'
 admin_toggle_format: '{NAME}: {STATE}'
@@ -5064,8 +5065,12 @@ backup_risk_lore:
 - '&7punkty przywracania.'
 backup_item_reason_default: 'Migawka'
 backup_item_lore_staff:
-- '&7Przywracanie przechodzi przez administrację —'
-- '&7poproś admina o cofnięcie.'
+- "&eKliknij, aby wysłać prośbę do administracji."
+- "&7Drugie kliknięcie ją wysyła."
+backup_item_lore_staff_armed:
+- "&eKliknij ponownie, aby wysłać tę prośbę."
+- "&7Administracja zatwierdza, zanim działka się zmieni."
+- "&8Jedna otwarta prośba na działkę."
 backup_item_lore_armed:
 - '&e⚠ Kliknij ponownie, aby przywrócić!'
 - '&7Działka wróci do tego punktu.'
@@ -5084,6 +5089,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Mapa drużyny
 # ======================================
+button_admin_restore_queue: "&dProśby o przywrócenie"
+admin_restore_queue_lore:
+- "&7Co: zatwierdzaj lub odrzucaj prośby właścicieli."
+- "&7Kiedy: gracze czekają w trybie administracji."
+- " "
+- "&eKliknij, aby otworzyć."
+restore_queue_title: "&dProśby o przywrócenie"
+restore_queue_empty_name: "&7Brak oczekujących próśb"
+restore_queue_empty_lore:
+- "&7Nikt nie poprosił o cofnięcie działki."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Działka: &f{PLOT}"
+- "&7Punkt: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aKliknij lewym jeszcze raz, aby zatwierdzić."
+- "&cKliknij prawym, aby odrzucić."
+restore_queue_item_lore_armed:
+- "&7Działka: &f{PLOT}"
+- "&7Punkt: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eKliknij lewym, aby zatwierdzić to przywrócenie."
+- "&cKliknij prawym, aby je odrzucić."
+
 party_map_name: '&e⚑ Mapa drużyny'
 party_map_lore:
 - '&7Twoja ekipa to ikony głów.'

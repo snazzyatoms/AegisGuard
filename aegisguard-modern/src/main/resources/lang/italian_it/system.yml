@@ -1481,7 +1481,7 @@ backup_created: '&aBackup salvato{LABEL}&a. &f/ag backup list&a mostra i tuoi pu
 backup_list_empty: '&7Nessun punto di ripristino — usa &f/ag backup&7 per salvarne uno.'
 backup_list_header: '&bPunti di ripristino per &f{PLOT}&b:'
 backup_list_hint: '&7Ripristina: &f/ag backup restore <id>&7 — impostazioni, ruoli e membri tornano.'
-backup_restore_staff_only: '&cI ripristini qui sono approvati dallo staff — chiedi a un admin di riportare indietro questo lotto.'
+backup_restore_staff_only: "&eI ripristini qui diventano richieste allo staff. Usa &f/ag backup restore <id>&e."
 backup_restore_usage: '&eUso: &f/ag backup restore <id>&e — trova gli id con &f/ag backup list&e.'
 backup_restore_not_found: '&cNessun punto di ripristino con quell''id. Controlla &f/ag backup list&c.'
 backup_restore_cooldown: '&ePotrai ripristinare di nuovo in &f{MINUTES}&e minuto/i.'
@@ -1489,6 +1489,47 @@ backup_restore_confirm: '&eIl tuo lotto tornerà a &f{TIME}&e. Esegui di nuovo &
 backup_restoring: '&7Ripristino del tuo lotto dalla cattura…'
 backup_restore_failed: '&cIl ripristino non è riuscito — lo staff può controllare il Registro di audit.'
 backup_restored: '&aIl tuo lotto è tornato com''era.'
+backup_restore_confirm_staff: "&eQuesto chiede allo staff di riportare &f{PLOT}&e a &f{TIME}&e. Esegui di nuovo &f/ag backup restore {ID}&e entro 30s per inviare la richiesta."
+backup_restore_queued: "&aRichiesta di ripristino inviata per &f{PLOT}&a. Lo staff la esaminerà. &7Id &f{ID}&7."
+backup_restore_replaced: "&eLa tua richiesta precedente per &f{PLOT}&e è stata sostituita. Lo staff esaminerà &f{ID}&e."
+backup_restore_duplicate: "&eQuel punto è già in attesa dello staff. Id &f{ID}&e."
+backup_restore_cannot_afford: "&cApprovare questo ripristino costa &f{AMOUNT}&c, e quel saldo non è disponibile."
+backup_restore_no_economy: "&cQuesto ripristino ha un costo di &f{AMOUNT}&c, ma l'economia non è disponibile."
+backup_restore_charged: "&7Addebitati &f{AMOUNT}&7 per il ripristino approvato."
+backup_restore_charge_failed: "&cIl ripristino è finito, ma il costo di &f{AMOUNT}&c non è stato riscosso."
+backup_restore_refunded: "&7Rimborsati &f{AMOUNT}&7 perché il ripristino non è finito."
+backup_restore_withdrawn: "&7Hai ritirato la richiesta di ripristino per &f{PLOT}&7."
+backup_restore_none: "&7Questo lotto non ha una richiesta di ripristino in attesa."
+backup_restore_expired_you: "&eLa tua richiesta di ripristino per &f{PLOT}&e è scaduta prima della revisione dello staff."
+backup_restore_approved_you: "&aLo staff ha approvato il ripristino di &f{PLOT}&a. Ripristino in corso."
+backup_restore_denied_you: "&cLo staff ha rifiutato la tua richiesta di ripristino per &f{PLOT}&c."
+backup_restore_failed_you: "&cIl ripristino approvato di &f{PLOT}&c non è finito."
+backup_restore_done_you: "&aIl tuo lotto &f{PLOT}&a è tornato com'era."
+backup_restore_superseded_you: "&eLa tua richiesta di ripristino per &f{PLOT}&e è stata sostituita da una più recente."
+backup_restore_staff_notice: "&e{PLAYER}&e ha chiesto di ripristinare &f{PLOT}&e (&f{ID}&e). &f/agadmin restores"
+backup_restore_staff_header: "&bRichieste di ripristino in attesa (&f{COUNT}&b):"
+backup_restore_staff_empty: "&7Nessuna richiesta di ripristino in attesa."
+backup_restore_staff_line: "&8[&e{ID}&8] &f{PLAYER}&7 — lotto &f{PLOT}&7 — {TIME}"
+backup_restore_staff_usage: "&eUso: &f/agadmin restores &7[list|approve <id>|deny <id>]"
+backup_restore_staff_missing: "&cNessuna richiesta in attesa corrisponde a &f{ID}&c."
+backup_restore_staff_ambiguous: "&c{ID} corrisponde a più di una richiesta. Usa un id più lungo."
+backup_restore_staff_approved: "&aRipristino approvato per &f{PLAYER}&a su &f{PLOT}&a."
+backup_restore_staff_denied: "&eRichiesta di ripristino di &f{PLAYER}&e rifiutata."
+backup_restore_staff_cooldown: "&e{PLAYER}&e può ripristinare di nuovo tra &f{MINUTES}&e minuto/i. La richiesta resta in attesa."
+backup_restore_staff_expired: "&eQuella richiesta è scaduta prima della revisione."
+backup_restore_staff_denied_perm: "&cNon puoi esaminare le richieste di ripristino."
+backup_restore_staff_failed: "&cIl ripristino di &f{PLAYER}&c su &f{PLOT}&c non è finito."
+backup_restore_unavailable: "&cLe richieste di ripristino non sono disponibili ora."
+backup_list_hint_staff: "&7Invia una richiesta: &f/ag backup restore <id>&7 — lo staff la approva prima di ogni cambiamento."
+backup_restore_status: "&7Ripristino in attesa &f{ID}&7 per &f{PLOT}&7, inviato {TIME}."
+admin_help_restores: "&e/agadmin restores [approve|deny <id>] &8- Richieste di ripristino del proprietario"
+audit_restore_filed: "Richiesta di ripristino inviata {ID}"
+audit_restore_superseded: "Sostituita da una richiesta di ripristino più recente"
+audit_restore_approved: "Richiesta di ripristino approvata {ID}"
+audit_restore_denied: "Richiesta di ripristino rifiutata {ID}"
+audit_restore_withdrawn: "Richiesta di ripristino ritirata {ID}"
+audit_restore_failed: "Il ripristino approvato non è riuscito per {ID}"
+audit_restore_expired: "Richiesta di ripristino scaduta {ID}"
 
 # ======================================
 # 1.4.5 - Gruppi (/ag party)

@@ -1482,7 +1482,7 @@ backup_created: '&aSauvegarde enregistrée{LABEL}&a. &f/ag backup list&a affiche
 backup_list_empty: '&7Aucun point de restauration pour l''instant — lancez &f/ag backup&7 pour en créer un.'
 backup_list_header: '&bPoints de restauration pour &f{PLOT}&b :'
 backup_list_hint: '&7Retour en arrière : &f/ag backup restore <id>&7 — réglages, rôles et membres reviennent.'
-backup_restore_staff_only: '&cLes restaurations sont validées par le staff — demandez à un admin de revenir en arrière.'
+backup_restore_staff_only: "&eLes restaurations partent en demande au staff. Utilisez &f/ag backup restore <id>&e."
 backup_restore_usage: '&eUtilisation : &f/ag backup restore <id>&e — trouvez les ids avec &f/ag backup list&e.'
 backup_restore_not_found: '&cAucun point de restauration avec cet id. Consultez &f/ag backup list&c.'
 backup_restore_cooldown: '&eVous pourrez restaurer à nouveau dans &f{MINUTES}&e minute(s).'
@@ -1490,6 +1490,47 @@ backup_restore_confirm: '&eVotre parcelle reviendra à &f{TIME}&e. Relancez &f/a
 backup_restoring: '&7Restauration de votre parcelle depuis la capture…'
 backup_restore_failed: '&cLa restauration n''a pas abouti — le staff peut consulter le Registre d''audit.'
 backup_restored: '&aVotre parcelle est revenue à son état précédent.'
+backup_restore_confirm_staff: "&eCeci demande au staff de ramener &f{PLOT}&e à &f{TIME}&e. Relancez &f/ag backup restore {ID}&e dans les 30s pour envoyer la demande."
+backup_restore_queued: "&aDemande de restauration envoyée pour &f{PLOT}&a. Le staff va la relire. &7Id &f{ID}&7."
+backup_restore_replaced: "&eVotre demande précédente pour &f{PLOT}&e a été remplacée. Le staff va relire &f{ID}&e."
+backup_restore_duplicate: "&eCe point attend déjà le staff. Id &f{ID}&e."
+backup_restore_cannot_afford: "&cApprouver cette restauration coûte &f{AMOUNT}&c, et ce solde n'est pas disponible."
+backup_restore_no_economy: "&cCette restauration a un coût de &f{AMOUNT}&c, mais l'économie est indisponible."
+backup_restore_charged: "&7&f{AMOUNT}&7 ont été prélevés pour la restauration approuvée."
+backup_restore_charge_failed: "&cLa restauration est finie, mais les &f{AMOUNT}&c n'ont pas pu être prélevés."
+backup_restore_refunded: "&7&f{AMOUNT}&7 ont été rendus car la restauration n'a pas abouti."
+backup_restore_withdrawn: "&7Vous avez retiré votre demande de restauration pour &f{PLOT}&7."
+backup_restore_none: "&7Cette parcelle n'a pas de demande de restauration en attente."
+backup_restore_expired_you: "&eVotre demande de restauration pour &f{PLOT}&e a expiré avant la relecture du staff."
+backup_restore_approved_you: "&aLe staff a approuvé votre restauration de &f{PLOT}&a. Retour en cours."
+backup_restore_denied_you: "&cLe staff a refusé votre demande de restauration pour &f{PLOT}&c."
+backup_restore_failed_you: "&cLa restauration approuvée de &f{PLOT}&c n'a pas abouti."
+backup_restore_done_you: "&aVotre parcelle &f{PLOT}&a est revenue à son état précédent."
+backup_restore_superseded_you: "&eVotre demande de restauration pour &f{PLOT}&e a été remplacée par une plus récente."
+backup_restore_staff_notice: "&e{PLAYER}&e demande de restaurer &f{PLOT}&e (&f{ID}&e). &f/agadmin restores"
+backup_restore_staff_header: "&bDemandes de restauration en attente (&f{COUNT}&b) :"
+backup_restore_staff_empty: "&7Aucune demande de restauration en attente."
+backup_restore_staff_line: "&8[&e{ID}&8] &f{PLAYER}&7 — parcelle &f{PLOT}&7 — {TIME}"
+backup_restore_staff_usage: "&eUsage : &f/agadmin restores &7[list|approve <id>|deny <id>]"
+backup_restore_staff_missing: "&cAucune demande en attente ne correspond à &f{ID}&c."
+backup_restore_staff_ambiguous: "&c{ID} correspond à plusieurs demandes. Utilisez un id plus long."
+backup_restore_staff_approved: "&aRestauration approuvée pour &f{PLAYER}&a sur &f{PLOT}&a."
+backup_restore_staff_denied: "&eDemande de restauration de &f{PLAYER}&e refusée."
+backup_restore_staff_cooldown: "&e{PLAYER}&e pourra restaurer dans &f{MINUTES}&e minute(s). La demande reste en attente."
+backup_restore_staff_expired: "&eCette demande a expiré avant d'être relue."
+backup_restore_staff_denied_perm: "&cVous ne pouvez pas relire les demandes de restauration."
+backup_restore_staff_failed: "&cLa restauration de &f{PLAYER}&c sur &f{PLOT}&c n'a pas abouti."
+backup_restore_unavailable: "&cLes demandes de restauration sont indisponibles pour le moment."
+backup_list_hint_staff: "&7Envoyez une demande : &f/ag backup restore <id>&7 — le staff l'approuve avant tout changement."
+backup_restore_status: "&7Restauration en attente &f{ID}&7 pour &f{PLOT}&7, envoyée {TIME}."
+admin_help_restores: "&e/agadmin restores [approve|deny <id>] &8- Demandes de restauration du propriétaire"
+audit_restore_filed: "Demande de restauration envoyée {ID}"
+audit_restore_superseded: "Remplacée par une demande de restauration plus récente"
+audit_restore_approved: "Demande de restauration approuvée {ID}"
+audit_restore_denied: "Demande de restauration refusée {ID}"
+audit_restore_withdrawn: "Demande de restauration retirée {ID}"
+audit_restore_failed: "La restauration approuvée a échoué pour {ID}"
+audit_restore_expired: "Demande de restauration expirée {ID}"
 
 # ======================================
 # 1.4.5 - Groupes (/ag party)

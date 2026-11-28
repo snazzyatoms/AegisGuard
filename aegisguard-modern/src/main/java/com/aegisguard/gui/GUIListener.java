@@ -95,6 +95,7 @@ import com.aegisguard.gui.StorageMigrateGUI.StorageMigrateHolder;
 import com.aegisguard.snapshots.SnapshotAdminGUI.SnapshotHolder;
 import com.aegisguard.snapshots.SnapshotAdminGUI.OperationHolder;
 import com.aegisguard.snapshots.BackupGUI.BackupHolder;
+import com.aegisguard.snapshots.RestoreRequestAdminGUI.QueueHolder;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -204,6 +205,7 @@ public class GUIListener implements Listener {
                 || holder instanceof StallBuyConfirmHolder
                 || holder instanceof SnapshotHolder
                 || holder instanceof BackupHolder
+                || holder instanceof QueueHolder
                 || holder instanceof OperationHolder
                 || holder instanceof AuditHolder
                 || holder instanceof GuestPassMenuHolder
@@ -464,6 +466,11 @@ public class GUIListener implements Listener {
         else if (holder instanceof BackupHolder) {
             if (plugin.gui().backup() != null) {
                 plugin.gui().backup().handleClick(player, e);
+            }
+        }
+        else if (holder instanceof QueueHolder) {
+            if (plugin.gui().restoreRequests() != null) {
+                plugin.gui().restoreRequests().handleClick(player, e);
             }
         }
         else if (holder instanceof AuditHolder) {

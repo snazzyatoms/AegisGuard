@@ -1469,7 +1469,7 @@ backup_created: '&aBackup saved{LABEL}&a. &f/ag backup list&a shows your restore
 backup_list_empty: '&7No restore points yet — run &f/ag backup&7 to save one.'
 backup_list_header: '&bRestore points for &f{PLOT}&b:'
 backup_list_hint: '&7Roll back: &f/ag backup restore <id>&7 — settings, roles, and members return.'
-backup_restore_staff_only: '&cRestores here are staff-approved — ask an admin to roll this plot back.'
+backup_restore_staff_only: "&eRestores here are filed for staff. Use &f/ag backup restore <id>&e to send a request."
 backup_restore_usage: '&eUsage: &f/ag backup restore <id>&e — find ids with &f/ag backup list&e.'
 backup_restore_not_found: '&cNo restore point with that id. Check &f/ag backup list&c.'
 backup_restore_cooldown: '&eYou can restore again in &f{MINUTES}&e minute(s).'
@@ -1477,6 +1477,47 @@ backup_restore_confirm: '&eThis rolls your plot back to &f{TIME}&e. Run &f/ag ba
 backup_restoring: '&7Restoring your plot from the snapshot…'
 backup_restore_failed: '&cThe restore did not complete — staff can check the Audit Ledger.'
 backup_restored: '&aYour plot is back the way it was.'
+backup_restore_confirm_staff: "&eThis asks staff to roll &f{PLOT}&e back to &f{TIME}&e. Run &f/ag backup restore {ID}&e again within 30s to file the request."
+backup_restore_queued: "&aRestore request filed for &f{PLOT}&a. Staff will review it. &7Id &f{ID}&7."
+backup_restore_replaced: "&eReplaced your earlier request for &f{PLOT}&e. Staff will review &f{ID}&e."
+backup_restore_duplicate: "&eA restore of that point is already waiting for staff. Id &f{ID}&e."
+backup_restore_cannot_afford: "&cApproving this restore costs &f{AMOUNT}&c, and that balance is not available."
+backup_restore_no_economy: "&cThis restore has a fee of &f{AMOUNT}&c, but the economy is unavailable."
+backup_restore_charged: "&7Charged &f{AMOUNT}&7 for the approved restore."
+backup_restore_charge_failed: "&cThe restore finished, but the fee of &f{AMOUNT}&c could not be collected."
+backup_restore_refunded: "&7Refunded &f{AMOUNT}&7 because the restore did not finish."
+backup_restore_withdrawn: "&7Withdrew your restore request for &f{PLOT}&7."
+backup_restore_none: "&7This plot has no pending restore request."
+backup_restore_expired_you: "&eYour restore request for &f{PLOT}&e expired before staff reviewed it."
+backup_restore_approved_you: "&aStaff approved your restore of &f{PLOT}&a. Rolling it back now."
+backup_restore_denied_you: "&cStaff denied your restore request for &f{PLOT}&c."
+backup_restore_failed_you: "&cThe approved restore of &f{PLOT}&c did not finish."
+backup_restore_done_you: "&aYour plot &f{PLOT}&a is back the way it was."
+backup_restore_superseded_you: "&eYour restore request for &f{PLOT}&e was replaced by a newer one."
+backup_restore_staff_notice: "&e{PLAYER}&e asked to restore &f{PLOT}&e (&f{ID}&e). &f/agadmin restores"
+backup_restore_staff_header: "&bPending restore requests (&f{COUNT}&b):"
+backup_restore_staff_empty: "&7No pending restore requests."
+backup_restore_staff_line: "&8[&e{ID}&8] &f{PLAYER}&7 — &f{PLOT}&7 — {TIME}"
+backup_restore_staff_usage: "&eUsage: &f/agadmin restores &7[list|approve <id>|deny <id>]"
+backup_restore_staff_missing: "&cNo pending restore request matches &f{ID}&c."
+backup_restore_staff_ambiguous: "&c{ID} matches more than one request. Use a longer id."
+backup_restore_staff_approved: "&aApproved the restore for &f{PLAYER}&a on &f{PLOT}&a."
+backup_restore_staff_denied: "&eDenied the restore request from &f{PLAYER}&e."
+backup_restore_staff_cooldown: "&e{PLAYER}&e can restore again in &f{MINUTES}&e minute(s). The request stays pending."
+backup_restore_staff_expired: "&eThat request expired before it could be reviewed."
+backup_restore_staff_denied_perm: "&cYou cannot review restore requests."
+backup_restore_staff_failed: "&cThe restore for &f{PLAYER}&c on &f{PLOT}&c did not finish."
+backup_restore_unavailable: "&cRestore requests are unavailable right now."
+backup_list_hint_staff: "&7File a request: &f/ag backup restore <id>&7 — staff approve it before anything changes."
+backup_restore_status: "&7Pending restore &f{ID}&7 for &f{PLOT}&7, filed {TIME}."
+admin_help_restores: "&e/agadmin restores [approve|deny <id>] &8- Owner restore requests"
+audit_restore_filed: "Filed restore request {ID}"
+audit_restore_superseded: "Superseded by a newer restore request"
+audit_restore_approved: "Approved restore request {ID}"
+audit_restore_denied: "Denied restore request {ID}"
+audit_restore_withdrawn: "Withdrew restore request {ID}"
+audit_restore_failed: "Approved restore failed for {ID}"
+audit_restore_expired: "Restore request expired {ID}"
 
 # ======================================
 # 1.4.5 - Parties (/ag party)

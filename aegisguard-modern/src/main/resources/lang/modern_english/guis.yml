@@ -1230,6 +1230,7 @@ audit_category_claim_block_adjust: 'ClaimBlock Adjustment'
 audit_category_guest_pass: 'Guest Pass'
 audit_category_lockdown: 'Emergency Lockdown'
 audit_category_alliance: 'Alliance'
+audit_category_restore_request: "Restore Request"
 toggle_on: '&aON'
 toggle_off: '&cOFF'
 admin_toggle_format: '{NAME}: {STATE}'
@@ -5058,8 +5059,12 @@ backup_risk_lore:
 - '&7keep their own deeper restore points.'
 backup_item_reason_default: 'Snapshot'
 backup_item_lore_staff:
-- '&7Restores go through staff —'
-- '&7ask an admin to roll this back.'
+- "&eClick to file a staff restore request."
+- "&7A second click sends it to staff."
+backup_item_lore_staff_armed:
+- "&eClick again to file this request."
+- "&7Staff approve it before the plot changes."
+- "&8One open request per plot."
 backup_item_lore_armed:
 - '&e⚠ Click again to restore!'
 - '&7This rewinds the plot to this point.'
@@ -5078,6 +5083,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Party map item
 # ======================================
+button_admin_restore_queue: "&dRestore Requests"
+admin_restore_queue_lore:
+- "&7What: approve or deny owner restore requests."
+- "&7When: players are waiting in staff restore mode."
+- " "
+- "&eClick to open."
+restore_queue_title: "&dRestore Requests"
+restore_queue_empty_name: "&7No pending requests"
+restore_queue_empty_lore:
+- "&7Owners have not asked to roll a plot back."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Plot: &f{PLOT}"
+- "&7Point: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aLeft-click again to approve."
+- "&cRight-click to deny."
+restore_queue_item_lore_armed:
+- "&7Plot: &f{PLOT}"
+- "&7Point: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eLeft-click to approve this restore."
+- "&cRight-click to deny it."
+
 party_map_name: '&e⚑ Party Map'
 party_map_lore:
 - '&7Your crew shows as head icons.'

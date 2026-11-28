@@ -374,6 +374,23 @@ If players should use the ClaimBlocks exchange, remember to grant the relevant p
 - Run `/agadmin doctor scan` before and after bulk imports or manual data maintenance.
 - Keep the generated config backup and migration report until the upgraded server has been verified.
 
+## Self-backup restore requests (`self_backup`)
+
+`/ag backup` snapshots the plot the owner is standing on. `self_backup.cost` is the fee for **creating** that snapshot. `restore_mode` chooses who may roll one back:
+
+- `self` (default) — the owner confirms and the restore runs immediately.
+- `staff` — the same confirm files a request instead. Nothing is restored until a reviewer approves it.
+
+Staff with `aegis.admin.restorequeue` (included in `aegis.admin`) list the queue with `/agadmin restores`, and approve or deny with `/agadmin restores approve <id>` and `/agadmin restores deny <id>`. The same queue is the **Restore Requests** button in the Staff Command Center **Recovery** menu. Online reviewers are told when `staff_requests.notify_staff` is true. The owner is told the outcome immediately, or the next time they join if they are offline.
+
+One pending request is kept per plot. Filing a different restore point replaces the older one. `request_expiry_hours` (default 72, `0` never) drops stale requests. The sweep uses AegisGuard's global scheduler (`staff_requests.sweep_minutes`).
+
+Approved restores use the same safe owner scope as self mode (roles, members, boards, and looks — not money, bounds, sale or rent state, or live chest contents) and the same `restore_cooldown_minutes`. The cooldown is checked when the request is filed and again when it is approved, and it is stamped only after the restore succeeds.
+
+`staff_requests.cost` (default `0`) is separate from the snapshot-creation fee. It is withdrawn from the requester **only after** the approved restore succeeds. Filing, denying, withdrawing, and expiry do not charge. If a fee was collected and the restore is then marked failed, it is deposited back. When the fee is above zero, approval does not start unless Vault is available and the requester can afford it; the request stays pending.
+
+Requests are stored in `plugins/AegisGuard/restore-requests.yml` and survive restarts. Decisions are written to the Audit Ledger.
+
 ## Arena (optional)
 
 `arena.enabled` is on by default; set false to disable. When enabled, Arena runs cooperative PvE party dungeons on bound server plots.

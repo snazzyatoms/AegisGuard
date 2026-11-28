@@ -1217,6 +1217,7 @@ audit_category_claim_block_adjust: 'ClaimBlock-Anpassung'
 audit_category_guest_pass: 'Gästepass'
 audit_category_lockdown: 'Notsperre'
 audit_category_alliance: 'Allianz'
+audit_category_restore_request: "Wiederherstellungsanfrage"
 toggle_on: '&aEIN'
 toggle_off: '&cAUS'
 admin_toggle_format: '{NAME}: {STATE}'
@@ -5066,8 +5067,12 @@ backup_risk_lore:
 - '&7Wiederherstellungspunkte.'
 backup_item_reason_default: 'Sicherung'
 backup_item_lore_staff:
-- '&7Wiederherstellungen laufen über das Team —'
-- '&7bitte einen Admin um ein Zurücksetzen.'
+- "&eKlicken, um eine Anfrage an das Team zu senden."
+- "&7Der zweite Klick schickt sie ab."
+backup_item_lore_staff_armed:
+- "&eNochmal klicken, um diese Anfrage zu senden."
+- "&7Das Team genehmigt, bevor sich das Grundstück ändert."
+- "&8Eine offene Anfrage pro Grundstück."
 backup_item_lore_armed:
 - '&e⚠ Nochmals klicken zum Wiederherstellen!'
 - '&7Das Grundstück wird auf diesen Punkt gesetzt.'
@@ -5086,6 +5091,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Gruppenkarte
 # ======================================
+button_admin_restore_queue: "&dWiederherstellungsanfragen"
+admin_restore_queue_lore:
+- "&7Was: Anfragen von Besitzern genehmigen oder ablehnen."
+- "&7Wann: Spieler warten im Team-Modus."
+- " "
+- "&eKlicken zum Öffnen."
+restore_queue_title: "&dWiederherstellungsanfragen"
+restore_queue_empty_name: "&7Keine offenen Anfragen"
+restore_queue_empty_lore:
+- "&7Niemand hat ein Zurücksetzen angefragt."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Grundstück: &f{PLOT}"
+- "&7Punkt: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aNochmal links klicken zum Genehmigen."
+- "&cRechtsklick zum Ablehnen."
+restore_queue_item_lore_armed:
+- "&7Grundstück: &f{PLOT}"
+- "&7Punkt: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eLinksklick, um diese Wiederherstellung zu genehmigen."
+- "&cRechtsklick, um sie abzulehnen."
+
 party_map_name: '&e⚑ Gruppenkarte'
 party_map_lore:
 - '&7Deine Truppe erscheint als Kopf-Symbole.'

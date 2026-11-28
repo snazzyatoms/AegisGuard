@@ -1217,6 +1217,7 @@ audit_category_claim_block_adjust: 'Adeguamento del ClaimBlock'
 audit_category_guest_pass: 'Passaggio ospite'
 audit_category_lockdown: 'Blocco di emergenza'
 audit_category_alliance: 'Alleanza'
+audit_category_restore_request: "Richiesta di ripristino"
 toggle_on: '&aON'
 toggle_off: '&cOFF'
 admin_toggle_format: '{NAME}: {STATE}'
@@ -5061,8 +5062,12 @@ backup_risk_lore:
 - '&7di ripristino più profondi.'
 backup_item_reason_default: 'Cattura'
 backup_item_lore_staff:
-- '&7I ripristini passano per lo staff —'
-- '&7chiedi a un admin di tornare indietro.'
+- "&eClicca per inviare una richiesta allo staff."
+- "&7Il secondo clic la invia."
+backup_item_lore_staff_armed:
+- "&eClicca di nuovo per inviare questa richiesta."
+- "&7Lo staff approva prima che il lotto cambi."
+- "&8Una richiesta aperta per lotto."
 backup_item_lore_armed:
 - '&e⚠ Clicca ancora per ripristinare!'
 - '&7Il lotto torna a questo punto.'
@@ -5081,6 +5086,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Mappa del gruppo
 # ======================================
+button_admin_restore_queue: "&dRichieste di ripristino"
+admin_restore_queue_lore:
+- "&7Cosa: approva o rifiuta le richieste dei proprietari."
+- "&7Quando: i giocatori aspettano in modalità staff."
+- " "
+- "&eClicca per aprire."
+restore_queue_title: "&dRichieste di ripristino"
+restore_queue_empty_name: "&7Nessuna richiesta in attesa"
+restore_queue_empty_lore:
+- "&7Nessuno ha chiesto di riportare indietro un lotto."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Lotto: &f{PLOT}"
+- "&7Punto: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aClic sinistro di nuovo per approvare."
+- "&cClic destro per rifiutare."
+restore_queue_item_lore_armed:
+- "&7Lotto: &f{PLOT}"
+- "&7Punto: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eClic sinistro per approvare questo ripristino."
+- "&cClic destro per rifiutarlo."
+
 party_map_name: '&e⚑ Mappa del gruppo'
 party_map_lore:
 - '&7La tua squadra appare come icone di teste.'

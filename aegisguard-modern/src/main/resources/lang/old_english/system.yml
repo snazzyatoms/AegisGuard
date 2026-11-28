@@ -1435,7 +1435,7 @@ backup_created: '&aBackup saved{LABEL}&a. &f/ag backup list&a shows thy restore 
 backup_list_empty: '&7No restore points yet — run &f/ag backup&7 to save one.'
 backup_list_header: '&bRestore points for &f{PLOT}&b:'
 backup_list_hint: '&7Roll back: &f/ag backup restore <id>&7 — settings, roles, and members return.'
-backup_restore_staff_only: '&cRestores here are staff-approved — ask an admin to roll this plot back.'
+backup_restore_staff_only: "&eRestores here are filed for the staff. Use &f/ag backup restore <id>&e to send a plea."
 backup_restore_usage: '&eUsage: &f/ag backup restore <id>&e — find ids with &f/ag backup list&e.'
 backup_restore_not_found: '&cNo restore point with that id. Check &f/ag backup list&c.'
 backup_restore_cooldown: '&eThou canst restore again in &f{MINUTES}&e minute(s).'
@@ -1443,6 +1443,47 @@ backup_restore_confirm: '&eThis rolls thy plot back to &f{TIME}&e. Run &f/ag bac
 backup_restoring: '&7Restoring thy plot from the snapshot…'
 backup_restore_failed: '&cThe restore did not complete — the staff may check the Audit Ledger.'
 backup_restored: '&aThy plot is back the way it was.'
+backup_restore_confirm_staff: "&eThis beseeches the staff to roll &f{PLOT}&e back to &f{TIME}&e. Run &f/ag backup restore {ID}&e again within 30s to file the plea."
+backup_restore_queued: "&aA plea to restore &f{PLOT}&a is filed. The staff shall review it. &7Id &f{ID}&7."
+backup_restore_replaced: "&eThy earlier plea for &f{PLOT}&e is replaced. The staff shall review &f{ID}&e."
+backup_restore_duplicate: "&eThat point already awaiteth the staff. Id &f{ID}&e."
+backup_restore_cannot_afford: "&cApproving this restore costs &f{AMOUNT}&c, and that purse is too light."
+backup_restore_no_economy: "&cThis restore hath a fee of &f{AMOUNT}&c, but no economy is at hand."
+backup_restore_charged: "&7Took &f{AMOUNT}&7 for the approved restore."
+backup_restore_charge_failed: "&cThe restore finished, yet the fee of &f{AMOUNT}&c could not be taken."
+backup_restore_refunded: "&7Returned &f{AMOUNT}&7, for the restore did not finish."
+backup_restore_withdrawn: "&7Thou hast withdrawn thy restore plea for &f{PLOT}&7."
+backup_restore_none: "&7This plot hath no restore plea waiting."
+backup_restore_expired_you: "&eThy restore plea for &f{PLOT}&e expired ere the staff reviewed it."
+backup_restore_approved_you: "&aThe staff approved thy restore of &f{PLOT}&a. It is rolling back now."
+backup_restore_denied_you: "&cThe staff denied thy restore plea for &f{PLOT}&c."
+backup_restore_failed_you: "&cThe approved restore of &f{PLOT}&c came not to an end."
+backup_restore_done_you: "&aThy plot &f{PLOT}&a is back the way it was."
+backup_restore_superseded_you: "&eThy restore plea for &f{PLOT}&e was replaced by a newer one."
+backup_restore_staff_notice: "&e{PLAYER}&e beseeches a restore of &f{PLOT}&e (&f{ID}&e). &f/agadmin restores"
+backup_restore_staff_header: "&bRestore pleas waiting (&f{COUNT}&b):"
+backup_restore_staff_empty: "&7No restore pleas are waiting."
+backup_restore_staff_line: "&8[&e{ID}&8] &f{PLAYER}&7 — plot &f{PLOT}&7 — {TIME}"
+backup_restore_staff_usage: "&eUsage: &f/agadmin restores &7[list|approve <id>|deny <id>]"
+backup_restore_staff_missing: "&cNo waiting plea matches &f{ID}&c."
+backup_restore_staff_ambiguous: "&c{ID} matches more than one plea. Use a longer id."
+backup_restore_staff_approved: "&aApproved the restore for &f{PLAYER}&a upon &f{PLOT}&a."
+backup_restore_staff_denied: "&eDenied the restore plea from &f{PLAYER}&e."
+backup_restore_staff_cooldown: "&e{PLAYER}&e may restore again in &f{MINUTES}&e minute(s). The plea stays waiting."
+backup_restore_staff_expired: "&eThat plea expired ere it could be reviewed."
+backup_restore_staff_denied_perm: "&cThou canst not review restore pleas."
+backup_restore_staff_failed: "&cThe restore for &f{PLAYER}&c upon &f{PLOT}&c did not finish."
+backup_restore_unavailable: "&cRestore pleas are unavailable just now."
+backup_list_hint_staff: "&7File a plea: &f/ag backup restore <id>&7 — the staff approve it ere aught changes."
+backup_restore_status: "&7Restore plea &f{ID}&7 for &f{PLOT}&7, filed {TIME}."
+admin_help_restores: "&e/agadmin restores [approve|deny <id>] &8- Owner restore pleas"
+audit_restore_filed: "Filed a restore plea {ID}"
+audit_restore_superseded: "Replaced by a newer restore plea"
+audit_restore_approved: "Approved restore plea {ID}"
+audit_restore_denied: "Denied restore plea {ID}"
+audit_restore_withdrawn: "Withdrew restore plea {ID}"
+audit_restore_failed: "The approved restore failed for {ID}"
+audit_restore_expired: "Restore plea expired {ID}"
 
 # ======================================
 # 1.4.5 - Parties (/ag party)

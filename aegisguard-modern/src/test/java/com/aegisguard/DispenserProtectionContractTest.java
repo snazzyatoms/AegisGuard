@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -43,5 +44,18 @@ class DispenserProtectionContractTest {
         assertTrue(src.contains("isLiquidBucket"), "must classify liquid bucket items");
         assertTrue(src.contains("WATER_BUCKET"), "water buckets must be covered");
         assertTrue(src.contains("LAVA_BUCKET"), "lava buckets must be covered");
+    }
+
+    @Test
+    void emptyBucketScoopIsCancelledOnDispense() throws Exception {
+        String src = Files.readString(JAVA.resolve("protection/BlockProtectionListener.java"));
+        assertTrue(src.contains("Material.BUCKET"),
+                "empty buckets must be handled on BlockDispenseEvent");
+        assertTrue(src.contains("isDrainableFluid"),
+                "the scoop target must be a fluid source or waterlogged block");
+        assertTrue(src.contains("cancelsInboundLiquid"),
+                "same-claim dispensers must keep working; only a different protected plot is cancelled");
+        assertFalse(src.contains("onFluidLevelChange"),
+                "the fluid-level heuristic false-positives on ordinary flow and misses bucket scoops");
     }
 }

@@ -34,7 +34,10 @@ class AutomaticBackupContractTest {
                 "java/com/aegisguard/snapshots/AutomaticPlayerBackupService.java"));
         String plugin = Files.readString(ROOT.resolve("java/com/aegisguard/AegisGuard.java"));
         assertTrue(plugin.contains("startAutomaticPlayerBackupTask()"));
-        assertTrue(plugin.contains("cancelTaskReflectively(automaticPlayerBackupTask)"));
+        assertTrue(plugin.contains("automaticPlayerBackupTask"),
+                "automaticPlayerBackupTask must stay in the shared recurring-task cancel list");
+        assertTrue(plugin.contains("cancelRecurringTasks()"),
+                "onDisable and restartRecurringTasks share one cancel list");
         assertTrue(service.contains("plugin.scheduler().runAt(target"));
         assertTrue(service.contains("plugin.scheduler().runGlobal("),
                 "A batch invoked from any thread must first enter the global ownership domain");

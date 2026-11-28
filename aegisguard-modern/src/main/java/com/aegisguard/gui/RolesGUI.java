@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
 import com.aegisguard.flags.TriState;
 import com.aegisguard.guestpass.GuestPass;
@@ -282,8 +283,13 @@ public class RolesGUI implements Listener {
     private void openPlotSelector(Player player, List<Plot> plots, int page) {
         if (plots == null) plots = List.of();
 
-        int maxPage = Math.max(0, (int) Math.ceil(plots.size() / (double) PLOTS_PER_PAGE) - 1);
-        int safePage = Math.max(0, Math.min(page, maxPage));
+        Pager pg = Pager.of(plots.size(), PLOTS_PER_PAGE, page);
+
+
+        int safePage = pg.page();
+
+
+        int maxPage = pg.maxPage();
 
         String title = plugin.gui().title(player, "trusted_plot_selector_title", "&8Select Plot");
         Inventory inv = Bukkit.createInventory(new PlotSelectorHolder(safePage), 54, title);
@@ -398,8 +404,13 @@ public class RolesGUI implements Listener {
 
         List<UUID> members = buildEligibleMemberList(plot, player, roleMap);
 
-        int maxPage = Math.max(0, (int) Math.ceil(members.size() / (double) MEMBERS_PER_PAGE) - 1);
-        int safePage = Math.max(0, Math.min(page, maxPage));
+        Pager pg = Pager.of(members.size(), MEMBERS_PER_PAGE, page);
+
+
+        int safePage = pg.page();
+
+
+        int maxPage = pg.maxPage();
 
         int start = safePage * MEMBERS_PER_PAGE;
         int end = Math.min(members.size(), start + MEMBERS_PER_PAGE);
@@ -586,8 +597,13 @@ public class RolesGUI implements Listener {
 
         List<Player> candidates = buildAddCandidates(player, plot);
 
-        int maxPage = Math.max(0, (int) Math.ceil(candidates.size() / (double) PLAYERS_PER_PAGE) - 1);
-        int safePage = Math.max(0, Math.min(page, maxPage));
+        Pager pg = Pager.of(candidates.size(), PLAYERS_PER_PAGE, page);
+
+
+        int safePage = pg.page();
+
+
+        int maxPage = pg.maxPage();
 
         int start = safePage * PLAYERS_PER_PAGE;
         int end = Math.min(candidates.size(), start + PLAYERS_PER_PAGE);
@@ -705,8 +721,13 @@ public class RolesGUI implements Listener {
         List<String> roles = getRoleNamesSortedByPriority();
         String currentRole = plot.getRole(target.getUniqueId());
 
-        int maxPage = Math.max(0, (int) Math.ceil(roles.size() / (double) ROLES_VISIBLE) - 1);
-        int safePage = Math.max(0, Math.min(page, maxPage));
+        Pager pg = Pager.of(roles.size(), ROLES_VISIBLE, page);
+
+
+        int safePage = pg.page();
+
+
+        int maxPage = pg.maxPage();
 
         int start = safePage * ROLES_VISIBLE;
         int end = Math.min(roles.size(), start + ROLES_VISIBLE);
@@ -965,7 +986,7 @@ public class RolesGUI implements Listener {
         if (plots == null) plots = List.of();
 
         int page = holder.getPage();
-        int maxPage = Math.max(0, (int) Math.ceil(plots.size() / (double) PLOTS_PER_PAGE) - 1);
+        int maxPage = Pager.maxPage(plots.size(), PLOTS_PER_PAGE);
 
         if (slot == 48 && page > 0) { openPlotSelector(player, plots, page - 1); return; }
         if (slot == 51 && page < maxPage) { openPlotSelector(player, plots, page + 1); return; }
@@ -1025,7 +1046,7 @@ public class RolesGUI implements Listener {
         if (roleMap == null) roleMap = new LinkedHashMap<>();
         List<UUID> members = buildEligibleMemberList(plot, player, roleMap);
 
-        int maxPage = Math.max(0, (int) Math.ceil(members.size() / (double) MEMBERS_PER_PAGE) - 1);
+        int maxPage = Pager.maxPage(members.size(), MEMBERS_PER_PAGE);
         if (slot == 46 && page > 0) { openRolesMenu(player, plot, page - 1); return; }
         if (slot == 52 && page < maxPage) { openRolesMenu(player, plot, page + 1); return; }
 
@@ -1065,7 +1086,7 @@ public class RolesGUI implements Listener {
         // Paging buttons
         List<Player> candidates = buildAddCandidates(player, plot);
 
-        int maxPage = Math.max(0, (int) Math.ceil(candidates.size() / (double) PLAYERS_PER_PAGE) - 1);
+        int maxPage = Pager.maxPage(candidates.size(), PLAYERS_PER_PAGE);
         if (slot == 48 && page > 0) { openAddMenu(player, plot, page - 1); return; }
         if (slot == 51 && page < maxPage) { openAddMenu(player, plot, page + 1); return; }
 
@@ -1114,7 +1135,7 @@ public class RolesGUI implements Listener {
         // Paging
         List<String> roles = getRoleNamesSortedByPriority();
         int page = holder.getPage();
-        int maxPage = Math.max(0, (int) Math.ceil(roles.size() / (double) ROLES_VISIBLE) - 1);
+        int maxPage = Pager.maxPage(roles.size(), ROLES_VISIBLE);
 
         if (slot == 19 && page > 0) { openManageMenu(player, plot, target, page - 1); return; }
         if (slot == 25 && page < maxPage) { openManageMenu(player, plot, target, page + 1); return; }

@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
 import com.aegisguard.economy.CurrencyType;
@@ -85,8 +86,13 @@ public class MyRentalsGUI {
         ItemStack filler = GUIManager.getFiller();
         for (int i = 45; i < 54; i++) inv.setItem(i, filler);
 
-        int maxPage = Math.max(0, (int) Math.ceil(entries.size() / (double) ITEMS_PER_PAGE) - 1);
-        int safePage = Math.max(0, Math.min(page, maxPage));
+        Pager pg = Pager.of(entries.size(), ITEMS_PER_PAGE, page);
+
+
+        int safePage = pg.page();
+
+
+        int maxPage = pg.maxPage();
         int start = safePage * ITEMS_PER_PAGE;
         int end = Math.min(entries.size(), start + ITEMS_PER_PAGE);
 
@@ -167,7 +173,7 @@ public class MyRentalsGUI {
         int slot = e.getRawSlot();
         int page = holder.getPage();
         List<RentalEntry> entries = holder.getEntries();
-        int maxPage = Math.max(0, (int) Math.ceil(entries.size() / (double) ITEMS_PER_PAGE) - 1);
+        int maxPage = Pager.maxPage(entries.size(), ITEMS_PER_PAGE);
 
         if (slot == 48) {
             MarketNav.back(plugin, player, holder.getReturnTo(), MarketNav.findPlot(plugin, holder.getOriginPlotId()));

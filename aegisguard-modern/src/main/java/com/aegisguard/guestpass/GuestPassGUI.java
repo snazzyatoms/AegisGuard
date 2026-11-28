@@ -1,6 +1,7 @@
 package com.aegisguard.guestpass;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
 import org.bukkit.Bukkit;
@@ -254,8 +255,13 @@ public class GuestPassGUI implements Listener {
         List<GuestPass> passes = new ArrayList<>(plot.getActiveGuestPasses());
         passes.sort(Comparator.comparing(GuestPass::getPlayerName, String.CASE_INSENSITIVE_ORDER));
 
-        int maxPage = Math.max(0, (int) Math.ceil(passes.size() / (double) PASSES_PER_PAGE) - 1);
-        int safePage = Math.max(0, Math.min(page, maxPage));
+        Pager pg = Pager.of(passes.size(), PASSES_PER_PAGE, page);
+
+
+        int safePage = pg.page();
+
+
+        int maxPage = pg.maxPage();
 
         int start = safePage * PASSES_PER_PAGE;
         int end = Math.min(passes.size(), start + PASSES_PER_PAGE);
@@ -357,8 +363,13 @@ public class GuestPassGUI implements Listener {
 
         List<Player> candidates = buildAddCandidates(player, plot);
 
-        int maxPage = Math.max(0, (int) Math.ceil(candidates.size() / (double) PLAYERS_PER_PAGE) - 1);
-        int safePage = Math.max(0, Math.min(page, maxPage));
+        Pager pg = Pager.of(candidates.size(), PLAYERS_PER_PAGE, page);
+
+
+        int safePage = pg.page();
+
+
+        int maxPage = pg.maxPage();
 
         int start = safePage * PLAYERS_PER_PAGE;
         int end = Math.min(candidates.size(), start + PLAYERS_PER_PAGE);
@@ -767,7 +778,7 @@ public class GuestPassGUI implements Listener {
 
         List<GuestPass> passes = new ArrayList<>(plot.getActiveGuestPasses());
         passes.sort(Comparator.comparing(GuestPass::getPlayerName, String.CASE_INSENSITIVE_ORDER));
-        int maxPage = Math.max(0, (int) Math.ceil(passes.size() / (double) PASSES_PER_PAGE) - 1);
+        int maxPage = Pager.maxPage(passes.size(), PASSES_PER_PAGE);
 
         if (slot == 46 && page > 0) { openMenu(player, plot, page - 1); return; }
         if (slot == 52 && page < maxPage) { openMenu(player, plot, page + 1); return; }
@@ -800,7 +811,7 @@ public class GuestPassGUI implements Listener {
         }
 
         List<Player> candidates = buildAddCandidates(player, plot);
-        int maxPage = Math.max(0, (int) Math.ceil(candidates.size() / (double) PLAYERS_PER_PAGE) - 1);
+        int maxPage = Pager.maxPage(candidates.size(), PLAYERS_PER_PAGE);
         if (slot == 48 && page > 0) { openAddMenu(player, plot, page - 1); return; }
         if (slot == 51 && page < maxPage) { openAddMenu(player, plot, page + 1); return; }
 

@@ -851,19 +851,7 @@ public class AegisGuard extends JavaPlugin {
     @Override
     public void onDisable() {
         // Cancel tasks safely
-        cancelTaskReflectively(autoSaveTask);
-        cancelTaskReflectively(upkeepTask);
-        cancelTaskReflectively(wildernessRevertTask);
-        cancelTaskReflectively(mobBarrierTask);
-        cancelTaskReflectively(claimBlockTask);
-        cancelTaskReflectively(rentalExpiryTask);
-        cancelTaskReflectively(guestPassExpiryTask);
-        cancelTaskReflectively(lockdownSweepTask);
-        cancelTaskReflectively(scheduledSnapshotTask);
-        cancelTaskReflectively(automaticPlayerBackupTask);
-        cancelTaskReflectively(arenaTickTask);
-        cancelTaskReflectively(caravanTickTask);
-        cancelTaskReflectively(gatheringTickTask);
+        cancelRecurringTasks();
         if (snapshotManager != null) snapshotManager.shutdownOperations();
         if (partyMapService != null) partyMapService.shutdown();
         if (partySidebarService != null) partySidebarService.shutdown();
@@ -1422,19 +1410,7 @@ public class AegisGuard extends JavaPlugin {
     }
 
     private void restartRecurringTasks() {
-        cancelTaskReflectively(autoSaveTask);
-        cancelTaskReflectively(upkeepTask);
-        cancelTaskReflectively(wildernessRevertTask);
-        cancelTaskReflectively(mobBarrierTask);
-        cancelTaskReflectively(claimBlockTask);
-        cancelTaskReflectively(rentalExpiryTask);
-        cancelTaskReflectively(guestPassExpiryTask);
-        cancelTaskReflectively(lockdownSweepTask);
-        cancelTaskReflectively(scheduledSnapshotTask);
-        cancelTaskReflectively(automaticPlayerBackupTask);
-        cancelTaskReflectively(arenaTickTask);
-        cancelTaskReflectively(caravanTickTask);
-        cancelTaskReflectively(gatheringTickTask);
+        cancelRecurringTasks();
         cancelTaskReflectively(restoreRequestSweepTask);
 
         autoSaveTask = null;
@@ -1636,6 +1612,16 @@ public class AegisGuard extends JavaPlugin {
                 getLogger().warning("Gathering tick error: " + (t.getMessage() == null ? "" : t.getMessage()));
             }
         }, period, period);
+    }
+
+    /** One shared list for onDisable and restartRecurringTasks — adding a
+     *  recurring task means adding it here once, not in two places. */
+    private void cancelRecurringTasks() {
+        Object[] tasks = {
+                autoSaveTask, upkeepTask, wildernessRevertTask, mobBarrierTask, claimBlockTask,
+                rentalExpiryTask, guestPassExpiryTask, lockdownSweepTask, scheduledSnapshotTask,
+                automaticPlayerBackupTask, arenaTickTask, caravanTickTask, gatheringTickTask};
+        for (Object task : tasks) cancelTaskReflectively(task);
     }
 
     private void cancelTaskReflectively(Object task) {

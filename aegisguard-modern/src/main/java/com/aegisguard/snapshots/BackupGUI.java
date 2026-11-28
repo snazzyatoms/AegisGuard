@@ -1,6 +1,7 @@
 package com.aegisguard.snapshots;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
 import org.bukkit.Bukkit;
@@ -73,7 +74,7 @@ public final class BackupGUI {
         List<UUID> ids = new ArrayList<>();
         for (ClaimSnapshot s : snaps) if (s != null) ids.add(s.getSnapshotId());
 
-        int maxPage = Math.max(0, (ids.size() - 1) / PER_PAGE);
+        int maxPage = Pager.maxPage(ids.size(), PER_PAGE);
         page = Math.max(0, Math.min(page, maxPage));
         BackupHolder holder = new BackupHolder(plot.getPlotId(), ids, page, armed);
         Inventory inv = Bukkit.createInventory(holder, SIZE,

@@ -556,13 +556,6 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
         }
 
         if (args.length == 2) {
-            if (args[0].equalsIgnoreCase("backup") || args[0].equalsIgnoreCase("backups")) {
-                List<String> completions = new ArrayList<>();
-                StringUtil.copyPartialMatches(args[1],
-                        List.of("list", "restore", "create", "cancel", "status"), completions);
-                Collections.sort(completions);
-                return completions;
-            }
             if (args[0].equalsIgnoreCase("help")) {
                 List<String> filtered = new ArrayList<>();
                 StringUtil.copyPartialMatches(args[1], HELP_CATEGORY_ORDER, filtered);
@@ -687,23 +680,6 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
         }
 
         if (args.length == 3) {
-            if ((args[0].equalsIgnoreCase("backup") || args[0].equalsIgnoreCase("backups"))
-                    && (args[1].equalsIgnoreCase("restore") || args[1].equalsIgnoreCase("revert")
-                    || args[1].equalsIgnoreCase("undo"))
-                    && sender instanceof Player backupPlayer
-                    && plugin.store() != null && plugin.snapshots() != null) {
-                List<String> ids = new ArrayList<>();
-                Plot plot = plugin.store().getPlotAt(backupPlayer.getLocation());
-                if (plot != null) {
-                    for (var snap : plugin.snapshots().getSnapshotsForPlot(plot.getPlotId())) {
-                        if (snap != null && snap.getSnapshotId() != null) {
-                            String id = snap.getSnapshotId().toString();
-                            ids.add(id.substring(0, Math.min(8, id.length())));
-                        }
-                    }
-                }
-                return StringUtil.copyPartialMatches(args[2], ids, new ArrayList<>());
-            }
             if ((args[0].equalsIgnoreCase("chat") || args[0].equalsIgnoreCase("frequency"))
                     && (args[1].equalsIgnoreCase("alliance") || args[1].equalsIgnoreCase("group"))) {
                 List<String> completions = new ArrayList<>();

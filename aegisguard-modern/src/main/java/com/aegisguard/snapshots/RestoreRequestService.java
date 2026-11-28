@@ -3,6 +3,7 @@ package com.aegisguard.snapshots;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
+import com.aegisguard.scheduler.AegisScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -15,6 +16,7 @@ import org.bukkit.entity.Player;
 import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -191,7 +193,7 @@ public final class RestoreRequestService {
         UUID staffId = staff.getUniqueId();
         plugin.snapshots().selfRestore()
                 .runApproved(decision.request().snapshotId(), decision.request().requesterId())
-                .whenComplete((result, error) -> plugin.runSync(() ->
+                .whenComplete((result, error) -> settleOnOwner(decision.request().requesterId(), () ->
                         settleApproved(decision.request(), staffId, cost, result, error)));
     }
 
@@ -325,6 +327,28 @@ public final class RestoreRequestService {
         } catch (IOException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to save restore-requests.yml", e);
         }
+    }
+
+    /**
+     * Same region hop as a paid self-backup: the owner's region while they are online,
+     * otherwise the global region. Charge-on-success and any refund run there.
+     */
+    private void settleOnOwner(UUID ownerId, Runnable task) {
+        AtomicBoolean once = new AtomicBoolean();
+        Runnable onceTask = () -> {
+            if (once.compareAndSet(false, true)) task.run();
+        };
+        AegisScheduler scheduler = plugin.scheduler();
+        if (scheduler == null) {
+            onceTask.run();
+            return;
+        }
+        Player online = ownerId == null ? null : Bukkit.getPlayer(ownerId);
+        Runnable retired = () -> {
+            if (!scheduler.runGlobal(onceTask).accepted()) onceTask.run();
+        };
+        if (online != null && scheduler.runEntity(online, onceTask, retired).accepted()) return;
+        if (!scheduler.runGlobal(onceTask).accepted()) onceTask.run();
     }
 
     private void settleApproved(RestoreRequest request, UUID staffId, double cost,

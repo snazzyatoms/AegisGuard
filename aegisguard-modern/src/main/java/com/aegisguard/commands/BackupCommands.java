@@ -106,7 +106,12 @@ final class BackupCommands extends CommandBase {
     List<String> complete(CommandSender sender, String[] args) {
         if (args == null || args.length < 2) return List.of();
         try {
-            if (args.length == 2) return partial(args[1], BACKUP_SUBCOMMANDS);
+            if (args.length == 2) {
+                List<String> options = new ArrayList<>(BACKUP_SUBCOMMANDS);
+                options.add("cancel");
+                options.add("status");
+                return partial(args[1], options);
+            }
             if (args.length == 3 && isRestoreVerb(args[1]) && sender instanceof Player player) {
                 return partial(args[2], restorePointNames(player));
             }

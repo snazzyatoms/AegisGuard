@@ -1,6 +1,6 @@
 # The Land Economy
 
-In **AegisGuard** `v1.4.0`, land is more than protected space. Depending on server configuration, it can be expanded, maintained, sold, rented, shared, and traded through connected land and economy systems.
+In **AegisGuard** `v1.4.5`, land is more than protected space. Depending on server configuration, it can be expanded, maintained, sold, rented, shared, and traded through connected land and economy systems.
 
 The AegisGuard land economy can include:
 
@@ -18,7 +18,7 @@ The AegisGuard land economy can include:
 
 > **Server configuration:** Economy features, costs, limits, permissions, and currencies are controlled by the server owner. Not every system is enabled on every server. If an economy icon is missing from `/ag menu`, that module is turned off.
 
-> **Upgrade note:** Existing 1.2.7 and 1.3.x economy data and configuration remain valid in 1.4.0. Teleport Beacons, Guest Passes, Lockdown, Realm Profiles, Routes, and Alliance Access do not take ownership of plots, treasuries, rentals, or market listings.
+> **Upgrade note:** Existing 1.2.7, 1.3.x, and 1.4.0 economy data and configuration remain valid in 1.4.5. Teleport Beacons, Guest Passes, Lockdown, Realm Profiles, Routes, and Alliance Access do not take ownership of plots, treasuries, rentals, or market listings.
 
 **Contents:** [Economy Models](#economy-models) · [ClaimBlocks](#claimblocks) · [Upkeep and Taxes](#upkeep-and-taxes) · [Auction House](#auction-house) · [Marketplace](#marketplace) · [Local Market](#local-market) · [TradeStalls](#tradestalls) · [Subplots, Rentals, and Landlord Flow](#subplots-rentals-and-landlord-flow) · [Group Treasury](#group-treasury) · [Frontier Expansion](#frontier-expansion) · [Trade Caravans and Settlements](#trade-caravans-and-settlements) · [Routes and Optional Rewards](#routes-and-optional-rewards) · [Teleport Beacon fees](#teleport-beacon-fees)
 
@@ -41,7 +41,7 @@ Use `/ag menu` and the available economy menus to see which systems are active o
 
 ## ClaimBlocks
 
-ClaimBlocks are a core land-progression and trading resource in AegisGuard `v1.4.0`.
+ClaimBlocks are a core land-progression and trading resource in AegisGuard `v1.4.5`.
 
 They may be used for:
 
@@ -342,7 +342,7 @@ Optional maintenance fees can pay the plot owner. Beacon spend is **not** plot a
 
 ## Final Thoughts
 
-In AegisGuard `v1.4.0`, land is not something you claim once and forget.
+In AegisGuard `v1.4.5`, land is not something you claim once and forget.
 
 Land can become:
 

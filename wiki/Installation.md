@@ -2,7 +2,7 @@
 
 AegisGuard is designed for a straightforward installation on single servers and larger Paper or Folia networks.
 
-**AegisGuard 1.4.0** is the current public release. Existing 1.2.7 and 1.3.x claims, configs, and plot data remain valid and are migrated automatically on first startup. Download from the [1.4.0 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0).
+**AegisGuard 1.4.5** is the in-development line documented here. Existing 1.2.7, 1.3.x, and 1.4.0 claims, configs, and plot data remain valid and are migrated automatically on first startup. Build `AegisGuard-1.4.5.jar` from this branch. The last shipped download is the [1.4.0 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0).
 
 After installing, the `CONFIGURATION.md` file shipped with the plugin walks every config section in the order worth reviewing — and the [Permissions and Commands](Permissions-and-Commands) page covers recommended LuckPerms bundles.
 
@@ -12,11 +12,11 @@ Confirm that the server meets these requirements before installing.
 
 | Requirement | Supported Version / Software |
 | :--- | :--- |
-| Java | **Java 21** or newer (required for AegisGuard 1.4.0) |
+| Java | **Java 21** or newer (required for AegisGuard 1.4.5) |
 | Server Software | Paper, Purpur, Pufferfish, or Folia (Spigot-compatible forks supported) |
 | Minecraft | `1.20`+ through current supported releases |
 
-> **Note:** Minecraft versions `1.8` through `1.12` are not supported because of legacy API limitations. Servers still on Java 17 must upgrade the JVM before running 1.4.0.
+> **Note:** Minecraft versions `1.8` through `1.12` are not supported because of legacy API limitations. Servers still on Java 17 must upgrade the JVM before running 1.4.5.
 
 ---
 
@@ -24,14 +24,14 @@ Confirm that the server meets these requirements before installing.
 
 ### 1. Download
 
-Download `AegisGuard-1.4.0.jar` from the [1.4.0 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0), or build it from the `V1.4.0` branch (`aegisguard-modern` produces `AegisGuard-1.4.0.jar`).
+Build `AegisGuard-1.4.5.jar` from this `1.4.5` branch (`aegisguard-modern` produces that jar). Servers that want the last shipped tag can still download `AegisGuard-1.4.0.jar` from the [1.4.0 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0).
 
-Use the main plugin jar: `AegisGuard-1.4.0.jar`. Do **not** install `AegisGuard-1.4.0-api.jar` or `AegisGuard-1.4.0-dev-api.jar` as the server plugin. Those are compile-time files for developers.
+Use the main plugin jar: `AegisGuard-1.4.5.jar`. Do **not** install `AegisGuard-1.4.5-api.jar` or `AegisGuard-1.4.5-dev-api.jar` as the server plugin. Those are compile-time files for developers.
 
 ### 2. Add the Plugin
 
 1. Stop the server completely with the `stop` command.
-2. Place `AegisGuard-1.4.0.jar` in the server's `plugins` folder.
+2. Place `AegisGuard-1.4.5.jar` in the server's `plugins` folder.
 3. Start the server.
 
 On first launch, AegisGuard creates its data folder and writes default configuration files. Configuration schema upgrades are applied automatically when needed. Optional systems ship **on** except **wilderness revert**, which ships **off**. Third-party hooks stay off until you opt in.
@@ -62,25 +62,26 @@ AegisGuard works without dependencies. Install the following plugins to enable a
 
 ---
 
-## Updating from 1.2.7, 1.3.0, or 1.3.5 to 1.4.0
+## Updating from 1.2.7, 1.3.x, or 1.4.0 to 1.4.5
 
 Use this process when updating AegisGuard:
 
 1. Stop the server completely.
 2. Confirm the host is running **Java 21+**.
 3. Remove the previous AegisGuard jar from the `plugins` folder.
-4. Add `AegisGuard-1.4.0.jar`.
+4. Add `AegisGuard-1.4.5.jar`.
 5. Start the server. Config and language merge run on enable. Existing plots load as-is and stay on classic arrival.
 6. Confirm the upgrade with `/agadmin transition` (aliases `/agadmin upgrade`, `/agadmin v130`, `/agadmin v140`).
 7. Run `/agadmin doctor` only if something looks wrong.
 
 A copy of `plugins/AegisGuard/` (and world data) is recommended. It is **not** required to keep claims. The plugin also writes its own config backup when schema migration runs.
 
-> **Your data is preserved.** Updating does not remove `config.yml`, language files, or existing plot data stored in YAML or a configured SQL database. 1.4.0 bumps `config_schema` from `1294` to `1316`, auto-merging new keys with a backup when migration runs.
+> **Your data is preserved.** Updating does not remove `config.yml`, language files, or existing plot data stored in YAML or a configured SQL database. 1.4.5 brings `config_schema` to `1317` (1.4.0 stopped at `1316`; older installs still migrate forward from `1294`), auto-merging new keys with a backup when migration runs.
 
 After updating, verify:
 
-- `/agadmin transition` reports that you are on the current schema (`1316`)
+- `/agadmin transition` reports that you are on the current schema (`1317`)
+- `/ag backup` and `/ag party` are available when `self_backup` and `party` are enabled
 - `/ag menu` opens normally
 - Existing claims still protect correctly (and remain on classic arrival)
 - Optional new features appear with safe defaults (Guest Passes, Lockdown, Realm Profile, Routes, Alliance Access, Teleport Beacons)
@@ -99,7 +100,7 @@ After updating, verify:
 ## Fresh Install Checklist
 
 - [ ] Java 21+ is installed on the host
-- [ ] AegisGuard 1.4.0 jar is in `plugins/`
+- [ ] AegisGuard 1.4.5 jar is in `plugins/`
 - [ ] Server starts without AegisGuard errors
 - [ ] `/ag wand` and `/ag claim` work for a test player
 - [ ] `/ag menu` opens the Guardian Codex
@@ -110,7 +111,7 @@ After updating, verify:
 
 ## Support
 
-- [GitHub Releases](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0)
+- [GitHub Releases](https://github.com/snazzyatoms/AegisGuard/releases) (last shipped tag: [1.4.0](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0))
 - [GitHub Issues](https://github.com/snazzyatoms/AegisGuard/issues)
 - [Support Discord](https://discord.gg/nHwdhKzeKR)
 

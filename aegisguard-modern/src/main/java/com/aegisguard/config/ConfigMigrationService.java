@@ -41,7 +41,10 @@ public final class ConfigMigrationService {
             plugin.reloadConfig();
             plugin.getLogger().info("Configuration migrated to schema " + CURRENT_SCHEMA
                     + (backup == null ? "." : "; backup: " + backup.getName()));
-            plugin.getLogger().info("Upgraded to 1.4.0. Existing plots were left unchanged. Doctor is not required.");
+            String version = plugin.getDescription().getVersion();
+            if (version == null || version.isBlank()) version = "unknown";
+            plugin.getLogger().info("Upgraded to " + version
+                    + ". Existing plots were left unchanged. Doctor is not required.");
             return;
         }
 

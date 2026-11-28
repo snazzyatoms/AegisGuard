@@ -8,6 +8,9 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.data.Levelled;
+import org.bukkit.block.data.Waterlogged;
+import org.bukkit.block.data.type.PointedDripstone;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Hanging;
@@ -37,7 +40,6 @@ import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockShearEntityEvent;
 import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.bukkit.event.block.EntityBlockFormEvent;
-import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.block.SpongeAbsorbEvent;
 import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.event.world.PortalCreateEvent;
@@ -127,66 +129,44 @@ public class BlockProtectionListener implements Listener {
     }
 
     /**
-     * Block dispensers injecting liquid source blocks across claim borders. BlockFromToEvent only
-     * catches liquid that *spreads* after the source lands — a dispenser placed outside a claim and
-     * facing inward places the source block itself inside the protected region. Same-claim
-     * dispensers keep working; governed by the same liquid-flow ward and master switch as flow.
+     * Block dispensers moving liquid across claim borders. Filled buckets place a source
+     * block; empty buckets scoop a source (or waterlogged block) directly on this event.
+     * {@code BlockFromToEvent} only sees fluid that
+     * spreads after the source lands. Same-claim dispensers keep working. Governed by the
+     * liquid-flow ward and the {@code protections.liquid_flow} master switch.
      */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onBlockDispense(BlockDispenseEvent e) {
         if (!plugin.cfg().liquidFlowProtection()) return;
 
         ItemStack item = e.getItem();
-        if (item == null || !isLiquidBucket(item.getType())) return;
+        if (item == null) return;
+        Material type = item.getType();
+        boolean placing = isLiquidBucket(type);
+        boolean draining = type == Material.BUCKET;
+        if (!placing && !draining) return;
 
         Block dispenser = e.getBlock();
         if (!(dispenser.getBlockData() instanceof org.bukkit.block.data.Directional directional)) return;
         Block target = dispenser.getRelative(directional.getFacing());
+        if (draining && !isDrainableFluid(target)) return;
 
-        Plot targetPlot = plugin.store().getPlotAt(target.getLocation());
-        if (targetPlot == null) return;
-
-        Plot dispenserPlot = plugin.store().getPlotAt(dispenser.getLocation());
-        if (dispenserPlot != null && dispenserPlot.getPlotId().equals(targetPlot.getPlotId())) return;
-
-        if (plugin.protection().isFlagEnabled(targetPlot, "liquid-flow")) {
+        if (cancelsInboundLiquid(dispenser, target, "liquid-flow")) {
             e.setCancelled(true);
         }
     }
 
     /**
-     * The reverse of the dispense fix above: a dispenser holding an empty bucket just
-     * outside a claim can drain a water/lava source inside the border. The event fires on
-     * the fluid block without naming the actor, so we scan the adjacent faces for an
-     * out-of-plot dispenser pointed at the fluid. Same-claim dispensers keep working.
+     * Faces used to find a dispenser aimed at a cauldron. An empty-bucket drain is not
+     * detected this way: that pickup is a {@code BlockDispenseEvent} for {@code BUCKET}.
      */
     private static final BlockFace[] DRAIN_FACES = {
             BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST,
             BlockFace.UP, BlockFace.DOWN
     };
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
-    public void onFluidLevelChange(FluidLevelChangeEvent e) {
-        Plot fluidPlot = plugin.store().getPlotAt(e.getBlock().getLocation());
-        if (fluidPlot == null) return;
-        if (!plugin.protection().isFlagEnabled(fluidPlot, "liquid-flow")) return;
-
-        for (BlockFace face : DRAIN_FACES) {
-            Block rel = e.getBlock().getRelative(face);
-            if (rel.getType() != Material.DISPENSER) continue;
-            if (!(rel.getBlockData() instanceof org.bukkit.block.data.Directional dir)) continue;
-            // The dispenser must be facing the fluid to drain it: dispenser sits at `face`
-            // offset from the fluid, so it drains when it faces back toward the fluid.
-            if (dir.getFacing() != face.getOppositeFace()) continue;
-
-            Plot dispenserPlot = plugin.store().getPlotAt(rel.getLocation());
-            if (dispenserPlot == null
-                    || !dispenserPlot.getPlotId().equals(fluidPlot.getPlotId())) {
-                e.setCancelled(true);
-                return;
-            }
-        }
-    }
+    /** Vanilla {@code PointedDripstoneBlock#getDripPos} searches this many steps upward. */
+    private static final int DRIPSTONE_SEARCH_RANGE = 11;
 
     private boolean isLiquidBucket(Material type) {
         return switch (type) {
@@ -309,8 +289,31 @@ public class BlockProtectionListener implements Listener {
     public void onBlockIgnite(BlockIgniteEvent e) {
         Plot plot = plugin.store().getPlotAt(e.getBlock().getLocation());
         if (plot == null) return;
-        if (plugin.protection().isFlagEnabled(plot, "fire-spread")) {
-            e.setCancelled(true);
+        if (!plugin.protection().isFlagEnabled(plot, "fire-spread")) return;
+
+        Player player = ignitingPlayer(e);
+        switch (ClaimBorderWards.fireSpreadIgnite(e.getCause(), player != null)) {
+            case ALLOW -> {
+                // Lightning stays with the storm ward.
+            }
+            case CANCEL -> e.setCancelled(true);
+            case BUILD_CHECK -> {
+                if (player == null) {
+                    e.setCancelled(true);
+                    return;
+                }
+                if (plugin.isBypassing(player)) return;
+                if (plugin.protectionHooks() != null
+                        && plugin.protectionHooks().shouldBypass(
+                                e.getBlock().getLocation(), player, HookAction.BLOCK_PLACE)) {
+                    return;
+                }
+                if (!plot.canBuildAt(player, e.getBlock().getLocation(), plugin, "BLOCK_PLACE")) {
+                    e.setCancelled(true);
+                    DenialGuidance.send(plugin, player, plot, "BLOCK_PLACE", "cannot_place");
+                    plugin.effects().playError(player);
+                }
+            }
         }
     }
 
@@ -318,7 +321,7 @@ public class BlockProtectionListener implements Listener {
     public void onBlockSpread(BlockSpreadEvent e) {
         Plot plot = plugin.store().getPlotAt(e.getBlock().getLocation());
         if (plot == null) return;
-        if (e.getSource().getType() != Material.FIRE) return;
+        if (!ClaimBorderWards.isSpreadingFire(e.getSource().getType())) return;
         if (plugin.protection().isFlagEnabled(plot, "fire-spread")) {
             e.setCancelled(true);
         }
@@ -335,14 +338,14 @@ public class BlockProtectionListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onPistonExtend(BlockPistonExtendEvent e) {
-        if (shouldCancelPiston(e.getBlock(), e.getDirection(), e.getBlocks())) {
+        if (shouldCancelPiston(e.getBlock(), e.getDirection(), e.getBlocks(), true)) {
             e.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onPistonRetract(BlockPistonRetractEvent e) {
-        if (shouldCancelPiston(e.getBlock(), e.getDirection(), e.getBlocks())) {
+        if (shouldCancelPiston(e.getBlock(), e.getDirection(), e.getBlocks(), false)) {
             e.setCancelled(true);
         }
     }
@@ -608,14 +611,34 @@ public class BlockProtectionListener implements Listener {
         }
     }
 
-    /** Dispenser/entity cauldron fill and drain crossing a claim border (liquid-flow ward). */
+    /**
+     * Cauldron fill and drain crossing a claim border (liquid-flow ward). Rain, snow,
+     * evaporation, and extinguishing pass. A dripstone fill is compared to the stalactite's
+     * plot. A dispenser is compared the same way as {@link #onBlockDispense}. Players stay
+     * on the interactables ward.
+     */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onCauldronLevelChange(CauldronLevelChangeEvent e) {
-        if (e.getEntity() instanceof Player) return; // players are gated by the interactables ward
+        boolean playerActor = e.getEntity() instanceof Player;
+        if (playerActor) return;
+        if (e.getReason() == CauldronLevelChangeEvent.ChangeReason.EVAPORATE
+                || e.getReason() == CauldronLevelChangeEvent.ChangeReason.EXTINGUISH) {
+            return;
+        }
 
-        Plot plot = plugin.store().getPlotAt(e.getBlock().getLocation());
-        if (plot == null) return;
-        if (plugin.protection().isFlagEnabled(plot, "liquid-flow")) {
+        Block cauldron = e.getBlock();
+        Block actor = e.getReason() == CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL
+                ? findDrippingStalactite(cauldron)
+                : findFacingDispenser(cauldron);
+        Plot cauldronPlot = plugin.store().getPlotAt(cauldron.getLocation());
+        Plot actorPlot = actor == null ? null : plugin.store().getPlotAt(actor.getLocation());
+        if (ClaimBorderWards.cancelsCauldron(
+                e.getReason(),
+                false,
+                actor != null,
+                plotId(actorPlot),
+                plotId(cauldronPlot),
+                cauldronPlot != null && plugin.protection().isFlagEnabled(cauldronPlot, "liquid-flow"))) {
             e.setCancelled(true);
         }
     }
@@ -795,21 +818,116 @@ public class BlockProtectionListener implements Listener {
         }
     }
 
-    private boolean shouldCancelPiston(Block piston, BlockFace direction, Iterable<Block> movedBlocks) {
-        Plot pistonPlot = plugin.store().getPlotAt(piston.getLocation());
-        if (pistonPlot != null && plugin.protection().isFlagEnabled(pistonPlot, "piston-use")) {
-            return true;
-        }
-
-        for (Block moved : movedBlocks) {
-            Plot fromPlot = plugin.store().getPlotAt(moved.getLocation());
-            Plot toPlot = plugin.store().getPlotAt(moved.getRelative(direction).getLocation());
-            if ((fromPlot != null && plugin.protection().isFlagEnabled(fromPlot, "piston-use"))
-                    || (toPlot != null && plugin.protection().isFlagEnabled(toPlot, "piston-use"))) {
-                return true;
+    /**
+     * Cancel only when a moved block crosses into or out of a protected plot. Motion that
+     * stays inside the piston's claim is allowed. An extend that pushes no block still
+     * moves the piston head into the facing block, so that target is checked too.
+     */
+    private boolean shouldCancelPiston(Block piston, BlockFace direction, Iterable<Block> movedBlocks, boolean extend) {
+        boolean anyMoved = false;
+        if (movedBlocks != null) {
+            for (Block moved : movedBlocks) {
+                if (moved == null) continue;
+                anyMoved = true;
+                if (cancelsPistonBorder(moved, moved.getRelative(direction))) {
+                    return true;
+                }
             }
         }
+        if (ClaimBorderWards.pistonHeadIsTheMovedBlock(extend, !anyMoved)) {
+            return cancelsPistonBorder(piston, piston.getRelative(direction));
+        }
         return false;
+    }
+
+    private boolean cancelsPistonBorder(Block from, Block to) {
+        Plot fromPlot = plugin.store().getPlotAt(from.getLocation());
+        Plot toPlot = plugin.store().getPlotAt(to.getLocation());
+        return ClaimBorderWards.cancelsPistonMove(
+                plotId(fromPlot),
+                fromPlot != null && plugin.protection().isFlagEnabled(fromPlot, "piston-use"),
+                plotId(toPlot),
+                toPlot != null && plugin.protection().isFlagEnabled(toPlot, "piston-use"));
+    }
+
+    private boolean cancelsInboundLiquid(Block source, Block target, String flag) {
+        Plot sourcePlot = plugin.store().getPlotAt(source.getLocation());
+        Plot targetPlot = plugin.store().getPlotAt(target.getLocation());
+        return ClaimBorderWards.cancelsInboundLiquid(
+                true,
+                plotId(sourcePlot),
+                plotId(targetPlot),
+                targetPlot != null && plugin.protection().isFlagEnabled(targetPlot, flag));
+    }
+
+    private boolean isDrainableFluid(Block block) {
+        if (block == null) return false;
+        boolean waterlogged = block.getBlockData() instanceof Waterlogged logged && logged.isWaterlogged();
+        boolean sourceLevel = true;
+        if (block.getBlockData() instanceof Levelled levelled) {
+            sourceLevel = levelled.getLevel() == 0;
+        }
+        return ClaimBorderWards.isDrainableFluid(block.getType(), sourceLevel, waterlogged);
+    }
+
+    /**
+     * Stalactite tip that can drip into this cauldron, using the same upward search as
+     * vanilla (air and non-occluding, non-fluid blocks, at most ten steps). No tip means
+     * the natural fill is weather.
+     */
+    private Block findDrippingStalactite(Block cauldron) {
+        if (cauldron == null) return null;
+        Block cursor = cauldron;
+        for (int step = 1; step < DRIPSTONE_SEARCH_RANGE; step++) {
+            cursor = cursor.getRelative(BlockFace.UP);
+            if (isDrippingTip(cursor)) return cursor;
+            if (!canDripThrough(cursor)) return null;
+        }
+        return null;
+    }
+
+    private boolean isDrippingTip(Block block) {
+        if (block.getType() != Material.POINTED_DRIPSTONE) return false;
+        if (!(block.getBlockData() instanceof PointedDripstone drip)) return false;
+        return drip.getVerticalDirection() == BlockFace.DOWN
+                && drip.getThickness() == PointedDripstone.Thickness.TIP
+                && !drip.isWaterlogged();
+    }
+
+    private boolean canDripThrough(Block block) {
+        Material type = block.getType();
+        if (type.isAir()) return true;
+        if (block.isLiquid()) return false;
+        if (type.isOccluding()) return false;
+        if (block.getBlockData() instanceof Waterlogged logged && logged.isWaterlogged()) return false;
+        if (type == Material.POINTED_DRIPSTONE) return false;
+        return true;
+    }
+
+    private Block findFacingDispenser(Block target) {
+        if (target == null) return null;
+        for (BlockFace face : DRAIN_FACES) {
+            Block adjacent = target.getRelative(face);
+            if (adjacent.getType() != Material.DISPENSER) continue;
+            if (!(adjacent.getBlockData() instanceof org.bukkit.block.data.Directional facing)) continue;
+            if (facing.getFacing() == face.getOppositeFace()) return adjacent;
+        }
+        return null;
+    }
+
+    private Player ignitingPlayer(BlockIgniteEvent event) {
+        Player player = event.getPlayer();
+        if (player != null) return player;
+        Entity entity = event.getIgnitingEntity();
+        if (entity instanceof Player direct) return direct;
+        if (entity instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter) {
+            return shooter;
+        }
+        return null;
+    }
+
+    private static String plotId(Plot plot) {
+        return plot == null ? null : plot.getPlotId().toString();
     }
 
     private boolean isContainer(Block block) {

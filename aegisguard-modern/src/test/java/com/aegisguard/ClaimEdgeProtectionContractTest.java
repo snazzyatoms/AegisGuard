@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -122,12 +123,20 @@ class ClaimEdgeProtectionContractTest {
     @Test
     void residualVectorsClosed() throws Exception {
         String bpl = Files.readString(JAVA.resolve("protection/BlockProtectionListener.java"));
-        assertTrue(bpl.contains("FluidLevelChangeEvent"),
-                "dispensers must not drain liquids across a claim border");
+        assertTrue(bpl.contains("Material.BUCKET"),
+                "an empty-bucket dispense must be able to cancel a cross-border fluid scoop");
+        assertTrue(bpl.contains("isDrainableFluid"),
+                "only fluid sources and waterlogged blocks are scoopable");
+        assertFalse(bpl.contains("onFluidLevelChange"),
+                "bucket scoops are handled on BlockDispenseEvent, not a fluid-level heuristic");
         assertTrue(bpl.contains("DRAIN_FACES"),
-                "fluid drain must scan adjacent faces for the source dispenser");
+                "cauldron dispensers are found by scanning adjacent faces");
         assertTrue(bpl.contains("getOppositeFace"),
-                "only dispensers facing the fluid may drain it");
+                "only a dispenser facing the cauldron counts as its actor");
+        assertTrue(bpl.contains("NATURAL_FILL"),
+                "rain and dripstone fills must be distinguished from dispenser fills");
+        assertTrue(bpl.contains("EVAPORATE") && bpl.contains("EXTINGUISH"),
+                "evaporation and extinguish must be allowed through the cauldron ward");
 
         String pm = Files.readString(JAVA.resolve("protection/ProtectionManager.java"));
         assertTrue(pm.contains("SignChangeEvent"),

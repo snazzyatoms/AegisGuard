@@ -8,8 +8,8 @@ AegisGuard is a modern land-protection plugin for Minecraft, built for **Paper, 
 | Minecraft | 1.20+ |
 | Java | 21+ |
 | Platforms | Spigot, Paper, Purpur, Folia |
-| Current line | AegisGuard 1.4.0 |
-| Latest release | [AegisGuard 1.4.0](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0) |
+| Current line | AegisGuard 1.4.5 (in development on this branch) |
+| Latest shipped release | [AegisGuard 1.4.0](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0) |
 
 ## What Land Becomes
 
@@ -71,21 +71,21 @@ Optional first steps after your first claim:
 /agadmin transition          Confirm upgrade status from 1.2.7/1.3.x
 ```
 
-The full command and permission reference lives in [Permissions and Commands](Permissions-and-Commands). Install only `AegisGuard-1.4.0.jar` in the server's `/plugins` folder — API JARs are for developers.
+The full command and permission reference lives in [Permissions and Commands](Permissions-and-Commands). On this line, install only `AegisGuard-1.4.5.jar` in the server's `/plugins` folder — API JARs are for developers. The last shipped download remains the [1.4.0 release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0).
 
 ---
 
-## Updating from 1.2.7, 1.3.0, or 1.3.5
+## Updating from 1.2.7, 1.3.x, or 1.4.0
 
-Upgrading is a JAR swap: stop the server, drop in `AegisGuard-1.4.0.jar`, start. Config and language merge on enable (`config_schema` `1294` → `1316`, with a backup), existing plots load as-is, and `/agadmin transition` confirms the upgrade. Do **not** use Bukkit `/reload` — use `/agadmin reload`.
+Upgrading is a JAR swap: stop the server, drop in `AegisGuard-1.4.5.jar`, start. Config and language merge on enable (current `config_schema` `1317`, with a backup), existing plots load as-is, and `/agadmin transition` confirms the upgrade. Do **not** use Bukkit `/reload` — use `/agadmin reload`.
 
-Full steps and a post-upgrade checklist: [Installation → Updating](Installation#updating-from-127-130-or-135-to-140).
+Full steps and a post-upgrade checklist: [Installation → Updating](Installation#updating-from-127-13x-or-140-to-145).
 
-## What's New in 1.4.0
+## What's New in 1.4.5
 
-Version 1.4.0 completes the travel layer (unified **Travel Atlas**, beacons with arrival rules, **Caravans**), builds arenas into sealed instanced dungeons, adds succession, gatherings, chat radios and Hearth rooms, the ClaimBlocks exchange — and, as its flagship, connects entire servers behind a BungeeCord/Velocity proxy into one network.
+1.4.5, in development on this branch, adds owner self-backups (`/ag backup`), parties (`/ag party`), and network-wide sync for those community features. **1.4.0** remains the last shipped public release: it completed the travel layer (unified **Travel Atlas**, beacons with arrival rules, **Caravans**), instanced arenas, succession, gatherings, chat radios, Hearth rooms, the ClaimBlocks exchange, and the multi-server network.
 
-The full feature list and the 1.3.5 / 1.3.0 history live in [Release Highlights](Release-Highlights).
+The full feature list, including 1.4.0 / 1.3.5 / 1.3.0 history, lives in [Release Highlights](Release-Highlights).
 
 ---
 

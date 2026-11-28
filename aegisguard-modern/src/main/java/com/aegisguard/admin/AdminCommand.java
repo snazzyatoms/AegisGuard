@@ -1105,7 +1105,8 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         sendLocalized(player, "admin_help_reload", "&e/agadmin reload &8- Reload AegisGuard");
         sendLocalized(player, "admin_help_discord", "&e/agadmin discord <link|unlink|whois> &8- Discord account links");
         sendLocalized(player, "admin_help_transition",
-                "&e/agadmin transition &8- 1.2.7 / 1.3.x → 1.4.0 upgrade status");
+                "&e/agadmin transition &8- upgrade status for {VERSION}",
+                Map.of("VERSION", pluginVersion()));
         sendLocalized(player, "admin_help_season", "&e/agadmin season &8- Staff season featured plots and routes");
         sendLocalized(player, "admin_help_skill", "&e/agadmin skill fly <player> [seconds] &8- Temporary flight skill");
         sendLocalized(player, "admin_help_staffchat", "&e/agadmin staffchat &8- Toggle staff radio");
@@ -1126,14 +1127,17 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         int schema = plugin.getConfig().getInt("config_schema", plugin.getConfig().getInt("config-version", 0));
         int target = ConfigMigrationService.CURRENT_SCHEMA;
         sendLocalized(sender, "admin_transition_schema",
-                "&7Config schema: &f{CURRENT} &7/ 1.4.0 target &f{TARGET}.",
-                Map.of("CURRENT", String.valueOf(schema), "TARGET", String.valueOf(target)));
+                "&7Config schema: &f{CURRENT} &7/ {VERSION} target &f{TARGET}.",
+                Map.of("CURRENT", String.valueOf(schema),
+                        "TARGET", String.valueOf(target),
+                        "VERSION", pluginVersion()));
         sendLocalized(sender, "admin_transition_plots",
                 "&7Plots load as-is. Claim records are not rewritten.");
 
         if (schema >= target) {
             sendLocalized(sender, "admin_transition_already",
-                    "&aAlready on 1.4.0; nothing to convert.");
+                    "&aAlready on {VERSION}; nothing to convert.",
+                    Map.of("VERSION", pluginVersion()));
             sendLocalized(sender, "admin_transition_doctor_optional",
                     "&7Doctor is optional. Use &e/agadmin doctor scan &7only if something looks wrong.");
             return;
@@ -1701,6 +1705,12 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     "&6[Admin] &e{PLAYER} &7{ACTION}.",
                     Map.of("PLAYER", actor.getName(), "ACTION", action));
         }
+    }
+
+    /** Plugin version from plugin.yml, so admin text is not pinned to an old release. */
+    private String pluginVersion() {
+        String version = plugin.getDescription().getVersion();
+        return version == null || version.isBlank() ? "unknown" : version;
     }
 
     private void sendLocalized(CommandSender sender, String key, String fallback) {

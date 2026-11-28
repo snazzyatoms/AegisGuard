@@ -37,9 +37,9 @@
         <dependency>
             <groupId>com.aegisguard</groupId>
             <artifactId>aegisguard-paper</artifactId>
-            <version>1.4.0</version>
+            <version>1.4.5</version>
             <scope>system</scope>
-            <systemPath>${project.basedir}/../../releases/AegisGuard-1.4.0-dev-api.jar</systemPath>
+            <systemPath>${project.basedir}/../../releases/AegisGuard-1.4.5-dev-api.jar</systemPath>
         </dependency>
     </dependencies>
 

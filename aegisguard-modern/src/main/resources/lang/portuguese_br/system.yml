@@ -1464,6 +1464,8 @@ backup_stand_on_own_plot: '&cFique em um terreno seu para gerenciar os backups d
 backup_gui_own_plot: '&cVocê só pode gerenciar backups em um terreno seu.'
 backup_cooldown: '&ePróximo backup em &f{MINUTES}&e minuto(s).'
 backup_cannot_afford: '&cUm backup próprio custa &f{AMOUNT}&c.'
+backup_in_progress: '&eJá há um backup em andamento. Espere ele terminar.'
+backup_usage: '&eUso: &f/ag backup &7| &flist &7| &fcreate [rótulo] &7| &frestore <id>'
 backup_working: '&7Capturando seu terreno…'
 backup_failed: '&cO backup não pôde ser salvo.'
 backup_created: '&aBackup salvo{LABEL}&a. &f/ag backup list&a mostra seus pontos de restauração.'

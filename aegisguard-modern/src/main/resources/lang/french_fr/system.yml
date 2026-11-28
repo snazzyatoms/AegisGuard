@@ -1474,6 +1474,8 @@ backup_stand_on_own_plot: '&cTenez-vous sur une parcelle que vous possédez pour
 backup_gui_own_plot: '&cVous ne pouvez gérer les sauvegardes que sur une parcelle qui vous appartient.'
 backup_cooldown: '&eProchaine sauvegarde possible dans &f{MINUTES}&e minute(s).'
 backup_cannot_afford: '&cUne sauvegarde personnelle coûte &f{AMOUNT}&c.'
+backup_in_progress: "&eUne sauvegarde est déjà en cours. Patientez jusqu'à la fin."
+backup_usage: '&eUtilisation : &f/ag backup &7| &flist &7| &fcreate [libellé] &7| &frestore <id>'
 backup_working: '&7Capture de votre parcelle en cours…'
 backup_failed: '&cLa sauvegarde n''a pas pu être enregistrée.'
 backup_created: '&aSauvegarde enregistrée{LABEL}&a. &f/ag backup list&a affiche vos points de restauration.'

@@ -1473,6 +1473,8 @@ backup_stand_on_own_plot: '&cStai su un lotto di tua proprietà per gestirne i b
 backup_gui_own_plot: '&cPuoi gestire i backup solo su un lotto di tua proprietà.'
 backup_cooldown: '&eProssimo backup personale in &f{MINUTES}&e minuto/i.'
 backup_cannot_afford: '&cUn backup personale costa &f{AMOUNT}&c.'
+backup_in_progress: '&eUn backup personale è già in corso. Attendi che finisca.'
+backup_usage: '&eUso: &f/ag backup &7| &flist &7| &fcreate [etichetta] &7| &frestore <id>'
 backup_working: '&7Cattura del tuo lotto in corso…'
 backup_failed: '&cIl backup non è stato salvato.'
 backup_created: '&aBackup salvato{LABEL}&a. &f/ag backup list&a mostra i tuoi punti di ripristino.'

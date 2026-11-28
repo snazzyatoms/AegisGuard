@@ -5382,6 +5382,8 @@ backup_stand_on_own_plot: '&cPárate en un terreno que poseas para gestionar sus
 backup_gui_own_plot: '&cSolo puedes gestionar respaldos en un terreno que te pertenece.'
 backup_cooldown: '&ePróximo respaldo en &f{MINUTES}&e minuto(s).'
 backup_cannot_afford: '&cUn respaldo propio cuesta &f{AMOUNT}&c.'
+backup_in_progress: '&eYa hay un respaldo en curso. Espera a que termine.'
+backup_usage: '&eUso: &f/ag backup &7| &flist &7| &fcreate [etiqueta] &7| &frestore <id>'
 backup_working: '&7Capturando tu terreno…'
 backup_failed: '&cNo se pudo guardar el respaldo.'
 backup_created: '&aRespaldo guardado{LABEL}&a. &f/ag backup list&a muestra tus puntos de restauración.'

@@ -5961,6 +5961,8 @@ backup_stand_on_own_plot: '&cStań na własnej działce, aby zarządzać jej kop
 backup_gui_own_plot: '&cKopiami możesz zarządzać tylko na własnej działce.'
 backup_cooldown: '&eNastępna kopia za &f{MINUTES}&e min.'
 backup_cannot_afford: '&cWłasna kopia kosztuje &f{AMOUNT}&c.'
+backup_in_progress: '&eKopia zapasowa jest już w toku. Poczekaj na jej zakończenie.'
+backup_usage: '&eUżycie: &f/ag backup &7| &flist &7| &fcreate [etykieta] &7| &frestore <id>'
 backup_working: '&7Tworzenie migawki działki…'
 backup_failed: '&cNie udało się zapisać kopii.'
 backup_created: '&aKopia zapisana{LABEL}&a. &f/ag backup list&a pokazuje punkty przywracania.'

@@ -1482,6 +1482,8 @@ backup_stand_on_own_plot: '&cStehe auf einem eigenen Grundstück, um dessen Sich
 backup_gui_own_plot: '&cDu kannst Sicherungen nur auf einem eigenen Grundstück verwalten.'
 backup_cooldown: '&eNächste Sicherung in &f{MINUTES}&e Minute(n).'
 backup_cannot_afford: '&cEine eigene Sicherung kostet &f{AMOUNT}&c.'
+backup_in_progress: '&eEine Sicherung läuft bereits. Warte, bis sie fertig ist.'
+backup_usage: '&eVerwendung: &f/ag backup &7| &flist &7| &fcreate [Bezeichnung] &7| &frestore <id>'
 backup_working: '&7Dein Grundstück wird gesichert…'
 backup_failed: '&cDie Sicherung konnte nicht gespeichert werden.'
 backup_created: '&aSicherung gespeichert{LABEL}&a. &f/ag backup list&a zeigt deine Wiederherstellungspunkte.'

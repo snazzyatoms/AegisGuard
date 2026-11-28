@@ -1427,6 +1427,8 @@ backup_stand_on_own_plot: '&cStand upon a plot thou ownest to manage its backups
 backup_gui_own_plot: '&cThou canst only manage backups upon a plot thou ownest.'
 backup_cooldown: '&eNext self-backup in &f{MINUTES}&e minute(s).'
 backup_cannot_afford: '&cA self-backup costs &f{AMOUNT}&c.'
+backup_in_progress: '&eA self-backup already runneth. Tarry until it finisheth.'
+backup_usage: '&eUse: &f/ag backup &7| &flist &7| &fcreate [label] &7| &frestore <id>'
 backup_working: '&7Snapshotting thy plot…'
 backup_failed: '&cThe backup could not be saved.'
 backup_created: '&aBackup saved{LABEL}&a. &f/ag backup list&a shows thy restore points.'

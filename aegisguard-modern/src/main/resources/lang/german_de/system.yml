@@ -1487,13 +1487,15 @@ backup_stand_on_own_plot: '&cStehe auf einem eigenen Grundstück, um dessen Sich
 backup_gui_own_plot: '&cDu kannst Sicherungen nur auf einem eigenen Grundstück verwalten.'
 backup_cooldown: '&eNächste Sicherung in &f{MINUTES}&e Minute(n).'
 backup_cannot_afford: '&cEine eigene Sicherung kostet &f{AMOUNT}&c.'
+backup_in_progress: '&eEine Sicherung läuft bereits. Warte, bis sie fertig ist.'
+backup_usage: '&eVerwendung: &f/ag backup &7| &flist &7| &fcreate [Bezeichnung] &7| &frestore <id>'
 backup_working: '&7Dein Grundstück wird gesichert…'
 backup_failed: '&cDie Sicherung konnte nicht gespeichert werden.'
 backup_created: '&aSicherung gespeichert{LABEL}&a. &f/ag backup list&a zeigt deine Wiederherstellungspunkte.'
 backup_list_empty: '&7Noch keine Wiederherstellungspunkte — nutze &f/ag backup&7 zum Speichern.'
 backup_list_header: '&bWiederherstellungspunkte für &f{PLOT}&b:'
 backup_list_hint: '&7Zurücksetzen: &f/ag backup restore <id>&7 — Einstellungen, Rollen und Mitglieder kehren zurück.'
-backup_restore_staff_only: '&cWiederherstellungen laufen hier über das Team — bitte einen Admin um ein Zurücksetzen.'
+backup_restore_staff_only: "&eWiederherstellungen gehen hier als Anfrage ans Team. Nutze &f/ag backup restore <id>&e."
 backup_restore_usage: '&eVerwendung: &f/ag backup restore <id>&e — IDs findest du mit &f/ag backup list&e.'
 backup_restore_not_found: '&cKein Wiederherstellungspunkt mit dieser ID. Prüfe &f/ag backup list&c.'
 backup_restore_cooldown: '&eDu kannst in &f{MINUTES}&e Minute(n) wiederherstellen.'
@@ -1501,6 +1503,47 @@ backup_restore_confirm: '&eDein Grundstück wird auf &f{TIME}&e zurückgesetzt. 
 backup_restoring: '&7Dein Grundstück wird aus der Sicherung wiederhergestellt…'
 backup_restore_failed: '&cDie Wiederherstellung ist fehlgeschlagen — das Team kann das Prüfprotokoll einsehen.'
 backup_restored: '&aDein Grundstück ist wieder im alten Zustand.'
+backup_restore_confirm_staff: "&eDas bittet das Team, &f{PLOT}&e auf &f{TIME}&e zurückzusetzen. Führe &f/ag backup restore {ID}&e innerhalb von 30s erneut aus, um die Anfrage zu senden."
+backup_restore_queued: "&aWiederherstellungsanfrage für &f{PLOT}&a gesendet. Das Team prüft sie. &7Id &f{ID}&7."
+backup_restore_replaced: "&eDeine frühere Anfrage für &f{PLOT}&e wurde ersetzt. Das Team prüft &f{ID}&e."
+backup_restore_duplicate: "&eDieser Punkt wartet schon auf das Team. Id &f{ID}&e."
+backup_restore_cannot_afford: "&cDiese Wiederherstellung kostet &f{AMOUNT}&c, und dieses Guthaben fehlt."
+backup_restore_no_economy: "&cDiese Wiederherstellung kostet &f{AMOUNT}&c, aber die Wirtschaft ist nicht verfügbar."
+backup_restore_charged: "&7&f{AMOUNT}&7 für die genehmigte Wiederherstellung abgebucht."
+backup_restore_charge_failed: "&cDie Wiederherstellung ist fertig, aber die Gebühr von &f{AMOUNT}&c konnte nicht eingezogen werden."
+backup_restore_refunded: "&7&f{AMOUNT}&7 zurückerstattet, weil die Wiederherstellung nicht fertig wurde."
+backup_restore_withdrawn: "&7Deine Wiederherstellungsanfrage für &f{PLOT}&7 wurde zurückgezogen."
+backup_restore_none: "&7Dieses Grundstück hat keine offene Wiederherstellungsanfrage."
+backup_restore_expired_you: "&eDeine Wiederherstellungsanfrage für &f{PLOT}&e ist abgelaufen, bevor das Team sie geprüft hat."
+backup_restore_approved_you: "&aDas Team hat deine Wiederherstellung von &f{PLOT}&a genehmigt. Sie läuft jetzt."
+backup_restore_denied_you: "&cDas Team hat deine Wiederherstellungsanfrage für &f{PLOT}&c abgelehnt."
+backup_restore_failed_you: "&cDie genehmigte Wiederherstellung von &f{PLOT}&c wurde nicht fertig."
+backup_restore_done_you: "&aDein Grundstück &f{PLOT}&a ist wieder im alten Zustand."
+backup_restore_superseded_you: "&eDeine Wiederherstellungsanfrage für &f{PLOT}&e wurde durch eine neuere ersetzt."
+backup_restore_staff_notice: "&e{PLAYER}&e möchte &f{PLOT}&e wiederherstellen (&f{ID}&e). &f/agadmin restores"
+backup_restore_staff_header: "&bOffene Wiederherstellungsanfragen (&f{COUNT}&b):"
+backup_restore_staff_empty: "&7Keine offenen Wiederherstellungsanfragen."
+backup_restore_staff_line: "&8[&e{ID}&8] &f{PLAYER}&7 — Grundstück &f{PLOT}&7 — {TIME}"
+backup_restore_staff_usage: "&eNutzung: &f/agadmin restores &7[list|approve <id>|deny <id>]"
+backup_restore_staff_missing: "&cKeine offene Anfrage passt zu &f{ID}&c."
+backup_restore_staff_ambiguous: "&c{ID} passt zu mehr als einer Anfrage. Nutze eine längere Id."
+backup_restore_staff_approved: "&aWiederherstellung für &f{PLAYER}&a auf &f{PLOT}&a genehmigt."
+backup_restore_staff_denied: "&eWiederherstellungsanfrage von &f{PLAYER}&e abgelehnt."
+backup_restore_staff_cooldown: "&e{PLAYER}&e kann erst in &f{MINUTES}&e Minute(n) wiederherstellen. Die Anfrage bleibt offen."
+backup_restore_staff_expired: "&eDiese Anfrage ist abgelaufen, bevor sie geprüft werden konnte."
+backup_restore_staff_denied_perm: "&cDu kannst Wiederherstellungsanfragen nicht prüfen."
+backup_restore_staff_failed: "&cDie Wiederherstellung für &f{PLAYER}&c auf &f{PLOT}&c wurde nicht fertig."
+backup_restore_unavailable: "&cWiederherstellungsanfragen sind gerade nicht verfügbar."
+backup_list_hint_staff: "&7Anfrage senden: &f/ag backup restore <id>&7 — das Team genehmigt sie, bevor sich etwas ändert."
+backup_restore_status: "&7Offene Wiederherstellung &f{ID}&7 für &f{PLOT}&7, gesendet {TIME}."
+admin_help_restores: "&e/agadmin restores [approve|deny <id>] &8- Wiederherstellungsanfragen der Besitzer"
+audit_restore_filed: "Wiederherstellungsanfrage eingereicht {ID}"
+audit_restore_superseded: "Durch eine neuere Wiederherstellungsanfrage ersetzt"
+audit_restore_approved: "Wiederherstellungsanfrage genehmigt {ID}"
+audit_restore_denied: "Wiederherstellungsanfrage abgelehnt {ID}"
+audit_restore_withdrawn: "Wiederherstellungsanfrage zurückgezogen {ID}"
+audit_restore_failed: "Genehmigte Wiederherstellung fehlgeschlagen für {ID}"
+audit_restore_expired: "Wiederherstellungsanfrage abgelaufen {ID}"
 
 # ======================================
 # 1.4.5 - Gruppen (/ag party)

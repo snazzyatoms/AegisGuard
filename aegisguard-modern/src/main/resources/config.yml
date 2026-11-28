@@ -304,15 +304,34 @@ self_backup:
   max_per_plot: 5
   # Optional Vault charge per self-backup (0 = free).
   cost: 0
-  # "self" lets owners roll back themselves; "staff" makes restore requests
-  # tell players to contact an admin instead.
+  # "self" lets owners roll back themselves. "staff" files a restore request
+  # that online staff with aegis.admin.restorequeue can approve or deny
+  # (/agadmin restores, or the Recovery menu in /agadmin).
   restore_mode: self
   # Minutes between self-restores per player (0 disables). Restores are the
   # disruptive half of the feature — a plot rewinds while players keep building.
+  # Checked when a request is filed and again when staff approve it. Stamped
+  # only after the restore succeeds.
   restore_cooldown_minutes: 10
   # Include build copies in self-service restores (uses the engine selected by
   # snapshots.build_backup.engine — built-in by default, WorldEdit/FAWE if set).
   block_copies: false
+  # Hours before a pending staff-mode request expires (0 = never). One pending
+  # request per plot; filing a different restore point replaces the old one.
+  request_expiry_hours: 72
+  # Staff-mode approval queue. Ignored for the restore itself when restore_mode
+  # is self. Creation still uses self_backup.cost above, which is not this fee.
+  staff_requests:
+    # Minutes between expiry sweeps (Folia-safe global task).
+    sweep_minutes: 5
+    # Vault fee for an approved restore (0 = free). Charged from the requester
+    # only after the restore succeeds. Nothing is taken when the request is
+    # filed, denied, withdrawn, or expired. If a fee was collected and the
+    # restore is then marked failed, it is deposited back. Approval refuses to
+    # start when this is above zero and Vault is missing or the balance is short.
+    cost: 0
+    # Tell online reviewers when a request is filed.
+    notify_staff: true
 
 # Open-ended parties (/ag party): a group for dungeon runs, build sessions,
 # or just exploring — with a Wynncraft-style sidebar roster showing members,

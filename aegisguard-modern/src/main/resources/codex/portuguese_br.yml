@@ -1188,6 +1188,7 @@ audit_category_claim_block_adjust: 'Ajuste de ClaimBlock'
 audit_category_guest_pass: 'Passe de Convidado'
 audit_category_lockdown: 'Bloqueio de emergência'
 audit_category_alliance: 'Aliança'
+audit_category_restore_request: "Pedido de restauração"
 toggle_on: '&aON'
 toggle_off: '&cDESLIGADO'
 admin_toggle_format: '{NAME}: {STATE}'
@@ -5960,13 +5961,15 @@ backup_stand_on_own_plot: '&cFique em um terreno seu para gerenciar os backups d
 backup_gui_own_plot: '&cVocê só pode gerenciar backups em um terreno seu.'
 backup_cooldown: '&ePróximo backup em &f{MINUTES}&e minuto(s).'
 backup_cannot_afford: '&cUm backup próprio custa &f{AMOUNT}&c.'
+backup_in_progress: '&eJá há um backup em andamento. Espere ele terminar.'
+backup_usage: '&eUso: &f/ag backup &7| &flist &7| &fcreate [rótulo] &7| &frestore <id>'
 backup_working: '&7Capturando seu terreno…'
 backup_failed: '&cO backup não pôde ser salvo.'
 backup_created: '&aBackup salvo{LABEL}&a. &f/ag backup list&a mostra seus pontos de restauração.'
 backup_list_empty: '&7Nenhum ponto de restauração ainda — use &f/ag backup&7 para salvar um.'
 backup_list_header: '&bPontos de restauração de &f{PLOT}&b:'
 backup_list_hint: '&7Restaure: &f/ag backup restore <id>&7 — configurações, cargos e membros voltam.'
-backup_restore_staff_only: '&cAs restaurações aqui passam pela equipe — peça a um admin para reverter este terreno.'
+backup_restore_staff_only: "&eAs restaurações aqui viram pedidos à equipe. Use &f/ag backup restore <id>&e para enviar."
 backup_restore_usage: '&eUso: &f/ag backup restore <id>&e — encontre ids com &f/ag backup list&e.'
 backup_restore_not_found: '&cNenhum ponto de restauração com esse id. Veja &f/ag backup list&c.'
 backup_restore_cooldown: '&eVocê poderá restaurar de novo em &f{MINUTES}&e minuto(s).'
@@ -5974,6 +5977,47 @@ backup_restore_confirm: '&eSeu terreno voltará a &f{TIME}&e. Execute &f/ag back
 backup_restoring: '&7Restaurando seu terreno a partir da captura…'
 backup_restore_failed: '&cA restauração não foi concluída — a equipe pode verificar o Registro de Auditoria.'
 backup_restored: '&aSeu terreno voltou ao que era.'
+backup_restore_confirm_staff: "&eIsto pede à equipe para reverter &f{PLOT}&e para &f{TIME}&e. Rode &f/ag backup restore {ID}&e de novo em 30s para enviar o pedido."
+backup_restore_queued: "&aPedido de restauração enviado para &f{PLOT}&a. A equipe vai revisar. &7Id &f{ID}&7."
+backup_restore_replaced: "&eSeu pedido anterior de &f{PLOT}&e foi substituído. A equipe vai revisar &f{ID}&e."
+backup_restore_duplicate: "&eEsse ponto já está esperando a equipe. Id &f{ID}&e."
+backup_restore_cannot_afford: "&cAprovar esta restauração custa &f{AMOUNT}&c, e esse saldo não está disponível."
+backup_restore_no_economy: "&cEsta restauração tem uma taxa de &f{AMOUNT}&c, mas a economia não está disponível."
+backup_restore_charged: "&7Cobrado &f{AMOUNT}&7 pela restauração aprovada."
+backup_restore_charge_failed: "&cA restauração terminou, mas a taxa de &f{AMOUNT}&c não pôde ser cobrada."
+backup_restore_refunded: "&7Reembolsado &f{AMOUNT}&7 porque a restauração não terminou."
+backup_restore_withdrawn: "&7Você retirou seu pedido de restauração de &f{PLOT}&7."
+backup_restore_none: "&7Este terreno não tem um pedido de restauração pendente."
+backup_restore_expired_you: "&eSeu pedido de restauração de &f{PLOT}&e expirou antes da equipe revisar."
+backup_restore_approved_you: "&aA equipe aprovou sua restauração de &f{PLOT}&a. Revertendo agora."
+backup_restore_denied_you: "&cA equipe recusou seu pedido de restauração de &f{PLOT}&c."
+backup_restore_failed_you: "&cA restauração aprovada de &f{PLOT}&c não terminou."
+backup_restore_done_you: "&aSeu terreno &f{PLOT}&a voltou ao que era."
+backup_restore_superseded_you: "&eSeu pedido de restauração de &f{PLOT}&e foi substituído por um mais novo."
+backup_restore_staff_notice: "&e{PLAYER}&e pediu para restaurar &f{PLOT}&e (&f{ID}&e). &f/agadmin restores"
+backup_restore_staff_header: "&bPedidos de restauração pendentes (&f{COUNT}&b):"
+backup_restore_staff_empty: "&7Não há pedidos de restauração pendentes."
+backup_restore_staff_line: "&8[&e{ID}&8] &f{PLAYER}&7 — terreno &f{PLOT}&7 — {TIME}"
+backup_restore_staff_usage: "&eUso: &f/agadmin restores &7[list|approve <id>|deny <id>]"
+backup_restore_staff_missing: "&cNenhum pedido pendente corresponde a &f{ID}&c."
+backup_restore_staff_ambiguous: "&c{ID} corresponde a mais de um pedido. Use um id mais longo."
+backup_restore_staff_approved: "&aRestauração aprovada para &f{PLAYER}&a em &f{PLOT}&a."
+backup_restore_staff_denied: "&ePedido de restauração de &f{PLAYER}&e recusado."
+backup_restore_staff_cooldown: "&e{PLAYER}&e pode restaurar de novo em &f{MINUTES}&e minuto(s). O pedido continua pendente."
+backup_restore_staff_expired: "&eEsse pedido expirou antes de ser revisado."
+backup_restore_staff_denied_perm: "&cVocê não pode revisar pedidos de restauração."
+backup_restore_staff_failed: "&cA restauração de &f{PLAYER}&c em &f{PLOT}&c não terminou."
+backup_restore_unavailable: "&cOs pedidos de restauração não estão disponíveis agora."
+backup_list_hint_staff: "&7Envie um pedido: &f/ag backup restore <id>&7 — a equipe aprova antes de qualquer mudança."
+backup_restore_status: "&7Restauração pendente &f{ID}&7 de &f{PLOT}&7, enviada {TIME}."
+admin_help_restores: "&e/agadmin restores [approve|deny <id>] &8- Pedidos de restauração do dono"
+audit_restore_filed: "Pedido de restauração enviado {ID}"
+audit_restore_superseded: "Substituído por um pedido de restauração mais novo"
+audit_restore_approved: "Pedido de restauração aprovado {ID}"
+audit_restore_denied: "Pedido de restauração recusado {ID}"
+audit_restore_withdrawn: "Pedido de restauração retirado {ID}"
+audit_restore_failed: "A restauração aprovada falhou para {ID}"
+audit_restore_expired: "Pedido de restauração expirou {ID}"
 
 # ======================================
 # 1.4.5 - Grupos (/ag party)
@@ -6071,8 +6115,12 @@ backup_risk_lore:
 - '&7restauração mais profundos.'
 backup_item_reason_default: 'Captura'
 backup_item_lore_staff:
-- '&7As restaurações passam pela equipe —'
-- '&7peça a um admin para reverter.'
+- "&eClique para enviar um pedido à equipe."
+- "&7O segundo clique envia o pedido."
+backup_item_lore_staff_armed:
+- "&eClique de novo para enviar este pedido."
+- "&7A equipe aprova antes de o terreno mudar."
+- "&8Um pedido aberto por terreno."
 backup_item_lore_armed:
 - '&e⚠ Clique de novo para restaurar!'
 - '&7O terreno volta a este ponto.'
@@ -6091,6 +6139,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Mapa do grupo
 # ======================================
+button_admin_restore_queue: "&dPedidos de restauração"
+admin_restore_queue_lore:
+- "&7O que: aprovar ou recusar pedidos de restauração."
+- "&7Quando: jogadores esperam no modo da equipe."
+- " "
+- "&eClique para abrir."
+restore_queue_title: "&dPedidos de restauração"
+restore_queue_empty_name: "&7Nenhum pedido pendente"
+restore_queue_empty_lore:
+- "&7Ninguém pediu para reverter um terreno."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Terreno: &f{PLOT}"
+- "&7Ponto: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aClique de novo com o esquerdo para aprovar."
+- "&cClique direito para recusar."
+restore_queue_item_lore_armed:
+- "&7Terreno: &f{PLOT}"
+- "&7Ponto: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eClique esquerdo para aprovar esta restauração."
+- "&cClique direito para recusá-la."
+
 party_map_name: '&e⚑ Mapa do grupo'
 party_map_lore:
 - '&7Sua equipe aparece como ícones de cabeças.'

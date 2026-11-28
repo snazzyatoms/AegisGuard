@@ -279,6 +279,7 @@ public class AuditAdminGUI {
             case OWNERSHIP_TRANSFER -> Material.WRITABLE_BOOK;
             case CARAVAN -> Material.CHEST_MINECART;
             case DISCORD_LINK -> Material.CHAIN;
+            case RESTORE_REQUEST -> Material.BOOK;
         };
     }
 

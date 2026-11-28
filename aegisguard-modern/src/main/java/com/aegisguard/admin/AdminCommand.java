@@ -49,7 +49,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
 
     private static final String[] SUB_COMMANDS = {
             "reload", "bypass", "menu", "manage", "convert", "wand", "claim", "blocks", "merge", "migrate", "doctor",
-            "health", "rentals", "discover", "activity", "snapshot", "restore", "audit", "season", "skill", "transition", "upgrade", "v130", "v140",
+            "health", "rentals", "discover", "activity", "snapshot", "restore", "restores", "audit", "season", "skill", "transition", "upgrade", "v130", "v140",
             "staffchat", "sc", "discord", "plots", "inspect", "network",
             "help"
     };
@@ -116,6 +116,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             case "health" -> StaffHealthCheck.report(plugin, player);
             case "snapshot" -> handleSnapshot(player, args);
             case "restore" -> handleRestore(player, args);
+            case "restores", "restorequeue" -> handleRestores(player, args);
             case "convert" -> handleConvert(player, args);
             case "blocks" -> handleBlocks(player, args);
             case "merge" -> handleServerMerge(player, args);
@@ -174,6 +175,20 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
 
         if (args[0].equalsIgnoreCase("snapshot") && args.length == 2) {
             return StringUtil.copyPartialMatches(args[1], List.of("here", "current"), new ArrayList<>());
+        }
+        if (args[0].equalsIgnoreCase("restores") || args[0].equalsIgnoreCase("restorequeue")) {
+            if (args.length == 2) {
+                return StringUtil.copyPartialMatches(args[1],
+                        List.of("list", "approve", "deny"), new ArrayList<>());
+            }
+            if (args.length == 3 && (args[1].equalsIgnoreCase("approve") || args[1].equalsIgnoreCase("deny"))
+                    && plugin.restoreRequests() != null) {
+                List<String> ids = new ArrayList<>();
+                for (var request : plugin.restoreRequests().pending()) {
+                    if (request != null) ids.add(request.shortId());
+                }
+                return StringUtil.copyPartialMatches(args[2], ids, new ArrayList<>());
+            }
         }
         if (args[0].equalsIgnoreCase("restore")) {
             if (args.length == 2) {
@@ -454,6 +469,29 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     "Set bypass mode to " + (enabled ? "ENABLED" : "DISABLED"));
         }
         plugin.effects().playConfirm(player);
+    }
+
+    private void handleRestores(Player player, String[] args) {
+        if (plugin.restoreRequests() == null) {
+            sendLocalized(player, "backup_restore_unavailable", "&cRestore requests are unavailable right now.");
+            return;
+        }
+        if (!plugin.restoreRequests().canReview(player)) {
+            sendLocalized(player, "backup_restore_staff_denied_perm", "&cYou cannot review restore requests.");
+            return;
+        }
+        if (args.length < 2 || args[1].equalsIgnoreCase("list")) {
+            plugin.restoreRequests().sendList(player);
+            return;
+        }
+        String action = args[1].toLowerCase(Locale.ROOT);
+        if (args.length < 3 || !(action.equals("approve") || action.equals("deny"))) {
+            sendLocalized(player, "backup_restore_staff_usage",
+                    "&eUsage: &f/agadmin restores &7[list|approve <id>|deny <id>]");
+            return;
+        }
+        if (action.equals("approve")) plugin.restoreRequests().approve(player, args[2]);
+        else plugin.restoreRequests().deny(player, args[2]);
     }
 
     private void handleAudit(Player player) {
@@ -1099,6 +1137,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         sendLocalized(player, "admin_help_migrate_storage", "&e/agadmin migrate storage &8- YML ↔ SQL storage");
         sendLocalized(player, "admin_help_snapshot", "&e/agadmin snapshot here [reason] &8- Manual recovery snapshot");
         sendLocalized(player, "admin_help_restore", "&e/agadmin restore here [confirm] [scope] &8- Preview/restore latest snapshot");
+        sendLocalized(player, "admin_help_restores", "&e/agadmin restores [approve|deny <id>] &8- Owner restore requests");
         sendLocalized(player, "admin_help_audit", "&e/agadmin audit &8- Staff Audit Ledger");
         sendLocalized(player, "admin_help_rentals", "&e/agadmin rentals <cancel|retry-settlements> ...");
         sendLocalized(player, "admin_help_bypass", "&e/agadmin bypass &8- Toggle personal protection bypass");

@@ -550,6 +550,11 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
             return completions;
         }
 
+        if (args.length >= 2
+                && (args[0].equalsIgnoreCase("backup") || args[0].equalsIgnoreCase("backups"))) {
+            return backups.complete(sender, args);
+        }
+
         if (args.length == 2) {
             if (args[0].equalsIgnoreCase("help")) {
                 List<String> filtered = new ArrayList<>();

@@ -32,5 +32,8 @@ public enum AuditCategory {
     ALLIANCE,
 
     /** Discord account linking: staff-verified link and unlink actions. */
-    DISCORD_LINK
+    DISCORD_LINK,
+
+    /** Staff-mode self-restore queue: filed, approved, denied, expired, or withdrawn. */
+    RESTORE_REQUEST
 }

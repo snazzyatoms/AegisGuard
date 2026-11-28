@@ -1434,6 +1434,7 @@ audit_category_claim_block_adjust: 'Ajuste de ClaimBlocks'
 audit_category_guest_pass: 'Pase de Invitado'
 audit_category_lockdown: 'Bloqueo de Emergencia'
 audit_category_alliance: 'Alianza'
+audit_category_restore_request: "Solicitud de restauración"
 local_market_stalls_name: '&6Trade Stalls'
 local_market_stalls_lore:
 - '&7Explora TradeStalls integrados y'
@@ -4502,8 +4503,12 @@ backup_risk_lore:
 - '&7restauración más profundos.'
 backup_item_reason_default: 'Captura'
 backup_item_lore_staff:
-- '&7Las restauraciones pasan por el staff —'
-- '&7pide a un admin revertir esto.'
+- "&eClic para enviar una solicitud al staff."
+- "&7El segundo clic la manda al staff."
+backup_item_lore_staff_armed:
+- "&eClic otra vez para enviar esta solicitud."
+- "&7El staff la aprueba antes de cambiar el terreno."
+- "&8Una solicitud abierta por terreno."
 backup_item_lore_armed:
 - '&e⚠ ¡Haz clic otra vez para restaurar!'
 - '&7El terreno vuelve a este punto.'
@@ -4522,6 +4527,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Mapa del grupo
 # ======================================
+button_admin_restore_queue: "&dSolicitudes de restauración"
+admin_restore_queue_lore:
+- "&7Qué: aprobar o rechazar solicitudes de restauración."
+- "&7Cuándo: hay jugadores esperando en modo staff."
+- " "
+- "&eClic para abrir."
+restore_queue_title: "&dSolicitudes de restauración"
+restore_queue_empty_name: "&7Sin solicitudes pendientes"
+restore_queue_empty_lore:
+- "&7Nadie pidió revertir un terreno."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Terreno: &f{PLOT}"
+- "&7Punto: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aClic izquierdo otra vez para aprobar."
+- "&cClic derecho para rechazar."
+restore_queue_item_lore_armed:
+- "&7Terreno: &f{PLOT}"
+- "&7Punto: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eClic izquierdo para aprobar esta restauración."
+- "&cClic derecho para rechazarla."
+
 party_map_name: '&e⚑ Mapa del grupo'
 party_map_lore:
 - '&7Tu equipo aparece como íconos de cabezas.'

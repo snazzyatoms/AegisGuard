@@ -1121,6 +1121,7 @@ audit_category_claim_block_adjust: 'Ajuste de ClaimBlocks'
 audit_category_guest_pass: 'Pase de Invitado'
 audit_category_lockdown: 'Bloqueo de Emergencia'
 audit_category_alliance: 'Alianza'
+audit_category_restore_request: "Pedido de restauración"
 toggle_on: '&aACTIVADO'
 toggle_off: '&cDESACTIVADO'
 admin_toggle_format: '{NAME}: {STATE}'
@@ -4742,8 +4743,12 @@ backup_risk_lore:
 - '&7restauración más profundos.'
 backup_item_reason_default: 'Captura'
 backup_item_lore_staff:
-- '&7Las restauraciones pasan por el staff —'
-- '&7pedile a un admin revertir esto.'
+- "&eClic para mandar un pedido al staff."
+- "&7El segundo clic lo manda."
+backup_item_lore_staff_armed:
+- "&eClic de nuevo para mandar este pedido."
+- "&7El staff lo aprueba antes de que cambie el terreno."
+- "&8Un pedido abierto por terreno."
 backup_item_lore_armed:
 - '&e⚠ ¡Hacé clic otra vez para restaurar!'
 - '&7El terreno vuelve a este punto.'
@@ -4762,6 +4767,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Mapa del grupo
 # ======================================
+button_admin_restore_queue: "&dPedidos de restauración"
+admin_restore_queue_lore:
+- "&7Qué: aprobar o rechazar pedidos de restauración."
+- "&7Cuándo: hay jugadores esperando en modo staff."
+- " "
+- "&eClic para abrir."
+restore_queue_title: "&dPedidos de restauración"
+restore_queue_empty_name: "&7No hay pedidos pendientes"
+restore_queue_empty_lore:
+- "&7Nadie pidió revertir un terreno."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Terreno: &f{PLOT}"
+- "&7Punto: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aClic izquierdo de nuevo para aprobar."
+- "&cClic derecho para rechazar."
+restore_queue_item_lore_armed:
+- "&7Terreno: &f{PLOT}"
+- "&7Punto: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eClic izquierdo para aprobar esta restauración."
+- "&cClic derecho para rechazarla."
+
 party_map_name: '&e⚑ Mapa del grupo'
 party_map_lore:
 - '&7Tu equipo aparece como íconos de cabezas.'

@@ -388,7 +388,7 @@ Owner restore points for the plot they are standing on (`/ag backup`). Also gate
 - `cooldown_minutes`: minutes between self-backups per player (`0` disables the cooldown; default `30`)
 - `max_per_plot`: self-created restore points kept per plot; the oldest prune past this (default `5`)
 - `cost`: optional Vault charge per self-backup (`0` = free)
-- `restore_mode`: `self` lets owners roll back themselves; `staff` tells them to contact an admin instead
+- `restore_mode`: `self` lets owners roll back themselves; `staff` files a request instead — nothing restores until a reviewer approves (see below)
 - `restore_cooldown_minutes`: minutes between self-restores per player (`0` disables; default `10`)
 - `block_copies`: include build copies in self-service restores (default `false`). Uses the engine selected by `snapshots.build_backup.engine` (`auto`, `native`, or `worldedit`)
 
@@ -416,6 +416,14 @@ Open-ended parties (`/ag party`) for dungeon runs, build sessions, or exploring.
 - `sidebar.show_health`: health on each row. Players can go names-only with `/ag party hud compact`
 - `sidebar.show_distance`: same-world distance such as `35m`. Turn off on strict Folia setups if cross-region reads are a concern
 - `sidebar.show_offline`: list offline members, greyed
+
+### Staff restore requests (`restore_mode: staff`)
+
+Staff with `aegis.admin.restorequeue` (included in `aegis.admin`) list the queue with `/agadmin restores`, and approve or deny with `/agadmin restores approve <id>` / `deny <id>` — the same queue is the **Restore Requests** button in the Staff Command Center **Recovery** menu. Online reviewers are told when `staff_requests.notify_staff` is true. The owner is told the outcome immediately, or on next join if offline.
+
+One pending request is kept per plot; filing a different restore point replaces the older one. `request_expiry_hours` (default 72, `0` never) drops stale requests; `staff_requests.sweep_minutes` drives the sweep. Approved restores use the same safe owner scope (roles, members, boards, and looks — not money, bounds, sale or rent state, or live chest contents) and the same `restore_cooldown_minutes` — checked at filing and again at approval, stamped only on success.
+
+`staff_requests.cost` (default `0`) is separate from the snapshot-creation fee. It is withdrawn only after an approved restore succeeds; filing, denying, withdrawing, and expiry never charge, and a failed restore is refunded. Requests persist in `plugins/AegisGuard/restore-requests.yml` and decisions go to the Audit Ledger.
 
 ## Arena (optional)
 

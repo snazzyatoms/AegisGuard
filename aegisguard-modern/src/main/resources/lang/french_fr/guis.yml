@@ -1218,6 +1218,7 @@ audit_category_claim_block_adjust: 'Ajustement du bloc de claim'
 audit_category_guest_pass: 'Pass invité'
 audit_category_lockdown: 'Verrouillage d''urgence'
 audit_category_alliance: 'Alliance'
+audit_category_restore_request: "Demande de restauration"
 toggle_on: '&aON'
 toggle_off: '&cOFF'
 admin_toggle_format: '{NAME}: {STATE}'
@@ -5066,8 +5067,12 @@ backup_risk_lore:
 - '&7garde des points de restauration plus complets.'
 backup_item_reason_default: 'Capture'
 backup_item_lore_staff:
-- '&7Les restaurations passent par le staff —'
-- '&7demandez à un admin de revenir en arrière.'
+- "&eCliquez pour déposer une demande au staff."
+- "&7Le second clic l'envoie au staff."
+backup_item_lore_staff_armed:
+- "&eCliquez encore pour envoyer cette demande."
+- "&7Le staff l'approuve avant que la parcelle change."
+- "&8Une demande ouverte par parcelle."
 backup_item_lore_armed:
 - '&e⚠ Cliquez encore pour restaurer !'
 - '&7La parcelle revient à ce point.'
@@ -5087,6 +5092,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Carte de groupe
 # ======================================
+button_admin_restore_queue: "&dDemandes de restauration"
+admin_restore_queue_lore:
+- "&7Quoi : approuver ou refuser les demandes des propriétaires."
+- "&7Quand : des joueurs attendent en mode staff."
+- " "
+- "&eCliquez pour ouvrir."
+restore_queue_title: "&dDemandes de restauration"
+restore_queue_empty_name: "&7Aucune demande en attente"
+restore_queue_empty_lore:
+- "&7Personne n'a demandé de revenir en arrière."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Parcelle: &f{PLOT}"
+- "&7Point: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aClic gauche encore pour approuver."
+- "&cClic droit pour refuser."
+restore_queue_item_lore_armed:
+- "&7Parcelle: &f{PLOT}"
+- "&7Point: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eClic gauche pour approuver cette restauration."
+- "&cClic droit pour la refuser."
+
 party_map_name: '&e⚑ Carte de groupe'
 party_map_lore:
 - '&7Votre équipe apparaît en icônes de têtes.'

@@ -56,6 +56,7 @@ public class AdminGUI {
     private static final int SLOT_TOOL_REQUESTS      = 23;
     private static final int SLOT_TOOL_INSTANT_APPROVALS = 24;
 
+    private static final int SLOT_TOOL_RESTORE_QUEUE = 27;
     private static final int SLOT_TOOL_SNAPSHOTS     = 28;
     private static final int SLOT_TOOL_SNAPSHOT_SCHEDULE = 29;
     private static final int SLOT_TOOL_DIAGNOSTICS   = 30;
@@ -227,6 +228,7 @@ public class AdminGUI {
                 addSnapshotItems(player, inv);
                 addMigrationItem(player, inv);
                 addAuditItem(player, inv);
+                addRestoreQueueItem(player, inv);
             }
             default -> {
                 addContentUpkeepItems(player, inv);
@@ -681,6 +683,22 @@ public class AdminGUI {
         }
     }
 
+    private void addRestoreQueueItem(Player player, Inventory inv) {
+        if (plugin.restoreRequests() == null || !plugin.restoreRequests().canReview(player)) return;
+        ItemStack queue = GUIManager.createItem(
+                Material.WRITABLE_BOOK,
+                plugin.gui().tr(player, "button_admin_restore_queue", "&dRestore Requests"),
+                plugin.gui().trList(player, "admin_restore_queue_lore", List.of(
+                        "&7What: approve or deny owner restore requests.",
+                        "&7When: players are waiting in staff restore mode.",
+                        " ",
+                        "&eClick to open."
+                ))
+        );
+        tagAction(queue, "open_restore_queue");
+        inv.setItem(SLOT_TOOL_RESTORE_QUEUE, queue);
+    }
+
     private void addAuditItem(Player player, Inventory inv) {
         if (mod(com.aegisguard.config.Modules.Id.AUDIT)
                 && player.hasPermission("aegis.admin.audit")) {
@@ -860,6 +878,16 @@ public class AdminGUI {
                     plugin.msg().send(player, "no_perm");
                     plugin.effects().playError(player);
                 }
+            }
+
+            case "open_restore_queue" -> {
+                if (plugin.restoreRequests() == null || !plugin.restoreRequests().canReview(player)) {
+                    plugin.msg().send(player, "no_perm");
+                    plugin.effects().playError(player);
+                    return;
+                }
+                plugin.gui().restoreRequests().open(player);
+                plugin.effects().playMenuFlip(player);
             }
 
             case "open_audit" -> {

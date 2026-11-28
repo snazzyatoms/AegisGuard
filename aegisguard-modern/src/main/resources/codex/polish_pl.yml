@@ -1187,6 +1187,7 @@ audit_category_claim_block_adjust: 'Korekta ClaimBlock'
 audit_category_guest_pass: 'Przepustka gościnna'
 audit_category_lockdown: 'Blokada awaryjna'
 audit_category_alliance: 'Sojusz'
+audit_category_restore_request: "Prośba o przywrócenie"
 toggle_on: '&aWŁ'
 toggle_off: '&cWYŁ'
 admin_toggle_format: '{NAME}: {STATE}'
@@ -5963,13 +5964,15 @@ backup_stand_on_own_plot: '&cStań na własnej działce, aby zarządzać jej kop
 backup_gui_own_plot: '&cKopiami możesz zarządzać tylko na własnej działce.'
 backup_cooldown: '&eNastępna kopia za &f{MINUTES}&e min.'
 backup_cannot_afford: '&cWłasna kopia kosztuje &f{AMOUNT}&c.'
+backup_in_progress: '&eKopia zapasowa jest już w toku. Poczekaj na jej zakończenie.'
+backup_usage: '&eUżycie: &f/ag backup &7| &flist &7| &fcreate [etykieta] &7| &frestore <id>'
 backup_working: '&7Tworzenie migawki działki…'
 backup_failed: '&cNie udało się zapisać kopii.'
 backup_created: '&aKopia zapisana{LABEL}&a. &f/ag backup list&a pokazuje punkty przywracania.'
 backup_list_empty: '&7Brak punktów przywracania — użyj &f/ag backup&7, aby zapisać.'
 backup_list_header: '&bPunkty przywracania dla &f{PLOT}&b:'
 backup_list_hint: '&7Przywróć: &f/ag backup restore <id>&7 — ustawienia, role i członkowie wracają.'
-backup_restore_staff_only: '&cPrzywracanie zatwierdza administracja — poproś admina o cofnięcie działki.'
+backup_restore_staff_only: "&ePrzywracanie trafia tu jako prośba do administracji. Użyj &f/ag backup restore <id>&e."
 backup_restore_usage: '&eUżycie: &f/ag backup restore <id>&e — id znajdziesz przez &f/ag backup list&e.'
 backup_restore_not_found: '&cBrak punktu przywracania o tym id. Sprawdź &f/ag backup list&c.'
 backup_restore_cooldown: '&eMożesz przywrócić ponownie za &f{MINUTES}&e min.'
@@ -5977,6 +5980,47 @@ backup_restore_confirm: '&eDziałka wróci do stanu z &f{TIME}&e. Wpisz &f/ag ba
 backup_restoring: '&7Przywracanie działki z migawki…'
 backup_restore_failed: '&cPrzywracanie nie powiodło się — administracja może sprawdzić Dziennik audytu.'
 backup_restored: '&aDziałka wróciła do poprzedniego stanu.'
+backup_restore_confirm_staff: "&eTo prosi administrację o cofnięcie &f{PLOT}&e do &f{TIME}&e. Uruchom &f/ag backup restore {ID}&e ponownie w ciągu 30s, aby wysłać prośbę."
+backup_restore_queued: "&aProśba o przywrócenie &f{PLOT}&a została wysłana. Administracja ją sprawdzi. &7Id &f{ID}&7."
+backup_restore_replaced: "&eTwoja wcześniejsza prośba o &f{PLOT}&e została zastąpiona. Administracja sprawdzi &f{ID}&e."
+backup_restore_duplicate: "&eTen punkt już czeka na administrację. Id &f{ID}&e."
+backup_restore_cannot_afford: "&cZatwierdzenie tego przywrócenia kosztuje &f{AMOUNT}&c, a tych środków nie ma."
+backup_restore_no_economy: "&cTo przywrócenie ma opłatę &f{AMOUNT}&c, ale ekonomia jest niedostępna."
+backup_restore_charged: "&7Pobrano &f{AMOUNT}&7 za zatwierdzone przywrócenie."
+backup_restore_charge_failed: "&cPrzywrócenie się skończyło, ale opłaty &f{AMOUNT}&c nie udało się pobrać."
+backup_restore_refunded: "&7Zwrócono &f{AMOUNT}&7, bo przywrócenie się nie dokończyło."
+backup_restore_withdrawn: "&7Wycofano twoją prośbę o przywrócenie &f{PLOT}&7."
+backup_restore_none: "&7Ta działka nie ma oczekującej prośby o przywrócenie."
+backup_restore_expired_you: "&eTwoja prośba o przywrócenie &f{PLOT}&e wygasła, zanim administracja ją sprawdziła."
+backup_restore_approved_you: "&aAdministracja zatwierdziła przywrócenie &f{PLOT}&a. Cofanie trwa."
+backup_restore_denied_you: "&cAdministracja odrzuciła twoją prośbę o przywrócenie &f{PLOT}&c."
+backup_restore_failed_you: "&cZatwierdzone przywrócenie &f{PLOT}&c nie zostało dokończone."
+backup_restore_done_you: "&aTwoja działka &f{PLOT}&a wróciła do poprzedniego stanu."
+backup_restore_superseded_you: "&eTwoja prośba o przywrócenie &f{PLOT}&e została zastąpiona nowszą."
+backup_restore_staff_notice: "&e{PLAYER}&e prosi o przywrócenie &f{PLOT}&e (&f{ID}&e). &f/agadmin restores"
+backup_restore_staff_header: "&bOczekujące prośby o przywrócenie (&f{COUNT}&b):"
+backup_restore_staff_empty: "&7Brak oczekujących próśb o przywrócenie."
+backup_restore_staff_line: "&8[&e{ID}&8] &f{PLAYER}&7 — działka &f{PLOT}&7 — {TIME}"
+backup_restore_staff_usage: "&eUżycie: &f/agadmin restores &7[list|approve <id>|deny <id>]"
+backup_restore_staff_missing: "&cŻadna oczekująca prośba nie pasuje do &f{ID}&c."
+backup_restore_staff_ambiguous: "&c{ID} pasuje do więcej niż jednej prośby. Użyj dłuższego id."
+backup_restore_staff_approved: "&aZatwierdzono przywrócenie dla &f{PLAYER}&a na &f{PLOT}&a."
+backup_restore_staff_denied: "&eOdrzucono prośbę o przywrócenie od &f{PLAYER}&e."
+backup_restore_staff_cooldown: "&e{PLAYER}&e może przywrócić ponownie za &f{MINUTES}&e min. Prośba zostaje oczekująca."
+backup_restore_staff_expired: "&eTa prośba wygasła, zanim dało się ją sprawdzić."
+backup_restore_staff_denied_perm: "&cNie możesz sprawdzać próśb o przywrócenie."
+backup_restore_staff_failed: "&cPrzywrócenie dla &f{PLAYER}&c na &f{PLOT}&c nie zostało dokończone."
+backup_restore_unavailable: "&cProśby o przywrócenie są teraz niedostępne."
+backup_list_hint_staff: "&7Wyślij prośbę: &f/ag backup restore <id>&7 — administracja zatwierdza ją, zanim cokolwiek się zmieni."
+backup_restore_status: "&7Oczekujące przywrócenie &f{ID}&7 dla &f{PLOT}&7, wysłane {TIME}."
+admin_help_restores: "&e/agadmin restores [approve|deny <id>] &8- Prośby właścicieli o przywrócenie"
+audit_restore_filed: "Złożono prośbę o przywrócenie {ID}"
+audit_restore_superseded: "Zastąpiona nowszą prośbą o przywrócenie"
+audit_restore_approved: "Zatwierdzono prośbę o przywrócenie {ID}"
+audit_restore_denied: "Odrzucono prośbę o przywrócenie {ID}"
+audit_restore_withdrawn: "Wycofano prośbę o przywrócenie {ID}"
+audit_restore_failed: "Zatwierdzone przywrócenie nie powiodło się dla {ID}"
+audit_restore_expired: "Prośba o przywrócenie wygasła {ID}"
 
 # ======================================
 # 1.4.5 - Drużyny (/ag party)
@@ -6073,8 +6117,12 @@ backup_risk_lore:
 - '&7punkty przywracania.'
 backup_item_reason_default: 'Migawka'
 backup_item_lore_staff:
-- '&7Przywracanie przechodzi przez administrację —'
-- '&7poproś admina o cofnięcie.'
+- "&eKliknij, aby wysłać prośbę do administracji."
+- "&7Drugie kliknięcie ją wysyła."
+backup_item_lore_staff_armed:
+- "&eKliknij ponownie, aby wysłać tę prośbę."
+- "&7Administracja zatwierdza, zanim działka się zmieni."
+- "&8Jedna otwarta prośba na działkę."
 backup_item_lore_armed:
 - '&e⚠ Kliknij ponownie, aby przywrócić!'
 - '&7Działka wróci do tego punktu.'
@@ -6093,6 +6141,32 @@ backup_new_lore:
 # ======================================
 # 1.4.5 - Mapa drużyny
 # ======================================
+button_admin_restore_queue: "&dProśby o przywrócenie"
+admin_restore_queue_lore:
+- "&7Co: zatwierdzaj lub odrzucaj prośby właścicieli."
+- "&7Kiedy: gracze czekają w trybie administracji."
+- " "
+- "&eKliknij, aby otworzyć."
+restore_queue_title: "&dProśby o przywrócenie"
+restore_queue_empty_name: "&7Brak oczekujących próśb"
+restore_queue_empty_lore:
+- "&7Nikt nie poprosił o cofnięcie działki."
+restore_queue_item_name: "&f{PLAYER}"
+restore_queue_item_lore:
+- "&7Działka: &f{PLOT}"
+- "&7Punkt: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&aKliknij lewym jeszcze raz, aby zatwierdzić."
+- "&cKliknij prawym, aby odrzucić."
+restore_queue_item_lore_armed:
+- "&7Działka: &f{PLOT}"
+- "&7Punkt: &f{TIME}"
+- "&7Id: &f{ID}"
+- " "
+- "&eKliknij lewym, aby zatwierdzić to przywrócenie."
+- "&cKliknij prawym, aby je odrzucić."
+
 party_map_name: '&e⚑ Mapa drużyny'
 party_map_lore:
 - '&7Twoja ekipa to ikony głów.'

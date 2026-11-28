@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -26,7 +27,13 @@ class SeamlessUpgradeContractTest {
                 || admin.contains("handleTransition"));
         assertTrue(admin.contains("isTransitionSubcommand") || admin.contains("equalsIgnoreCase(\"transition\")"));
         assertTrue(admin.contains("admin_transition_already"));
-        assertTrue(admin.contains("Already on 1.4.0; nothing to convert."));
+        assertTrue(admin.contains("Already on {VERSION}; nothing to convert."));
+        assertTrue(admin.contains("upgrade status for {VERSION}"));
+        assertTrue(admin.contains("{VERSION} target"));
+        assertTrue(admin.contains("getDescription().getVersion()"));
+        assertFalse(admin.contains("Already on 1.4.0"));
+        assertFalse(admin.contains("1.4.0 target"));
+        assertFalse(admin.contains("1.3.0 upgrade"));
         assertTrue(admin.contains("reloadAegisGuard(true)"));
         assertTrue(admin.contains("configMigration()"));
         int transitionIdx = admin.indexOf("private void handleTransition");
@@ -51,6 +58,10 @@ class SeamlessUpgradeContractTest {
                 || migration.contains("CURRENT_SCHEMA = 1317"));
         assertTrue(migration.contains("Existing plots were left unchanged"));
         assertTrue(migration.contains("Doctor is not required"));
+        assertTrue(migration.contains("getDescription().getVersion()"));
+        assertTrue(migration.contains("Upgraded to \" + version"));
+        assertFalse(migration.contains("Upgraded to 1.4.0"));
+        assertFalse(migration.contains("Upgraded to 1.3.0"));
         assertTrue(migration.contains("lastReport()"));
     }
 
@@ -87,6 +98,21 @@ class SeamlessUpgradeContractTest {
                     lang + " schema message needs {CURRENT}/{TARGET}");
             assertTrue(system.contains("{SCHEMA}"), lang + " ran message needs {SCHEMA}");
             assertTrue(system.contains("{PATH}"), lang + " backup/report needs {PATH}");
+            for (String key : List.of("admin_help_transition:", "admin_transition_schema:", "admin_transition_already:")) {
+                String systemLine = lineStarting(system, key);
+                String codexLine = lineStarting(codex, key);
+                assertTrue(systemLine.contains("{VERSION}"), lang + " " + key + " must use {VERSION}: " + systemLine);
+                assertEquals(systemLine, codexLine, "codex/" + lang + " " + key + " must match the language pack");
+                assertFalse(systemLine.contains("1.4.0") || systemLine.contains("1.3.0"),
+                        lang + " " + key + " still names an old release: " + systemLine);
+            }
         }
+    }
+
+    private static String lineStarting(String file, String key) {
+        return file.lines()
+                .filter(line -> line.startsWith(key))
+                .findFirst()
+                .orElse("");
     }
 }

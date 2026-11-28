@@ -1,6 +1,6 @@
 # Contributing to AegisGuard
 
-Thank you for contributing to AegisGuard 1.4.0. This project is a Paper/Folia territory-protection plugin built with Maven and Java 21.
+Thank you for contributing to AegisGuard 1.4.5. This project is a Paper/Folia territory-protection plugin built with Maven and Java 21.
 
 ## Development requirements
 
@@ -19,9 +19,9 @@ mvn clean verify
 
 This compiles the plugin, runs the automated tests, and creates these artifacts in `releases/`:
 
-- `AegisGuard-1.4.0.jar` — the server plugin
-- `AegisGuard-1.4.0-api.jar` — the public developer API library, not a server plugin
-- `AegisGuard-1.4.0-dev-api.jar` — a compatibility copy of the developer API, not a server plugin
+- `AegisGuard-1.4.5.jar` — the server plugin
+- `AegisGuard-1.4.5-api.jar` — the public developer API library, not a server plugin
+- `AegisGuard-1.4.5-dev-api.jar` — a compatibility copy of the developer API, not a server plugin
 
 Only the standard server JAR belongs in a Minecraft server's `plugins` directory.
 
@@ -29,7 +29,7 @@ Only the standard server JAR belongs in a Minecraft server's `plugins` directory
 
 Run the full Maven verification suite before opening a pull request. For changes affecting protection, persistence, migrations, GUIs, or scheduling, also test on a copy of a real server data folder.
 
-For AegisGuard 1.3.0 features, test Guest Pass expiry and revocation, Emergency Lockdown, Audit Ledger access, routes, and all Alliance Access toggles with at least two player accounts. Test both Paper and Folia where the change touches movement, entities, scheduling, or world access.
+When a change touches Guest Pass expiry and revocation, Emergency Lockdown, Audit Ledger access, routes, or Alliance Access toggles, test with at least two player accounts. Test both Paper and Folia where the change touches movement, entities, scheduling, or world access.
 
 ## Contribution rules
 

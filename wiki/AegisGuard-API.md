@@ -1,12 +1,12 @@
 # AegisGuard API
 
-This page documents the public integration API for **AegisGuard** `v1.4.0`.
+This page documents the public integration API for **AegisGuard** `v1.4.5`.
 
 The API is intended for plugin developers who need to read plot data, perform supported economy and ClaimBlock operations, manage selections, check protection state, or listen for plot events.
 
 > **Scope:** This page focuses on runtime integration. Use the public API facade rather than internal managers so integrations remain compatible as AegisGuard evolves.
 
-> **1.4.0 note:** Guest Passes, Alliance Access, Emergency Lockdown, Realm Profiles, Routes, Teleport Beacons, and the Staff Audit Ledger are part of the plugin runtime. For access checks, continue to use `Plot.hasPermission(...)` and the public protection helpers rather than reimplementing those systems. Existing 1.2.7 and 1.3.0 integrations that already use the public facade remain the supported approach. Land ClaimBlocks are **used** plot area; `spend()` is for non-land costs. Always prefer `getAvailableBlocks(...)` and `canAfford(...)` over inventing your own ledger math.
+> **Since 1.4.0:** Guest Passes, Alliance Access, Emergency Lockdown, Realm Profiles, Routes, Teleport Beacons, and the Staff Audit Ledger are part of the plugin runtime. For access checks, continue to use `Plot.hasPermission(...)` and the public protection helpers rather than reimplementing those systems. Existing 1.2.7 and 1.3.0 integrations that already use the public facade remain the supported approach. Land ClaimBlocks are **used** plot area; `spend()` is for non-land costs. Always prefer `getAvailableBlocks(...)` and `canAfford(...)` over inventing your own ledger math.
 
 **Contents:** [Adding the API](#adding-the-api-to-your-plugin) · [Entry Point](#public-api-entry-point) · [Services](#api-services) · [Plot Access](#plot-access) · [Permissions and Protection](#plot-permissions-and-protection) · [ClaimBlocks](#claimblocks-api) · [Economy](#economy-api) · [Selections](#selection-api) · [Events](#event-api) · [Developer Guidelines](#developer-guidelines)
 
@@ -14,7 +14,7 @@ The API is intended for plugin developers who need to read plot data, perform su
 
 ## Adding the API to Your Plugin
 
-Compile against `AegisGuard-1.4.0-api.jar` from the [1.4.0 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0). Do **not** put the API jar in a Minecraft server's `/plugins` folder. Server owners install only `AegisGuard-1.4.0.jar`. All public API types in `com.aegisguard.api` carry Javadocs.
+Compile against `AegisGuard-1.4.5-api.jar` from this branch's `aegisguard-modern` build (copied to `releases/`). Do **not** put the API jar in a Minecraft server's `/plugins` folder. Server owners on this line install only `AegisGuard-1.4.5.jar`. The last shipped public download is the [1.4.0 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0). All public API types in `com.aegisguard.api` carry Javadocs.
 
 Build with **Java 21**. Add AegisGuard as a softdepend in `plugin.yml`:
 
@@ -189,7 +189,7 @@ if (plot != null) {
 }
 ```
 
-In `v1.4.0`, `hasPermission(...)` already accounts for:
+Since 1.4.0, `hasPermission(...)` already accounts for:
 
 - Owner and elevated admin/bypass access
 - Permanent plot roles
@@ -504,7 +504,7 @@ public final class MyAegisListener implements Listener {
 ## Developer Guidelines
 
 - Resolve AegisGuard through `AegisGuardProvider`; do not depend on internal manager classes.
-- Compile against `AegisGuard-1.4.0-api.jar`. Never ship the API jar as a server plugin.
+- Compile against `AegisGuard-1.4.5-api.jar`. Never ship the API jar as a server plugin.
 - Check for API availability before using AegisGuard services.
 - Use `api.plots()` for plot lookups and saves.
 - Use `plot.hasPermission(..., api.plugin())` for plot access checks rather than duplicating AegisGuard permission logic.

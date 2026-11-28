@@ -1,6 +1,6 @@
 # Player Handbook
 
-Welcome to **AegisGuard** `v1.4.0`.
+Welcome to **AegisGuard** `v1.4.5`.
 
 This handbook explains how to claim land, manage access, grow your territory, use travel and economy features, and protect your community. Unfamiliar terms are defined in the [Glossary](Glossary).
 
@@ -306,7 +306,7 @@ Teleport Beacons are linked pads on a claim you manage.
 
 Place two pads, link them, then stand next to a pad and confirm. You land only at the paired pad. Pads may be free or paid depending on `teleport_beacons.charges`. `/ag home` is still your personal plot spawn, not a beacon.
 
-#### Choosing how visitors arrive (1.4.0)
+#### Choosing how visitors arrive
 
 You decide how visitors reach the plots you manage when they use your public listings (Visit, market, or auction):
 

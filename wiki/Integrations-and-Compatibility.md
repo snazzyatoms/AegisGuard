@@ -1,10 +1,10 @@
 # Integrations and Compatibility
 
-AegisGuard `v1.4.0` is designed to work alongside the modern Minecraft plugin ecosystem. It provides land protection while allowing compatible economy, permissions, mapping, shop, database, and community tools to operate around it.
+AegisGuard `v1.4.5` is designed to work alongside the modern Minecraft plugin ecosystem. It provides land protection while allowing compatible economy, permissions, mapping, shop, database, and community tools to operate around it.
 
 > **Important:** Do not run AegisGuard alongside another player land-protection plugin in the same world. Two protection systems can compete for the same interaction events, resulting in inconsistent protection behavior, blocked actions, or bypasses.
 
-> **Upgrade note:** Existing 1.2.7 and 1.3.x integrations remain valid in 1.4.0. Teleport Beacons, Guest Passes, Emergency Lockdown, Realm Profiles, Routes, Alliance Access, and the Staff Audit Ledger do not require additional bridge plugins. Floodgate/Geyser are optional for Bedrock GUI mapping.
+> **Upgrade note:** Existing 1.2.7, 1.3.x, and 1.4.0 integrations remain valid in 1.4.5. Teleport Beacons, Guest Passes, Emergency Lockdown, Realm Profiles, Routes, Alliance Access, and the Staff Audit Ledger do not require additional bridge plugins. Floodgate/Geyser are optional for Bedrock GUI mapping.
 
 > **Hooks default off.** Map, Discord, and protection-compat integrations stay **off** in `config.yml` until you enable them. Optional AegisGuard modules are separate from those hooks and live under `modules:`.
 
@@ -99,7 +99,7 @@ Keep `storage.backend` and `storage.type` equal. Plot data only; satellite files
 
 **Wilderness revert** ships **off**. It is SQL-only and a no-op on YAML. Turning SQL on does not enable it; set `modules.wilderness_revert` only if you want that feature.
 
-1.4.0 may also create additional plugin data files for systems such as alliances, routes, teleport beacons, and restore operations. Back up the full `plugins/AegisGuard/` folder and any configured SQL database before major updates, configuration changes, or migrations. A folder backup is recommended, not required, to keep claims on a 1.2.7 or 1.3.x to 1.4.0 JAR swap.
+AegisGuard may also create additional plugin data files for systems such as alliances, routes, teleport beacons, parties, and restore operations. Back up the full `plugins/AegisGuard/` folder and any configured SQL database before major updates, configuration changes, or migrations. A folder backup is recommended, not required, to keep claims on a 1.2.7, 1.3.x, or 1.4.0 to 1.4.5 JAR swap.
 
 Use `/agadmin migrate` (storage migrate in Doctor/Admin) to move plot data between YAML and SQL with backups.
 
@@ -120,7 +120,7 @@ These systems are built into AegisGuard and do not require companion plugins:
 | Alliance Access | Opt-in ally permissions. Separate from group ownership and economy plugins. |
 | Staff Audit Ledger | In-plugin audit history for restore, repair, migration, bypass, and safety actions. |
 | First-claim walkthrough | Optional guidance and settings preferences, including the language picker. |
-| `/agadmin transition` | Confirms 1.2.7 or 1.3.x to 1.4.0 upgrade status after a JAR swap. |
+| `/agadmin transition` | Confirms upgrade status through 1.4.5 after a JAR swap from 1.2.7, 1.3.x, or 1.4.0. |
 
 ---
 
@@ -160,7 +160,7 @@ AegisGuard can restrict WorldEdit operations inside claims to protect player bui
 
 Review both AegisGuard and WorldEdit or FAWE permissions before allowing large-scale editing tools on a live server. Emergency Lockdown can help restrict sensitive plot activity during an incident, but it is not a substitute for correct WorldEdit permissions.
 
-WorldEdit or FastAsyncWorldEdit can also power **optional plot-build backups** (`snapshots.build_backup`, default **off**). Staff snapshots then copy the claim AABB as a schematic under `plugins/AegisGuard/plot-backups/`. Restore pastes those blocks after claim-data rollback. If WorldEdit is missing, the staff menu keeps a teaser to install it. Player self-backup and bulk dumps of every player plot are not included in 1.4.0.
+WorldEdit or FastAsyncWorldEdit can also power **optional plot-build backups** (`snapshots.build_backup`, default **off**). Staff snapshots then copy the claim AABB under `plugins/AegisGuard/plot-backups/`. Restore pastes those blocks after claim-data rollback. 1.4.5 also ships a built-in capture engine (`snapshots.build_backup.engine`: `auto`, `native`, or `worldedit`), so block restores work without WorldEdit, including on Folia. Plot owners take their own restore points with `/ag backup` (`self_backup`); self-service block copies stay off until `self_backup.block_copies` is true. There is still no bulk dump of every player plot.
 
 ### Custom Chat Plugins
 
@@ -186,7 +186,7 @@ Other permission plugins can work if they support Bukkit-style permission nodes.
 
 ## Compatibility Checklist
 
-Before launching AegisGuard `v1.4.0` on a live server:
+Before launching AegisGuard `v1.4.5` on a live server:
 
 1. Confirm the host is running **Java 21+**.
 2. Use only one player land-protection system per world.

@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          # AegisGuard 1.3.0 uses Java 21 as its supported server and build baseline.
+          # AegisGuard 1.4.5 uses Java 21 as its supported server and build baseline.
           java-version: "21"
           cache: maven
       - name: Compile and test

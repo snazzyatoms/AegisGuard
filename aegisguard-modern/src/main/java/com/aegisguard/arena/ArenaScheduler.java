@@ -9,8 +9,9 @@ import org.bukkit.entity.Entity;
  * Folia/Paper scheduler facade for the Arena module.
  * Arena callers must not use Bukkit's legacy scheduler API directly — route through this class.
  * <p>
- * On Paper, immediate entity/location/global work runs inline (callers are on the main thread).
- * On Folia, work is dispatched to the owning entity, region, or global scheduler.
+ * Every method dispatches through {@link AegisScheduler} — never runs the task
+ * inline. Inline execution would let an async caller (DB or schematic IO) touch
+ * the Bukkit API off the main thread on Paper.
  */
 public final class ArenaScheduler {
 
@@ -43,10 +44,6 @@ public final class ArenaScheduler {
             runGlobal(task);
             return;
         }
-        if (!folia) {
-            task.run();
-            return;
-        }
         plugin.runEntity(entity, task);
     }
 
@@ -66,20 +63,12 @@ public final class ArenaScheduler {
             runGlobal(task);
             return;
         }
-        if (!folia) {
-            task.run();
-            return;
-        }
         plugin.runAt(location, task);
     }
 
     /** Non-region coordination only (maps, bookkeeping, orchestration). */
     public void runGlobal(Runnable task) {
         if (task == null) return;
-        if (!folia) {
-            task.run();
-            return;
-        }
         plugin.runSync(task);
     }
 

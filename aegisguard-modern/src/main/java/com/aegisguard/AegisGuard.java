@@ -151,6 +151,7 @@ public class AegisGuard extends JavaPlugin {
     private com.aegisguard.arena.ArenaService arenaService;
     private com.aegisguard.groups.PartyService partyService;
     private com.aegisguard.groups.PartySidebarService partySidebarService;
+    private com.aegisguard.groups.PartyMapService partyMapService;
     private com.aegisguard.arena.ArenaWorldService arenaWorldService;
     private com.aegisguard.arena.ArenaStagingService arenaStagingService;
     private com.aegisguard.arena.ArenaQueueService arenaQueueService;
@@ -295,6 +296,7 @@ public class AegisGuard extends JavaPlugin {
     public com.aegisguard.arena.ArenaService arena() { return arenaService; }
     public com.aegisguard.groups.PartyService parties() { return partyService; }
     public com.aegisguard.groups.PartySidebarService partySidebar() { return partySidebarService; }
+    public com.aegisguard.groups.PartyMapService partyMaps() { return partyMapService; }
     public com.aegisguard.arena.ArenaWorldService arenaWorld() { return arenaWorldService; }
     public com.aegisguard.arena.ArenaStagingService arenaStaging() { return arenaStagingService; }
     public com.aegisguard.arena.ArenaQueueService arenaQueue() { return arenaQueueService; }
@@ -431,6 +433,8 @@ public class AegisGuard extends JavaPlugin {
         partySidebarService = new com.aegisguard.groups.PartySidebarService(this, partyService);
         partyService.setSidebar(partySidebarService);
         Bukkit.getPluginManager().registerEvents(partyService, this);
+        partyMapService = new com.aegisguard.groups.PartyMapService(this, partyService);
+        Bukkit.getPluginManager().registerEvents(partyMapService, this);
         partyService.start();
         partySidebarService.start();
         gatheringService = new com.aegisguard.gatherings.GatheringService(this);
@@ -829,6 +833,7 @@ public class AegisGuard extends JavaPlugin {
         cancelTaskReflectively(caravanTickTask);
         cancelTaskReflectively(gatheringTickTask);
         if (snapshotManager != null) snapshotManager.shutdownOperations();
+        if (partyMapService != null) partyMapService.shutdown();
         if (partySidebarService != null) partySidebarService.shutdown();
         if (partyService != null) partyService.shutdown();
         if (plotChatService != null) plotChatService.clearAll();

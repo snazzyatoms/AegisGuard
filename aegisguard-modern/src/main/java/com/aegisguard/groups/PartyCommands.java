@@ -15,8 +15,6 @@ import java.util.UUID;
  */
 public final class PartyCommands extends CommandBase {
 
-    private final java.util.Map<java.util.UUID, Long> lastMapAt = new java.util.concurrent.ConcurrentHashMap<>();
-
     public PartyCommands(AegisGuard plugin) {
         super(plugin);
     }
@@ -55,12 +53,9 @@ public final class PartyCommands extends CommandBase {
                 if (parties.invite(p, target)) {
                     sendKey(p, "party_invited", "&aInvited &f{PLAYER}&a to your party.",
                             Map.of("PLAYER", target.getName()));
-                    Player t = target;
-                    plugin.scheduler().runEntity(t, () ->
-                                    sendKey(t, "party_invite_received",
-                                            "&e{PLAYER} invited you to their party. &f/ag party accept&e to join.",
-                                            Map.of("PLAYER", p.getName())),
-                            () -> { });
+                    sendMember(target, "party_invite_received",
+                            "&e{PLAYER} invited you to their party. &f/ag party accept&e to join.",
+                            Map.of("PLAYER", p.getName()));
                 } else {
                     sendKey(p, "party_invite_failed", "&cCould not invite that player (party full, already grouped, or cooling down).");
                 }
@@ -73,7 +68,7 @@ public final class PartyCommands extends CommandBase {
                         sendKey(p, "party_joined", "&aYou joined &f{PARTY}&a.",
                                 Map.of("PARTY", party == null ? "the party" : party.getName()));
                         for (Player member : parties.onlineMembers(p.getUniqueId())) {
-                            if (!member.equals(p)) sendKey(member, "party_member_joined",
+                            if (!member.equals(p)) sendMember(member, "party_member_joined",
                                     "&a{PLAYER} joined the party.", Map.of("PLAYER", p.getName()));
                         }
                     }
@@ -92,9 +87,10 @@ public final class PartyCommands extends CommandBase {
                     sendKey(p, "party_not_in", "&cYou're not in a party.");
                 } else {
                     sendKey(p, "party_left", "&7You left the party.");
-                    for (Player member : parties.onlineMembers(p.getUniqueId())) {
-                        sendKey(member, "party_member_left",
-                            "&7{PLAYER} left the party.", Map.of("PLAYER", p.getName()));
+                    for (UUID id : party.getMembers()) {
+                        Player member = Bukkit.getPlayer(id);
+                        if (member != null) sendMember(member, "party_member_left",
+                                "&7{PLAYER} left the party.", Map.of("PLAYER", p.getName()));
                     }
                 }
             }
@@ -109,10 +105,7 @@ public final class PartyCommands extends CommandBase {
                 if (parties.kick(p, targetId)) {
                     sendKey(p, "party_kicked", "&eRemoved &f{PLAYER}&e from the party.",
                             Map.of("PLAYER", target.getName()));
-                    Player t = target;
-                    plugin.scheduler().runEntity(t, () ->
-                                    sendKey(t, "party_kick_received", "&cYou were removed from the party."),
-                            () -> { });
+                    sendMember(target, "party_kick_received", "&cYou were removed from the party.");
                 } else {
                     sendKey(p, "party_kick_failed", "&cOnly the leader can kick members.");
                 }
@@ -127,10 +120,7 @@ public final class PartyCommands extends CommandBase {
                 if (parties.promote(p, target.getUniqueId())) {
                     sendKey(p, "party_promoted", "&6★ &e{PLAYER} now leads the party.",
                             Map.of("PLAYER", target.getName()));
-                    Player t = target;
-                    plugin.scheduler().runEntity(t, () ->
-                                    sendKey(t, "party_promoted_you", "&6★ You now lead the party."),
-                            () -> { });
+                    sendMember(target, "party_promoted_you", "&6★ You now lead the party.");
                 } else {
                     sendKey(p, "party_kick_failed", "&cOnly the leader can promote members.");
                 }
@@ -153,7 +143,7 @@ public final class PartyCommands extends CommandBase {
                     }
                     sendKey(p, "party_rally_set", "&6⚑ Rally point set. &fMembers: /ag party rally &6to join you.");
                     for (Player member : parties.onlineMembers(p.getUniqueId())) {
-                        if (!member.equals(p)) sendKey(member, "party_rally_called",
+                        if (!member.equals(p)) sendMember(member, "party_rally_called",
                                 "&6⚑ {PLAYER} called a rally — &f/ag party rally &6to join them.",
                                 Map.of("PLAYER", p.getName()));
                     }
@@ -201,9 +191,15 @@ public final class PartyCommands extends CommandBase {
                     return;
                 }
                 for (Player member : parties.onlineMembers(p.getUniqueId())) {
-                    sendKey(member, "party_ping_marked",
-                            "&d◎ {PLAYER} marked a spot — watch your tracker & party map.",
-                            Map.of("PLAYER", p.getName()));
+                    if (member.equals(p)) {
+                        sendKey(p, "party_ping_marked",
+                                "&d◎ {PLAYER} marked a spot — watch your tracker & party map.",
+                                Map.of("PLAYER", p.getName()));
+                    } else {
+                        sendMember(member, "party_ping_marked",
+                                "&d◎ {PLAYER} marked a spot — watch your tracker & party map.",
+                                Map.of("PLAYER", p.getName()));
+                    }
                 }
             }
             case "map" -> {
@@ -216,16 +212,22 @@ public final class PartyCommands extends CommandBase {
                     sendKey(p, "party_not_in", "&cYou're not in a party.");
                     return;
                 }
-                long now = System.currentTimeMillis();
-                Long lastMap = lastMapAt.get(p.getUniqueId());
-                if (lastMap != null && now - lastMap < 10_000L) {
-                    sendKey(p, "party_map_wait", "&eParty map already handed out — give it a few seconds.");
+                PartyMapService maps = plugin.partyMaps();
+                if (maps == null) {
+                    sendKey(p, "party_map_failed", "&cCould not prepare a party map right now.");
                     return;
                 }
-                lastMapAt.put(p.getUniqueId(), now);
-                givePartyMap(p, parties);
-                sendKey(p, "party_map_given",
-                        "&aParty map ready — your crew shows as head icons; pings are flagged.");
+                boolean queued = maps.request(p, given -> {
+                    if (given) {
+                        sendKey(p, "party_map_given",
+                                "&aParty map ready — your crew shows as head icons; pings are flagged.");
+                    } else {
+                        sendKey(p, "party_map_failed", "&cCould not prepare a party map right now.");
+                    }
+                });
+                if (!queued) {
+                    sendKey(p, "party_map_wait", "&eParty map already handed out — give it a few seconds.");
+                }
             }
             case "hud", "sidebar" -> {
                 if (plugin.partySidebar() == null) {
@@ -254,11 +256,13 @@ public final class PartyCommands extends CommandBase {
                     return;
                 }
                 for (UUID memberId : party.getMembers()) {
-                    parties.removeMember(memberId);
-                    Player member = Bukkit.getPlayer(memberId);
-                    if (member != null && !member.equals(p)) {
-                        sendKey(member, "party_disbanded", "&7The party was disbanded.");
+                    if (!memberId.equals(p.getUniqueId())) {
+                        Player member = Bukkit.getPlayer(memberId);
+                        if (member != null) {
+                            sendMember(member, "party_disbanded", "&7The party was disbanded.");
+                        }
                     }
+                    parties.removeMember(memberId);
                 }
                 sendKey(p, "party_disbanded", "&7The party was disbanded.");
             }
@@ -277,10 +281,9 @@ public final class PartyCommands extends CommandBase {
         }
         StringBuilder sb = new StringBuilder();
         for (UUID id : view.memberIds()) {
-            Player member = Bukkit.getPlayer(id);
-            String name = member != null ? member.getName() : Bukkit.getOfflinePlayer(id).getName();
+            String name = id.equals(p.getUniqueId()) ? p.getName() : parties.displayName(id);
             boolean leader = id.equals(view.leaderId());
-            boolean online = member != null && member.isOnline();
+            boolean online = Bukkit.getPlayer(id) != null;
             if (sb.length() > 0) sb.append("&8, ");
             sb.append(leader ? "&6★ " : online ? "&f" : "&7");
             sb.append(name == null ? "?" : name);
@@ -290,34 +293,17 @@ public final class PartyCommands extends CommandBase {
     }
 
     /**
-     * Hands the player a party radar map centered on where they stand. The custom
-     * renderer paints member head icons, the player's own marker, and the party ping.
+     * Deliver a party notice on the recipient's region thread. The acting player
+     * is already on their own thread and is told with {@code sendKey} directly.
      */
-    private void givePartyMap(Player p, PartyService parties) {
-        org.bukkit.map.MapView view = Bukkit.createMap(p.getWorld());
-        view.setScale(org.bukkit.map.MapView.Scale.FAR);
-        view.setCenterX(p.getLocation().getBlockX());
-        view.setCenterZ(p.getLocation().getBlockZ());
-        view.addRenderer(new PartyMapRenderer(plugin, parties));
-        org.bukkit.inventory.ItemStack item =
-                new org.bukkit.inventory.ItemStack(org.bukkit.Material.FILLED_MAP);
-        if (item.getItemMeta() instanceof org.bukkit.inventory.meta.MapMeta meta) {
-            meta.setMapView(view);
-            meta.setDisplayName(plugin.gui() == null ? "§e⚑ Party Map"
-                    : plugin.gui().tr(p, "party_map_name", "&e⚑ Party Map"));
-            meta.setLore(plugin.gui() == null ? java.util.List.of(
-                    "§7Your crew shows as head icons.",
-                    "§7Pings are flagged in red.",
-                    "§8/ag party hide §7— go off the map")
-                    : plugin.gui().trList(p, "party_map_lore", java.util.List.of(
-                            "&7Your crew shows as head icons.",
-                            "&7Pings are flagged in red.",
-                            "&8/ag party hide &7— go off the map")));
-            item.setItemMeta(meta);
-        }
-        java.util.Map<Integer, org.bukkit.inventory.ItemStack> leftover =
-                p.getInventory().addItem(item);
-        leftover.values().forEach(extra ->
-                p.getWorld().dropItemNaturally(p.getLocation(), extra));
+    private void sendMember(Player member, String key, String fallback) {
+        sendMember(member, key, fallback, Map.of());
+    }
+
+    private void sendMember(Player member, String key, String fallback, Map<String, String> placeholders) {
+        if (member == null) return;
+        plugin.scheduler().runEntity(member,
+                () -> sendKey(member, key, fallback, placeholders),
+                () -> { });
     }
 }

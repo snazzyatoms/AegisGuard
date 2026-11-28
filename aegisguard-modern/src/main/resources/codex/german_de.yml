@@ -6086,6 +6086,7 @@ party_ping_marked: '&d◎ {PLAYER} hat eine Stelle markiert — sieh auf deinen 
 party_map_disabled: '&cDie Gruppenkarte ist auf diesem Server deaktiviert.'
 party_map_wait: '&eGruppenkarte bereits ausgegeben — warte ein paar Sekunden.'
 party_map_given: '&aGruppenkarte bereit — deine Truppe erscheint als Kopf-Symbole; Pings sind markiert.'
+party_map_failed: '&cDie Gruppenkarte konnte gerade nicht vorbereitet werden.'
 party_hud_compact: '&aSeitenleiste: kompakt (nur Namen).'
 party_hud_full: '&aSeitenleiste: vollständig (Leben + Distanz).'
 party_hud_usage: '&eVerwendung: /ag party hud [compact|full]'
@@ -6101,6 +6102,13 @@ party_sidebar_remote_at: '&8@{SERVER}'
 party_sidebar_offline: '&8offline'
 party_sidebar_more: '&7+{COUNT} weitere…'
 party_sidebar_offline_count: '&8+{COUNT} offline'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST}m'
+log_parties_unreadable: 'parties.yml konnte nicht gelesen werden ({ERROR}). Eine Kopie wurde unter {ASIDE} beiseitegelegt. Die Originaldatei blieb unangetastet und Speicherungen sind blockiert, bis die Datei repariert und der Server neu gestartet wurde.'
+log_parties_save_blocked: 'parties.yml wird nicht überschrieben, weil das Laden fehlgeschlagen ist. Repariere die Datei (eine Kopie wurde beiseitegelegt) und starte neu. Änderungen an der Gruppe im Speicher werden nicht gesichert.'
+log_parties_save_failed: 'parties.yml konnte nicht gespeichert werden; Änderungen bleiben im Speicher: {ERROR}'
+log_parties_row_skipped: 'Fehlerhafte parties.yml-Zeile wird übersprungen: {ERROR}'
+log_parties_backup_failed: 'parties.yml konnte vor dem Speichern nicht nach {FILE} kopiert werden: {ERROR}'
 
 # ======================================
 # 1.4.5 - Sicherungs-Browser (/ag backup)

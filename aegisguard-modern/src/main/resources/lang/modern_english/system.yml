@@ -1569,6 +1569,7 @@ party_ping_marked: '&d◎ {PLAYER} marked a spot — watch your tracker & party 
 party_map_disabled: '&cThe party map is disabled on this server.'
 party_map_wait: '&eParty map already handed out — give it a few seconds.'
 party_map_given: '&aParty map ready — your crew shows as head icons; pings are flagged.'
+party_map_failed: '&cCould not prepare a party map right now.'
 party_hud_compact: '&aSidebar: compact (names only).'
 party_hud_full: '&aSidebar: full detail (health + distance).'
 party_hud_usage: '&eUsage: /ag party hud [compact|full]'
@@ -1596,3 +1597,10 @@ log_ps_default_geometry: 'PlotSquared worlds.yml had no plot size for {WORLD}. U
 log_ps_sqlite_driver: 'PlotSquared import needs the SQLite driver (org.sqlite.JDBC): {ERROR}'
 log_ps_read_failed: 'Failed to read PlotSquared data: {ERROR}'
 log_coreprotect_log_failed: 'CoreProtect log call failed: {ERROR}'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST}m'
+log_parties_unreadable: 'Could not read parties.yml ({ERROR}). A copy was kept aside at {ASIDE}. The original was left untouched and saves are blocked until the file is repaired and the server is restarted.'
+log_parties_save_blocked: 'Refusing to overwrite parties.yml because loading it failed. Repair the file (a copy was kept aside) and restart. In-memory party changes stay unsaved.'
+log_parties_save_failed: 'Could not save parties.yml; changes remain in memory: {ERROR}'
+log_parties_row_skipped: 'Skipping malformed parties.yml row: {ERROR}'
+log_parties_backup_failed: 'Could not copy parties.yml to {FILE} before saving: {ERROR}'

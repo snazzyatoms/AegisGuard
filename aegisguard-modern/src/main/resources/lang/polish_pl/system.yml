@@ -1575,6 +1575,7 @@ party_ping_marked: '&d◎ {PLAYER} oznaczył miejsce — patrz na śledzenie i m
 party_map_disabled: '&cMapa drużyny jest wyłączona na tym serwerze.'
 party_map_wait: '&eMapa drużyny już wręczona — odczekaj kilka sekund.'
 party_map_given: '&aMapa drużyny gotowa — ekipa widoczna jako ikony głów; pingi oznaczone.'
+party_map_failed: '&cNie udało się teraz przygotować mapy drużyny.'
 party_hud_compact: '&aPasek boczny: kompaktowy (same nazwy).'
 party_hud_full: '&aPasek boczny: pełny (życie + dystans).'
 party_hud_usage: '&eUżycie: /ag party hud [compact|full]'
@@ -1602,3 +1603,10 @@ log_ps_default_geometry: 'Plik worlds.yml PlotSquared nie ma rozmiaru działki d
 log_ps_sqlite_driver: 'Import PlotSquared wymaga sterownika SQLite (org.sqlite.JDBC): {ERROR}'
 log_ps_read_failed: 'Nie udało się odczytać danych PlotSquared: {ERROR}'
 log_coreprotect_log_failed: 'Wywołanie zapisu CoreProtect nie powiodło się: {ERROR}'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST} m'
+log_parties_unreadable: 'Nie udało się odczytać parties.yml ({ERROR}). Kopia została odłożona w {ASIDE}. Oryginał pozostał nietknięty, a zapisy są zablokowane, dopóki plik nie zostanie naprawiony i serwer nie zostanie uruchomiony ponownie.'
+log_parties_save_blocked: 'parties.yml nie zostanie nadpisany, bo wczytanie się nie powiodło. Napraw plik (kopia została odłożona) i uruchom serwer ponownie. Zmiany drużyny w pamięci nie zostaną zapisane.'
+log_parties_save_failed: 'Nie udało się zapisać parties.yml; zmiany pozostają w pamięci: {ERROR}'
+log_parties_row_skipped: 'Pominięto uszkodzony wiersz parties.yml: {ERROR}'
+log_parties_backup_failed: 'Nie udało się skopiować parties.yml do {FILE} przed zapisem: {ERROR}'

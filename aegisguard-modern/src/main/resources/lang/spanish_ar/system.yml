@@ -1570,6 +1570,7 @@ party_ping_marked: '&d◎ {PLAYER} marcó un punto — mirá tu rastreador y el 
 party_map_disabled: '&cEl mapa del grupo está desactivado en este servidor.'
 party_map_wait: '&eMapa del grupo ya entregado — esperá unos segundos.'
 party_map_given: '&aMapa del grupo listo — tu equipo aparece como íconos de cabezas; los pings están marcados.'
+party_map_failed: '&cNo se pudo armar el mapa del grupo ahora.'
 party_hud_compact: '&aBarra lateral: compacta (solo nombres).'
 party_hud_full: '&aBarra lateral: completa (vida + distancia).'
 party_hud_usage: '&eUso: /ag party hud [compact|full]'
@@ -1597,3 +1598,10 @@ log_ps_default_geometry: 'El worlds.yml de PlotSquared no tiene tamaño de parce
 log_ps_sqlite_driver: 'La importación de PlotSquared necesita el driver SQLite (org.sqlite.JDBC): {ERROR}'
 log_ps_read_failed: 'Falló la lectura de datos de PlotSquared: {ERROR}'
 log_coreprotect_log_failed: 'No se pudo anotar el cambio en CoreProtect: {ERROR}'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST} m'
+log_parties_unreadable: 'No se pudo leer parties.yml ({ERROR}). Se dejó una copia aparte en {ASIDE}. El archivo original quedó intacto y no se va a pisar hasta que lo reparen y reinicien el servidor.'
+log_parties_save_blocked: 'No se va a pisar parties.yml porque falló la carga. Repará el archivo (quedó una copia aparte) y reiniciá. Los cambios del grupo en memoria no se guardan.'
+log_parties_save_failed: 'No se pudo guardar parties.yml; los cambios siguen en memoria: {ERROR}'
+log_parties_row_skipped: 'Se saltea una fila mal formada de parties.yml: {ERROR}'
+log_parties_backup_failed: 'No se pudo copiar parties.yml a {FILE} antes de guardar: {ERROR}'

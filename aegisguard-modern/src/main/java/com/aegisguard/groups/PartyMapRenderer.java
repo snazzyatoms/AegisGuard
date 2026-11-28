@@ -22,12 +22,17 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Draws party members as skin-face cursors on a real map item — MMO-style. Terrain
  * renders underneath as usual; this renderer only paints cursors on top. Positions
  * come from {@link PartyService#positionOf} so nothing is read off another entity's
  * region thread. Faces are fetched once per player on the async executor and cached.
+ *
+ * <p>One instance is shared by every party map for the plugin lifetime. Its
+ * {@link HttpClient} owns an executor; {@link #close()} releases it on disable.
+ * The renderer is contextual because the cursors depend on the viewer.
  */
 public final class PartyMapRenderer extends MapRenderer {
 
@@ -46,10 +51,32 @@ public final class PartyMapRenderer extends MapRenderer {
     private final Map<UUID, BufferedImage> fallbacks = new ConcurrentHashMap<>();
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5)).build();
+    private final AtomicBoolean closed = new AtomicBoolean();
 
     public PartyMapRenderer(AegisGuard plugin, PartyService parties) {
+        super(true);
         this.plugin = plugin;
         this.parties = parties;
+    }
+
+    /**
+     * Stop skin fetches and release the client's executor. {@link HttpClient#close()}
+     * waits up to a day, so disable uses {@link HttpClient#shutdownNow()} and a short wait.
+     */
+    public void close() {
+        if (!closed.compareAndSet(false, true)) return;
+        http.shutdownNow();
+        try {
+            if (!http.awaitTermination(Duration.ofSeconds(2))) {
+                plugin.getLogger().warning("Party map skin client did not stop within 2s.");
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        faces.clear();
+        faceLoading.clear();
+        faceRetryAt.clear();
+        fallbacks.clear();
     }
 
     /**
@@ -59,6 +86,7 @@ public final class PartyMapRenderer extends MapRenderer {
     @Override
     public void render(MapView view, MapCanvas canvas, Player viewer) {
         paintRadarField(canvas);
+        if (viewer == null || closed.get()) return;
         Party party = parties.partyOf(viewer.getUniqueId());
         if (party == null) return;
         int scale = view.getScale().getValue();
@@ -125,6 +153,7 @@ public final class PartyMapRenderer extends MapRenderer {
 
     /** Kick an async skin fetch once per member; failures back off instead of retrying per frame. */
     private void requestFace(UUID memberId) {
+        if (closed.get()) return;
         if (faces.size() > FACE_CACHE_CAP) {
             // Bounded cache — parties churn players forever; evicted faces simply refetch.
             faces.clear();
@@ -135,6 +164,7 @@ public final class PartyMapRenderer extends MapRenderer {
         if (faceLoading.putIfAbsent(memberId, Boolean.TRUE) != null) return;
         plugin.scheduler().runAsync(() -> {
             try {
+                if (closed.get()) return;
                 BufferedImage face = fetchFace(memberId);
                 if (face != null) {
                     faces.put(memberId, face);
@@ -170,6 +200,7 @@ public final class PartyMapRenderer extends MapRenderer {
 
     /** Downloads the member's skin and crops the face (base + hat overlay). */
     private BufferedImage fetchFace(UUID memberId) throws Exception {
+        if (closed.get()) return null;
         String skin = parties.skinUrlOf(memberId);
         if (skin == null) return null;
         HttpRequest request = HttpRequest.newBuilder(URI.create(skin))

@@ -6076,6 +6076,7 @@ party_ping_marked: '&d◎ {PLAYER} a marqué un point — surveillez votre suivi
 party_map_disabled: '&cLa carte de groupe est désactivée sur ce serveur.'
 party_map_wait: '&eCarte de groupe déjà remise — laissez quelques secondes.'
 party_map_given: '&aCarte de groupe prête — votre équipe apparaît en icônes de têtes ; les pings sont marqués.'
+party_map_failed: '&cImpossible de préparer la carte de groupe pour le moment.'
 party_hud_compact: '&aPanneau latéral : compact (noms seuls).'
 party_hud_full: '&aPanneau latéral : détaillé (vie + distance).'
 party_hud_usage: '&eUtilisation : /ag party hud [compact|full]'
@@ -6091,6 +6092,13 @@ party_sidebar_remote_at: '&8@{SERVER}'
 party_sidebar_offline: '&8hors ligne'
 party_sidebar_more: '&7+{COUNT} de plus…'
 party_sidebar_offline_count: '&8+{COUNT} hors ligne'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST} m'
+log_parties_unreadable: 'Impossible de lire parties.yml ({ERROR}). Une copie a été mise de côté dans {ASIDE}. Le fichier d''origine n''a pas été modifié et les sauvegardes sont bloquées tant que le fichier n''est pas réparé et que le serveur n''est pas redémarré.'
+log_parties_save_blocked: 'parties.yml ne sera pas écrasé, car le chargement a échoué. Réparez le fichier (une copie a été mise de côté) et redémarrez. Les changements de groupe en mémoire ne sont pas enregistrés.'
+log_parties_save_failed: 'Impossible d''enregistrer parties.yml ; les changements restent en mémoire : {ERROR}'
+log_parties_row_skipped: 'Ligne parties.yml mal formée ignorée : {ERROR}'
+log_parties_backup_failed: 'Impossible de copier parties.yml vers {FILE} avant l''enregistrement : {ERROR}'
 
 # ======================================
 # 1.4.5 - Explorateur de sauvegardes (/ag backup)

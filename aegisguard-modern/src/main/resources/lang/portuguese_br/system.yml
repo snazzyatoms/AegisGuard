@@ -1572,6 +1572,7 @@ party_ping_marked: '&d◎ {PLAYER} marcou um ponto — veja seu rastreador e o m
 party_map_disabled: '&cO mapa do grupo está desativado neste servidor.'
 party_map_wait: '&eMapa do grupo já entregue — aguarde alguns segundos.'
 party_map_given: '&aMapa do grupo pronto — sua equipe aparece como ícones de cabeças; pings marcados.'
+party_map_failed: '&cNão foi possível preparar o mapa do grupo agora.'
 party_hud_compact: '&aBarra lateral: compacta (só nomes).'
 party_hud_full: '&aBarra lateral: completa (vida + distância).'
 party_hud_usage: '&eUso: /ag party hud [compact|full]'
@@ -1599,3 +1600,10 @@ log_ps_default_geometry: 'O worlds.yml do PlotSquared não tem tamanho de lote p
 log_ps_sqlite_driver: 'A importação do PlotSquared precisa do driver SQLite (org.sqlite.JDBC): {ERROR}'
 log_ps_read_failed: 'Falha ao ler os dados do PlotSquared: {ERROR}'
 log_coreprotect_log_failed: 'A chamada de registro do CoreProtect falhou: {ERROR}'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST} m'
+log_parties_unreadable: 'Não foi possível ler parties.yml ({ERROR}). Uma cópia foi guardada à parte em {ASIDE}. O arquivo original não foi alterado e os salvamentos ficam bloqueados até o arquivo ser reparado e o servidor reiniciado.'
+log_parties_save_blocked: 'parties.yml não será sobrescrito porque a leitura falhou. Repare o arquivo (uma cópia foi guardada à parte) e reinicie. As mudanças do grupo na memória não são salvas.'
+log_parties_save_failed: 'Não foi possível salvar parties.yml; as alterações continuam na memória: {ERROR}'
+log_parties_row_skipped: 'Ignorando linha malformada de parties.yml: {ERROR}'
+log_parties_backup_failed: 'Não foi possível copiar parties.yml para {FILE} antes de salvar: {ERROR}'

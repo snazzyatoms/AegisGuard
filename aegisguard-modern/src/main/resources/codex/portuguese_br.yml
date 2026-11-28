@@ -6064,6 +6064,7 @@ party_ping_marked: '&d◎ {PLAYER} marcou um ponto — veja seu rastreador e o m
 party_map_disabled: '&cO mapa do grupo está desativado neste servidor.'
 party_map_wait: '&eMapa do grupo já entregue — aguarde alguns segundos.'
 party_map_given: '&aMapa do grupo pronto — sua equipe aparece como ícones de cabeças; pings marcados.'
+party_map_failed: '&cNão foi possível preparar o mapa do grupo agora.'
 party_hud_compact: '&aBarra lateral: compacta (só nomes).'
 party_hud_full: '&aBarra lateral: completa (vida + distância).'
 party_hud_usage: '&eUso: /ag party hud [compact|full]'
@@ -6079,6 +6080,13 @@ party_sidebar_remote_at: '&8@{SERVER}'
 party_sidebar_offline: '&8offline'
 party_sidebar_more: '&7+{COUNT} a mais…'
 party_sidebar_offline_count: '&8+{COUNT} offline'
+# parties.yml safety and sidebar distance (console + sidebar).
+party_sidebar_distance: '&8{DIST} m'
+log_parties_unreadable: 'Não foi possível ler parties.yml ({ERROR}). Uma cópia foi guardada à parte em {ASIDE}. O arquivo original não foi alterado e os salvamentos ficam bloqueados até o arquivo ser reparado e o servidor reiniciado.'
+log_parties_save_blocked: 'parties.yml não será sobrescrito porque a leitura falhou. Repare o arquivo (uma cópia foi guardada à parte) e reinicie. As mudanças do grupo na memória não são salvas.'
+log_parties_save_failed: 'Não foi possível salvar parties.yml; as alterações continuam na memória: {ERROR}'
+log_parties_row_skipped: 'Ignorando linha malformada de parties.yml: {ERROR}'
+log_parties_backup_failed: 'Não foi possível copiar parties.yml para {FILE} antes de salvar: {ERROR}'
 
 # ======================================
 # 1.4.5 - Navegador de backups (/ag backup)

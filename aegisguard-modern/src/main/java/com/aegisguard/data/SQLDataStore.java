@@ -49,6 +49,10 @@ public class SQLDataStore implements IDataStore {
     private volatile Collection<Plot> allPlotsCache = null;
     private volatile long allPlotsCacheStamp = -1L;
     private final Map<String, Map<String, Set<Plot>>> plotsByChunk = new ConcurrentHashMap<>();
+    /** Bounds actually present in the chunk index per plot — survives in-place
+     *  mutation, so de-indexing always removes the OLD footprint. */
+    private record IndexedFootprint(String world, int x1, int z1, int x2, int z2) { }
+    private final Map<UUID, IndexedFootprint> indexedBounds = new ConcurrentHashMap<>();
 
     /**
      * Plots owned by other backends in a shared-DB network (network.server tag
@@ -378,6 +382,10 @@ public class SQLDataStore implements IDataStore {
                         " created_at INTEGER" +
                         " )");
             }
+            // Heartbeat-prune/lookup columns — small tables today, cheap insurance (#80).
+            try { s.execute("CREATE INDEX IF NOT EXISTS idx_net_events_created ON aegis_network_events (created_at)"); } catch (SQLException ignored) { }
+            try { s.execute("CREATE INDEX IF NOT EXISTS idx_net_arrivals_expires ON aegis_network_arrivals (expires_at)"); } catch (SQLException ignored) { }
+            try { s.execute("CREATE INDEX IF NOT EXISTS idx_beacons_linked ON aegis_teleport_beacons (linked_id)"); } catch (SQLException ignored) { }
             s.execute("CREATE TABLE IF NOT EXISTS aegis_player_data (" +
                     " player_uuid VARCHAR(36) PRIMARY KEY," +
                     " data TEXT," +
@@ -536,6 +544,7 @@ public class SQLDataStore implements IDataStore {
     public void load() {
         plotsByOwner.clear();
         plotsByChunk.clear();
+        indexedBounds.clear();
         remotePlots.clear();
         membershipStamp.incrementAndGet();
 
@@ -1319,17 +1328,23 @@ public class SQLDataStore implements IDataStore {
                 worldChunks.computeIfAbsent(key, k -> ConcurrentHashMap.newKeySet()).add(plot);
             }
         }
+        indexedBounds.put(plot.getPlotId(),
+                new IndexedFootprint(w, plot.getX1(), plot.getZ1(), plot.getX2(), plot.getZ2()));
     }
 
     private void deIndexPlot(Plot plot) {
         if (plot == null) return;
-        Map<String, Set<Plot>> worldChunks = plotsByChunk.get(plot.getWorld());
+        // De-index the footprint that was actually indexed, not the plot's
+        // current bounds — in-place mutation must not leave stale entries.
+        IndexedFootprint fp = indexedBounds.remove(plot.getPlotId());
+        String w = fp != null ? fp.world() : plot.getWorld();
+        Map<String, Set<Plot>> worldChunks = plotsByChunk.get(w);
         if (worldChunks == null) return;
 
-        int minX = plot.getX1() >> 4;
-        int maxX = plot.getX2() >> 4;
-        int minZ = plot.getZ1() >> 4;
-        int maxZ = plot.getZ2() >> 4;
+        int minX = (fp != null ? fp.x1() : plot.getX1()) >> 4;
+        int maxX = (fp != null ? fp.x2() : plot.getX2()) >> 4;
+        int minZ = (fp != null ? fp.z1() : plot.getZ1()) >> 4;
+        int maxZ = (fp != null ? fp.z2() : plot.getZ2()) >> 4;
 
         for (int cx = minX; cx <= maxX; cx++) {
             for (int cz = minZ; cz <= maxZ; cz++) {
@@ -1341,7 +1356,7 @@ public class SQLDataStore implements IDataStore {
                 }
             }
         }
-        if (worldChunks.isEmpty()) plotsByChunk.remove(plot.getWorld());
+        if (worldChunks.isEmpty()) plotsByChunk.remove(w);
     }
 
     // --- IDataStore: Modifications ---
@@ -1556,13 +1571,48 @@ public class SQLDataStore implements IDataStore {
     }
 
     @Override
+    /**
+     * Atomic bounds update: index the NEW footprint before the bounds flip so
+     * other regions never see a wilderness window, then drop old-only chunk
+     * entries via the recorded footprint.
+     */
     public void updatePlotBounds(Plot plot, int x1, int z1, int x2, int z2) {
         if (plot == null) return;
-        removePlotByIdEverywhere(plot.getPlotId());
-        plot.setBounds(x1, z1, x2, z2);
-        cachePlot(plot);
-        savePlotSync(plot);
-        isDirty = true;
+        synchronized (pendingLock) {
+            IndexedFootprint oldFp = indexedBounds.get(plot.getPlotId());
+            String w = plot.getWorld();
+            Map<String, Set<Plot>> worldChunks =
+                    plotsByChunk.computeIfAbsent(w, k -> new ConcurrentHashMap<>());
+            int nx1 = x1 >> 4, nx2 = x2 >> 4, nz1 = z1 >> 4, nz2 = z2 >> 4;
+            for (int cx = nx1; cx <= nx2; cx++) {
+                for (int cz = nz1; cz <= nz2; cz++) {
+                    worldChunks.computeIfAbsent(cx + "," + cz, k -> ConcurrentHashMap.newKeySet()).add(plot);
+                }
+            }
+            plot.setBounds(x1, z1, x2, z2);
+            indexedBounds.put(plot.getPlotId(), new IndexedFootprint(w, x1, z1, x2, z2));
+            membershipStamp.incrementAndGet();
+            if (oldFp != null) {
+                Map<String, Set<Plot>> oldMap = plotsByChunk.get(oldFp.world());
+                if (oldMap != null) {
+                    for (int cx = oldFp.x1() >> 4; cx <= oldFp.x2() >> 4; cx++) {
+                        for (int cz = oldFp.z1() >> 4; cz <= oldFp.z2() >> 4; cz++) {
+                            if (w.equals(oldFp.world())
+                                    && cx >= nx1 && cx <= nx2 && cz >= nz1 && cz <= nz2) continue;
+                            String key = cx + "," + cz;
+                            Set<Plot> set = oldMap.get(key);
+                            if (set != null) {
+                                set.remove(plot);
+                                if (set.isEmpty()) oldMap.remove(key);
+                            }
+                        }
+                    }
+                    if (oldMap.isEmpty()) plotsByChunk.remove(oldFp.world());
+                }
+            }
+            savePlot(plot);
+            isDirty = true;
+        }
     }
 
     @Override

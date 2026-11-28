@@ -32,6 +32,7 @@ public final class BackupGUI {
     private static final int SLOT_CLOSE = 53;
     private static final int SLOT_PREV = 45;
     private static final int SLOT_NEXT = 46;
+    private static final int SLOT_BACK = 48;
     private static final SimpleDateFormat FMT = new SimpleDateFormat("MMM d, HH:mm");
 
     private final AegisGuard plugin;
@@ -80,7 +81,7 @@ public final class BackupGUI {
                         Map.of("PLOT", plot.getPlotName() == null ? "plot" : plot.getPlotName())));
 
         ItemStack filler = GUIManager.getFiller();
-        for (int slot : new int[]{45, 47, 48, 50, 51, 52}) inv.setItem(slot, filler);
+        for (int slot : new int[]{45, 47, 50, 51, 52}) inv.setItem(slot, filler);
 
         List<String> warningLore = new ArrayList<>(trList(player, "backup_warning_lore", List.of(
                 "&7Backups save your plot's data — settings,",
@@ -154,6 +155,9 @@ public final class BackupGUI {
                 trList(player, "backup_new_lore", List.of(
                         "&7Snapshot this plot right now.",
                         "&7Same as /ag backup."))));
+        inv.setItem(SLOT_BACK, GUIManager.createItem(Material.ARROW,
+                tr(player, "button_back", "&fBack"),
+                trList(player, "back_lore", List.of("&7Return to menu."))));
         inv.setItem(SLOT_CLOSE, GUIManager.createItem(Material.BARRIER,
                 tr(player, "button_exit", "&c✖ Close"), List.of()));
         player.openInventory(inv);
@@ -198,6 +202,7 @@ public final class BackupGUI {
         }
         int slot = e.getRawSlot();
         if (slot == SLOT_CLOSE) { player.closeInventory(); return; }
+        if (slot == SLOT_BACK) { plugin.gui().openMain(player); return; }
         if (slot == SLOT_PREV && holder.getPage() > 0) {
             open(player, plot, holder.getPage() - 1);
             return;

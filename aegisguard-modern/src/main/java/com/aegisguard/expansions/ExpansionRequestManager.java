@@ -820,13 +820,10 @@ public class ExpansionRequestManager {
         int x2 = cX + newRadius;
         int z2 = cZ + newRadius;
 
-        // Replace in store
-        plugin.store().removePlot(oldPlot.getOwner(), oldPlot.getPlotId());
-
-        oldPlot.setX1(x1); oldPlot.setX2(x2);
-        oldPlot.setZ1(z1); oldPlot.setZ2(z2);
-
-        plugin.store().addPlot(oldPlot);
+        // Atomic bounds update — index-new-then-flip inside the store, so the
+        // plot never appears as wilderness to other regions, and no
+        // PlotDeleteEvent fires for a plot that isn't actually deleted.
+        plugin.store().updatePlotBounds(oldPlot, x1, z1, x2, z2);
         plugin.store().setDirty(true);
         if (plugin.claimBlocks() != null) {
             plugin.claimBlocks().invalidateOwnerCache(oldPlot.getOwner());

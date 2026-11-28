@@ -101,21 +101,59 @@ public final class SafeTravelService implements Listener {
 
         boolean staffBypass = enforcePlayerGuards && shouldBypass(player, kind);
 
+        // Folia: the safe-landing search reads blocks owned by the destination
+        // region. When this thread doesn't own it, resolve the landing on the
+        // owning region first, then return to the player's entity thread for
+        // guards + teleport — otherwise every cross-region travel skips the
+        // search and lands at the unchecked (possibly spawn-height) location.
+        if (!TeleportUtil.regionOwns(requested)) {
+            CompletableFuture<Boolean> deferred = new CompletableFuture<>();
+            Location probe = requested.clone();
+            plugin.scheduler().runAt(probe, () -> {
+                Location safe = findSafeDestination(probe);
+                plugin.scheduler().runEntity(player, () -> {
+                    if (safe == null) {
+                        notify(player, SafeTravelResult.unsafe());
+                        deferred.complete(false);
+                        return;
+                    }
+                    finishTravel(player, safe, kind, enforcePlayerGuards, staffBypass)
+                            .whenComplete((ok, err) -> deferred.complete(err == null && ok));
+                }, () -> deferred.complete(false));
+            });
+            return SafeTravelResult.success(requested, deferred);
+        }
+
         Location safe = findSafeDestination(requested);
         if (safe == null) {
             return notify(player, SafeTravelResult.unsafe());
         }
+        return SafeTravelResult.success(safe,
+                finishTravel(player, safe, kind, enforcePlayerGuards, staffBypass));
+    }
 
+    /** Guards + teleport for an already-resolved landing; returns the teleport future. */
+    private CompletableFuture<Boolean> finishTravel(Player player, Location safe, Kind kind,
+                                                    boolean enforcePlayerGuards, boolean staffBypass) {
         if (enforcePlayerGuards && !staffBypass) {
             SafeTravelResult combat = checkCombat(player);
-            if (combat != null) return notify(player, combat);
+            if (combat != null) {
+                notify(player, combat);
+                return CompletableFuture.completedFuture(false);
+            }
 
             SafeTravelResult cooldown = checkCooldown(player);
-            if (cooldown != null) return notify(player, cooldown);
+            if (cooldown != null) {
+                notify(player, cooldown);
+                return CompletableFuture.completedFuture(false);
+            }
 
             if (kind != Kind.BEACON) {
                 SafeTravelResult confirm = checkConfirmation(player, safe, kind);
-                if (confirm != null) return notify(player, confirm);
+                if (confirm != null) {
+                    notify(player, confirm);
+                    return CompletableFuture.completedFuture(false);
+                }
             }
         }
 
@@ -125,7 +163,7 @@ public final class SafeTravelService implements Listener {
             pruneIfLarge(lastTravelAt, settings.getCooldownSeconds() * 1000L);
             lastTravelAt.put(player.getUniqueId(), System.currentTimeMillis());
         }
-        return SafeTravelResult.success(safe, future);
+        return future;
     }
 
     /** Bounds last-event cooldown maps: expired timestamps are indistinguishable from absent. */

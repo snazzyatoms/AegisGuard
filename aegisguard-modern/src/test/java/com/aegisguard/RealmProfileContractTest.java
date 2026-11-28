@@ -115,8 +115,8 @@ class RealmProfileContractTest {
                 || migration.contains("CURRENT_SCHEMA = 1306")
                 || migration.contains("CURRENT_SCHEMA = 1307")
                 || migration.contains("CURRENT_SCHEMA = 1308")
-                || migration.contains("CURRENT_SCHEMA = 1317")
-                || migration.contains("CURRENT_SCHEMA = 1317"),
+                || migration.contains("CURRENT_SCHEMA = 1318")
+                || migration.contains("CURRENT_SCHEMA = 1318"),
                 "Config schema must be at least 1275 after Realm Profiles");
     }
 }

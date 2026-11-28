@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Claim-migration wizard (GriefPrevention / GriefDefender / Lands → AegisGuard).
+ * Claim-migration wizard (GriefPrevention / GriefDefender / Lands / PlotSquared → AegisGuard).
  * Clicks are routed by PDC {@code aegis_action} tags — never by fragile slot numbers alone.
  */
 public class MigrationAdminGUI {
@@ -108,9 +108,10 @@ public class MigrationAdminGUI {
         ), "migration_scan_info"));
 
         Map<SourcePlugin, Integer> slots = new EnumMap<>(SourcePlugin.class);
-        slots.put(SourcePlugin.GRIEFPREVENTION, 20);
-        slots.put(SourcePlugin.GRIEFDEFENDER, 22);
-        slots.put(SourcePlugin.LANDS, 24);
+        slots.put(SourcePlugin.GRIEFPREVENTION, 19);
+        slots.put(SourcePlugin.GRIEFDEFENDER, 21);
+        slots.put(SourcePlugin.LANDS, 23);
+        slots.put(SourcePlugin.PLOTSQUARED, 25);
 
         List<SourcePlugin> available = plugin.migration() == null ? List.of() : plugin.migration().getAvailableSources();
         for (SourcePlugin source : SourcePlugin.values()) {
@@ -120,6 +121,7 @@ public class MigrationAdminGUI {
                 case GRIEFPREVENTION -> Material.GOLDEN_SHOVEL;
                 case GRIEFDEFENDER -> Material.SHIELD;
                 case LANDS -> Material.MAP;
+                case PLOTSQUARED -> Material.GRASS_BLOCK;
             };
             String color = recommended ? "&a" : detected ? "&e" : "&7";
             String name = color + tr(player,
@@ -349,6 +351,7 @@ public class MigrationAdminGUI {
             case "preview_griefprevention" -> preview(player, SourcePlugin.GRIEFPREVENTION);
             case "preview_griefdefender" -> preview(player, SourcePlugin.GRIEFDEFENDER);
             case "preview_lands" -> preview(player, SourcePlugin.LANDS);
+            case "preview_plotsquared" -> preview(player, SourcePlugin.PLOTSQUARED);
             default -> { }
         }
     }
@@ -539,6 +542,7 @@ public class MigrationAdminGUI {
         String normalized = hookId.toLowerCase(Locale.ROOT);
         if (normalized.contains("griefprevention")) return SourcePlugin.GRIEFPREVENTION;
         if (normalized.contains("griefdefender")) return SourcePlugin.GRIEFDEFENDER;
+        if (normalized.contains("plotsquared")) return SourcePlugin.PLOTSQUARED;
         if (normalized.contains("lands")) return SourcePlugin.LANDS;
         return null;
     }

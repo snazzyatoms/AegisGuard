@@ -59,7 +59,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     };
 
     private static final String[] MIGRATE_SOURCES = {
-            "griefprevention", "gp", "griefdefender", "gd", "lands"
+            "griefprevention", "gp", "griefdefender", "gd", "lands", "plotsquared", "ps"
     };
 
     private static final String[] MIGRATE_OPTIONS = {
@@ -650,7 +650,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         SourcePlugin source = SourcePlugin.fromString(args[2]);
         if (source == null) {
             sendLocalized(player, "admin_migrate_unknown_source",
-                    "&cUnknown source. Use griefprevention/gp, griefdefender/gd, or lands.");
+                    "&cUnknown source. Use griefprevention/gp, griefdefender/gd, lands, or plotsquared/ps.");
             return;
         }
 

@@ -4,7 +4,10 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.WorldEditException;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
+import com.sk89q.worldedit.extent.AbstractDelegateExtent;
+import com.sk89q.worldedit.extent.Extent;
 import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard;
 import com.sk89q.worldedit.extent.clipboard.Clipboard;
 import com.sk89q.worldedit.extent.clipboard.io.BuiltInClipboardFormat;
@@ -19,6 +22,7 @@ import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.regions.CuboidRegion;
 import com.sk89q.worldedit.session.ClipboardHolder;
 import com.sk89q.worldedit.world.World;
+import com.sk89q.worldedit.world.block.BlockStateHolder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.plugin.Plugin;
@@ -713,8 +717,12 @@ public final class PlotBuildBackup implements BuildBackupService {
             }
             World weWorld = BukkitAdapter.adapt(bukkitWorld);
             try (EditSession editSession = WorldEdit.getInstance().newEditSession(weWorld)) {
+                Extent destination = editSession;
+                if (plugin.blockChanges() != null && plugin.blockChanges().active()) {
+                    destination = new CoreProtectPasteExtent(editSession, bukkitWorld);
+                }
                 var builder = new ClipboardHolder(clipboard)
-                        .createPaste(editSession)
+                        .createPaste(destination)
                         .to(to)
                         .copyEntities(copyEntities)
                         .ignoreAirBlocks(false);
@@ -728,7 +736,12 @@ public final class PlotBuildBackup implements BuildBackupService {
                     BlockVector3 dest = source.add(shift);
                     org.bukkit.block.Block live = bukkitWorld.getBlockAt(dest.getX(), dest.getY(), dest.getZ());
                     if (ContainerBlocks.mayHoldItems(live.getType())) continue;
-                    live.setBlockData(BukkitAdapter.adapt(clipboard.getBlock(source)), false);
+                    org.bukkit.block.data.BlockData before = live.getBlockData();
+                    org.bukkit.block.data.BlockData restored = BukkitAdapter.adapt(clipboard.getBlock(source));
+                    live.setBlockData(restored, false);
+                    if (plugin.blockChanges() != null) {
+                        plugin.blockChanges().logChange(live.getLocation(), before, restored);
+                    }
                 }
             }
             plugin.getLogger().info("[PlotBackup] Restored schematic for plot " + snapshot.getPlotId()
@@ -738,6 +751,38 @@ public final class PlotBuildBackup implements BuildBackupService {
             plugin.getLogger().log(Level.WARNING, "[PlotBackup] Failed to restore builds for snapshot "
                     + snapshot.getSnapshotId(), t);
             return false;
+        }
+    }
+
+    /**
+     * Logs each block the schematic paste actually writes. The paste already runs
+     * on the owning region via {@code AegisScheduler.runAt}, which is the thread
+     * CoreProtect may read the block from.
+     */
+    private final class CoreProtectPasteExtent extends AbstractDelegateExtent {
+        private final org.bukkit.World world;
+
+        CoreProtectPasteExtent(Extent extent, org.bukkit.World world) {
+            super(extent);
+            this.world = world;
+        }
+
+        @Override
+        public <T extends BlockStateHolder<T>> boolean setBlock(BlockVector3 position, T block)
+                throws WorldEditException {
+            org.bukkit.block.Block live = world.getBlockAt(position.getX(), position.getY(), position.getZ());
+            org.bukkit.block.data.BlockData before = live.getBlockData();
+            boolean changed = super.setBlock(position, block);
+            if (changed && plugin.blockChanges() != null) {
+                org.bukkit.block.data.BlockData after;
+                try {
+                    after = BukkitAdapter.adapt(block);
+                } catch (Throwable ignored) {
+                    after = live.getBlockData();
+                }
+                plugin.blockChanges().logChange(live.getLocation(), before, after);
+            }
+            return changed;
         }
     }
 

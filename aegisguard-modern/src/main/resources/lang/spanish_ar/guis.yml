@@ -1083,7 +1083,7 @@ admin_world_controls_missing_lore:
 button_admin_migration: '&6Asistente de Migración'
 admin_migration_lore:
 - '&7Qué: vista previa y luego importar de'
-- '&7GriefPrevention, GriefDefender o Lands.'
+- '&7GriefPrevention, GriefDefender, Lands o PlotSquared.'
 - '&7Cuándo: al cambiar de plugin de protección.'
 - ' '
 - '&cLa importación escribe parcelas — primero previsualiza.'
@@ -2822,6 +2822,7 @@ migration_scan_footer_lore:
 migration_source_griefprevention_name: 'GriefPrevention'
 migration_source_griefdefender_name: 'GriefDefender'
 migration_source_lands_name: 'Lands'
+migration_source_plotsquared_name: 'PlotSquared'
 migration_source_detected_lore:
 - '&7Se detectaron datos de origen en este servidor.'
 - '&7Ejecuta una vista previa antes de importar.'

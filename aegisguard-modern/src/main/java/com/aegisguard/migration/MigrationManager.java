@@ -29,6 +29,7 @@ import java.util.stream.Stream;
  *   - GriefPrevention (YAML + MySQL/MariaDB)
  *   - GriefDefender (Hocon + MySQL/MariaDB)
  *   - Lands (YAML + MySQL)
+ *   - PlotSquared (SQLite/MySQL, classic square grid)
  *
  * Features:
  *   ✅ Async import to prevent server lag
@@ -47,7 +48,8 @@ public class MigrationManager {
     public enum SourcePlugin {
         GRIEFPREVENTION("GriefPrevention"),
         GRIEFDEFENDER("GriefDefender"),
-        LANDS("Lands");
+        LANDS("Lands"),
+        PLOTSQUARED("PlotSquared");
 
         private final String displayName;
 
@@ -66,6 +68,7 @@ public class MigrationManager {
                 case "griefprevention", "gp" -> GRIEFPREVENTION;
                 case "griefdefender", "gd" -> GRIEFDEFENDER;
                 case "lands" -> LANDS;
+                case "plotsquared", "ps", "plot2" -> PLOTSQUARED;
                 default -> null;
             };
         }
@@ -134,6 +137,7 @@ public class MigrationManager {
         String world;
         int x1, z1, x2, z2;
         Map<UUID, String> trusted = new HashMap<>();      // UUID -> role
+        Set<UUID> denied = new HashSet<>();
         Map<String, Boolean> flags = new HashMap<>();
         String welcomeMessage;
         String farewellMessage;
@@ -181,6 +185,12 @@ public class MigrationManager {
             available.add(SourcePlugin.LANDS);
         }
 
+        // Check PlotSquared (folder still counts after the plugin is removed)
+        File plotSquaredFolder = new File(plugin.getDataFolder().getParentFile(), "PlotSquared");
+        if (plotSquaredFolder.exists() || Bukkit.getPluginManager().isPluginEnabled("PlotSquared")) {
+            available.add(SourcePlugin.PLOTSQUARED);
+        }
+
         return available;
     }
 
@@ -215,6 +225,7 @@ public class MigrationManager {
                     case GRIEFPREVENTION -> loadGriefPreventionClaims(sender);
                     case GRIEFDEFENDER -> loadGriefDefenderClaims(sender);
                     case LANDS -> loadLandsClaims(sender);
+                    case PLOTSQUARED -> loadPlotSquaredClaims(sender);
                 };
 
                 result.totalFound = claims.size();
@@ -968,6 +979,159 @@ public class MigrationManager {
     }
 
     // =========================================================================
+    // PLOTSQUARED LOADER
+    // =========================================================================
+
+    private List<MigrationClaim> loadPlotSquaredClaims(CommandSender sender) {
+        List<MigrationClaim> claims = new ArrayList<>();
+        File folder = new File(plugin.getDataFolder().getParentFile(), "PlotSquared");
+        if (!folder.isDirectory()) {
+            sendKey(sender, "migration_ps_folder_missing");
+            return claims;
+        }
+
+        try {
+            PlotSquaredClaims.Storage storage = PlotSquaredClaims.storageFrom(readYamlMap(storageFile(folder)));
+            Map<String, PlotSquaredClaims.Area> areas = PlotSquaredClaims.areasFrom(readYamlMap(worldsFile(folder)));
+            sendKey(sender, storage.mysql() ? "migration_ps_loading_mysql" : "migration_ps_loading_sqlite");
+
+            List<PlotSquaredClaims.ImportedPlot> rows;
+            if (storage.mysql()) {
+                if (storage.database() == null || storage.database().isBlank()) {
+                    sendKey(sender, "migration_ps_mysql_name_missing");
+                    return claims;
+                }
+                String url = "jdbc:mysql://" + storage.host() + ":" + storage.port() + "/" + storage.database();
+                try (Connection connection = DriverManager.getConnection(url, storage.username(), storage.password())) {
+                    rows = PlotSquaredClaims.readDatabase(connection, storage.prefix(), areas);
+                }
+            } else {
+                File database = PlotSquaredClaims.sqliteFile(folder, storage);
+                if (!database.isFile()) {
+                    sendKey(sender, "migration_ps_database_missing");
+                    return claims;
+                }
+                Class.forName("org.sqlite.JDBC");
+                String url = "jdbc:sqlite:" + database.getAbsolutePath() + "?mode=ro";
+                try (Connection connection = openSqlite(url, database)) {
+                    rows = PlotSquaredClaims.readDatabase(connection, storage.prefix(), areas);
+                }
+            }
+
+            boolean warnedDefault = false;
+            for (PlotSquaredClaims.ImportedPlot row : rows) {
+                if (row.usedDefaultGeometry() && !warnedDefault) {
+                    warnedDefault = true;
+                    plugin.console().warning("log_ps_default_geometry",
+                            "PlotSquared worlds.yml had no plot size for {WORLD}. Using the classic default (42 block plots, road width 7).",
+                            "WORLD", row.world() == null ? "" : row.world());
+                }
+                claims.add(toMigrationClaim(row));
+            }
+            sendKey(sender, "migration_ps_loaded", "COUNT", Integer.toString(claims.size()));
+        } catch (ClassNotFoundException e) {
+            plugin.console().warning("log_ps_sqlite_driver",
+                    "PlotSquared import needs the SQLite driver (org.sqlite.JDBC): {ERROR}",
+                    "ERROR", e.getMessage() == null ? "" : e.getMessage());
+            sendKey(sender, "migration_ps_sqlite_driver_missing");
+        } catch (Exception e) {
+            plugin.console().warning("log_ps_read_failed",
+                    "Failed to read PlotSquared data: {ERROR}",
+                    "ERROR", e.getMessage() == null ? "" : e.getMessage());
+            sendKey(sender, "migration_ps_read_failed");
+        }
+        return claims;
+    }
+
+    private File storageFile(File folder) {
+        File modern = new File(folder, "config/storage.yml");
+        if (modern.isFile()) return modern;
+        File settings = new File(folder, "settings/settings.yml");
+        if (settings.isFile()) return settings;
+        File legacy = new File(folder, "config/settings.yml");
+        return legacy.isFile() ? legacy : modern;
+    }
+
+    private File worldsFile(File folder) {
+        File config = new File(folder, "config/worlds.yml");
+        if (config.isFile()) return config;
+        File settings = new File(folder, "settings/worlds.yml");
+        return settings.isFile() ? settings : config;
+    }
+
+    private Map<String, Object> readYamlMap(File file) {
+        if (file == null || !file.isFile()) return Map.of();
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        return sectionToMap(yaml);
+    }
+
+    private Map<String, Object> sectionToMap(ConfigurationSection section) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (section == null) return out;
+        for (String key : section.getKeys(false)) {
+            if (section.isConfigurationSection(key)) {
+                out.put(key, sectionToMap(section.getConfigurationSection(key)));
+            } else {
+                out.put(key, section.get(key));
+            }
+        }
+        return out;
+    }
+
+    private Connection openSqlite(String readOnlyUrl, File database) throws SQLException {
+        try {
+            return DriverManager.getConnection(readOnlyUrl);
+        } catch (SQLException readOnlyFailed) {
+            return DriverManager.getConnection("jdbc:sqlite:" + database.getAbsolutePath());
+        }
+    }
+
+    private MigrationClaim toMigrationClaim(PlotSquaredClaims.ImportedPlot row) {
+        MigrationClaim claim = new MigrationClaim();
+        claim.ownerUUID = row.owner();
+        claim.ownerName = ownerName(row.owner());
+        claim.sourcePlugin = SourcePlugin.PLOTSQUARED.name();
+        claim.sourceLabel = SourcePlugin.PLOTSQUARED.getDisplayName();
+        claim.world = bukkitWorldName(row.world());
+        claim.x1 = row.minX();
+        claim.z1 = row.minZ();
+        claim.x2 = row.maxX();
+        claim.z2 = row.maxZ();
+        claim.plotName = row.alias();
+        claim.plotStatus = "ACTIVE";
+        claim.sourceId = UUID.nameUUIDFromBytes(
+                (row.world() + ":" + row.minX() + ":" + row.minZ() + ":" + row.owner()).getBytes());
+        for (Map.Entry<UUID, String> member : row.members().entrySet()) {
+            if (member.getKey() != null && !member.getKey().equals(row.owner())) {
+                claim.trusted.put(member.getKey(), member.getValue());
+            }
+        }
+        claim.denied.addAll(row.denied());
+        claim.flags.putAll(row.flags());
+        return claim;
+    }
+
+    private String bukkitWorldName(String stored) {
+        if (stored == null) return "";
+        int semi = stored.indexOf(';');
+        if (semi <= 0) return stored;
+        String base = stored.substring(0, semi);
+        if (Bukkit.getWorld(stored) == null && Bukkit.getWorld(base) != null) return base;
+        return stored;
+    }
+
+    private String ownerName(UUID owner) {
+        if (owner == null) return "Unknown";
+        if (com.aegisguard.data.Plot.SERVER_OWNER_UUID.equals(owner)) return "Server";
+        try {
+            String name = Bukkit.getOfflinePlayer(owner).getName();
+            if (name != null && !name.isBlank()) return name;
+        } catch (Throwable ignored) {
+        }
+        return "Unknown";
+    }
+
+    // =========================================================================
     // IMPORT LOGIC
     // =========================================================================
 
@@ -989,10 +1153,13 @@ public class MigrationManager {
                 claim.x2, claim.z2
         );
 
-        // Import trusted players
+        // Import trusted players and denials
         if (options.importTrusted) {
             for (Map.Entry<UUID, String> entry : claim.trusted.entrySet()) {
                 plot.setRole(entry.getKey(), entry.getValue());
+            }
+            for (UUID banned : claim.denied) {
+                if (banned != null && !banned.equals(claim.ownerUUID)) plot.addBan(banned);
             }
         }
 
@@ -1040,6 +1207,14 @@ public class MigrationManager {
     // =========================================================================
     // UTILITIES
     // =========================================================================
+
+    /** Player-facing migration text. Resolved from the active language pack on the sender's thread. */
+    private void sendKey(CommandSender sender, String key, String... kv) {
+        if (sender == null || key == null || plugin.msg() == null) return;
+        Runnable deliver = () -> plugin.msg().send(sender, key, kv);
+        if (sender instanceof Player player) plugin.runMain(player, deliver);
+        else deliver.run();
+    }
 
     private void sendMsg(CommandSender sender, String message) {
         if (sender == null) return;

@@ -48,7 +48,7 @@ It runs on **Paper, Purpur, Spigot, and Folia** with **Java 21+**. **1.4.0** is 
 
 **Caravans run both ways.** Return deliveries bring payment home, a shipment ledger tab lands in the caravan GUI, and owners set per-route pricing and cargo limits on their own beacon links.
 
-**For the admin reading this:** block copies are compressed and checksum-verified, with per-plot retention and a global disk cap — the oldest entries prune themselves rather than blocking anyone. Self-restores are dupe-proof by design — players structurally cannot roll back money, claim bounds, sale/rent state, or chest contents (chests keep live items during build restores). Brakes still ship on: a 10-minute restore cooldown, five points per plot, optional Vault cost, a staff-approval restore mode, and block copies off by default. To upgrade, drop in `AegisGuard-1.4.5.jar`, restart (config merges to schema `1317` automatically), and run `/agadmin transition`. Full story in [`UPCOMING.md`](aegisguard-modern/UPCOMING.md).
+**For the admin reading this:** block copies are compressed and checksum-verified, with per-plot retention and a global disk cap — the oldest entries prune themselves rather than blocking anyone. Self-restores are dupe-proof by design — players structurally cannot roll back money, claim bounds, sale/rent state, or chest contents (chests keep live items during build restores). Brakes still ship on: a 10-minute restore cooldown, five points per plot, optional Vault cost, a staff-approval restore mode, and block copies off by default. To upgrade, drop in `AegisGuard-1.4.5.jar`, restart (config merges to schema `1318` automatically), and run `/agadmin transition`. Full story in [`UPCOMING.md`](aegisguard-modern/UPCOMING.md).
 
 1.4.5 builds on the 1.4.0 platform — the Travel Atlas, instanced Arena Dungeons on your own maps, trade caravans, Guardian Succession, plot and alliance radios, Hearth rooms, the ClaimBlocks exchange, sanctuary settings — and the flagship — one AegisGuard network spanning BungeeCord/Velocity proxies with shared discovery, rosters, beacons, and arenas. Full notes on the [1.4.0 release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0) and [Release Highlights](wiki/Release-Highlights.md) pages.
 
@@ -76,7 +76,7 @@ It runs on **Paper, Purpur, Spigot, and Folia** with **Java 21+**. **1.4.0** is 
 | Networks | BungeeCord or Velocity for cross-server travel, remote arenas, and broadcasts |
 | Maps | Dynmap, BlueMap, and Pl3xMap integration paths |
 | Extensions | PlaceholderAPI, the public AegisGuard API, built-in plot build backups (WorldEdit/FAWE used when present), and an optional Simple Voice Chat hook for Hearth rooms |
-| Upgrade path | From AegisGuard `1.2.7` or `1.3.x` with automatic config schema migration (`config_schema` → `1317`) |
+| Upgrade path | From AegisGuard `1.2.7` or `1.3.x` with automatic config schema migration (`config_schema` → `1318`) |
 
 Server implementations evolve independently. Test new Minecraft server releases in a staging environment before updating a public server.
 

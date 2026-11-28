@@ -75,9 +75,9 @@ AegisGuard names its systems so menus stay readable. This page translates each n
 | **Audit Ledger** | The staff audit trail for restores, repairs, migrations, bypass use, passes, lockdowns, and alliance changes (`/agadmin audit`). |
 | **Territory Doctor** | The diagnostics/repair toolkit (`/agadmin doctor`). Optional after a normal upgrade. |
 | **Snapshot** | A saved claim record (owner, bounds, flags, members, passes, notices) used for rollback. Optional WorldEdit/FAWE build copies add actual blocks. |
-| **`config_schema`** | The config version number. Schema migration merges new keys on upgrade and writes a backup (current schema `1317` on 1.4.5; 1.4.0 stopped at `1316`). |
+| **`config_schema`** | The config version number. Schema migration merges new keys on upgrade and writes a backup (current schema `1318` on 1.4.5; 1.4.0 stopped at `1316`). |
 | **`/agadmin transition`** | Confirms an upgrade to the current release completed; aliases `upgrade`, `v130`, `v140`. |
-| **Migration** | Importing claims from GriefPrevention, GriefDefender, or Lands (`/agadmin migrate`). |
+| **Migration** | Importing claims from GriefPrevention, GriefDefender, Lands, or PlotSquared (`/agadmin migrate`). Lands and PlotSquared are import-only. |
 
 ## Network
 

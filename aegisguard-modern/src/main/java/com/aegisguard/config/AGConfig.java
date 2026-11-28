@@ -97,6 +97,8 @@ public class AGConfig {
         config.addDefault("hooks.pl3xmap.enabled", false);
         config.addDefault("hooks.discord.enabled", false);
         config.addDefault("hooks.protection_compat.enabled", false);
+        config.addDefault("hooks.coreprotect.enabled", false);
+        config.addDefault("hooks.coreprotect.user", "#aegisguard");
         config.addDefault("claims.merging.enabled", true);
         config.addDefault("claims.merging.require_alignment", true);
         config.addDefault("protections.liquid_flow", true);

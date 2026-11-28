@@ -318,6 +318,8 @@ Shared safety gate for Travel, Routes, checkpoints, plot visits, markets, zones,
 
 All hooks ship **disabled**. Existing installs that already set `enabled: true` keep that value on migration; missing keys are filled as `false`.
 
+`hooks.coreprotect.enabled` (default **false**) logs AegisGuard block edits — backup restores and wilderness reverts — into CoreProtect under `hooks.coreprotect.user` (default `#aegisguard`). The plugin still starts when CoreProtect is not installed. Leave this off unless you want those plugin-driven edits in `/co inspect`.
+
 Discord webhook event keys under `hooks.discord.events` are also opt-in (default `false` for new events such as `market_sale`, `rental_start`, `rental_end`, `lockdown`, and `guest_pass`). Dynmap `for_rent_color` controls For Rent marker coloring when Dynmap is enabled.
 
 ## Good Default Choices

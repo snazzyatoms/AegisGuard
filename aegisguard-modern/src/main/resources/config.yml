@@ -26,7 +26,7 @@
 # ==============================================================================
 
 # config_schema is maintained automatically; do not lower it on an existing server.
-config_schema: 1317
+config_schema: 1318
 
 
 # ------------------------------------------------------------------------------
@@ -563,6 +563,13 @@ hooks:
   pl3xmap:
     # Draws plot outlines on a Pl3xMap web map.
     enabled: false
+
+  coreprotect:
+    # Log AegisGuard block edits (backup restores and wilderness revert) to CoreProtect.
+    # Off until you enable it. AegisGuard still starts when CoreProtect is not installed.
+    enabled: false
+    # Name recorded on those edits. A leading # marks a plugin user, not a player.
+    user: "#aegisguard"
 
   protection_compat:
     # Defers to other protection plugins (WorldGuard, GriefPrevention, etc.)

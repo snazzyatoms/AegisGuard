@@ -55,6 +55,7 @@ public final class GatheringService {
 
     public void load() { store.load(); }
     public void save() { store.save(); }
+    public void saveAsync() { store.saveAsync(); }
     public boolean isDirty() { return store.isDirty(); }
 
     public int defaultMinutes() {
@@ -123,7 +124,7 @@ public final class GatheringService {
             for (UUID id : existing.issuedPasses().keySet()) gathering.markIssued(id);
         }
         store.put(gathering);
-        store.save();
+        store.saveAsync();
         announceStart(player, plot, gathering, minutes, extended);
         return extended ? StartResult.EXTENDED : StartResult.STARTED;
     }
@@ -150,7 +151,7 @@ public final class GatheringService {
         if (gathering == null) return false;
         gathering.setGrantGuestPass(!gathering.grantGuestPass());
         store.markDirty();
-        store.save();
+        store.saveAsync();
         return gathering.grantGuestPass();
     }
 
@@ -195,7 +196,7 @@ public final class GatheringService {
     private void expire(Gathering gathering) {
         if (gathering == null) return;
         store.remove(gathering.plotId());
-        store.save();
+        store.saveAsync();
         revokeIssuedPasses(gathering);
     }
 

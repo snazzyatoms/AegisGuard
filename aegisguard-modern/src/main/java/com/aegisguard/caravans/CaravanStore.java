@@ -106,6 +106,21 @@ public final class CaravanStore {
     public boolean isDirty() { return dirty; }
     public void markDirty() { dirty = true; }
 
+    private final java.util.concurrent.atomic.AtomicBoolean saveScheduled =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Mark dirty and schedule ONE coalesced async flush — safe to call from any region thread. */
+    public void saveAsync() {
+        dirty = true;
+        if (saveScheduled.compareAndSet(false, true)) {
+            plugin.scheduler().runAsync(() -> {
+                saveScheduled.set(false);
+                save();
+                if (dirty) saveAsync(); // a write raced the flush — flush again
+            });
+        }
+    }
+
     public void load() {
         caravans.clear();
         synchronized (ioLock) {

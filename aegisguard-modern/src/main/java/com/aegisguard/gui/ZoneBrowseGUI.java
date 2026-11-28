@@ -248,9 +248,27 @@ public class ZoneBrowseGUI {
         plugin.gui().rentConfirm().openZoneRent(player, plot, zone, false, "zone_browse");
     }
 
+    // Serializes rent/extend per zone — the check-then-charge sequence must not
+    // interleave across entity threads, or two renters could both be charged for
+    // a zone that only one can hold.
+    private final java.util.Set<String> activeZoneLeases = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     public void executeRentOrExtend(Player player, Plot plot, Zone zone, boolean extend) {
         if (player == null || plot == null || zone == null) return;
 
+        String leaseKey = plot.getPlotId() + ":" + zone.getName();
+        if (!activeZoneLeases.add(leaseKey)) {
+            send(player, "market-transaction-busy", "&eThat transaction is already being processed. Try again.");
+            return;
+        }
+        try {
+            executeRentOrExtendLocked(player, plot, zone, extend);
+        } finally {
+            activeZoneLeases.remove(leaseKey);
+        }
+    }
+
+    private void executeRentOrExtendLocked(Player player, Plot plot, Zone zone, boolean extend) {
         if (extend) {
             if (!zone.isRentedBy(player.getUniqueId())) {
                 plugin.effects().playError(player);

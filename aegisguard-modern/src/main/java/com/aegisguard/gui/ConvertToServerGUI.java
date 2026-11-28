@@ -503,7 +503,7 @@ public class ConvertToServerGUI {
 
         plugin.store().changePlotOwner(plot, Plot.SERVER_OWNER_UUID, "Server");
         applyTarget(actor, plot, resolved);
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         plugin.claimBlocks().invalidateOwnerCache(previousOwner);
         if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
         plugin.territoryLife().clearOffer(plot.getPlotId());

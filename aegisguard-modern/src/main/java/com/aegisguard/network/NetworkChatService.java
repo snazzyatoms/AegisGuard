@@ -139,6 +139,15 @@ public final class NetworkChatService {
     // Poll + deliver
     // ------------------------------------------------------------------
 
+    // AUTO_INCREMENT ids are allocated at INSERT start, not commit — under
+    // interleaved lock mode (MySQL 8 default) a later id can become visible
+    // first, and a max-id cursor would permanently skip the late committer.
+    // The poll re-reads a trailing window and dedupes by event id.
+    private static final int RE_READ_WINDOW = 200;
+    private static final int SEEN_CAP = 4096;
+    private final java.util.Set<Long> seenEventIds = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+    private volatile long lastLagWarnAt;
+
     private void poll() {
         if (!ready()) return;
         NetworkService n = net();
@@ -146,20 +155,40 @@ public final class NetworkChatService {
         long from = cursor.get();
         if (from < 0) return; // cursor init still in flight — don't replay the table
         try {
-            List<NetworkEvent> events = n.store().eventsAfter(from);
+            List<NetworkEvent> events = n.store().eventsAfter(Math.max(0L, from - RE_READ_WINDOW));
             if (events.isEmpty()) {
                 maybePrune();
                 return;
             }
+            if (events.size() >= 500) {
+                long now = System.currentTimeMillis();
+                if (now - lastLagWarnAt >= 60_000L) {
+                    lastLagWarnAt = now;
+                    plugin.getLogger().warning("[NetworkChat] Poll read the 500-event limit — this backend is " +
+                            "lagging the shared bus and could lose events to the prune horizon.");
+                }
+            }
             long max = from;
             for (NetworkEvent event : events) {
                 max = Math.max(max, event.id());
+                // Below-cursor ids that committed late arrive via the re-read
+                // window and are legitimately new — dedupe is by seen-set only.
+                if (!seenEventIds.add(event.id())) continue;
+                if (seenEventIds.size() > SEEN_CAP) {
+                    java.util.Iterator<Long> it = seenEventIds.iterator();
+                    if (it.hasNext()) { it.next(); it.remove(); }
+                }
                 String origin = event.originServer();
                 if (origin != null && origin.equalsIgnoreCase(n.serverName())) continue;
                 switch (event.kind()) {
                     case "chat" -> { if (chatRelayOn()) deliver(event.payload()); }
                     case "broadcast" -> deliverBroadcast(event.payload());
                     case "party" -> deliverParty(event.payload());
+                    case "alliance", "group" -> {
+                        if (plugin.networkSocial() != null) {
+                            plugin.networkSocial().handleRemoteChange(event.kind(), event.payload());
+                        }
+                    }
                     default -> { }
                 }
             }

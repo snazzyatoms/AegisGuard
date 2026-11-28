@@ -87,7 +87,7 @@ public class TransferConfirmGUI {
         plot.clearRenter();
         plugin.territoryLife().clearOffer(plot.getPlotId());
         plugin.store().changePlotOwner(plot, recipient.getUniqueId(), name(recipient));
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         if (plugin.succession() != null) {
             plugin.succession().recordTransfer(plot, previous, previousName, recipient.getUniqueId(), player);
         }

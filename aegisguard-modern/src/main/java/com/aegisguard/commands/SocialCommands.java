@@ -187,46 +187,51 @@ final class SocialCommands extends CommandBase {
                     sendKey(p, "group_usage_kick", "&cUsage: /ag group kick <player>");
                     return;
                 }
-                OfflinePlayer target = Bukkit.getOfflinePlayer(args[2]);
-                if (target.getUniqueId().equals(group.getLeader())) {
-                    sendKey(p, "group_cannot_kick_leader", "&cYou cannot kick the group leader.");
-                    return;
-                }
-                if (!group.isMember(target.getUniqueId())) {
-                    sendKey(p, "group_member_not_found", "&cThat player is not in your group.");
-                    return;
-                }
-                if (!plugin.groups().canRemoveMemberNow(group)) {
-                    sendKey(p, "group_kick_locked", "&cStarter protection is active. You can remove members in about &e{MINUTES} &cminutes.",
-                            Map.of("MINUTES", plugin.groups().describeStarterLockRemaining(group)));
-                    return;
-                }
-                if (!plugin.groups().kickMember(group, target.getUniqueId())) {
-                    sendKey(p, "group_kick_failed", "&cThat member could not be removed.");
-                    return;
-                }
-                String targetName = target.getName() == null ? args[2] : target.getName();
-                sendKey(p, "group_member_kicked", "&eRemoved &6{PLAYER} &efrom the group.",
-                        Map.of("PLAYER", targetName));
-                if (plugin.notifications() != null) {
-                    plugin.notifications().notifyPlayer(
-                            target.getUniqueId(),
+                com.aegisguard.util.OfflinePlayers.resolve(plugin, p, args[2], target -> {
+                    if (target == null) {
+                        sendKey(p, "player_not_found", "&cPlayer not found.");
+                        return;
+                    }
+                    if (target.getUniqueId().equals(group.getLeader())) {
+                        sendKey(p, "group_cannot_kick_leader", "&cYou cannot kick the group leader.");
+                        return;
+                    }
+                    if (!group.isMember(target.getUniqueId())) {
+                        sendKey(p, "group_member_not_found", "&cThat player is not in your group.");
+                        return;
+                    }
+                    if (!plugin.groups().canRemoveMemberNow(group)) {
+                        sendKey(p, "group_kick_locked", "&cStarter protection is active. You can remove members in about &e{MINUTES} &cminutes.",
+                                Map.of("MINUTES", plugin.groups().describeStarterLockRemaining(group)));
+                        return;
+                    }
+                    if (!plugin.groups().kickMember(group, target.getUniqueId())) {
+                        sendKey(p, "group_kick_failed", "&cThat member could not be removed.");
+                        return;
+                    }
+                    String targetName = target.getName() == null ? args[2] : target.getName();
+                    sendKey(p, "group_member_kicked", "&eRemoved &6{PLAYER} &efrom the group.",
+                            Map.of("PLAYER", targetName));
+                    if (plugin.notifications() != null) {
+                        plugin.notifications().notifyPlayer(
+                                target.getUniqueId(),
+                                "notify_group_title",
+                                "&6Group Update",
+                                "notify_group_member_removed",
+                                "&cYou were removed from the group &6{GROUP}&c by &e{PLAYER}&c.",
+                                Map.of("GROUP", group.getName(), "PLAYER", p.getName())
+                        );
+                    }
+                    notifyGroup(
+                            group,
+                            p.getUniqueId(),
                             "notify_group_title",
                             "&6Group Update",
-                            "notify_group_member_removed",
-                            "&cYou were removed from the group &6{GROUP}&c by &e{PLAYER}&c.",
-                            Map.of("GROUP", group.getName(), "PLAYER", p.getName())
+                            "notify_group_member_kicked",
+                            "&e{TARGET} was removed from the group by &6{PLAYER}&e.",
+                            Map.of("TARGET", targetName, "PLAYER", p.getName(), "GROUP", group.getName())
                     );
-                }
-                notifyGroup(
-                        group,
-                        p.getUniqueId(),
-                        "notify_group_title",
-                        "&6Group Update",
-                        "notify_group_member_kicked",
-                        "&e{TARGET} was removed from the group by &6{PLAYER}&e.",
-                        Map.of("TARGET", targetName, "PLAYER", p.getName(), "GROUP", group.getName())
-                );
+                });
             }
             case "deposit", "add" -> {
                 if (group == null) {
@@ -582,12 +587,17 @@ final class SocialCommands extends CommandBase {
             sendKey(player, "transfer_not_owner", "&cStand in a plot you own to transfer it.");
             return;
         }
-        org.bukkit.OfflinePlayer recipient = Bukkit.getOfflinePlayer(args[1]);
-        if (recipient.getUniqueId().equals(player.getUniqueId())) {
-            sendKey(player, "transfer_self", "&cYou already own this plot.");
-            return;
-        }
-        plugin.gui().transferConfirm().open(player, plot, recipient);
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, player, args[1], recipient -> {
+            if (recipient == null) {
+                sendKey(player, "player_not_found", "&cPlayer not found.");
+                return;
+            }
+            if (recipient.getUniqueId().equals(player.getUniqueId())) {
+                sendKey(player, "transfer_self", "&cYou already own this plot.");
+                return;
+            }
+            plugin.gui().transferConfirm().open(player, plot, recipient);
+        });
     }
 
     private Plot getLinkedGroupPlot(PlotGroup group) {

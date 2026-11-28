@@ -315,7 +315,7 @@ public class ClaimMergeGUI {
                 plugin.beacons().moveBeacons(movedBeacons, other.getPlotId());
             }
             plugin.store().addPlot(other);
-            plugin.store().savePlotSync(other);
+            plugin.store().savePlot(other);
             fail(player, "claim_merge_failed_rollback",
                     "&cMerge failed and was rolled back: &7{ERROR}",
                     Map.of("ERROR", t.getMessage() == null ? "unknown error" : t.getMessage()));

@@ -267,6 +267,16 @@ public class AllianceManager {
         return null;
     }
 
+    /** Remove a mirrored alliance when the network reports it deleted — no re-push. */
+    public void dropNetworkAlliance(UUID allianceId) {
+        Alliance alliance = alliancesById.remove(allianceId);
+        if (alliance == null) return;
+        for (UUID member : new ArrayList<>(alliance.getMemberIds())) {
+            playerToAlliance.remove(member);
+        }
+        dirty = true;
+    }
+
     public boolean isDirty() { return dirty; }
 
     public void load() {

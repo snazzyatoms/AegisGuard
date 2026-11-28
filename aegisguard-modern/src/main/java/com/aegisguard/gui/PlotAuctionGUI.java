@@ -254,6 +254,11 @@ public class PlotAuctionGUI {
         }
     }
 
+    // Serializes bids per plot — the check-then-charge sequence below must not
+    // interleave across entity threads, or two bidders could both be charged
+    // while the second write silently erases the first bid's escrow.
+    private final java.util.Set<java.util.UUID> activeBids = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private void bidOnPlot(Player bidder, Plot plot) {
         if (plot.getOwner().equals(bidder.getUniqueId())) {
             plugin.msg().send(bidder, "auction-bid-own");
@@ -261,47 +266,58 @@ public class PlotAuctionGUI {
             return;
         }
 
-        if (bidder.getUniqueId().equals(plot.getCurrentBidder())) {
-            plugin.msg().send(bidder, "auction-already-highest");
-            plugin.effects().playError(bidder);
+        if (!activeBids.add(plot.getPlotId())) {
+            plugin.msg().send(bidder, "market-transaction-busy");
             return;
         }
-
-        double currentBid = plot.getCurrentBid();
-        double minIncrease = plugin.cfg().raw().getDouble("auction.min_bid_increase", 100.0);
-        double newBid = (currentBid == 0) ? minIncrease : currentBid + minIncrease;
-
-        if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT)) {
-            plugin.msg().send(bidder, "need_vault",
-                    Map.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
-            plugin.effects().playError(bidder);
-            return;
-        }
-
-        // Refund old bidder — Vault accepts OfflinePlayer deposits, so escrowed bids are
-        // never lost when the previous bidder is offline. Only the notice needs them online.
-        if (plot.getCurrentBidder() != null && currentBid > 0) {
-            final double refund = currentBid;
-            OfflinePlayer oldBidder = Bukkit.getOfflinePlayer(plot.getCurrentBidder());
-            Player oldOnline = oldBidder.getPlayer();
-            if (oldOnline != null) {
-                plugin.runMain(oldOnline, () -> {
-                    plugin.eco().deposit(oldOnline, refund, CurrencyType.VAULT);
-                    plugin.msg().send(oldOnline, "auction-outbid",
-                            Map.of("PLAYER", bidder.getName()));
-                });
-            } else {
-                plugin.scheduler().runGlobal(() ->
-                        plugin.eco().deposit(oldBidder, refund, CurrencyType.VAULT));
+        try {
+            if (bidder.getUniqueId().equals(plot.getCurrentBidder())) {
+                plugin.msg().send(bidder, "auction-already-highest");
+                plugin.effects().playError(bidder);
+                return;
             }
+
+            // Re-read inside the guard — a bid may have landed since this
+            // handler's checks ran.
+            double currentBid = plot.getCurrentBid();
+            java.util.UUID currentBidder = plot.getCurrentBidder();
+            double minIncrease = plugin.cfg().raw().getDouble("auction.min_bid_increase", 100.0);
+            double newBid = (currentBid == 0) ? minIncrease : currentBid + minIncrease;
+
+            if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT)) {
+                plugin.msg().send(bidder, "need_vault",
+                        Map.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
+                plugin.effects().playError(bidder);
+                return;
+            }
+
+            // Refund old bidder — Vault accepts OfflinePlayer deposits, so escrowed bids are
+            // never lost when the previous bidder is offline. Only the notice needs them online.
+            if (currentBidder != null && currentBid > 0) {
+                final double refund = currentBid;
+                OfflinePlayer oldBidder = Bukkit.getOfflinePlayer(currentBidder);
+                Player oldOnline = oldBidder.getPlayer();
+                if (oldOnline != null) {
+                    plugin.runMain(oldOnline, () -> {
+                        plugin.eco().deposit(oldOnline, refund, CurrencyType.VAULT);
+                        plugin.msg().send(oldOnline, "auction-outbid",
+                                Map.of("PLAYER", bidder.getName()));
+                    });
+                } else {
+                    plugin.scheduler().runGlobal(() ->
+                            plugin.eco().deposit(oldBidder, refund, CurrencyType.VAULT));
+                }
+            }
+
+            plot.setCurrentBid(newBid, bidder.getUniqueId());
+            plugin.store().setDirty(true);
+
+            plugin.msg().send(bidder, "auction-bid-success",
+                    Map.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
+            plugin.effects().playConfirm(bidder);
+        } finally {
+            activeBids.remove(plot.getPlotId());
         }
-
-        plot.setCurrentBid(newBid, bidder.getUniqueId());
-        plugin.store().setDirty(true);
-
-        plugin.msg().send(bidder, "auction-bid-success",
-                Map.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
-        plugin.effects().playConfirm(bidder);
     }
 
     // --------------------------------------------------

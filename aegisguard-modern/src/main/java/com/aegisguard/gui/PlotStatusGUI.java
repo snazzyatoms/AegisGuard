@@ -203,7 +203,8 @@ public class PlotStatusGUI {
                             tr(player, "plot_status_upkeep_cost", null, "&7Cost: &6{COST}",
                                     Map.of("COST", plugin.eco().format(cost, com.aegisguard.economy.CurrencyType.VAULT))),
                             tr(player, "plot_status_upkeep_paid", null, "&7Last paid: &f{TIME}",
-                                    Map.of("TIME", Long.toString(plot.getLastUpkeepPayment()))),
+                                    Map.of("TIME", new java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.ROOT)
+                                            .format(new java.util.Date(plot.getLastUpkeepPayment())))),
                             tr(player, "plot_status_upkeep_click", null, "&eClick to pay early.")
                     ))));
         } else {
@@ -288,7 +289,7 @@ public class PlotStatusGUI {
                 return;
             }
             holder.getPlot().setLastUpkeepPayment(System.currentTimeMillis());
-            plugin.store().savePlotSync(holder.getPlot());
+            plugin.store().savePlot(holder.getPlot());
             plugin.territoryLife().logKey(holder.getPlot().getPlotId(), player.getUniqueId(), "UPKEEP_PAID_EARLY",
                     "activity_detail_upkeep_paid",
                     "Early upkeep payment collected: " + cost + ".",

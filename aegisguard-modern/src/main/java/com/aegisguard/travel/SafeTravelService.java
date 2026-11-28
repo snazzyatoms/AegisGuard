@@ -178,6 +178,30 @@ public final class SafeTravelService implements Listener {
         return SafeTravelResult.success(requested, null);
     }
 
+    /**
+     * Guard a cross-server hop: combat tag and travel cooldown with the same
+     * staff-bypass rules as local travel (no confirmation — a proxy hop has no
+     * destination Location to confirm against, and the source flow already
+     * confirmed the action). Returns the failure result to notify, else null.
+     */
+    public SafeTravelResult checkNetworkHop(Player player, Kind kind) {
+        if (player == null) return SafeTravelResult.invalid();
+        if (!settings.isEnabled()) return null;
+        if (shouldBypass(player, kind)) return null;
+        SafeTravelResult combat = checkCombat(player);
+        if (combat != null) return notify(player, combat);
+        SafeTravelResult cooldown = checkCooldown(player);
+        if (cooldown != null) return notify(player, cooldown);
+        return null;
+    }
+
+    /** Stamp the travel cooldown after a network hop is actually sent. */
+    public void recordNetworkHop(Player player) {
+        if (player == null || settings.getCooldownSeconds() <= 0) return;
+        pruneIfLarge(lastTravelAt, settings.getCooldownSeconds() * 1000L);
+        lastTravelAt.put(player.getUniqueId(), System.currentTimeMillis());
+    }
+
     public void markCombat(Player player) {
         if (player == null || !settings.isBlockWhileInCombat()) return;
         long now = System.currentTimeMillis();

@@ -194,32 +194,33 @@ final class EconomyCommands extends CommandBase {
             sendMsg(sender, "&cAmount must be a whole number.");
             return;
         }
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
-        if (!target.hasPlayedBefore() && !target.isOnline()) {
-            sendMsg(sender, "&cThat player has not played on this server.");
-            return;
-        }
-        ClaimBlockManager manager = plugin.getClaimBlockManager();
-        if (manager == null) {
-            sendMsg(sender, "&cClaim blocks are unavailable.");
-            return;
-        }
-        ClaimBlockManager.GiftResult result = manager.gift(sender, target.getUniqueId(), amount);
-        if (!result.success()) {
-            sendKey(sender, "giftblocks_failed_" + result.reason(),
-                    "&cUnable to gift blocks: &7" + result.reason().replace('_', ' ') + "&c.");
-            return;
-        }
-        String targetName = target.getName() == null ? args[1] : target.getName();
-        sendKey(sender, "giftblocks_success_sender",
-                "&aGifted &e{AMOUNT} &aclaim blocks to &f{PLAYER}&a.",
-                Map.of("AMOUNT", String.valueOf(amount), "PLAYER", targetName));
-        Player online = target.getPlayer();
-        if (online != null) {
-            sendKey(online, "giftblocks_success_receiver",
-                    "&aYou received &e{AMOUNT} &aclaim blocks from &f{PLAYER}&a.",
-                    Map.of("AMOUNT", String.valueOf(amount), "PLAYER", sender.getName()));
-        }
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, sender, args[1], target -> {
+            if (target == null || (!target.hasPlayedBefore() && !target.isOnline())) {
+                sendMsg(sender, "&cThat player has not played on this server.");
+                return;
+            }
+            ClaimBlockManager manager = plugin.getClaimBlockManager();
+            if (manager == null) {
+                sendMsg(sender, "&cClaim blocks are unavailable.");
+                return;
+            }
+            ClaimBlockManager.GiftResult result = manager.gift(sender, target.getUniqueId(), amount);
+            if (!result.success()) {
+                sendKey(sender, "giftblocks_failed_" + result.reason(),
+                        "&cUnable to gift blocks: &7" + result.reason().replace('_', ' ') + "&c.");
+                return;
+            }
+            String targetName = target.getName() == null ? args[1] : target.getName();
+            sendKey(sender, "giftblocks_success_sender",
+                    "&aGifted &e{AMOUNT} &aclaim blocks to &f{PLAYER}&a.",
+                    Map.of("AMOUNT", String.valueOf(amount), "PLAYER", targetName));
+            Player online = target.getPlayer();
+            if (online != null) {
+                sendKey(online, "giftblocks_success_receiver",
+                        "&aYou received &e{AMOUNT} &aclaim blocks from &f{PLAYER}&a.",
+                        Map.of("AMOUNT", String.valueOf(amount), "PLAYER", sender.getName()));
+            }
+        });
     }
 
 }

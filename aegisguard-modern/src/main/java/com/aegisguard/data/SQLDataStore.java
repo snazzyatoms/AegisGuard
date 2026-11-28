@@ -327,6 +327,7 @@ public class SQLDataStore implements IDataStore {
                     " online_players INT," +
                     " last_seen BIGINT" +
                     " )");
+            ensureColumn(s, "aegis_network_servers", "instance_id", "VARCHAR(36)");
             s.execute("CREATE TABLE IF NOT EXISTS aegis_network_arrivals (" +
                     " player_uuid VARCHAR(36) PRIMARY KEY," +
                     " target_server VARCHAR(64)," +
@@ -337,7 +338,15 @@ public class SQLDataStore implements IDataStore {
                     " x DOUBLE, y DOUBLE, z DOUBLE, yaw FLOAT, pitch FLOAT," +
                     " issued_at BIGINT, expires_at BIGINT" +
                     " )");
-            ensureColumn(s, "aegis_network_arrivals", "payload", "VARCHAR(128)");
+            ensureColumn(s, "aegis_network_arrivals", "payload", "VARCHAR(255)");
+            // ARENA_JOIN payloads ("arenaId|originServer") exceed the old 128-char
+            // column — widen it. SQLite ignores VARCHAR widths; only MySQL/MariaDB
+            // need the MODIFY (guarded: older engines may reject it harmlessly).
+            if (storageType.equalsIgnoreCase("mysql") || storageType.equalsIgnoreCase("mariadb")) {
+                try {
+                    s.execute("ALTER TABLE aegis_network_arrivals MODIFY COLUMN payload VARCHAR(255)");
+                } catch (java.sql.SQLException ignored) { }
+            }
             s.execute("CREATE TABLE IF NOT EXISTS aegis_network_arenas (" +
                     " server_name VARCHAR(64)," +
                     " arena_id VARCHAR(64)," +
@@ -374,6 +383,9 @@ public class SQLDataStore implements IDataStore {
                     " data TEXT," +
                     " updated_at BIGINT" +
                     " )");
+            // Optimistic-concurrency token for the shared-data row — a stale
+            // pull may never REPLACE a newer write (server-switch dupe).
+            ensureColumn(s, "aegis_player_data", "version", "BIGINT");
             s.execute("CREATE TABLE IF NOT EXISTS aegis_network_alliances (" +
                     " alliance_id VARCHAR(36) PRIMARY KEY," +
                     " name VARCHAR(64)," +
@@ -381,6 +393,7 @@ public class SQLDataStore implements IDataStore {
                     " chat_title VARCHAR(64)," +
                     " created_at BIGINT, updated_at BIGINT" +
                     " )");
+            ensureColumn(s, "aegis_network_alliances", "rev", "BIGINT");
             s.execute("CREATE TABLE IF NOT EXISTS aegis_network_alliance_members (" +
                     " alliance_id VARCHAR(36)," +
                     " member_uuid VARCHAR(36)," +
@@ -393,6 +406,13 @@ public class SQLDataStore implements IDataStore {
                     " leader_uuid VARCHAR(36)," +
                     " chat_title VARCHAR(64)," +
                     " created_at BIGINT, updated_at BIGINT" +
+                    " )");
+            ensureColumn(s, "aegis_network_groups", "rev", "BIGINT");
+            s.execute("CREATE TABLE IF NOT EXISTS aegis_network_social_tombstones (" +
+                    " kind VARCHAR(16)," +
+                    " entity_id VARCHAR(36)," +
+                    " deleted_at BIGINT," +
+                    " PRIMARY KEY (kind, entity_id)" +
                     " )");
             s.execute("CREATE TABLE IF NOT EXISTS aegis_network_group_members (" +
                     " group_id VARCHAR(36)," +

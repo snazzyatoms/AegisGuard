@@ -343,6 +343,16 @@ public class GroupManager {
         dirty = true;
     }
 
+    /** Remove a mirrored group when the network reports it deleted — no re-push. */
+    public void dropNetworkGroup(UUID groupId) {
+        PlotGroup group = groupsById.remove(groupId);
+        if (group == null) return;
+        for (UUID member : new ArrayList<>(group.getMemberIds())) {
+            playerToGroup.remove(member);
+        }
+        dirty = true;
+    }
+
     public void cleanupMissingPlotLinks() {
         for (PlotGroup group : groupsById.values()) {
             UUID plotId = group.getLinkedPlotId();

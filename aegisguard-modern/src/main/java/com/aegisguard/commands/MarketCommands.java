@@ -164,7 +164,7 @@ final class MarketCommands extends CommandBase {
 
         plot.setForRent(true, price);
         plugin.territoryLife().setOffer(plot.getPlotId(), price, deposit, days);
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         sendKey(p, "market-for-rent", "&a✔ Claim listed for rent at &6{PRICE}&a per term.", Map.of(
                 "PRICE", plugin.eco().format(price, CurrencyType.VAULT)));
         sendMsg(p, "&7Term: &b" + days + " day(s) &8| &7Deposit: &6"
@@ -187,7 +187,7 @@ final class MarketCommands extends CommandBase {
         }
         plot.setForRent(false, 0);
         plugin.territoryLife().clearOffer(plot.getPlotId());
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         sendKey(p, "market-not-for-rent", "&e✔ Rental listing removed.");
         plugin.territoryLife().logKey(plot.getPlotId(), p.getUniqueId(), "RENTAL_UNLISTED",
                 "activity_detail_rental_unlisted", "Rental listing removed.", Map.of());

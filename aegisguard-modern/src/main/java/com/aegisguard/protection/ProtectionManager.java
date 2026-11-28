@@ -544,12 +544,33 @@ public class ProtectionManager implements Listener {
         }
         Plot from = plugin.store().getPlotAt(e.getFrom());
         Plot to = plugin.store().getPlotAt(e.getTo());
+        boolean crossing = to != null && !to.equals(from);
+
+        // Deny checks run before any transition events, and only when actually
+        // crossing into a different plot — a visitor already inside a claim that
+        // turns private (or who is banned while inside) may still move and
+        // leave; they just can't walk back in. Staff in bypass mode walk in
+        // freely, same as the teleport path allows.
+        if (crossing && !(plugin.isAdmin(p) || plugin.isBypassing(p))) {
+            if (to.isBanned(p.getUniqueId())) {
+                e.setCancelled(true);
+                sendPlotMessage(p, tr(p, "plot_banned_entry",
+                        "&c⛔ You are banned from entering this claim."));
+                return;
+            }
+            if (isEntryDenied(to, p)) {
+                e.setCancelled(true);
+                sendPlotMessage(p, tr(p, "plot_entry_denied",
+                        "&c⛔ Entry denied. This claim is private."));
+                return;
+            }
+        }
 
         if (from != null && !from.equals(to)) {
             Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, p));
         }
 
-        if (to != null && !to.equals(from)) {
+        if (crossing) {
             PlotEnterEvent enter = new PlotEnterEvent(to, p);
             Bukkit.getPluginManager().callEvent(enter);
             if (enter.isCancelled()) {
@@ -560,36 +581,10 @@ public class ProtectionManager implements Listener {
             if (to.getEntryEffect() != null) {
                 plugin.effects().playCustomEffect(p, to.getEntryEffect(), to.getCenter(plugin));
             }
-
         }
 
-        if (to != null) {
-            if (to.isBanned(p.getUniqueId())) {
-                e.setCancelled(true);
-                String bannedMsg = tr(
-                        p,
-                        "plot_banned_entry",
-                        "&c⛔ You are banned from entering this claim."
-                );
-                sendPlotMessage(p, bannedMsg);
-                return;
-            }
-
-            if (isEntryDenied(to, p)) {
-                e.setCancelled(true);
-                String deniedMsg = tr(
-                        p,
-                        "plot_entry_denied",
-                        "&c⛔ Entry denied. This claim is private."
-                );
-                sendPlotMessage(p, deniedMsg);
-                return;
-            }
-
-
-            if (isMobProtectionEnabled(to)) {
-                purgePlotHostilesForPlayer(p, to);
-            }
+        if (to != null && isMobProtectionEnabled(to)) {
+            purgePlotHostilesForPlayer(p, to);
         }
     }
 
@@ -889,17 +884,6 @@ public class ProtectionManager implements Listener {
         Plot to = plugin.store().getPlotAt(e.getTo());
         if (to == null || to.equals(from)) return;
 
-        if (from != null) {
-            Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, p));
-        }
-
-        PlotEnterEvent enter = new PlotEnterEvent(to, p);
-        Bukkit.getPluginManager().callEvent(enter);
-        if (enter.isCancelled()) {
-            e.setCancelled(true);
-            return;
-        }
-
         if (to.isBanned(p.getUniqueId())) {
             e.setCancelled(true);
             sendPlotMessage(p, tr(p, "plot_banned_entry",
@@ -911,6 +895,17 @@ public class ProtectionManager implements Listener {
             e.setCancelled(true);
             sendPlotMessage(p, tr(p, "plot_entry_denied",
                     "&c⛔ Entry denied. This claim is private."));
+            return;
+        }
+
+        if (from != null) {
+            Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, p));
+        }
+
+        PlotEnterEvent enter = new PlotEnterEvent(to, p);
+        Bukkit.getPluginManager().callEvent(enter);
+        if (enter.isCancelled()) {
+            e.setCancelled(true);
         }
     }
 

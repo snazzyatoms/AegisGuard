@@ -1068,6 +1068,15 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 sendLocalized(sender, "admin_network_arrivals",
                         "&7Pending arrivals: &f{COUNT}&7 — relayed chat channels: alliance/group/staff.",
                         Map.of("COUNT", String.valueOf(arrivals)));
+                var store = net.store();
+                if (store != null && store.consecutiveFailures() > 0) {
+                    sendLocalized(sender, "admin_network_store_degraded",
+                            "&cStore degraded &8— &7{FAILS} consecutive SQL failures (last: &f{PHASE}&7 at &f{TIME}&7).",
+                            Map.of("FAILS", String.valueOf(store.consecutiveFailures()),
+                                    "PHASE", store.lastFailurePhase() == null ? "?" : store.lastFailurePhase(),
+                                    "TIME", new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT)
+                                            .format(new java.util.Date(store.lastFailureAt()))));
+                }
             });
         });
     }
@@ -1087,7 +1096,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         plugin.runGlobalAsync(() -> {
             org.bukkit.OfflinePlayer target = org.bukkit.Bukkit.getOfflinePlayer(name);
             java.util.UUID foundId = target == null ? null : target.getUniqueId();
-            String blob = foundId == null ? null : net.store().loadPlayerData(foundId);
+            String blob = null;
+            try {
+                blob = foundId == null ? null : net.store().loadPlayerData(foundId);
+            } catch (java.sql.SQLException ignored) { }
             String lastServer = blob == null || plugin.networkPlayerData() == null
                     ? null : plugin.networkPlayerData().readField(blob, "last_server");
             plugin.runMainGlobal(() -> {
@@ -1242,19 +1254,23 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     "&eUsage: /agadmin plots <player>");
             return;
         }
-        @SuppressWarnings("deprecation")
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
-        UUID targetId = target.getUniqueId();
-        String targetName = target.getName() == null ? args[1] : target.getName();
-        boolean any = plugin.store().getAllPlots().stream()
-                .anyMatch(p -> p != null && targetId.equals(p.getOwner()));
-        if (!any) {
-            sendLocalized(player, "admin_plots_none",
-                    "&e{PLAYER} has no plots.",
-                    java.util.Map.of("PLAYER", targetName));
-            return;
-        }
-        plugin.gui().plotList().openFor(player, targetId, targetName, 0);
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, player, args[1], target -> {
+            if (target == null) {
+                sendLocalized(player, "player_not_found", "&cPlayer not found.");
+                return;
+            }
+            UUID targetId = target.getUniqueId();
+            String targetName = target.getName() == null ? args[1] : target.getName();
+            boolean any = plugin.store().getAllPlots().stream()
+                    .anyMatch(p -> p != null && targetId.equals(p.getOwner()));
+            if (!any) {
+                sendLocalized(player, "admin_plots_none",
+                        "&e{PLAYER} has no plots.",
+                        java.util.Map.of("PLAYER", targetName));
+                return;
+            }
+            plugin.gui().plotList().openFor(player, targetId, targetName, 0);
+        });
     }
 
     /**
@@ -1273,33 +1289,37 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        @SuppressWarnings("deprecation")
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
-        UUID targetId = target.getUniqueId();
-        String targetName = target.getName() == null ? args[1] : target.getName();
-
-        // Store scan is heavy on big servers — resolve async, build GUI on the player's thread.
-        plugin.runGlobalAsync(() -> {
-            java.util.List<Plot> owned = new java.util.ArrayList<>();
-            try {
-                for (Plot p : plugin.store().getAllPlots()) {
-                    if (p != null && targetId.equals(p.getOwner())) owned.add(p);
-                }
-            } catch (Throwable t) {
-                plugin.getLogger().warning("[AdminCommand] inspect plot scan failed: " + t.getMessage());
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, player, args[1], target -> {
+            if (target == null) {
+                sendLocalized(player, "player_not_found", "&cPlayer not found.");
+                return;
             }
-            plugin.runMain(player, () -> {
-                if (owned.isEmpty()) {
-                    sendLocalized(player, "admin_plots_none",
-                            "&e{PLAYER} has no plots.",
-                            java.util.Map.of("PLAYER", targetName));
-                    return;
+            UUID targetId = target.getUniqueId();
+            String targetName = target.getName() == null ? args[1] : target.getName();
+
+            // Store scan is heavy on big servers — resolve async, build GUI on the player's thread.
+            plugin.runGlobalAsync(() -> {
+                java.util.List<Plot> owned = new java.util.ArrayList<>();
+                try {
+                    for (Plot p : plugin.store().getAllPlots()) {
+                        if (p != null && targetId.equals(p.getOwner())) owned.add(p);
+                    }
+                } catch (Throwable t) {
+                    plugin.getLogger().warning("[AdminCommand] inspect plot scan failed: " + t.getMessage());
                 }
-                if (owned.size() == 1) {
-                    plugin.gui().adminInspect().open(player, owned.get(0));
-                } else {
-                    plugin.gui().plotList().openFor(player, targetId, targetName, 0);
-                }
+                plugin.runMain(player, () -> {
+                    if (owned.isEmpty()) {
+                        sendLocalized(player, "admin_plots_none",
+                                "&e{PLAYER} has no plots.",
+                                java.util.Map.of("PLAYER", targetName));
+                        return;
+                    }
+                    if (owned.size() == 1) {
+                        plugin.gui().adminInspect().open(player, owned.get(0));
+                    } else {
+                        plugin.gui().plotList().openFor(player, targetId, targetName, 0);
+                    }
+                });
             });
         });
     }
@@ -1318,57 +1338,62 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[2]);
-        UUID targetId = target.getUniqueId();
-        String targetName = target.getName() == null ? args[2] : target.getName();
-        if (viewOnly) {
-            sendLocalized(player, "admin_blocks_view",
-                    "&6{PLAYER} &7ClaimBlocks: total={TOTAL}, used={USED}, available={AVAILABLE}",
-                    Map.of(
-                            "PLAYER", targetName,
-                            "TOTAL", String.valueOf(plugin.claimBlocks().getTotalBlocks(targetId)),
-                            "USED", String.valueOf(plugin.claimBlocks().getUsedBlocks(targetId)),
-                            "AVAILABLE", String.valueOf(plugin.claimBlocks().getAvailableBlocks(targetId))
-                    ));
-            return;
-        }
-        if (!List.of("add", "remove", "set").contains(action) || args.length < 4) {
-            sendLocalized(player, "admin_blocks_usage_mutate",
-                    "&eUsage: /agadmin blocks <add|remove|set> <player> <amount> [reason]");
-            return;
-        }
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, player, args[2], target -> {
+            if (target == null) {
+                sendLocalized(player, "player_not_found", "&cPlayer not found.");
+                return;
+            }
+            UUID targetId = target.getUniqueId();
+            String targetName = target.getName() == null ? args[2] : target.getName();
+            if (viewOnly) {
+                sendLocalized(player, "admin_blocks_view",
+                        "&6{PLAYER} &7ClaimBlocks: total={TOTAL}, used={USED}, available={AVAILABLE}",
+                        Map.of(
+                                "PLAYER", targetName,
+                                "TOTAL", String.valueOf(plugin.claimBlocks().getTotalBlocks(targetId)),
+                                "USED", String.valueOf(plugin.claimBlocks().getUsedBlocks(targetId)),
+                                "AVAILABLE", String.valueOf(plugin.claimBlocks().getAvailableBlocks(targetId))
+                        ));
+                return;
+            }
+            if (!List.of("add", "remove", "set").contains(action) || args.length < 4) {
+                sendLocalized(player, "admin_blocks_usage_mutate",
+                        "&eUsage: /agadmin blocks <add|remove|set> <player> <amount> [reason]");
+                return;
+            }
 
-        long amount;
-        try {
-            amount = Long.parseLong(args[3]);
-        } catch (NumberFormatException ignored) {
-            sendLocalized(player, "admin_blocks_amount_invalid", "&cAmount must be a whole number.");
-            return;
-        }
-        long maximum = Math.max(1L, plugin.getConfig().getLong("admin.max_claimblock_adjustment", 1_000_000_000L));
-        if (amount < 0L || amount > maximum) {
-            sendLocalized(player, "admin_blocks_amount_range",
-                    "&cAmount must be between 0 and {MAX}.",
-                    Map.of("MAX", String.valueOf(maximum)));
-            return;
-        }
+            long amount;
+            try {
+                amount = Long.parseLong(args[3]);
+            } catch (NumberFormatException ignored) {
+                sendLocalized(player, "admin_blocks_amount_invalid", "&cAmount must be a whole number.");
+                return;
+            }
+            long maximum = Math.max(1L, plugin.getConfig().getLong("admin.max_claimblock_adjustment", 1_000_000_000L));
+            if (amount < 0L || amount > maximum) {
+                sendLocalized(player, "admin_blocks_amount_range",
+                        "&cAmount must be between 0 and {MAX}.",
+                        Map.of("MAX", String.valueOf(maximum)));
+                return;
+            }
 
-        long newBalance = switch (action) {
-            case "add" -> plugin.claimBlocks().adjustAvailableBlocks(targetId, amount);
-            case "remove" -> plugin.claimBlocks().adjustAvailableBlocks(targetId, -amount);
-            default -> plugin.claimBlocks().setAvailableBlocks(targetId, amount);
-        };
-        String reason = args.length > 4
-                ? String.join(" ", Arrays.copyOfRange(args, 4, args.length))
-                : plugin.gui().tr(player, "admin_blocks_reason_default", "No reason supplied");
-        audit(player, action + " ClaimBlocks for " + targetName + " by " + amount + " (available=" + newBalance + ", reason=" + reason + ")");
-        if (plugin.audit() != null) {
-            plugin.audit().record(AuditCategory.CLAIM_BLOCK_ADJUST, player, targetName,
-                    action + " ClaimBlocks by " + amount + " (available=" + newBalance + ", reason=" + reason + ")");
-        }
-        sendLocalized(player, "admin_blocks_updated",
-                "&aUpdated {PLAYER} to {AMOUNT} available ClaimBlocks.",
-                Map.of("PLAYER", targetName, "AMOUNT", String.valueOf(newBalance)));
+            long newBalance = switch (action) {
+                case "add" -> plugin.claimBlocks().adjustAvailableBlocks(targetId, amount);
+                case "remove" -> plugin.claimBlocks().adjustAvailableBlocks(targetId, -amount);
+                default -> plugin.claimBlocks().setAvailableBlocks(targetId, amount);
+            };
+            String reason = args.length > 4
+                    ? String.join(" ", Arrays.copyOfRange(args, 4, args.length))
+                    : plugin.gui().tr(player, "admin_blocks_reason_default", "No reason supplied");
+            audit(player, action + " ClaimBlocks for " + targetName + " by " + amount + " (available=" + newBalance + ", reason=" + reason + ")");
+            if (plugin.audit() != null) {
+                plugin.audit().record(AuditCategory.CLAIM_BLOCK_ADJUST, player, targetName,
+                        action + " ClaimBlocks by " + amount + " (available=" + newBalance + ", reason=" + reason + ")");
+            }
+            sendLocalized(player, "admin_blocks_updated",
+                    "&aUpdated {PLAYER} to {AMOUNT} available ClaimBlocks.",
+                    Map.of("PLAYER", targetName, "AMOUNT", String.valueOf(newBalance)));
+        });
     }
 
     private void handleServerMerge(Player player, String[] args) {
@@ -1437,7 +1462,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             adjacent.getZones().addAll(transferredZones);
             plugin.store().updatePlotBounds(current, oldX1, oldZ1, oldX2, oldZ2);
             plugin.store().addPlot(adjacent);
-            plugin.store().savePlotSync(adjacent);
+            plugin.store().savePlot(adjacent);
             sendLocalized(player, "admin_merge_failed",
                     "&cMerge failed and was rolled back: {ERROR}",
                     Map.of("ERROR", safeMessage(error)));
@@ -1513,7 +1538,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         plugin.territoryLife().removeContract(plotId);
         plugin.territoryLife().refundDeposit(contract, "Deposit after admin rental cancellation");
         plot.clearRenter();
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         plugin.territoryLife().queueNoticeKey(contract.ownerId(), "admin_rental_ended_owner",
                 "&eAn administrator ended rental contract &f{PLOT}&e.",
                 Map.of("PLOT", String.valueOf(plotId)));

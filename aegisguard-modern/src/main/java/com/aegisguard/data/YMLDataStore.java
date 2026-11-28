@@ -438,9 +438,34 @@ public class YMLDataStore implements IDataStore {
         }
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean flushScheduled =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * Write the plot into the config tree under {@code ioLock}, then schedule ONE
+     * coalesced async flush. Callers may run on any Folia region thread — the
+     * expensive whole-file write never happens inline. {@link #savePlotSync}
+     * remains for flows that must confirm durability before continuing.
+     */
     @Override
     public void savePlot(Plot plot) {
-        savePlotSync(plot);
+        if (plot == null) return;
+        synchronized (ioLock) {
+            if (config == null) config = YamlConfiguration.loadConfiguration(file);
+            writePlotToConfig(plot);
+            isDirty = true;
+        }
+        scheduleFlush();
+    }
+
+    private void scheduleFlush() {
+        if (flushScheduled.compareAndSet(false, true)) {
+            plugin.scheduler().runAsync(() -> {
+                flushScheduled.set(false);
+                saveSync();
+                if (isDirty) scheduleFlush(); // a write raced the flush — flush again
+            });
+        }
     }
 
     @Override

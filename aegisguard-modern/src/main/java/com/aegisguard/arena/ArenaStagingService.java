@@ -89,7 +89,7 @@ public final class ArenaStagingService {
         cfg.set("arena.staging.z", loc.getZ());
         cfg.set("arena.staging.yaw", (double) loc.getYaw());
         cfg.set("arena.staging.pitch", (double) loc.getPitch());
-        plugin.saveConfig();
+        plugin.requestConfigSave();
         return zonedArea;
     }
 
@@ -102,7 +102,7 @@ public final class ArenaStagingService {
         boolean kept = retireZonePlot();
         var cfg = plugin.getConfig();
         cfg.set("arena.staging.enabled", false);
-        plugin.saveConfig();
+        plugin.requestConfigSave();
         return kept;
     }
 

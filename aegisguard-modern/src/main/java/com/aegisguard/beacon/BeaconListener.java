@@ -118,7 +118,7 @@ public final class BeaconListener implements Listener {
                 }
                 TeleportBeacon created = service.create(player, plot, block);
                 if (created == null) return;
-                service.store().save();
+                service.store().saveAsync();
                 service.send(player, "beacon_created",
                         "&aBeacon created. Pick a preset, then link it to another pad.");
                 plugin.gui().beacons().openSetup(player, created);

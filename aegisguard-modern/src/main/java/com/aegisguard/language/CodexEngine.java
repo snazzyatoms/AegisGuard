@@ -543,7 +543,8 @@ public class CodexEngine {
             rw.writeLock().unlock();
         }
 
-        plugin.getConfig().set(PLAYER_STYLE_PATH + "." + id, style);
+        final String styleFinal = style;
+        plugin.runConfigWrite(() -> plugin.getConfig().set(PLAYER_STYLE_PATH + "." + id, styleFinal));
 
         try {
             if (plugin.networkPlayerData() != null) {
@@ -555,7 +556,7 @@ public class CodexEngine {
             // Bukkit's live YamlConfiguration is not safe to serialize while
             // another thread may be reading or mutating it. Keep config saves
             // on the server/global thread (Paper/Folia compatible).
-            plugin.runMainGlobal(plugin::saveConfig);
+            plugin.requestConfigSave();
         } catch (Throwable ignored) {}
 
         return true;

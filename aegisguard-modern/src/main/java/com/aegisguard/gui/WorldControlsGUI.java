@@ -263,12 +263,12 @@ public final class WorldControlsGUI {
         String fullPath = "claims.per_world." + world.getName() + "." + path;
         Object previous = plugin.getConfig().get(fullPath);
         try {
-            plugin.getConfig().set(fullPath, value);
-            plugin.saveConfig();
+            plugin.runConfigWrite(() -> plugin.getConfig().set(fullPath, value));
+            plugin.requestConfigSave();
             plugin.worldRules().reload();
             plugin.effects().playConfirm(player);
         } catch (Throwable error) {
-            plugin.getConfig().set(fullPath, previous);
+            plugin.runConfigWrite(() -> plugin.getConfig().set(fullPath, previous));
             plugin.worldRules().reload();
             plugin.getLogger().warning("Could not save world control " + fullPath + ": " + error.getMessage());
             player.sendMessage(plugin.gui().tr(

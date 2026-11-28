@@ -40,6 +40,10 @@ public final class NetworkService implements PluginMessageListener {
     private volatile boolean networked;
     private volatile String serverName;
     private volatile String displayName;
+    /** Unique identity for this boot — detects two backends sharing one server_name. */
+    private final String instanceId = java.util.UUID.randomUUID().toString();
+    /** Set when we yielded a duplicate-name conflict — stop() must not deregister the winner's row. */
+    private volatile boolean nameConflicted;
     private volatile List<NetworkServer> servers = List.of();
     private final AtomicBoolean nameVerified = new AtomicBoolean();
     /** Offset between this JVM's clock and the shared DB clock, refreshed by heartbeat. */
@@ -110,8 +114,10 @@ public final class NetworkService implements PluginMessageListener {
             heartbeatTask = null;
         }
         try {
-            store.deregisterServer(serverName);
-            store.clearOwnArenas(serverName);
+            // Instance-conditional delete — after a duplicate-name conflict this
+            // is a no-op, so we never remove the surviving backend's row.
+            store.deregisterServer(serverName, instanceId);
+            if (!nameConflicted) store.clearOwnArenas(serverName);
         } catch (Throwable ignored) { }
         try {
             var messenger = plugin.getServer().getMessenger();
@@ -196,10 +202,25 @@ public final class NetworkService implements PluginMessageListener {
     private void heartbeatNow() {
         if (!networked) return;
         try {
-            store.heartbeat(serverName, displayName,
+            boolean conflict = store.heartbeat(serverName, displayName,
                     plugin.getDescription().getVersion(),
-                    Bukkit.getOnlinePlayers().size());
-            dbOffsetMs = store.dbNowMillis() - System.currentTimeMillis();
+                    Bukkit.getOnlinePlayers().size(), instanceId,
+                    Math.max(10_000L, offlineAfterMillis()));
+            if (conflict) {
+                nameConflicted = true;
+                networked = false;
+                if (heartbeatTask != null) {
+                    try { plugin.scheduler().cancel(heartbeatTask); } catch (Throwable ignored) { }
+                    heartbeatTask = null;
+                }
+                plugin.getLogger().severe("[Network] DUPLICATE SERVER NAME '" + serverName + "' — another live " +
+                        "backend already owns this identity (a different instance_id is heartbeating it). " +
+                        "This backend yielded and disabled networking. Give each server a unique " +
+                        "network.server_name matching the proxy config.");
+                return;
+            }
+            Long dbNow = store.dbNowMillis();
+            if (dbNow != null) dbOffsetMs = dbNow - System.currentTimeMillis();
             List<NetworkServer> fresh = store.servers();
             if (fresh != null) servers = new CopyOnWriteArrayList<>(fresh);
             store.pruneExpiredArrivals();
@@ -234,7 +255,8 @@ public final class NetworkService implements PluginMessageListener {
     /** Force an immediate registry refresh (admin command / tests). */
     public void refreshServers() {
         try {
-            servers = new CopyOnWriteArrayList<>(store.servers());
+            List<NetworkServer> fresh = store.servers();
+            if (fresh != null) servers = new CopyOnWriteArrayList<>(fresh);
         } catch (Throwable t) {
             plugin.getLogger().log(java.util.logging.Level.FINE, "[Network] server refresh failed: " + t.getMessage());
         }
@@ -304,14 +326,33 @@ public final class NetworkService implements PluginMessageListener {
             if ("GetServers".equals(sub)) {
                 String joined = in.readUTF();
                 boolean known = false;
+                String caseOnlyMatch = null;
                 List<String> names = new ArrayList<>();
                 for (String name : joined.split(",")) {
                     String trimmed = name.trim();
                     names.add(trimmed);
-                    if (trimmed.equalsIgnoreCase(serverName)) known = true;
+                    if (trimmed.equals(serverName)) {
+                        known = true;
+                    } else if (trimmed.equalsIgnoreCase(serverName)) {
+                        caseOnlyMatch = trimmed;
+                    }
                 }
                 nameVerified.set(true);
-                if (!known) {
+                if (!known && caseOnlyMatch != null) {
+                    // BungeeCord/Velocity server names are case-sensitive for
+                    // Connect — a case-only match is a misconfiguration, and
+                    // hops would fail against the configured spelling. Adopt
+                    // the proxy's exact spelling so Connect still works.
+                    plugin.getLogger().warning("[Network] network.server_name '" + serverName +
+                            "' differs only in case from the proxy's '" + caseOnlyMatch +
+                            "'. Proxies are case-sensitive — fix the config; using the proxy spelling until then.");
+                    String wrongCase = serverName;
+                    serverName = caseOnlyMatch;
+                    // Remove the row heartbeats already wrote under the wrong-case
+                    // name — the conditional delete only touches OUR instance.
+                    final String stale = wrongCase;
+                    plugin.scheduler().runAsync(() -> store.deregisterServer(stale, instanceId));
+                } else if (!known) {
                     plugin.getLogger().warning("[Network] Proxy does not list a server named '" + serverName +
                             "'. Known servers: " + names + ". Fix network.server_name to match the proxy config.");
                 }

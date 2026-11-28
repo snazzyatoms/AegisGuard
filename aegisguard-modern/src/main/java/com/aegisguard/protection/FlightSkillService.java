@@ -58,14 +58,14 @@ public final class FlightSkillService implements Listener {
         int clamped = Math.max(1, Math.min(seconds, maxSeconds()));
         long until = System.currentTimeMillis() + clamped * 1000L;
         expiresAt.put(playerId, until);
-        save();
+        saveAsync();
         return until;
     }
 
     public boolean clear(UUID playerId) {
         if (playerId == null) return false;
         boolean removed = expiresAt.remove(playerId) != null;
-        if (removed) save();
+        if (removed) saveAsync();
         return removed;
     }
 
@@ -163,7 +163,7 @@ public final class FlightSkillService implements Listener {
                 changed = true;
             }
         }
-        if (changed) save();
+        if (changed) saveAsync();
     }
 
     private void load() {
@@ -180,6 +180,23 @@ public final class FlightSkillService implements Listener {
                 } catch (IllegalArgumentException ignored) {
                 }
             }
+        }
+    }
+
+    private final java.util.concurrent.atomic.AtomicBoolean saveScheduled =
+            new java.util.concurrent.atomic.AtomicBoolean();
+    private volatile boolean dirty;
+
+    /** Coalesced async flush — safe to call from any region thread. */
+    public void saveAsync() {
+        dirty = true;
+        if (saveScheduled.compareAndSet(false, true)) {
+            plugin.scheduler().runAsync(() -> {
+                saveScheduled.set(false);
+                dirty = false;
+                save();
+                if (dirty) saveAsync(); // a write raced the flush — flush again
+            });
         }
     }
 

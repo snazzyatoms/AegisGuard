@@ -49,6 +49,7 @@ public final class CaravanService {
 
     public void load() { store.load(); }
     public void save() { store.save(); }
+    public void saveAsync() { store.saveAsync(); }
     public boolean isDirty() { return store.isDirty(); }
 
     public int maxActive() {
@@ -273,7 +274,7 @@ public final class CaravanService {
         caravan.setDispatchedAt(now);
         caravan.setEtaAt(now + route.travelMs());
         store.put(caravan);
-        store.save();
+        store.saveAsync();
         if (lastDispatchAt.size() > 256) {
             long cutoff = now - Math.max(dispatchCooldownMs(), 60_000L);
             lastDispatchAt.values().removeIf(ts -> ts == null || ts < cutoff);
@@ -333,7 +334,7 @@ public final class CaravanService {
         caravan.setArrivedAt(System.currentTimeMillis());
         caravan.setNotified(true);
         store.markDirty();
-        store.save();
+        store.saveAsync();
         if (plugin.audit() != null) {
             plugin.audit().record(AuditCategory.CARAVAN, player, caravan.routeLabel(), "Cancelled in transit");
         }
@@ -350,7 +351,7 @@ public final class CaravanService {
             complete(caravan, now);
             changed = true;
         }
-        if (changed) store.save();
+        if (changed) store.saveAsync();
     }
 
     /**
@@ -363,7 +364,7 @@ public final class CaravanService {
             complete(caravan, nowMs);
             completed++;
         }
-        if (completed > 0) store.save();
+        if (completed > 0) store.saveAsync();
         return completed;
     }
 
@@ -377,7 +378,7 @@ public final class CaravanService {
             failAndRefund(caravan, reason == null ? "route_closed" : reason);
             changed = true;
         }
-        if (changed) store.save();
+        if (changed) store.saveAsync();
     }
 
     public void notifyPending(Player player) {

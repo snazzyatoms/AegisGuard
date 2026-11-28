@@ -36,6 +36,8 @@ public final class NetworkPlayerDataService {
      * bulk save loops (e.g. ClaimBlockManager.save()) push every cached id.
      */
     private final Set<UUID> pullReady = ConcurrentHashMap.newKeySet();
+    /** Row version observed at pull — writes are version-conditional on it. */
+    private final Map<UUID, Long> rowVersion = new ConcurrentHashMap<>();
     private Object flushTask;
 
     public NetworkPlayerDataService(AegisGuard plugin) {
@@ -87,8 +89,7 @@ public final class NetworkPlayerDataService {
                 collect(id, fields);
                 if (!fields.isEmpty()) {
                     String blob = encode(fields);
-                    net().store().savePlayerData(id, blob);
-                    lastPushedBlob.put(id, blob);
+                    if (saveConditional(id, blob)) lastPushedBlob.put(id, blob);
                 }
             }
         } catch (Throwable t) {
@@ -102,11 +103,56 @@ public final class NetworkPlayerDataService {
 
     /** Load the shared row for a joining player and apply it locally. */
     public void pullOnJoin(Player player) {
+        pullOnJoin(player, 1);
+    }
+
+    private void pullOnJoin(Player player, int attempt) {
         if (!ready() || player == null) return;
         UUID id = player.getUniqueId();
         plugin.scheduler().runAsync(() -> {
+            String blob;
             try {
-                String blob = net().store().loadPlayerData(id);
+                NetworkStore.PlayerDataRow row = net().store().loadPlayerDataRow(id);
+                if (row != null) {
+                    // Server-switch window: the destination sees the join before
+                    // the source's quit-flush lands. If another online backend
+                    // still owns this row and it was JUST written, wait a beat
+                    // and re-read once — bounded, so a dead row can't stall us.
+                    String owner = readField(row.data(), "last_server");
+                    boolean foreign = owner != null && net().serverName() != null
+                            && !owner.equalsIgnoreCase(net().serverName());
+                    boolean fresh = net().networkNow() - row.updatedAt() < 2_000L;
+                    if (foreign && fresh && net().isServerOnline(owner)) {
+                        try { Thread.sleep(800L); } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                        }
+                        NetworkStore.PlayerDataRow again = net().store().loadPlayerDataRow(id);
+                        if (again != null) row = again;
+                    }
+                    rowVersion.put(id, row.version());
+                    blob = row.data();
+                } else {
+                    rowVersion.put(id, 0L);
+                    blob = null;
+                }
+            } catch (java.sql.SQLException e) {
+                // Fail CLOSED: no pullReady mark, no last_server write, no hub
+                // redirect — a transient read error must not cause a REPLACE
+                // of the player's live row with near-empty defaults. Retry with
+                // backoff while the player stays read-only for shared data.
+                if (player.isOnline() && attempt < 6) {
+                    plugin.getLogger().warning("[NetworkData] shared-data pull failed for " + id
+                            + " (attempt " + attempt + ") — retrying: " + e.getMessage());
+                    plugin.scheduler().runGlobalLater(
+                            () -> { if (player.isOnline()) pullOnJoin(player, attempt + 1); },
+                            20L * 5L * attempt);
+                } else {
+                    plugin.getLogger().warning("[NetworkData] shared-data pull failed for " + id
+                            + " — giving up; this backend stays read-only for that player's shared data.");
+                }
+                return;
+            }
+            try {
                 boolean newToNetwork = blob == null || blob.isEmpty();
                 if (!newToNetwork) {
                     Map<String, String> fields = decode(blob);
@@ -138,7 +184,13 @@ public final class NetworkPlayerDataService {
         });
     }
 
+    /** Apply pulled fields — hop to the player's entity thread so ledger writes can't race playtime earning. */
     private void applyLocal(Player player, Map<String, String> fields) {
+        if (player == null || !player.isOnline()) return;
+        plugin.runMain(player, () -> applyLocalInline(player, fields));
+    }
+
+    private void applyLocalInline(Player player, Map<String, String> fields) {
         try {
             if (plugin.getClaimBlockManager() != null && fields.containsKey("claim.earned")) {
                 ClaimBlockData data = plugin.getClaimBlockManager().getOrCreate(player.getUniqueId());
@@ -201,6 +253,7 @@ public final class NetworkPlayerDataService {
         pendingPush.remove(playerId);
         cache.remove(playerId);
         lastPushedBlob.remove(playerId);
+        rowVersion.remove(playerId);
         // No longer hosted here — later bulk saves must not rewrite this row.
         pullReady.remove(playerId);
     }
@@ -284,10 +337,51 @@ public final class NetworkPlayerDataService {
             if (fields == null) continue;
             String blob = encode(fields);
             try {
-                net().store().savePlayerData(id, blob);
-                lastPushedBlob.put(id, blob);
+                if (saveConditional(id, blob)) lastPushedBlob.put(id, blob);
             } catch (Throwable t) {
                 plugin.getLogger().log(Level.FINE, "[NetworkData] push failed for " + id + ": " + t.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Version-conditional write. On {@code CONFLICT} a newer row landed after
+     * our pull (e.g. the source backend's quit flush): take that row as truth
+     * — never overwrite it — then re-queue so our pending fields merge on top.
+     */
+    private boolean saveConditional(UUID id, String blob) {
+        long expected = rowVersion.getOrDefault(id, 0L);
+        NetworkStore.SaveResult result;
+        try {
+            result = net().store().savePlayerData(id, blob, expected);
+        } catch (Throwable t) {
+            result = NetworkStore.SaveResult.FAILED;
+        }
+        switch (result) {
+            case WROTE -> {
+                rowVersion.put(id, expected + 1);
+                return true;
+            }
+            case CONFLICT -> {
+                try {
+                    NetworkStore.PlayerDataRow row = net().store().loadPlayerDataRow(id);
+                    if (row != null) {
+                        rowVersion.put(id, row.version());
+                        Map<String, String> remote = decode(row.data());
+                        cache.put(id, new ConcurrentHashMap<>(remote));
+                        Player online = plugin.getServer().getPlayer(id);
+                        if (online != null) applyLocal(online, remote);
+                    }
+                } catch (java.sql.SQLException ignored) { }
+                // Re-stamp our hosting field and retry the merge on the next flush.
+                Map<String, String> merged = cache.computeIfAbsent(id, k -> new ConcurrentHashMap<>());
+                merged.put("last_server", net().serverName());
+                pendingPush.put(id, System.currentTimeMillis());
+                return false;
+            }
+            default -> {
+                pendingPush.put(id, System.currentTimeMillis()); // transient — retry next flush
+                return false;
             }
         }
     }
@@ -300,8 +394,7 @@ public final class NetworkPlayerDataService {
         String blob = encode(fields);
         plugin.scheduler().runAsync(() -> {
             try {
-                net().store().savePlayerData(playerId, blob);
-                lastPushedBlob.put(playerId, blob);
+                if (saveConditional(playerId, blob)) lastPushedBlob.put(playerId, blob);
             } catch (Throwable ignored) { }
         });
     }

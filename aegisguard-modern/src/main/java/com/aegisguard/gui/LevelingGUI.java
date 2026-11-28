@@ -276,7 +276,7 @@ public final class LevelingGUI {
         }
         plot.setAscensionFocus(focus.name());
         plot.setAscensionFocusChangedAt(System.currentTimeMillis());
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         if (plugin.ascensionEffects() != null) plugin.ascensionEffects().refresh(player, plot);
         send(player, "ascension_focus_selected", "&a{FOCUS} now guides this plot's Ascension.",
                 Map.of("FOCUS", focusName(player, focus)));
@@ -311,7 +311,7 @@ public final class LevelingGUI {
                 plugin.store().updatePlotBounds(plot, expanded.x1, expanded.z1, expanded.x2, expanded.z2);
             }
             plot.setLevel(nextLevel);
-            plugin.store().savePlotSync(plot);
+            plugin.store().savePlot(plot);
             if (plugin.getClaimBlockManager() != null) {
                 plugin.getClaimBlockManager().invalidateOwnerCache(player.getUniqueId());
             }
@@ -326,7 +326,7 @@ public final class LevelingGUI {
                     error.addSuppressed(rollbackError);
                 }
             }
-            plugin.store().savePlotSync(plot);
+            plugin.store().savePlot(plot);
             plugin.eco().deposit(player, cost, type);
             plugin.getLogger().severe("Ascension transaction rolled back for " + player.getName() + ": " + error.getMessage());
             send(player, "ascension_transaction_rollback", "&cAscension could not complete. Your payment was returned.", Map.of());

@@ -472,7 +472,7 @@ public class SelectionService implements Listener {
                 ClaimBlockData blocks = plugin.claimBlocks().getOrCreate(p.getUniqueId());
                 if (!blocks.hasClaimedStarter()) {
                     blocks.setClaimedStarter(true);
-                    plugin.claimBlocks().save();
+                    plugin.claimBlocks().saveAsync();
                 }
             }
         }

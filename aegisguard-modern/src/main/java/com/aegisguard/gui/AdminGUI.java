@@ -1157,8 +1157,8 @@ public class AdminGUI {
         String next = nextInstant ? "INSTANT" : "QUEUE";
 
         // Documented key + preferred nested key (ExpansionRequestManager reads either live).
-        plugin.getConfig().set("expansions.approval_mode", next);
-        plugin.getConfig().set("expansions.approval.mode", next);
+        plugin.runConfigWrite(() -> plugin.getConfig().set("expansions.approval_mode", next));
+        plugin.runConfigWrite(() -> plugin.getConfig().set("expansions.approval.mode", next));
         if (plugin.cfg() != null && plugin.cfg().raw() != null && plugin.cfg().raw() != plugin.getConfig()) {
             plugin.cfg().raw().set("expansions.approval_mode", next);
             plugin.cfg().raw().set("expansions.approval.mode", next);
@@ -1166,7 +1166,7 @@ public class AdminGUI {
 
         plugin.runMainGlobal(() -> {
             try {
-                plugin.saveConfig();
+                plugin.requestConfigSave();
             } catch (Throwable t) {
                 plugin.getLogger().warning("[AdminGUI] Failed to save expansion approval mode: " + t.getMessage());
             }
@@ -1179,8 +1179,8 @@ public class AdminGUI {
                 } catch (Throwable ignored) {}
 
                 // Ensure both keys survive reload (preferred path must not lag the documented key).
-                plugin.getConfig().set("expansions.approval_mode", next);
-                plugin.getConfig().set("expansions.approval.mode", next);
+                plugin.runConfigWrite(() -> plugin.getConfig().set("expansions.approval_mode", next));
+                plugin.runConfigWrite(() -> plugin.getConfig().set("expansions.approval.mode", next));
 
                 sendKey(
                         p,
@@ -1205,11 +1205,11 @@ public class AdminGUI {
         boolean current = plugin.getConfig().getBoolean(path, def);
         boolean next = !current;
 
-        plugin.getConfig().set(path, next);
+        plugin.runConfigWrite(() -> plugin.getConfig().set(path, next));
 
         plugin.runMainGlobal(() -> {
             try {
-                plugin.saveConfig();
+                plugin.requestConfigSave();
             } catch (Throwable t) {
                 plugin.getLogger().warning("[AdminGUI] Failed to save config: " + t.getMessage());
             }
@@ -1269,7 +1269,7 @@ public class AdminGUI {
         int next = plugin.getSnapshotManager().cycleScheduledInterval();
         plugin.runMainGlobal(() -> {
             try {
-                plugin.saveConfig();
+                plugin.requestConfigSave();
             } catch (Throwable t) {
                 plugin.getLogger().warning("[AdminGUI] Failed to save snapshot schedule: " + t.getMessage());
             }

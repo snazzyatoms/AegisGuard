@@ -42,36 +42,77 @@ public final class NetworkStore {
     // Server registry
     // ------------------------------------------------------------------
 
-    public void heartbeat(String serverName, String displayName, String version, int onlinePlayers) {
+    /**
+     * Heartbeat the registry row for {@code serverName}.
+     *
+     * Before overwriting, checks whether a DIFFERENT live {@code instanceId} was
+     * seen within {@code freshWindowMs} — the symptom of two backends cloned
+     * with the same {@code network.server_name}. Returns {@code true} when this
+     * instance should yield (the foreign instance sorts lower, so exactly one
+     * survivor keeps the name and the loser stops heartbeating).
+     */
+    public boolean heartbeat(String serverName, String displayName, String version,
+                             int onlinePlayers, String instanceId, long freshWindowMs) {
         // last_seen uses the DATABASE clock — every backend shares one DB, so
         // it is the canonical time reference and backend clock skew cannot
         // make a live server look offline.
         String sql = "REPLACE INTO aegis_network_servers " +
-                "(server_name, display_name, plugin_version, online_players, last_seen) " +
-                "VALUES (?,?,?,?, UNIX_TIMESTAMP(NOW(3))*1000)";
-        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, serverName);
-            ps.setString(2, displayName);
-            ps.setString(3, version);
-            ps.setInt(4, onlinePlayers);
-            ps.executeUpdate();
+                "(server_name, display_name, plugin_version, online_players, instance_id, last_seen) " +
+                "VALUES (?,?,?,?,?, UNIX_TIMESTAMP(NOW(3))*1000)";
+        try (Connection c = conn()) {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT instance_id, last_seen, UNIX_TIMESTAMP(NOW(3))*1000 " +
+                            "FROM aegis_network_servers WHERE server_name = ?")) {
+                ps.setString(1, serverName);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        String other = rs.getString(1);
+                        long lastSeen = rs.getLong(2);
+                        long dbNow = rs.getLong(3);
+                        if (other != null && !other.equals(instanceId)
+                                && dbNow - lastSeen < freshWindowMs
+                                && other.compareTo(instanceId) < 0) {
+                            markOk();
+                            return true; // a live foreign instance owns this name — we yield
+                        }
+                    }
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                ps.setString(1, serverName);
+                ps.setString(2, displayName);
+                ps.setString(3, version);
+                ps.setInt(4, onlinePlayers);
+                ps.setString(5, instanceId);
+                ps.executeUpdate();
+            }
+            markOk();
         } catch (SQLException e) {
             log("heartbeat", e);
         }
+        return false;
     }
 
-    /** Current time in milliseconds, measured by the shared database server. */
-    public long dbNowMillis() {
+    /**
+     * Current time in milliseconds, measured by the shared database server, or
+     * {@code null} when the query fails — callers keep their last known offset
+     * instead of snapping to a possibly-skewed local clock on a DB blip.
+     */
+    public Long dbNowMillis() {
         try (Connection c = conn();
              Statement s = c.createStatement();
              ResultSet rs = s.executeQuery("SELECT UNIX_TIMESTAMP(NOW(3))*1000")) {
-            if (rs.next()) return rs.getLong(1);
+            if (rs.next()) {
+                markOk();
+                return rs.getLong(1);
+            }
         } catch (SQLException e) {
             log("db now", e);
         }
-        return System.currentTimeMillis();
+        return null;
     }
 
+    /** Registry snapshot, or {@code null} on failure so callers keep the last good list. */
     public List<NetworkServer> servers() {
         List<NetworkServer> out = new ArrayList<>();
         try (Connection c = conn();
@@ -85,19 +126,28 @@ public final class NetworkStore {
                         rs.getInt("online_players"),
                         rs.getLong("last_seen")));
             }
+            markOk();
         } catch (SQLException e) {
             log("list servers", e);
+            return null;
         }
         return out;
     }
 
-    /** Remove this backend from the registry on clean shutdown. */
-    public void deregisterServer(String serverName) {
+    /**
+     * Remove this backend from the registry on clean shutdown. The delete is
+     * conditioned on OUR instance id — a backend that lost a duplicate-name
+     * conflict (or a stale row from a previous boot) never deletes a live
+     * successor's row.
+     */
+    public void deregisterServer(String serverName, String instanceId) {
         if (serverName == null || serverName.isBlank()) return;
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
-                "DELETE FROM aegis_network_servers WHERE server_name = ?")) {
+                "DELETE FROM aegis_network_servers WHERE server_name = ? AND instance_id = ?")) {
             ps.setString(1, serverName);
+            ps.setString(2, instanceId);
             ps.executeUpdate();
+            markOk();
         } catch (SQLException e) {
             log("deregister server", e);
         }
@@ -225,7 +275,12 @@ public final class NetworkStore {
     // Pending arrivals
     // ------------------------------------------------------------------
 
-    public void writeArrival(NetworkArrival arrival) {
+    /**
+     * Commit the pending-arrival row. Returns {@code true} only when the row is
+     * durable — callers must NOT send the proxy hop on failure, or the player
+     * lands at the destination's default spawn with no handoff waiting.
+     */
+    public boolean writeArrival(NetworkArrival arrival) {
         // issued_at/expires_at stamped by the DB clock; the TTL comes from the
         // model delta so consumers on any backend compare like-for-like times.
         String sql = "REPLACE INTO aegis_network_arrivals " +
@@ -246,8 +301,23 @@ public final class NetworkStore {
             ps.setString(12, arrival.payload());
             ps.setLong(13, Math.max(0L, arrival.expiresAt() - arrival.issuedAt()));
             ps.executeUpdate();
+            markOk();
+            return true;
         } catch (SQLException e) {
             log("write arrival", e);
+            return false;
+        }
+    }
+
+    /** Drop a pending arrival — used when a hop is abandoned after the write. */
+    public void deleteArrival(UUID playerUuid) {
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "DELETE FROM aegis_network_arrivals WHERE player_uuid = ?")) {
+            ps.setString(1, playerUuid.toString());
+            ps.executeUpdate();
+            markOk();
+        } catch (SQLException e) {
+            log("delete arrival", e);
         }
     }
 
@@ -380,28 +450,94 @@ public final class NetworkStore {
     // Shared player data (claim blocks + settings blob)
     // ------------------------------------------------------------------
 
-    public String loadPlayerData(UUID playerUuid) {
+    /**
+     * The player's shared-data blob, or {@code null} when they have no row.
+     * Throws on failure — callers must distinguish "new to the network" from
+     * "could not read", since treating an error as a new player and pushing
+     * would REPLACE the live row with near-empty defaults.
+     */
+    public String loadPlayerData(UUID playerUuid) throws SQLException {
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
                 "SELECT data FROM aegis_player_data WHERE player_uuid = ?")) {
             ps.setString(1, playerUuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
+                markOk();
                 if (rs.next()) return rs.getString("data");
             }
         } catch (SQLException e) {
             log("load player data", e);
+            throw e;
         }
         return null;
     }
 
-    public void savePlayerData(UUID playerUuid, String data) {
+    /** Shared-data row: blob + optimistic-concurrency version + DB-clock update time. */
+    public record PlayerDataRow(String data, long version, long updatedAt) { }
+
+    /** Outcome of a version-conditional write. */
+    public enum SaveResult { WROTE, CONFLICT, FAILED }
+
+    /**
+     * Read the player's shared row (blob + version + DB-clock timestamp), or
+     * {@code null} when they have none. Throws on failure so callers never
+     * treat an error as a brand-new player.
+     */
+    public PlayerDataRow loadPlayerDataRow(UUID playerUuid) throws SQLException {
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
-                "REPLACE INTO aegis_player_data (player_uuid, data, updated_at) " +
-                "VALUES (?,?, UNIX_TIMESTAMP(NOW(3))*1000)")) {
+                "SELECT data, version, updated_at FROM aegis_player_data WHERE player_uuid = ?")) {
             ps.setString(1, playerUuid.toString());
-            ps.setString(2, data);
-            ps.executeUpdate();
+            try (ResultSet rs = ps.executeQuery()) {
+                markOk();
+                if (rs.next()) {
+                    return new PlayerDataRow(rs.getString("data"),
+                            rs.getLong("version"), rs.getLong("updated_at"));
+                }
+            }
+        } catch (SQLException e) {
+            log("load player data", e);
+            throw e;
+        }
+        return null;
+    }
+
+    /**
+     * Version-conditional write: the UPDATE only lands when the row still has
+     * the version the caller pulled (or inserts when absent). Returns
+     * {@link SaveResult#CONFLICT} when a newer write beat us — the caller must
+     * re-pull and merge instead of overwriting. A pre-version row (version
+     * NULL/0) accepts a write expecting 0 or the null-equivalent.
+     */
+    public SaveResult savePlayerData(UUID playerUuid, String data, long expectedVersion) {
+        try (Connection c = conn()) {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE aegis_player_data SET data=?, version=COALESCE(version,0)+1, " +
+                            "updated_at=UNIX_TIMESTAMP(NOW(3))*1000 " +
+                            "WHERE player_uuid=? AND COALESCE(version,0)=?")) {
+                ps.setString(1, data);
+                ps.setString(2, playerUuid.toString());
+                ps.setLong(3, expectedVersion);
+                if (ps.executeUpdate() > 0) {
+                    markOk();
+                    return SaveResult.WROTE;
+                }
+            }
+            // 0 rows: either absent (insert) or a newer version won (conflict).
+            try (PreparedStatement ins = c.prepareStatement(
+                    "INSERT INTO aegis_player_data (player_uuid, data, version, updated_at) " +
+                            "VALUES (?,?,1, UNIX_TIMESTAMP(NOW(3))*1000)")) {
+                ins.setString(1, playerUuid.toString());
+                ins.setString(2, data);
+                try {
+                    ins.executeUpdate();
+                    markOk();
+                    return SaveResult.WROTE;
+                } catch (SQLException dup) {
+                    return SaveResult.CONFLICT;
+                }
+            }
         } catch (SQLException e) {
             log("save player data", e);
+            return SaveResult.FAILED;
         }
     }
 
@@ -484,23 +620,54 @@ public final class NetworkStore {
     // Alliance / group roster sync
     // ------------------------------------------------------------------
 
-    /** Sync a full alliance meta+roster snapshot (insert-or-replace members). */
-    public void syncAlliance(UUID allianceId, String name, UUID leader, String chatTitle,
-                             long createdAt, Set<UUID> members) {
+    /**
+     * Sync a full alliance meta+roster snapshot, conditional on
+     * {@code expectedRev}: the row only moves when its stored rev is at or
+     * below what the caller last pulled, so a stale backend can't overwrite
+     * newer roster state. Returns {@link SaveResult}; on CONFLICT the caller
+     * must re-pull and merge instead of rewriting.
+     */
+    public SaveResult syncAlliance(UUID allianceId, String name, UUID leader, String chatTitle,
+                                   long createdAt, Set<UUID> members, long expectedRev) {
+        long newRev = expectedRev + 1;
         try (Connection c = conn()) {
             boolean prevAuto = c.getAutoCommit();
             c.setAutoCommit(false);
             try {
+                int updated;
                 try (PreparedStatement ps = c.prepareStatement(
-                        "REPLACE INTO aegis_network_alliances (alliance_id, name, leader_uuid, chat_title, created_at, updated_at) " +
-                        "VALUES (?,?,?,?,?,?)")) {
-                    ps.setString(1, allianceId.toString());
-                    ps.setString(2, name);
-                    ps.setString(3, leader != null ? leader.toString() : null);
-                    ps.setString(4, chatTitle);
-                    ps.setLong(5, createdAt);
-                    ps.setLong(6, System.currentTimeMillis());
-                    ps.executeUpdate();
+                        "UPDATE aegis_network_alliances SET name=?, leader_uuid=?, chat_title=?, " +
+                                "updated_at=?, rev=COALESCE(rev,0)+1 " +
+                                "WHERE alliance_id=? AND COALESCE(rev,0)<=?")) {
+                    ps.setString(1, name);
+                    ps.setString(2, leader != null ? leader.toString() : null);
+                    ps.setString(3, chatTitle);
+                    ps.setLong(4, System.currentTimeMillis());
+                    ps.setString(5, allianceId.toString());
+                    ps.setLong(6, expectedRev);
+                    updated = ps.executeUpdate();
+                }
+                if (updated == 0) {
+                    // Absent row or newer rev — try INSERT; a duplicate key
+                    // means someone else's write won the race.
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "INSERT INTO aegis_network_alliances " +
+                                    "(alliance_id, name, leader_uuid, chat_title, created_at, updated_at, rev) " +
+                                    "VALUES (?,?,?,?,?,?,?)")) {
+                        ps.setString(1, allianceId.toString());
+                        ps.setString(2, name);
+                        ps.setString(3, leader != null ? leader.toString() : null);
+                        ps.setString(4, chatTitle);
+                        ps.setLong(5, createdAt);
+                        ps.setLong(6, System.currentTimeMillis());
+                        ps.setLong(7, Math.max(1L, newRev));
+                        try {
+                            ps.executeUpdate();
+                        } catch (SQLException dup) {
+                            c.rollback();
+                            return SaveResult.CONFLICT;
+                        }
+                    }
                 }
                 try (PreparedStatement del = c.prepareStatement(
                         "DELETE FROM aegis_network_alliance_members WHERE alliance_id = ?")) {
@@ -521,6 +688,8 @@ public final class NetworkStore {
                     }
                 }
                 c.commit();
+                markOk();
+                return SaveResult.WROTE;
             } catch (SQLException inner) {
                 try { c.rollback(); } catch (Throwable ignored) { }
                 throw inner;
@@ -529,10 +698,13 @@ public final class NetworkStore {
             }
         } catch (SQLException e) {
             log("sync alliance", e);
+            return SaveResult.FAILED;
         }
     }
 
+    /** Delete the alliance rows and leave a tombstone so a stale re-push can't resurrect it. */
     public void deleteAlliance(UUID allianceId) {
+        writeTombstone("alliance", allianceId);
         try (Connection c = conn()) {
             try (PreparedStatement del = c.prepareStatement(
                     "DELETE FROM aegis_network_alliance_members WHERE alliance_id = ?")) {
@@ -544,12 +716,107 @@ public final class NetworkStore {
                 del.setString(1, allianceId.toString());
                 del.executeUpdate();
             }
+            markOk();
         } catch (SQLException e) {
             log("delete alliance", e);
         }
     }
 
-    /** All alliance meta rows: [id, name, leaderUuid, chatTitle, createdAt]. */
+    /** One alliance meta row [id, name, leader, chatTitle, createdAt, rev], or null. */
+    public Object[] loadAlliance(UUID allianceId) {
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "SELECT * FROM aegis_network_alliances WHERE alliance_id = ?")) {
+            ps.setString(1, allianceId.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                markOk();
+                if (rs.next()) {
+                    return new Object[]{
+                            UUID.fromString(rs.getString("alliance_id")),
+                            rs.getString("name"),
+                            parseUuid(rs.getString("leader_uuid")),
+                            rs.getString("chat_title"),
+                            rs.getLong("created_at"),
+                            rs.getLong("rev")};
+                }
+            }
+        } catch (SQLException e) {
+            log("load alliance", e);
+        }
+        return null;
+    }
+
+    /** One group meta row [id, name, leader, chatTitle, createdAt, rev], or null. */
+    public Object[] loadGroup(UUID groupId) {
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "SELECT * FROM aegis_network_groups WHERE group_id = ?")) {
+            ps.setString(1, groupId.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                markOk();
+                if (rs.next()) {
+                    return new Object[]{
+                            UUID.fromString(rs.getString("group_id")),
+                            rs.getString("name"),
+                            parseUuid(rs.getString("leader_uuid")),
+                            rs.getString("chat_title"),
+                            rs.getLong("created_at"),
+                            rs.getLong("rev")};
+                }
+            }
+        } catch (SQLException e) {
+            log("load group", e);
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------
+    // Social tombstones — deletions survive the boot-time re-push
+    // ------------------------------------------------------------------
+
+    public void writeTombstone(String kind, UUID entityId) {
+        if (kind == null || entityId == null) return;
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "REPLACE INTO aegis_network_social_tombstones (kind, entity_id, deleted_at) VALUES (?,?,?)")) {
+            ps.setString(1, kind);
+            ps.setString(2, entityId.toString());
+            ps.setLong(3, System.currentTimeMillis());
+            ps.executeUpdate();
+            markOk();
+        } catch (SQLException e) {
+            log("write tombstone", e);
+        }
+    }
+
+    /** Ids deleted on ANY backend — rows and re-pushes for these must not resurrect them. */
+    public Set<UUID> loadTombstones(String kind) {
+        Set<UUID> out = new java.util.HashSet<>();
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "SELECT entity_id FROM aegis_network_social_tombstones WHERE kind = ?")) {
+            ps.setString(1, kind);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    UUID id = parseUuid(rs.getString(1));
+                    if (id != null) out.add(id);
+                }
+            }
+            markOk();
+        } catch (SQLException e) {
+            log("load tombstones", e);
+            return null;
+        }
+        return out;
+    }
+
+    public void pruneTombstones(long olderThanMs) {
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "DELETE FROM aegis_network_social_tombstones WHERE deleted_at < ?")) {
+            ps.setLong(1, System.currentTimeMillis() - Math.max(86_400_000L, olderThanMs));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            log("prune tombstones", e);
+        }
+    }
+
+    /** All alliance meta rows: [id, name, leaderUuid, chatTitle, createdAt] — {@code null} on failure. */
     public List<Object[]> loadAlliances() {
         List<Object[]> out = new ArrayList<>();
         try (Connection c = conn(); Statement s = c.createStatement();
@@ -560,10 +827,13 @@ public final class NetworkStore {
                         rs.getString("name"),
                         parseUuid(rs.getString("leader_uuid")),
                         rs.getString("chat_title"),
-                        rs.getLong("created_at")});
+                        rs.getLong("created_at"),
+                        rs.getLong("rev")});
             }
+            markOk();
         } catch (SQLException e) {
             log("load alliances", e);
+            return null;
         }
         return out;
     }
@@ -582,22 +852,45 @@ public final class NetworkStore {
         return out;
     }
 
-    public void syncGroup(UUID groupId, String name, UUID leader, String chatTitle,
-                          long createdAt, Set<UUID> members) {
+    /** Group counterpart of {@link #syncAlliance} — conditional on {@code expectedRev}. */
+    public SaveResult syncGroup(UUID groupId, String name, UUID leader, String chatTitle,
+                                long createdAt, Set<UUID> members, long expectedRev) {
         try (Connection c = conn()) {
             boolean prevAuto = c.getAutoCommit();
             c.setAutoCommit(false);
             try {
+                int updated;
                 try (PreparedStatement ps = c.prepareStatement(
-                        "REPLACE INTO aegis_network_groups (group_id, name, leader_uuid, chat_title, created_at, updated_at) " +
-                        "VALUES (?,?,?,?,?,?)")) {
-                    ps.setString(1, groupId.toString());
-                    ps.setString(2, name);
-                    ps.setString(3, leader != null ? leader.toString() : null);
-                    ps.setString(4, chatTitle);
-                    ps.setLong(5, createdAt);
-                    ps.setLong(6, System.currentTimeMillis());
-                    ps.executeUpdate();
+                        "UPDATE aegis_network_groups SET name=?, leader_uuid=?, chat_title=?, " +
+                                "updated_at=?, rev=COALESCE(rev,0)+1 " +
+                                "WHERE group_id=? AND COALESCE(rev,0)<=?")) {
+                    ps.setString(1, name);
+                    ps.setString(2, leader != null ? leader.toString() : null);
+                    ps.setString(3, chatTitle);
+                    ps.setLong(4, System.currentTimeMillis());
+                    ps.setString(5, groupId.toString());
+                    ps.setLong(6, expectedRev);
+                    updated = ps.executeUpdate();
+                }
+                if (updated == 0) {
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "INSERT INTO aegis_network_groups " +
+                                    "(group_id, name, leader_uuid, chat_title, created_at, updated_at, rev) " +
+                                    "VALUES (?,?,?,?,?,?,?)")) {
+                        ps.setString(1, groupId.toString());
+                        ps.setString(2, name);
+                        ps.setString(3, leader != null ? leader.toString() : null);
+                        ps.setString(4, chatTitle);
+                        ps.setLong(5, createdAt);
+                        ps.setLong(6, System.currentTimeMillis());
+                        ps.setLong(7, Math.max(1L, expectedRev + 1));
+                        try {
+                            ps.executeUpdate();
+                        } catch (SQLException dup) {
+                            c.rollback();
+                            return SaveResult.CONFLICT;
+                        }
+                    }
                 }
                 try (PreparedStatement del = c.prepareStatement(
                         "DELETE FROM aegis_network_group_members WHERE group_id = ?")) {
@@ -618,6 +911,8 @@ public final class NetworkStore {
                     }
                 }
                 c.commit();
+                markOk();
+                return SaveResult.WROTE;
             } catch (SQLException inner) {
                 try { c.rollback(); } catch (Throwable ignored) { }
                 throw inner;
@@ -626,10 +921,12 @@ public final class NetworkStore {
             }
         } catch (SQLException e) {
             log("sync group", e);
+            return SaveResult.FAILED;
         }
     }
 
     public void deleteGroup(UUID groupId) {
+        writeTombstone("group", groupId);
         try (Connection c = conn()) {
             try (PreparedStatement del = c.prepareStatement(
                     "DELETE FROM aegis_network_group_members WHERE group_id = ?")) {
@@ -641,11 +938,13 @@ public final class NetworkStore {
                 del.setString(1, groupId.toString());
                 del.executeUpdate();
             }
+            markOk();
         } catch (SQLException e) {
             log("delete group", e);
         }
     }
 
+    /** All group meta rows — {@code null} on failure so callers skip merge/re-push. */
     public List<Object[]> loadGroups() {
         List<Object[]> out = new ArrayList<>();
         try (Connection c = conn(); Statement s = c.createStatement();
@@ -656,10 +955,13 @@ public final class NetworkStore {
                         rs.getString("name"),
                         parseUuid(rs.getString("leader_uuid")),
                         rs.getString("chat_title"),
-                        rs.getLong("created_at")});
+                        rs.getLong("created_at"),
+                        rs.getLong("rev")});
             }
+            markOk();
         } catch (SQLException e) {
             log("load groups", e);
+            return null;
         }
         return out;
     }
@@ -683,7 +985,43 @@ public final class NetworkStore {
         try { return UUID.fromString(raw); } catch (IllegalArgumentException e) { return null; }
     }
 
-    private void log(String phase, SQLException e) {
-        plugin.getLogger().log(Level.FINE, "[NetworkStore] " + phase + " failed: " + e.getMessage(), e);
+    // SQL failures surface at WARNING (rate-limited per operation) instead of
+    // hidden FINE — a DB blip should be visible in the console, and every read
+    // that fails returns null so callers keep their last good data rather than
+    // treating "error" as "empty".
+    private final java.util.concurrent.ConcurrentHashMap<String, Long> lastWarnAt = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicInteger consecutiveFailures = new java.util.concurrent.atomic.AtomicInteger();
+    private volatile long lastFailureAt = 0L;
+    private volatile long lastSuccessAt = 0L;
+    private volatile String lastFailurePhase = null;
+    private static final long WARN_INTERVAL_MS = 60_000L;
+
+    private void markOk() {
+        consecutiveFailures.set(0);
+        lastSuccessAt = System.currentTimeMillis();
     }
+
+    private void log(String phase, SQLException e) {
+        long now = System.currentTimeMillis();
+        lastFailureAt = now;
+        lastFailurePhase = phase;
+        int failures = consecutiveFailures.incrementAndGet();
+        Long last = lastWarnAt.get(phase);
+        if (last == null || now - last >= WARN_INTERVAL_MS) {
+            lastWarnAt.put(phase, now);
+            plugin.getLogger().log(Level.WARNING,
+                    "[NetworkStore] " + phase + " failed (consecutive failures: " + failures + "): " + e.getMessage(), e);
+        } else {
+            plugin.getLogger().log(Level.FINE, "[NetworkStore] " + phase + " failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** Consecutive SQL failures since the last successful query — diagnostics surface this. */
+    public int consecutiveFailures() { return consecutiveFailures.get(); }
+    /** Epoch ms of the last SQL failure, or 0 if none this session. */
+    public long lastFailureAt() { return lastFailureAt; }
+    /** Which operation last failed (heartbeat, list servers, ...), or null. */
+    public String lastFailurePhase() { return lastFailurePhase; }
+    /** Epoch ms of the last successful query, or 0 if none this session. */
+    public long lastSuccessAt() { return lastSuccessAt; }
 }

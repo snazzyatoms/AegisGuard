@@ -49,7 +49,7 @@ public final class CaravanListener implements Listener {
                 changed = true;
             }
         }
-        if (changed) service.save();
+        if (changed) service.saveAsync();
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

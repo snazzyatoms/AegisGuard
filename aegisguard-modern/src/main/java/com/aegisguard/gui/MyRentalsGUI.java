@@ -260,15 +260,31 @@ public class MyRentalsGUI {
         open(player);
     }
 
+    // Serializes renewals per plot — a double-click or a race with the expiry
+    // collector must not charge rent twice for one contract.
+    private final java.util.Set<java.util.UUID> activeRenewals = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     public void executePlotRenew(Player player, Plot plot) {
         if (player == null || plot == null) return;
-        TerritoryLifeService.RentalContract contract = plugin.territoryLife().contract(plot.getPlotId());
-        if (contract == null || !contract.renterId().equals(player.getUniqueId())) {
-            plugin.effects().playError(player);
-            send(player, "rental_contract_only_renter", "&cOnly the renter can renew this contract.");
-            open(player);
+        if (!activeRenewals.add(plot.getPlotId())) {
+            send(player, "market-transaction-busy", "&eThat transaction is already being processed. Try again.");
             return;
         }
+        try {
+            TerritoryLifeService.RentalContract contract = plugin.territoryLife().contract(plot.getPlotId());
+            if (contract == null || !contract.renterId().equals(player.getUniqueId())) {
+                plugin.effects().playError(player);
+                send(player, "rental_contract_only_renter", "&cOnly the renter can renew this contract.");
+                open(player);
+                return;
+            }
+            executePlotRenewLocked(player, plot, contract);
+        } finally {
+            activeRenewals.remove(plot.getPlotId());
+        }
+    }
+
+    private void executePlotRenewLocked(Player player, Plot plot, TerritoryLifeService.RentalContract contract) {
         OfflinePlayer owner = Bukkit.getOfflinePlayer(contract.ownerId());
         if (!plugin.eco().withdraw(player, contract.rent(), CurrencyType.VAULT)) {
             plugin.effects().playError(player);
@@ -289,7 +305,7 @@ public class MyRentalsGUI {
         }
         plugin.territoryLife().renew(plot.getPlotId());
         plot.setRentEndTime(contract.expiresAt());
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "RENTAL_RENEWED",
                 "activity_detail_rental_renewed",
                 "Contract renewed for " + contract.termDays() + " day(s).",
@@ -330,7 +346,7 @@ public class MyRentalsGUI {
         plugin.territoryLife().removeContract(plot.getPlotId());
         plugin.territoryLife().refundDeposit(contract, "Deposit after early rental cancellation");
         plot.clearRenter();
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         String actorRole = owner ? "owner" : "renter";
         plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "RENTAL_CANCELLED",
                 "activity_detail_rental_cancelled",
@@ -451,7 +467,7 @@ public class MyRentalsGUI {
             }
         }
         plugin.territoryLife().clearZoneDeposit(plot.getPlotId(), zone.getName());
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "ZONE_RENT_LEFT",
                 "activity_detail_zone_rent_left",
                 "Zone " + safeZoneName(zone) + " left early by renter.",

@@ -18,7 +18,8 @@ class ConfigSaveThreadSafetyContractTest {
 
         assertFalse(codex.contains("runGlobalAsync(plugin::saveConfig)"),
                 "Language selection must not serialize Bukkit config asynchronously");
-        assertTrue(codex.contains("runMainGlobal(plugin::saveConfig)"));
+        assertTrue(codex.contains("plugin.requestConfigSave()"),
+                "Language style saves must go through the coalesced global-thread config flush");
         assertTrue(codex.contains("rebuildLeafMaps()"));
         assertTrue(codex.contains("lookupAnyLeaf("));
         assertFalse(sound.contains("runGlobalAsync(plugin::saveConfig)"),

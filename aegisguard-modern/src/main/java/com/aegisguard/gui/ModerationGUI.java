@@ -117,7 +117,7 @@ public class ModerationGUI {
             if (index < holder.getBanned().size()) {
                 UUID bannedId = holder.getBanned().get(index);
                 plot.removeBan(bannedId);
-                plugin.store().savePlotSync(plot);
+                plugin.store().savePlot(plot);
                 plugin.effects().playConfirm(player);
                 open(player, plot);
             }
@@ -141,7 +141,7 @@ public class ModerationGUI {
         UUID id = target.getUniqueId();
         if (id == null || id.equals(actor.getUniqueId()) || plot.isOwner(id)) { plugin.effects().playError(actor); return; }
         plot.addBan(id);
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         Player online = target.getPlayer();
         if (online != null) {
             plugin.runMain(online, () -> {

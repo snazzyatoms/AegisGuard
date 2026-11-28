@@ -50,6 +50,7 @@ public final class NetworkTravelService {
      */
     public boolean sendToPlot(Player player, Plot plot, String targetServer) {
         if (!ready() || player == null || plot == null || targetServer == null) return false;
+        if (!preHopGuard(player)) return false;
         if (!net().isServerOnline(targetServer)) {
             send(player, "visit_fail_server_offline", "&cThat server is currently offline.");
             return false;
@@ -74,23 +75,63 @@ public final class NetworkTravelService {
                 player.getLocation().getPitch(),
                 now, now + ttl);
 
-        // SQL write is async — the entity thread must not block on database
-        // latency. The Connect goes out after the arrival row is committed,
-        // ordered through the scheduler (proxy hops take far longer than this).
+        commitArrivalAndHop(player, arrival, targetServer,
+                "network_sending_to_server", "&7Sending you to &b{SERVER}&7...");
+        return true;
+    }
+
+    /**
+     * Pre-hop guard shared by every player-initiated send path. Proxy hops are
+     * not PlayerTeleportEvents, so without this they bypass arena containment,
+     * combat tag and the travel cooldown entirely — and the destination lands
+     * arrivals with player guards off, so the source is the only checkpoint.
+     * System-initiated moves (sendHomeFromArena after a run) deliberately skip
+     * this, same as kick/ban travels do.
+     */
+    private boolean preHopGuard(Player player) {
+        if (plugin.arena() != null
+                && plugin.arena().getRunForPlayer(player.getUniqueId()) != null) {
+            send(player, "arena_already_in_run", "&cYou are already in an arena run.");
+            return false;
+        }
+        if (plugin.safeTravel() != null) {
+            SafeTravelResult denied = plugin.safeTravel().checkNetworkHop(player,
+                    com.aegisguard.travel.SafeTravelService.Kind.VISIT);
+            if (denied != null && !denied.isSuccess()) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Shared hop tail: commit the arrival row, and only then send the proxy
+     * Connect. A failed write keeps the player here with an honest message
+     * (they'd otherwise land at the destination's default spawn); a refused
+     * Connect deletes the row so the next arrival here isn't hijacked by a
+     * stale handoff.
+     */
+    private void commitArrivalAndHop(Player player, NetworkArrival arrival, String targetServer,
+                                     String sendingKey, String sendingFallback) {
         plugin.scheduler().runAsync(() -> {
-            net().store().writeArrival(arrival);
+            if (!net().store().writeArrival(arrival)) {
+                plugin.scheduler().runEntity(player, () ->
+                        send(player, "network_travel_write_failed",
+                                "&cThe network did not confirm your trip — you were not moved. Please try again."),
+                        null);
+                return;
+            }
             plugin.scheduler().runEntity(player, () -> {
                 if (!net().sendToServer(player, targetServer)) {
+                    plugin.scheduler().runAsync(() ->
+                            net().store().deleteArrival(player.getUniqueId()));
                     send(player, "visit_fail_server_offline", "&cCould not reach that server.");
                     return;
                 }
-                String label = serverLabel(targetServer);
-                send(player, "network_sending_to_server",
-                        "&7Sending you to &b{SERVER}&7...", Map.of("SERVER", label));
+                send(player, sendingKey, sendingFallback,
+                        Map.of("SERVER", serverLabel(targetServer)));
+                if (plugin.safeTravel() != null) plugin.safeTravel().recordNetworkHop(player);
                 player.closeInventory();
             }, null);
         });
-        return true;
     }
 
     /**
@@ -102,12 +143,9 @@ public final class NetworkTravelService {
         if (!ready() || player == null || targetServer == null || targetServer.isBlank()
                 || arenaId == null || arenaId.isBlank()) return false;
         // A player mid-run on this backend can't join another arena elsewhere —
-        // hopping would orphan their slot here.
-        if (plugin.arena() != null
-                && plugin.arena().getRunForPlayer(player.getUniqueId()) != null) {
-            send(player, "arena_already_in_run", "&cYou are already in an arena run.");
-            return false;
-        }
+        // hopping would orphan their slot here. preHopGuard covers it plus
+        // combat/cooldown.
+        if (!preHopGuard(player)) return false;
         if (!net().isServerOnline(targetServer)) {
             send(player, "visit_fail_server_offline", "&cThat server is currently offline.");
             return false;
@@ -120,19 +158,8 @@ public final class NetworkTravelService {
                 null, null, null, 0, 0, 0,
                 player.getLocation().getYaw(), player.getLocation().getPitch(),
                 now, now + ttl, payload);
-        plugin.scheduler().runAsync(() -> {
-            net().store().writeArrival(arrival);
-            plugin.scheduler().runEntity(player, () -> {
-                if (!net().sendToServer(player, targetServer)) {
-                    send(player, "visit_fail_server_offline", "&cCould not reach that server.");
-                    return;
-                }
-                send(player, "arena_network_travel",
-                        "&7Bearing thee to the arena upon &b{SERVER}&7...",
-                        Map.of("SERVER", serverLabel(targetServer)));
-                player.closeInventory();
-            }, null);
-        });
+        commitArrivalAndHop(player, arrival, targetServer,
+                "arena_network_travel", "&7Bearing thee to the arena upon &b{SERVER}&7...");
         return true;
     }
 
@@ -144,11 +171,7 @@ public final class NetworkTravelService {
      */
     public boolean sendToArenaHub(Player player, String targetServer) {
         if (!ready() || player == null || targetServer == null || targetServer.isBlank()) return false;
-        if (plugin.arena() != null
-                && plugin.arena().getRunForPlayer(player.getUniqueId()) != null) {
-            send(player, "arena_already_in_run", "&cYou are already in an arena run.");
-            return false;
-        }
+        if (!preHopGuard(player)) return false;
         if (!net().isServerOnline(targetServer)) {
             send(player, "visit_fail_server_offline", "&cThat server is currently offline.");
             return false;
@@ -161,19 +184,8 @@ public final class NetworkTravelService {
                 null, null, null, 0, 0, 0,
                 player.getLocation().getYaw(), player.getLocation().getPitch(),
                 now, now + ttl, payload);
-        plugin.scheduler().runAsync(() -> {
-            net().store().writeArrival(arrival);
-            plugin.scheduler().runEntity(player, () -> {
-                if (!net().sendToServer(player, targetServer)) {
-                    send(player, "visit_fail_server_offline", "&cCould not reach that server.");
-                    return;
-                }
-                send(player, "arena_network_travel",
-                        "&7Bearing thee to the arena upon &b{SERVER}&7...",
-                        Map.of("SERVER", serverLabel(targetServer)));
-                player.closeInventory();
-            }, null);
-        });
+        commitArrivalAndHop(player, arrival, targetServer,
+                "arena_network_travel", "&7Bearing thee to the arena upon &b{SERVER}&7...");
         return true;
     }
 
@@ -190,14 +202,19 @@ public final class NetworkTravelService {
         if (originServer != null && !originServer.isBlank()
                 && !originServer.equalsIgnoreCase(me)
                 && net().isServerOnline(originServer)) {
-            return sendToServer(player, originServer);
+            // enforceGuards=false — this is a system-initiated return after the
+            // run ended; the player is still run-linked and may be combat-tagged
+            // from the fight, neither of which should strand them here.
+            return sendToServer(player, originServer, ArrivalKind.WORLD_SPAWN, null, null,
+                    0, 0, 0, player.getLocation().getYaw(), player.getLocation().getPitch(), false);
         }
         for (String key : new String[] {
                 "network.arena_return.fallback_server", "network.hub.server" }) {
             String target = plugin.getConfig().getString(key, "");
             if (target != null && !target.isBlank() && !target.equalsIgnoreCase(me)
                     && net().isServerOnline(target)
-                    && sendToServer(player, target)) {
+                    && sendToServer(player, target, ArrivalKind.WORLD_SPAWN, null, null,
+                            0, 0, 0, player.getLocation().getYaw(), player.getLocation().getPitch(), false)) {
                 return true;
             }
         }
@@ -223,7 +240,14 @@ public final class NetworkTravelService {
     private boolean sendToServer(Player player, String targetServer, ArrivalKind kind,
                                  UUID plotId, String world, double x, double y, double z,
                                  float yaw, float pitch) {
+        return sendToServer(player, targetServer, kind, plotId, world, x, y, z, yaw, pitch, true);
+    }
+
+    private boolean sendToServer(Player player, String targetServer, ArrivalKind kind,
+                                 UUID plotId, String world, double x, double y, double z,
+                                 float yaw, float pitch, boolean enforceGuards) {
         if (!ready() || player == null || targetServer == null || targetServer.isBlank()) return false;
+        if (enforceGuards && !preHopGuard(player)) return false;
         if (!net().isServerOnline(targetServer)) {
             send(player, "visit_fail_server_offline", "&cThat server is currently offline.");
             return false;
@@ -235,19 +259,8 @@ public final class NetworkTravelService {
                 kind != null ? kind : ArrivalKind.WORLD_SPAWN,
                 plotId, null, world, x, y, z, yaw, pitch,
                 now, now + ttl);
-        plugin.scheduler().runAsync(() -> {
-            net().store().writeArrival(arrival);
-            plugin.scheduler().runEntity(player, () -> {
-                if (!net().sendToServer(player, targetServer)) {
-                    send(player, "visit_fail_server_offline", "&cCould not reach that server.");
-                    return;
-                }
-                send(player, "network_sending_to_server",
-                        "&7Sending you to &b{SERVER}&7...",
-                        Map.of("SERVER", serverLabel(targetServer)));
-                player.closeInventory();
-            }, null);
-        });
+        commitArrivalAndHop(player, arrival, targetServer,
+                "network_sending_to_server", "&7Sending you to &b{SERVER}&7...");
         return true;
     }
 
@@ -278,6 +291,7 @@ public final class NetworkTravelService {
     public boolean sendToPad(Player player, NetworkStore.RemoteBeacon pad) {
         if (!ready() || player == null || pad == null
                 || pad.server() == null || pad.server().isBlank()) return false;
+        if (!preHopGuard(player)) return false;
         if (!net().isServerOnline(pad.server())) {
             send(player, "visit_fail_server_offline", "&cThat server is currently offline.");
             return false;
@@ -289,18 +303,8 @@ public final class NetworkTravelService {
                 pad.plotId(), pad.beaconId(), pad.world(),
                 pad.x(), pad.y() + 1.0, pad.z(), pad.yaw(), pad.pitch(),
                 now, now + ttl);
-        plugin.scheduler().runAsync(() -> {
-            net().store().writeArrival(arrival);
-            plugin.scheduler().runEntity(player, () -> {
-                if (!net().sendToServer(player, pad.server())) {
-                    send(player, "visit_fail_server_offline", "&cCould not reach that server.");
-                    return;
-                }
-                send(player, "network_sending_to_server",
-                        "&7Sending you to &b" + serverLabel(pad.server()) + "&7...");
-                player.closeInventory();
-            }, null);
-        });
+        commitArrivalAndHop(player, arrival, pad.server(),
+                "network_sending_to_server", "&7Sending you to &b{SERVER}&7...");
         return true;
     }
 
@@ -381,8 +385,11 @@ public final class NetworkTravelService {
             send(player, "visit_fail_no_spawn", "&cThis destination has no valid spawn set.");
             return;
         }
+        // Player guards OFF — cooldown/confirmation/combat checks ran on the
+        // source backend when the player chose to travel. Re-checking them here
+        // would eat the consumed arrival and strand the player at vanilla spawn.
         SafeTravelResult result = plugin.safeTravel().travel(player, target,
-                com.aegisguard.travel.SafeTravelService.Kind.VISIT);
+                com.aegisguard.travel.SafeTravelService.Kind.VISIT, false);
         if (result.isSuccess()) {
             send(player, "visit_teleport_success", "&aTeleported.");
             if (plugin.effects() != null) plugin.effects().playTeleport(player);
@@ -426,7 +433,7 @@ public final class NetworkTravelService {
 
         if (target == null) return; // no worlds loaded — vanilla spawn stands
         SafeTravelResult result = plugin.safeTravel().travel(player, target,
-                com.aegisguard.travel.SafeTravelService.Kind.SPAWN);
+                com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
         if (result.isSuccess() && plugin.effects() != null) {
             plugin.effects().playTeleport(player);
         }
@@ -490,7 +497,7 @@ public final class NetworkTravelService {
                     plugin.safeTravel().travel(player,
                             new Location(w, arrival.x(), arrival.y(), arrival.z(),
                                     arrival.yaw(), arrival.pitch()),
-                            com.aegisguard.travel.SafeTravelService.Kind.VISIT);
+                            com.aegisguard.travel.SafeTravelService.Kind.VISIT, false);
                     return;
                 }
             }

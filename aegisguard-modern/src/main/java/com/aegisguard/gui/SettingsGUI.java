@@ -86,7 +86,7 @@ public class SettingsGUI {
 
     private boolean saveConfigSafe() {
         try {
-            plugin.saveConfig();
+            plugin.requestConfigSave();
             return true;
         } catch (Throwable t) {
             try { plugin.getLogger().warning("[SettingsGUI] saveConfig failed: " + t.getMessage()); } catch (Throwable ignored) {}
@@ -393,7 +393,8 @@ public class SettingsGUI {
                 boolean current = false;
                 try { current = plugin.isSoundEnabled(player); } catch (Throwable ignored) {}
 
-                plugin.getConfig().set("sounds.players." + uuid, !current);
+                final boolean soundsNext = !current;
+                plugin.runConfigWrite(() -> plugin.getConfig().set("sounds.players." + uuid, soundsNext));
                 if (!saveConfigSafe()) {
                     playError(player);
                     return;
@@ -434,7 +435,7 @@ public class SettingsGUI {
                         setNotifMode(player, nextMode);
 
                         // Legacy compatibility
-                        plugin.getConfig().set("notifications." + uuid, nextMode);
+                        plugin.runConfigWrite(() -> plugin.getConfig().set("notifications." + uuid, nextMode));
                         saveConfigSafe();
                     }
 
@@ -472,7 +473,7 @@ public class SettingsGUI {
                         Object legacy = plugin.getConfig().get("notifications." + uuid);
                         if (legacy instanceof Boolean) {
                             String mode = getNotifMode(player);
-                            plugin.getConfig().set("notifications." + uuid, mode);
+                            plugin.runConfigWrite(() -> plugin.getConfig().set("notifications." + uuid, mode));
                         }
 
                         saveConfigSafe();
@@ -675,17 +676,17 @@ public class SettingsGUI {
             String base = "player_notifications.players." + uuid;
 
             if (mode != null) {
-                plugin.getConfig().set(base + ".mode", mode.getConfigValue());
+                plugin.runConfigWrite(() -> plugin.getConfig().set(base + ".mode", mode.getConfigValue()));
                 // Keep legacy key as a STRING (never boolean) to avoid the old collision
-                plugin.getConfig().set("notifications." + uuid, mode.getConfigValue());
+                plugin.runConfigWrite(() -> plugin.getConfig().set("notifications." + uuid, mode.getConfigValue()));
             }
 
             if (greetings != null) {
-                plugin.getConfig().set(base + ".greetings", greetings);
+                plugin.runConfigWrite(() -> plugin.getConfig().set(base + ".greetings", greetings));
             }
 
             if (adminUpdates != null) {
-                plugin.getConfig().set(base + ".admin_updates", adminUpdates);
+                plugin.runConfigWrite(() -> plugin.getConfig().set(base + ".admin_updates", adminUpdates));
             }
 
             saveConfigSafe();
@@ -728,7 +729,7 @@ public class SettingsGUI {
 
     private void setNotifMode(Player player, String mode) {
         String base = baseNotifPath(player);
-        plugin.getConfig().set(base + ".mode", normalizeNotif(mode));
+        plugin.runConfigWrite(() -> plugin.getConfig().set(base + ".mode", normalizeNotif(mode)));
     }
 
     private boolean getGreetingsEnabled(Player player) {
@@ -758,7 +759,7 @@ public class SettingsGUI {
 
     private void setGreetingsEnabled(Player player, boolean enabled) {
         String base = baseNotifPath(player);
-        plugin.getConfig().set(base + ".greetings", enabled);
+        plugin.runConfigWrite(() -> plugin.getConfig().set(base + ".greetings", enabled));
     }
 
     private boolean getAdminUpdatesEnabled(Player player) {
@@ -809,7 +810,7 @@ public class SettingsGUI {
 
     private void setAdminUpdatesEnabled(Player player, boolean enabled) {
         String base = baseNotifPath(player);
-        plugin.getConfig().set(base + ".admin_updates", enabled);
+        plugin.runConfigWrite(() -> plugin.getConfig().set(base + ".admin_updates", enabled));
     }
 
     // --------------------------------------------------

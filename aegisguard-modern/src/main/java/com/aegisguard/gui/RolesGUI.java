@@ -1291,19 +1291,20 @@ public class RolesGUI implements Listener {
             openAddMenu(player, plot, 0);
             return;
         }
-        OfflinePlayer target = Bukkit.getOfflinePlayer(raw);
-        if (!target.hasPlayedBefore() && !target.isOnline()) {
-            player.sendMessage(GUIManager.color(t(player, "player_never_joined", "&cThat player has not played on this server.")));
-            plugin.effects().playError(player);
-            openAddMenu(player, plot, 0);
-            return;
-        }
-        if (!plot.canModifyMember(player, target.getUniqueId(), plugin)) {
-            plugin.effects().playError(player);
-            openAddMenu(player, plot, 0);
-            return;
-        }
-        openManageMenu(player, plot, target, 0);
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, player, raw, target -> {
+            if (target == null || (!target.hasPlayedBefore() && !target.isOnline())) {
+                player.sendMessage(GUIManager.color(t(player, "player_never_joined", "&cThat player has not played on this server.")));
+                plugin.effects().playError(player);
+                openAddMenu(player, plot, 0);
+                return;
+            }
+            if (!plot.canModifyMember(player, target.getUniqueId(), plugin)) {
+                plugin.effects().playError(player);
+                openAddMenu(player, plot, 0);
+                return;
+            }
+            openManageMenu(player, plot, target, 0);
+        });
     }
 
     private void finishNicknamePrompt(Player player, NicknamePrompt prompt, String raw) {
@@ -1328,7 +1329,7 @@ public class RolesGUI implements Listener {
         }
         if (raw.equalsIgnoreCase("clear") || raw.equalsIgnoreCase("none") || raw.equalsIgnoreCase("reset")) {
             plot.clearRoleNickname(prompt.targetId());
-            plugin.store().savePlotSync(plot);
+            plugin.store().savePlot(plot);
             player.sendMessage(GUIManager.color(t(player, "roles_nickname_cleared",
                     Map.of("PLAYER", safeName(target)),
                     "&aCleared nickname for &f{PLAYER}&a.")));
@@ -1346,7 +1347,7 @@ public class RolesGUI implements Listener {
             openManageMenu(player, plot, target, 0);
             return;
         }
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         player.sendMessage(GUIManager.color(t(player, "roles_nickname_set",
                 Map.of("PLAYER", safeName(target), "NICK", applied),
                 "&aSet nickname for &f{PLAYER}&a to &e{NICK}&a.")));

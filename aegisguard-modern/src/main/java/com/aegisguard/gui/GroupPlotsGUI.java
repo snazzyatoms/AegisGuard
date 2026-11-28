@@ -74,7 +74,7 @@ public class GroupPlotsGUI {
             PlotGroup group = plugin.groups().getGroupForPlayer(player.getUniqueId());
             if (group != null && !group.getLeader().equals(player.getUniqueId())
                     && plugin.groups().leaveGroup(group, player.getUniqueId())) {
-                plugin.groups().save();
+                plugin.groups().saveAsync();
                 plugin.effects().playConfirm(player);
                 open(player);
             }
@@ -84,7 +84,7 @@ public class GroupPlotsGUI {
             int index = slot - 36;
             if (index < holder.getInviteGroups().size()) {
                 PlotGroup group = plugin.groups().getGroup(holder.getInviteGroups().get(index));
-                if (plugin.groups().acceptInvite(group, player.getUniqueId())) { plugin.groups().save(); plugin.effects().playConfirm(player); open(player); }
+                if (plugin.groups().acceptInvite(group, player.getUniqueId())) { plugin.groups().saveAsync(); plugin.effects().playConfirm(player); open(player); }
             }
         }
     }

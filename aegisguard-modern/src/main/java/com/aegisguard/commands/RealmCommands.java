@@ -280,26 +280,31 @@ final class RealmCommands extends CommandBase {
             sendKey(p, "roles_usage", "&eUsage: /ag roles <lock|unlock|undo> [player]");
             return;
         }
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[2]);
-        UUID targetId = target.getUniqueId();
-        boolean changed = action.equals("lock") ? plot.lockMember(targetId) : plot.unlockMember(targetId);
-        if (!changed) {
-            sendKey(p, "roles_lock_failed", "&cCould not {ACTION} that member.",
-                    Map.of("ACTION", action));
-            plugin.effects().playError(p);
-            return;
-        }
-        plugin.store().savePlot(plot);
-        plugin.store().setDirty(true);
-        if (plugin.audit() != null) {
-            String name = target.getName() == null ? targetId.toString() : target.getName();
-            plugin.audit().record(com.aegisguard.audit.AuditCategory.ROLE_CHANGE, p,
-                    plot.getPlotName(), action + " " + name);
-        }
-        sendKey(p, "roles_lock_ok", "&aMember {PLAYER} is now {ACTION}.",
-                Map.of("PLAYER", target.getName() == null ? args[2] : target.getName(),
-                        "ACTION", action + "ed"));
-        plugin.effects().playConfirm(p);
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, p, args[2], target -> {
+            if (target == null) {
+                sendKey(p, "player_not_found", "&cPlayer not found.");
+                return;
+            }
+            UUID targetId = target.getUniqueId();
+            boolean changed = action.equals("lock") ? plot.lockMember(targetId) : plot.unlockMember(targetId);
+            if (!changed) {
+                sendKey(p, "roles_lock_failed", "&cCould not {ACTION} that member.",
+                        Map.of("ACTION", action));
+                plugin.effects().playError(p);
+                return;
+            }
+            plugin.store().savePlot(plot);
+            plugin.store().setDirty(true);
+            if (plugin.audit() != null) {
+                String name = target.getName() == null ? targetId.toString() : target.getName();
+                plugin.audit().record(com.aegisguard.audit.AuditCategory.ROLE_CHANGE, p,
+                        plot.getPlotName(), action + " " + name);
+            }
+            sendKey(p, "roles_lock_ok", "&aMember {PLAYER} is now {ACTION}.",
+                    Map.of("PLAYER", target.getName() == null ? args[2] : target.getName(),
+                            "ACTION", action + "ed"));
+            plugin.effects().playConfirm(p);
+        });
     }
 
     void handleKick(Player p, String[] args) {
@@ -373,38 +378,43 @@ final class RealmCommands extends CommandBase {
             return;
         }
 
-        OfflinePlayer bTarget = Bukkit.getOfflinePlayer(args[1]);
-        if (bTarget.getUniqueId() != null && bTarget.getUniqueId().equals(p.getUniqueId())) {
-            sendKey(p, "ban_self_error", "&cCannot ban yourself.");
-            return;
-        }
-        if (bTarget.getUniqueId() != null
-                && (bPlot.isOwner(bTarget.getUniqueId()) || Plot.SERVER_OWNER_UUID.equals(bTarget.getUniqueId()))) {
-            sendKey(p, "ban_owner_error", "&cCannot ban the plot owner.");
-            return;
-        }
-
-        bPlot.addBan(bTarget.getUniqueId());
-
-        plugin.store().savePlot(bPlot);
-        plugin.store().setDirty(true);
-
-        sendKey(p, "ban_success", "&cBanned {PLAYER}",
-                Map.of("PLAYER", (bTarget.getName() == null ? args[1] : bTarget.getName())));
-
-        if (bTarget.isOnline()) {
-            Player online = bTarget.getPlayer();
-            if (online != null) {
-                // Target's location read and teleport ride their entity thread.
-                plugin.scheduler().runEntity(online, () -> {
-                    if (!online.isOnline() || !bPlot.isInside(online.getLocation())) return;
-                    Location spawn = online.getWorld().getSpawnLocation();
-                    plugin.safeTravel().travel(online, spawn,
-                            com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
-                    sendKey(online, "ban_target", "§4You have been BANNED from this plot.");
-                }, () -> { });
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, p, args[1], bTarget -> {
+            if (bTarget == null) {
+                sendKey(p, "player_not_found", "&cPlayer not found.");
+                return;
             }
-        }
+            if (bTarget.getUniqueId() != null && bTarget.getUniqueId().equals(p.getUniqueId())) {
+                sendKey(p, "ban_self_error", "&cCannot ban yourself.");
+                return;
+            }
+            if (bTarget.getUniqueId() != null
+                    && (bPlot.isOwner(bTarget.getUniqueId()) || Plot.SERVER_OWNER_UUID.equals(bTarget.getUniqueId()))) {
+                sendKey(p, "ban_owner_error", "&cCannot ban the plot owner.");
+                return;
+            }
+
+            bPlot.addBan(bTarget.getUniqueId());
+
+            plugin.store().savePlot(bPlot);
+            plugin.store().setDirty(true);
+
+            sendKey(p, "ban_success", "&cBanned {PLAYER}",
+                    Map.of("PLAYER", (bTarget.getName() == null ? args[1] : bTarget.getName())));
+
+            if (bTarget.isOnline()) {
+                Player online = bTarget.getPlayer();
+                if (online != null) {
+                    // Target's location read and teleport ride their entity thread.
+                    plugin.scheduler().runEntity(online, () -> {
+                        if (!online.isOnline() || !bPlot.isInside(online.getLocation())) return;
+                        Location spawn = online.getWorld().getSpawnLocation();
+                        plugin.safeTravel().travel(online, spawn,
+                                com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
+                        sendKey(online, "ban_target", "§4You have been BANNED from this plot.");
+                    }, () -> { });
+                }
+            }
+        });
     }
 
     void handleUnban(Player p, String[] args) {
@@ -423,14 +433,19 @@ final class RealmCommands extends CommandBase {
             return;
         }
 
-        OfflinePlayer uTarget = Bukkit.getOfflinePlayer(args[1]);
-        uPlot.removeBan(uTarget.getUniqueId());
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, p, args[1], uTarget -> {
+            if (uTarget == null) {
+                sendKey(p, "player_not_found", "&cPlayer not found.");
+                return;
+            }
+            uPlot.removeBan(uTarget.getUniqueId());
 
-        plugin.store().savePlot(uPlot);
-        plugin.store().setDirty(true);
+            plugin.store().savePlot(uPlot);
+            plugin.store().setDirty(true);
 
-        sendKey(p, "unban_success", "&aUnbanned {PLAYER}",
-                Map.of("PLAYER", (uTarget.getName() == null ? args[1] : uTarget.getName())));
+            sendKey(p, "unban_success", "&aUnbanned {PLAYER}",
+                    Map.of("PLAYER", (uTarget.getName() == null ? args[1] : uTarget.getName())));
+        });
     }
 
     void handleHeir(Player player, String[] args) {
@@ -451,16 +466,21 @@ final class RealmCommands extends CommandBase {
             sendKey(player, "heir_cleared", "&aHeir cleared.");
             return;
         }
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
-        if (target.getUniqueId().equals(player.getUniqueId())) {
-            sendKey(player, "heir_self", "&cYou cannot name yourself as heir.");
-            return;
-        }
-        plot.setHeir(target.getUniqueId());
-        plot.lockMember(target.getUniqueId());
-        plugin.store().savePlot(plot);
-        sendKey(player, "heir_set", "&aHeir set to &f{PLAYER}&a.",
-                Map.of("PLAYER", target.getName() == null ? args[1] : target.getName()));
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, player, args[1], target -> {
+            if (target == null) {
+                sendKey(player, "player_not_found", "&cPlayer not found.");
+                return;
+            }
+            if (target.getUniqueId().equals(player.getUniqueId())) {
+                sendKey(player, "heir_self", "&cYou cannot name yourself as heir.");
+                return;
+            }
+            plot.setHeir(target.getUniqueId());
+            plot.lockMember(target.getUniqueId());
+            plugin.store().savePlot(plot);
+            sendKey(player, "heir_set", "&aHeir set to &f{PLAYER}&a.",
+                    Map.of("PLAYER", target.getName() == null ? args[1] : target.getName()));
+        });
     }
 
     void handleSuccession(Player player, String[] args) {

@@ -373,7 +373,7 @@ public class PlotMarketGUI {
         plot.setForSale(false, 0); // Remove from market
         plot.setForRent(false, 0);
         plugin.store().changePlotOwner(plot, buyer.getUniqueId(), buyer.getName());
-        plugin.store().savePlotSync(plot);
+        plugin.store().savePlot(plot);
         plugin.territoryLife().clearOffer(plot.getPlotId());
         plugin.territoryLife().logKey(plot.getPlotId(), buyer.getUniqueId(), "PLOT_SOLD",
                 "activity_detail_plot_sold",
@@ -426,7 +426,7 @@ public class PlotMarketGUI {
                 plugin.store().changePlotOwner(plot, sellerId, sellerName);
             }
             plot.setForSale(true, price);
-            plugin.store().savePlotSync(plot);
+            plugin.store().savePlot(plot);
             plugin.msg().send(buyer, "market-payment-failed");
         } finally {
             activeTransactions.remove(transactionId);
@@ -496,7 +496,7 @@ public class PlotMarketGUI {
             plot.removeBan(renter.getUniqueId());
             long expires = System.currentTimeMillis() + (days * 86_400_000L);
             plot.setRenter(renter.getUniqueId(), expires);
-            plugin.store().savePlotSync(plot);
+            plugin.store().savePlot(plot);
             plugin.territoryLife().activateContract(plot.getPlotId(), plot.getOwner(), renter.getUniqueId(), offer, expires);
             plugin.territoryLife().logKey(plot.getPlotId(), renter.getUniqueId(), "RENTAL_STARTED",
                     "activity_detail_rental_started",
@@ -547,7 +547,7 @@ public class PlotMarketGUI {
             }
             plugin.territoryLife().removeContract(plot.getPlotId());
             plot.clearRenter();
-            plugin.store().savePlotSync(plot);
+            plugin.store().savePlot(plot);
             plugin.msg().send(renter, "market-payment-failed");
         } finally {
             activeTransactions.remove(transactionId);

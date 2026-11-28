@@ -6137,3 +6137,7 @@ log_coreprotect_missing: 'CoreProtect logging is on, but CoreProtect is not inst
 log_coreprotect_bind_failed: 'CoreProtect is installed, yet the logging hook could not seize its API.'
 log_coreprotect_hook_failed: 'Could not enable the CoreProtect hook: {ERROR}'
 admin_migrate_unknown_source: '&cThat source is unknown. Use griefprevention/gp, griefdefender/gd, lands, or plotsquared/ps.'
+backup_restore_ambiguous: '&cThat id match&eth &f{COUNT}&c restore points ({IDS}&c). Type more letters.'
+party_member_unknown: '&cNo party member hight &f{PLAYER}&c.'
+party_sidebar_unavailable: '&7The party sidebar is not on this server — try &f/ag party info&7.'
+arena_invalid_id: '&cArena ids use small letters, digits, _ and - (64 at most).'

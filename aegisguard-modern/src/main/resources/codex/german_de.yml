@@ -6259,3 +6259,7 @@ log_coreprotect_missing: 'CoreProtect-Protokoll ist aktiv, aber CoreProtect ist 
 log_coreprotect_bind_failed: 'CoreProtect ist installiert, aber die Protokoll-Anbindung konnte die API nicht binden.'
 log_coreprotect_hook_failed: 'CoreProtect-Anbindung konnte nicht aktiviert werden: {ERROR}'
 admin_migrate_unknown_source: '&cUnbekannte Quelle. Nutze griefprevention/gp, griefdefender/gd oder lands, plotsquared/ps.'
+backup_restore_ambiguous: '&cDiese ID passt zu &f{COUNT}&c Wiederherstellungspunkten ({IDS}&c). Gib mehr Zeichen ein.'
+party_member_unknown: '&cKein Gruppenmitglied namens &f{PLAYER}&c.'
+party_sidebar_unavailable: '&7Die Gruppen-Seitenleiste ist auf diesem Server nicht verfügbar — versuche &f/ag party info&7.'
+arena_invalid_id: '&cArena-IDs nutzen Kleinbuchstaben, Ziffern, _ und - (max. 64).'

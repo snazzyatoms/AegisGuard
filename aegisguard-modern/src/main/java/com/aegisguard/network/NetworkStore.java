@@ -123,7 +123,7 @@ public final class NetworkStore {
             c.setAutoCommit(false);
             try (PreparedStatement ps = c.prepareStatement(upsert)) {
                 for (NetworkModels.RemoteArena a : safe) {
-                    if (a == null || a.arenaId() == null) continue;
+                    if (a == null || !isValidArenaId(a.arenaId())) continue;
                     ps.setString(1, serverName);
                     ps.setString(2, a.arenaId());
                     ps.setString(3, a.displayName());
@@ -145,14 +145,18 @@ public final class NetworkStore {
                     ps.executeUpdate();
                 }
             } else {
-                String in = safe.stream()
-                        .filter(a -> a != null && a.arenaId() != null)
-                        .map(a -> "'" + a.arenaId().replace("'", "''") + "'")
-                        .collect(java.util.stream.Collectors.joining(","));
-                if (!in.isBlank()) {
+                List<String> ids = new ArrayList<>();
+                for (NetworkModels.RemoteArena a : safe) {
+                    if (a != null && isValidArenaId(a.arenaId())) ids.add(a.arenaId());
+                }
+                if (!ids.isEmpty()) {
+                    // Fully parameterized NOT IN — arena ids are never spliced
+                    // into the SQL text.
+                    String placeholders = String.join(", ", java.util.Collections.nCopies(ids.size(), "?"));
                     try (PreparedStatement ps = c.prepareStatement(
-                            "DELETE FROM aegis_network_arenas WHERE server_name = ? AND arena_id NOT IN (" + in + ")")) {
+                            "DELETE FROM aegis_network_arenas WHERE server_name = ? AND arena_id NOT IN (" + placeholders + ")")) {
                         ps.setString(1, serverName);
+                        for (int i = 0; i < ids.size(); i++) ps.setString(i + 2, ids.get(i));
                         ps.executeUpdate();
                     }
                 }
@@ -162,6 +166,17 @@ public final class NetworkStore {
         } catch (SQLException e) {
             log("publish arenas", e);
         }
+    }
+
+    /** Arena ids are slugs — lowercase letters, digits, underscore, hyphen. */
+    public static boolean isValidArenaId(String id) {
+        if (id == null || id.isEmpty() || id.length() > 64) return false;
+        for (char c : id.toCharArray()) {
+            if (!(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '_' && c != '-') {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Arenas advertised by OTHER backends (enabled only; caller filters freshness). */

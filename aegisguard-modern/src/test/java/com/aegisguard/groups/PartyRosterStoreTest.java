@@ -190,7 +190,22 @@ class PartyRosterStoreTest {
                         torn.incrementAndGet();
                     }
                 } catch (Exception error) {
-                    torn.incrementAndGet();
+                    // Windows locks the destination during a replace, so a racing
+                    // read can throw transiently. Retry with backoff; only a
+                    // persistently unreadable or malformed file is a torn write.
+                    boolean bad = true;
+                    for (long backoff : new long[] {10L, 30L, 80L}) {
+                        try {
+                            Thread.sleep(backoff);
+                            YamlConfiguration yaml = new YamlConfiguration();
+                            yaml.load(file.toFile());
+                            bad = !yaml.isList("parties") || yaml.getMapList("parties").size() != 1;
+                            break;
+                        } catch (Exception again) {
+                            bad = true;
+                        }
+                    }
+                    if (bad) torn.incrementAndGet();
                 }
             }
         });

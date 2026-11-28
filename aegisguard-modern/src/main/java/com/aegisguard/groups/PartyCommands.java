@@ -96,31 +96,34 @@ public final class PartyCommands extends CommandBase {
             }
             case "kick" -> {
                 if (args.length < 3) { sendKey(p, "party_kick_usage", "&eUsage: /ag party kick <player>"); return; }
-                Player target = Bukkit.getPlayer(args[2]);
-                UUID targetId = target != null ? target.getUniqueId() : null;
+                UUID targetId = resolveMemberId(parties, parties.partyOf(p.getUniqueId()), args[2]);
                 if (targetId == null) {
-                    sendKey(p, "party_kick_offline", "&cThat player is not online.");
+                    sendKey(p, "party_member_unknown",
+                            "&cNo party member named &f{PLAYER}&c.", Map.of("PLAYER", args[2]));
                     return;
                 }
                 if (parties.kick(p, targetId)) {
                     sendKey(p, "party_kicked", "&eRemoved &f{PLAYER}&e from the party.",
-                            Map.of("PLAYER", target.getName()));
-                    sendMember(target, "party_kick_received", "&cYou were removed from the party.");
+                            Map.of("PLAYER", parties.displayName(targetId)));
+                    sendMember(Bukkit.getPlayer(targetId),
+                            "party_kick_received", "&cYou were removed from the party.");
                 } else {
                     sendKey(p, "party_kick_failed", "&cOnly the leader can kick members.");
                 }
             }
             case "promote", "leader" -> {
                 if (args.length < 3) { sendKey(p, "party_promote_usage", "&eUsage: /ag party promote <player>"); return; }
-                Player target = Bukkit.getPlayer(args[2]);
-                if (target == null) {
-                    sendKey(p, "party_kick_offline", "&cThat player is not online.");
+                UUID targetId = resolveMemberId(parties, parties.partyOf(p.getUniqueId()), args[2]);
+                if (targetId == null) {
+                    sendKey(p, "party_member_unknown",
+                            "&cNo party member named &f{PLAYER}&c.", Map.of("PLAYER", args[2]));
                     return;
                 }
-                if (parties.promote(p, target.getUniqueId())) {
+                if (parties.promote(p, targetId)) {
                     sendKey(p, "party_promoted", "&6★ &e{PLAYER} now leads the party.",
-                            Map.of("PLAYER", target.getName()));
-                    sendMember(target, "party_promoted_you", "&6★ You now lead the party.");
+                            Map.of("PLAYER", parties.displayName(targetId)));
+                    sendMember(Bukkit.getPlayer(targetId),
+                            "party_promoted_you", "&6★ You now lead the party.");
                 } else {
                     sendKey(p, "party_kick_failed", "&cOnly the leader can promote members.");
                 }
@@ -290,6 +293,21 @@ public final class PartyCommands extends CommandBase {
         }
         sendKey(p, "party_info", "&6{PARTY} &8— &f{MEMBERS}",
                 Map.of("PARTY", view.title(), "MEMBERS", sb.toString()));
+    }
+
+    /**
+     * Resolves a member of {@code party} by name — online first, then the
+     * cached member names so offline members can be kicked or promoted.
+     */
+    private UUID resolveMemberId(PartyService parties, Party party, String name) {
+        if (party == null || name == null || name.isBlank()) return null;
+        Player online = Bukkit.getPlayer(name);
+        if (online != null && party.isMember(online.getUniqueId())) return online.getUniqueId();
+        for (UUID id : party.getMembers()) {
+            String known = parties.displayName(id);
+            if (known != null && !known.equals("?") && known.equalsIgnoreCase(name.trim())) return id;
+        }
+        return null;
     }
 
     /**

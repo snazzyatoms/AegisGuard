@@ -27,12 +27,17 @@ import java.util.UUID;
  * mobs and players cannot grief the floor mid-run; between runs we only need
  * to sweep stray entities/items, not restore blocks.</p>
  *
- * <p>World creation happens during onEnable (single startup region), which is
- * safe on both Paper and Folia.</p>
+ * <p>World creation happens during onEnable (single startup region). Folia
+ * cannot create worlds at runtime — there we only adopt a world the server
+ * already loaded; otherwise the feature reports unavailable once.</p>
  */
 public final class ArenaWorldService {
 
     private final AegisGuard plugin;
+    /** Folia cannot create worlds — warn once, then stay quiet. */
+    private volatile boolean foliaWarned;
+    /** A failed createWorld is not retried (avoids a warning every call). */
+    private volatile boolean createFailed;
 
     public ArenaWorldService(AegisGuard plugin) {
         this.plugin = plugin;
@@ -56,12 +61,21 @@ public final class ArenaWorldService {
      * Missing worlds are created; a world already on disk is just loaded.
      */
     public World ensureWorld() {
-        if (!isEnabled()) return null;
+        if (!isEnabled() || createFailed) return null;
         String name = worldName();
         World existing = Bukkit.getWorld(name);
         if (existing != null) {
             tune(existing);
             return existing;
+        }
+        if (plugin.isFolia()) {
+            if (!foliaWarned) {
+                foliaWarned = true;
+                plugin.getLogger().warning("[Arena] Folia cannot create worlds at runtime — "
+                        + "arena world '" + name + "' was not found. Pre-create it on the "
+                        + "server or set arena.world.enabled: false.");
+            }
+            return null;
         }
         String gen = plugin.getConfig().getString("arena.world.generator", "VOID")
                 .toUpperCase(Locale.ROOT);
@@ -81,6 +95,7 @@ public final class ArenaWorldService {
             }
             return world;
         } catch (Throwable t) {
+            createFailed = true;
             plugin.getLogger().warning("[Arena] Could not create arena world '" + name
                     + "': " + t.getMessage());
             return null;

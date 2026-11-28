@@ -5,7 +5,6 @@ import com.aegisguard.network.NetworkModels.NetworkEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.io.DataInputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,14 +23,22 @@ import java.util.logging.Level;
  * label, sender, recipient UUID set, and text. Poll side: every second an async
  * task reads events past our cursor, skips our own origin, and delivers to the
  * matching online members on this backend — so relay works with zero players
- * online on either end (DB is the transport). A best-effort {@code Forward}
- * message accelerates delivery when a carrier player is online.</p>
+ * online on either end (DB is the transport). There is deliberately no
+ * plugin-message fast path: a DB row can only be written by a backend that
+ * shares the database, so remote chat can never be spoofed by a client.</p>
  */
 public final class NetworkChatService {
 
+    /** Cap on a remote event payload — oversized rows never reach decode. */
+    private static final int MAX_PAYLOAD_CHARS = 8192;
+    /** Cap on relayed chat text — a chat line never needs more. */
+    private static final int MAX_TEXT_CHARS = 512;
+    /** Dedupe ids kept for recent events (oldest evicted past the bound). */
+    private static final int MAX_DELIVERED_IDS = 1024;
+
     private final AegisGuard plugin;
     private final AtomicLong cursor = new AtomicLong(-1L);
-    private final Set<String> delivered = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<String> delivered = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
     private Object pollTask;
     private long lastPrune;
 
@@ -106,25 +113,6 @@ public final class NetworkChatService {
         String payload = encode(fields);
 
         plugin.scheduler().runAsync(() -> n.store().publishEvent(n.serverName(), "chat", payload));
-        // Best-effort instant delivery when a player can carry the Forward.
-        try {
-            var out = com.google.common.io.ByteStreams.newDataOutput();
-            out.writeUTF("ag_chat");
-            out.writeUTF(payload);
-            byte[] body = out.toByteArray();
-            for (var server : n.remoteServers()) {
-                n.forward(server.serverName(), NetworkService.AG_CHANNEL, body);
-            }
-        } catch (Throwable ignored) { }
-    }
-
-    /** Instant-delivery hook for forwarded chat (optional fast path). */
-    public void onForwardedChat(Player carrier, DataInputStream in) {
-        if (!chatRelayOn()) return;
-        try {
-            String payload = in.readUTF();
-            deliver(payload);
-        } catch (Throwable ignored) { }
     }
 
     /**
@@ -183,19 +171,18 @@ public final class NetworkChatService {
     }
 
     private void deliver(String payload) {
-        if (payload == null || payload.isEmpty()) return;
+        if (payload == null || payload.isEmpty() || payload.length() > MAX_PAYLOAD_CHARS) return;
         Map<String, String> fields = decode(payload);
         String channel = fields.get("channel");
-        String label = fields.get("label");
-        String senderName = fields.get("sender");
-        String text = fields.get("text");
+        String label = sanitize(fields.get("label"), 32);
+        String senderName = sanitize(fields.get("sender"), 24);
+        String text = sanitize(fields.get("text"), MAX_TEXT_CHARS);
         if (channel == null || text == null || text.isEmpty()) return;
 
-        // Same message arrives twice when Forward succeeds on top of the DB
-        // publish — dedupe on the origin-issued message id.
+        // The poll can re-read an event after a cursor reset — dedupe on the
+        // origin-issued message id.
         String mid = fields.get("mid");
-        if (mid != null && !delivered.add(mid)) return;
-        if (delivered.size() > 1024) delivered.clear();
+        if (mid != null && !markDelivered(mid)) return;
 
         String memberCsv = fields.get("members");
         String ch = channel;
@@ -232,13 +219,13 @@ public final class NetworkChatService {
 
     /** Deliver a broadcast event to every online player on this backend. */
     private void deliverBroadcast(String payload) {
+        if (payload == null || payload.length() > MAX_PAYLOAD_CHARS) return;
         Map<String, String> fields = decode(payload);
-        String text = fields.get("text");
+        String text = sanitize(fields.get("text"), MAX_TEXT_CHARS);
         if (text == null || text.isEmpty()) return;
         String mid = fields.get("mid");
-        if (mid != null && !delivered.add(mid)) return;
-        if (delivered.size() > 1024) delivered.clear();
-        String senderName = fields.get("sender");
+        if (mid != null && !markDelivered(mid)) return;
+        String senderName = sanitize(fields.get("sender"), 24);
         for (Player online : Bukkit.getOnlinePlayers()) {
             Player target = online;
             plugin.runMain(target, () -> {
@@ -273,11 +260,45 @@ public final class NetworkChatService {
     /** Route a roster event to PartyService — never displayed as chat. */
     private void deliverParty(String payload) {
         if (!plugin.getConfig().getBoolean("party.network_sync", true)) return;
+        if (payload == null || payload.length() > MAX_PAYLOAD_CHARS) return;
         Map<String, String> fields = decode(payload);
         String mid = fields.get("mid");
-        if (mid != null && !delivered.add(mid)) return;
-        if (delivered.size() > 1024) delivered.clear();
+        if (mid != null && !markDelivered(mid)) return;
+        // Roster fields land on the sidebar — scrub formatting injection here too.
+        fields.replaceAll((key, value) -> sanitize(value, 1024));
         if (plugin.parties() != null) plugin.parties().applyRemoteRoster(fields);
+    }
+
+    /**
+     * Dedupe: true when this message id is new. The set is insertion-ordered
+     * and evicts only its oldest entry past {@link #MAX_DELIVERED_IDS} — a
+     * full clear would un-dedupe everything seen recently.
+     */
+    private boolean markDelivered(String mid) {
+        synchronized (delivered) {
+            if (!delivered.add(mid)) return false;
+            if (delivered.size() > MAX_DELIVERED_IDS) {
+                java.util.Iterator<String> oldest = delivered.iterator();
+                if (oldest.hasNext()) { oldest.next(); oldest.remove(); }
+            }
+            return true;
+        }
+    }
+
+    /**
+     * Remote-supplied display text: strip color/format injection markers and
+     * control characters, then cap the length. A remote backend (or a leaked
+     * DB credential) must never smuggle formatting into local chat.
+     */
+    private static String sanitize(String raw, int maxChars) {
+        if (raw == null) return null;
+        StringBuilder out = new StringBuilder(Math.min(raw.length(), maxChars));
+        for (char c : raw.toCharArray()) {
+            if (out.length() >= maxChars) break;
+            if (c == '&' || c == '§' || Character.isISOControl(c)) continue;
+            out.append(c);
+        }
+        return out.toString().trim();
     }
 
     // ------------------------------------------------------------------

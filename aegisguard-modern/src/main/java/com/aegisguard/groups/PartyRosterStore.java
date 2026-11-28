@@ -269,6 +269,30 @@ public final class PartyRosterStore {
     /** Same fallback as {@code NativeBuildBackupService#moveAtomically}: atomic replace, else plain replace. */
     private static void moveAtomically(Path source, Path destination) throws IOException {
         try {
+            moveOnce(source, destination);
+        } catch (IOException first) {
+            // Windows holds locks on files another thread or scanner is reading;
+            // a short backoff clears most of them before we give up.
+            for (int attempt = 0; attempt < 4; attempt++) {
+                try {
+                    Thread.sleep(10L * (attempt + 1));
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw first;
+                }
+                try {
+                    moveOnce(source, destination);
+                    return;
+                } catch (IOException retry) {
+                    first.addSuppressed(retry);
+                }
+            }
+            throw first;
+        }
+    }
+
+    private static void moveOnce(Path source, Path destination) throws IOException {
+        try {
             Files.move(source, destination,
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException atomicFailure) {

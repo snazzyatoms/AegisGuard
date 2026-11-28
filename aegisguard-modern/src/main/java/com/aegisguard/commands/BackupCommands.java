@@ -324,12 +324,25 @@ final class BackupCommands extends CommandBase {
                     "&eUsage: &f/ag backup restore <id>&e — find ids with &f/ag backup list&e.");
             return;
         }
-        ClaimSnapshot target = findSnapshot(plot, args[2]);
-        if (target == null) {
+        List<ClaimSnapshot> matches = matchingSnapshots(
+                plugin.snapshots().getSnapshotsForPlot(plot.getPlotId()), args[2]);
+        if (matches.isEmpty()) {
             sendKey(p, "backup_restore_not_found",
                     "&cNo restore point with that id. Check &f/ag backup list&c.");
             return;
         }
+        if (matches.size() > 1) {
+            StringBuilder ids = new StringBuilder();
+            for (ClaimSnapshot snap : matches) {
+                if (ids.length() > 0) ids.append("&7, ");
+                ids.append("&e").append(snap.getSnapshotId().toString().substring(0, 8));
+            }
+            sendKey(p, "backup_restore_ambiguous",
+                    "&cThat id matches &f{COUNT}&c restore points ({IDS}&c). Type more characters.",
+                    Map.of("COUNT", String.valueOf(matches.size()), "IDS", ids.toString()));
+            return;
+        }
+        ClaimSnapshot target = matches.get(0);
         PendingRestore wait = pending.get(p.getUniqueId());
         if (wait != null && wait.snapshotId.equals(target.getSnapshotId())
                 && wait.expiresAt > System.currentTimeMillis()) {
@@ -355,16 +368,23 @@ final class BackupCommands extends CommandBase {
                 Map.of("TIME", when, "ID", args[2]));
     }
 
-    /** Snapshot lookup by full id or the 8-char prefix shown in the list. */
-    private ClaimSnapshot findSnapshot(Plot plot, String raw) {
-        if (raw == null || raw.isBlank()) return null;
+    /**
+     * Snapshot lookup by full id or the 8-char prefix shown in the list. An
+     * exact id match wins outright; otherwise every prefix match is returned
+     * so the caller can reject ambiguous input instead of silently restoring
+     * whichever snapshot happened to be listed first.
+     */
+    static List<ClaimSnapshot> matchingSnapshots(List<ClaimSnapshot> snapshots, String raw) {
+        if (snapshots == null || raw == null || raw.isBlank()) return List.of();
         String needle = raw.trim().toLowerCase(Locale.ROOT);
-        for (ClaimSnapshot snap : plugin.snapshots().getSnapshotsForPlot(plot.getPlotId())) {
+        List<ClaimSnapshot> prefix = new ArrayList<>();
+        for (ClaimSnapshot snap : snapshots) {
             if (snap == null || snap.getSnapshotId() == null) continue;
             String id = snap.getSnapshotId().toString().toLowerCase(Locale.ROOT);
-            if (id.equals(needle) || id.startsWith(needle)) return snap;
+            if (id.equals(needle)) return List.of(snap);
+            if (id.startsWith(needle)) prefix.add(snap);
         }
-        return null;
+        return prefix;
     }
 
     /** Ids the list prints, limited to the plot this player is allowed to manage. */

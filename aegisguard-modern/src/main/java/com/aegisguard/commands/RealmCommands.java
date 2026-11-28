@@ -323,10 +323,6 @@ final class RealmCommands extends CommandBase {
             sendKey(p, "player_not_found", "&cPlayer not found.");
             return;
         }
-        if (!kPlot.isInside(kTarget.getLocation())) {
-            sendKey(p, "player_not_in_plot", "&cPlayer is not in your plot.");
-            return;
-        }
         if (kTarget.getUniqueId().equals(p.getUniqueId())) {
             sendKey(p, "cannot_kick_self", "&cYou cannot kick yourself.");
             return;
@@ -340,16 +336,25 @@ final class RealmCommands extends CommandBase {
             return;
         }
 
-        Location spawn = kTarget.getWorld().getSpawnLocation();
-        plugin.safeTravel().travel(kTarget, spawn, com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
+        // Reading the target's location and teleporting them must happen on
+        // the TARGET's entity thread on Folia.
+        plugin.scheduler().runEntity(kTarget, () -> {
+            if (!kTarget.isOnline()) return;
+            if (!kPlot.isInside(kTarget.getLocation())) {
+                sendKey(p, "player_not_in_plot", "&cPlayer is not in your plot.");
+                return;
+            }
+            Location spawn = kTarget.getWorld().getSpawnLocation();
+            plugin.safeTravel().travel(kTarget, spawn, com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
 
-        // Target gets message in THEIR language.
-        sendKey(kTarget, "kicked_target", "§cYou were kicked from {OWNER}'s plot.",
-                Map.of("OWNER", kPlot.getOwnerName()));
+            // Target gets message in THEIR language.
+            sendKey(kTarget, "kicked_target", "§cYou were kicked from {OWNER}'s plot.",
+                    Map.of("OWNER", kPlot.getOwnerName()));
 
-        // Sender gets message in THEIR language.
-        sendKey(p, "kicked_sender", "&eKicked {PLAYER}",
-                Map.of("PLAYER", kTarget.getName()));
+            // Sender gets message in THEIR language.
+            sendKey(p, "kicked_sender", "&eKicked {PLAYER}",
+                    Map.of("PLAYER", kTarget.getName()));
+        }, () -> { });
     }
 
     void handleBan(Player p, String[] args) {
@@ -389,12 +394,15 @@ final class RealmCommands extends CommandBase {
 
         if (bTarget.isOnline()) {
             Player online = bTarget.getPlayer();
-            if (online != null && bPlot.isInside(online.getLocation())) {
-                Location spawn = online.getWorld().getSpawnLocation();
-                plugin.safeTravel().travel(online, spawn, com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
-
-                // Target gets message in THEIR language.
-                sendKey(online, "ban_target", "§4You have been BANNED from this plot.");
+            if (online != null) {
+                // Target's location read and teleport ride their entity thread.
+                plugin.scheduler().runEntity(online, () -> {
+                    if (!online.isOnline() || !bPlot.isInside(online.getLocation())) return;
+                    Location spawn = online.getWorld().getSpawnLocation();
+                    plugin.safeTravel().travel(online, spawn,
+                            com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
+                    sendKey(online, "ban_target", "§4You have been BANNED from this plot.");
+                }, () -> { });
             }
         }
     }

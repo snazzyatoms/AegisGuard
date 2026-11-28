@@ -10,9 +10,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
-import java.io.ByteArrayInputStream;
-import java.io.DataInputStream;
-import java.io.EOFException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,9 +18,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * BungeeCord/Velocity network identity. Registers the standard "BungeeCord"
- * plugin channel plus the namespaced "aegisguard:net" channel, maintains the
- * servers-registry heartbeat, and exposes {@link #sendToServer(Player, String)}
- * for proxy hops.
+ * plugin channel for proxy hops ({@code Connect}/{@code GetServers}), maintains
+ * the servers-registry heartbeat, and exposes
+ * {@link #sendToServer(Player, String)}. Cross-server events ride the shared
+ * DB event bus — no custom plugin channel exists, so a client can never inject
+ * forged relay traffic.
  *
  * <p>Requires {@code network.enabled: true}, a shared MySQL/MariaDB backend
  * (YML/SQLite are per-server and cannot network), and {@code network.server_name}
@@ -34,7 +33,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class NetworkService implements PluginMessageListener {
 
     public static final String BUNGEE_CHANNEL = "BungeeCord";
-    public static final String AG_CHANNEL = "aegisguard:net";
 
     private final AegisGuard plugin;
     private final NetworkStore store;
@@ -90,8 +88,6 @@ public final class NetworkService implements PluginMessageListener {
             var messenger = plugin.getServer().getMessenger();
             messenger.registerOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
             messenger.registerIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
-            messenger.registerOutgoingPluginChannel(plugin, AG_CHANNEL);
-            messenger.registerIncomingPluginChannel(plugin, AG_CHANNEL, this);
         } catch (Throwable t) {
             plugin.getLogger().warning("[Network] Failed to register plugin channels: " + t.getMessage());
             networked = false;
@@ -120,9 +116,7 @@ public final class NetworkService implements PluginMessageListener {
         try {
             var messenger = plugin.getServer().getMessenger();
             messenger.unregisterIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
-            messenger.unregisterIncomingPluginChannel(plugin, AG_CHANNEL, this);
             messenger.unregisterOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
-            messenger.unregisterOutgoingPluginChannel(plugin, AG_CHANNEL);
         } catch (Throwable ignored) { }
     }
 
@@ -267,35 +261,6 @@ public final class NetworkService implements PluginMessageListener {
     }
 
     /**
-     * Best-effort Forward of a custom payload to a named server via the first
-     * online player as carrier. Returns false when nobody is online to relay —
-     * callers must treat DB-backed delivery as the reliable path.
-     */
-    public boolean forward(String targetServer, String subchannel, byte[] payload) {
-        Player carrier = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
-        if (!networked || carrier == null) return false;
-        try {
-            ByteArrayDataOutput out = ByteStreams.newDataOutput();
-            out.writeUTF("Forward");
-            out.writeUTF(targetServer);
-            out.writeUTF(subchannel);
-            out.writeShort(payload.length);
-            out.write(payload);
-            byte[] message = out.toByteArray();
-            // The caller can be on any thread (chat relay runs on the speaker's
-            // region on Folia) — the carrier's plugin message must ride its own
-            // entity scheduler.
-            plugin.runMain(carrier, () -> {
-                try { carrier.sendPluginMessage(plugin, BUNGEE_CHANNEL, message); }
-                catch (Throwable ignored) { }
-            });
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /**
      * Verify our configured server_name is one the proxy actually knows.
      * Needs a player online to carry the query — safe to call repeatedly.
      */
@@ -329,8 +294,6 @@ public final class NetworkService implements PluginMessageListener {
     public void onPluginMessageReceived(String channel, Player player, byte[] message) {
         if (BUNGEE_CHANNEL.equals(channel)) {
             handleBungee(message);
-        } else if (AG_CHANNEL.equals(channel)) {
-            handleAegis(player, message);
         }
     }
 
@@ -356,23 +319,6 @@ public final class NetworkService implements PluginMessageListener {
         } catch (Throwable t) {
             plugin.getLogger().log(java.util.logging.Level.FINE,
                     "[Network] Bad BungeeCord reply: " + t.getMessage());
-        }
-    }
-
-    private void handleAegis(Player player, byte[] message) {
-        // Forwarded payloads arrive wrapped as raw bytes on this channel when
-        // sent via Forward with a custom subchannel. Keep the hook small: the
-        // DB event bus is the reliable path; this only accelerates delivery.
-        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
-            String kind = in.readUTF();
-            if ("ag_chat".equals(kind) && plugin.networkChat() != null) {
-                plugin.networkChat().onForwardedChat(player, in);
-            }
-        } catch (EOFException eof) {
-            // short/empty payloads are ignorable
-        } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.FINE,
-                    "[Network] Bad aegisguard:net message: " + t.getMessage());
         }
     }
 

@@ -468,6 +468,10 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         ArenaDefinition def = service.createArena(args[1]);
+        if (def == null) {
+            msg(sender, "arena_invalid_id");
+            return true;
+        }
         msg(sender, "arena_created", Map.of("ID", def.getId()));
 
         // On unclaimed ground a zone is auto-claimed and pre-bound (lobby/

@@ -149,8 +149,12 @@ public class MarketBridgeManager {
             if (rendered.isEmpty()) continue;
 
             if (rendered.regionMatches(true, 0, "console:", 0, 8)) {
-                String cmd = rendered.substring(8).trim();
-                if (!cmd.isEmpty()) Bukkit.dispatchCommand(Bukkit.getConsoleSender(), stripSlash(cmd));
+                String cmd = stripSlash(rendered.substring(8).trim());
+                if (!cmd.isEmpty()) {
+                    // Console dispatch belongs on the global region on Folia.
+                    plugin.scheduler().runGlobal(
+                            () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd));
+                }
                 continue;
             }
 
@@ -159,7 +163,10 @@ public class MarketBridgeManager {
             }
 
             if (!rendered.isEmpty()) {
-                Bukkit.dispatchCommand(player, stripSlash(rendered));
+                String cmd = stripSlash(rendered);
+                // Player dispatch rides the player's own entity thread.
+                plugin.scheduler().runEntity(player,
+                        () -> Bukkit.dispatchCommand(player, cmd), () -> { });
             }
         }
 

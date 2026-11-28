@@ -6250,3 +6250,7 @@ log_coreprotect_missing: 'Le journal CoreProtect est activé, mais CoreProtect n
 log_coreprotect_bind_failed: 'CoreProtect est installé, mais l''accroche de journal n''a pas pu lier son API.'
 log_coreprotect_hook_failed: 'Impossible d''activer l''accroche CoreProtect : {ERROR}'
 admin_migrate_unknown_source: '&cSource inconnue. Utilisez griefprevention/gp, griefdefender/gd ou lands, plotsquared/ps.'
+backup_restore_ambiguous: '&cCet identifiant correspond à &f{COUNT}&c points de restauration ({IDS}&c). Tapez plus de caractères.'
+party_member_unknown: '&cAucun membre du groupe nommé &f{PLAYER}&c.'
+party_sidebar_unavailable: '&7Le panneau latéral de groupe n''est pas disponible sur ce serveur — essayez &f/ag party info&7.'
+arena_invalid_id: '&cLes ids d''arène utilisent des lettres minuscules, des chiffres, _ et - (64 max).'

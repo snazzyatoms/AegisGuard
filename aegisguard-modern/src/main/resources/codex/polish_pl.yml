@@ -6239,3 +6239,7 @@ log_coreprotect_missing: 'Zapis CoreProtect jest włączony, ale CoreProtect nie
 log_coreprotect_bind_failed: 'CoreProtect jest zainstalowany, ale zaczepienie zapisu nie mogło użyć jego API.'
 log_coreprotect_hook_failed: 'Nie udało się włączyć zaczepienia CoreProtect: {ERROR}'
 admin_migrate_unknown_source: '&cNieznane źródło. Użyj griefprevention/gp, griefdefender/gd lub lands, plotsquared/ps.'
+backup_restore_ambiguous: '&cTo id pasuje do &f{COUNT}&c punktów przywracania ({IDS}&c). Wpisz więcej znaków.'
+party_member_unknown: '&cBrak członka grupy o nazwie &f{PLAYER}&c.'
+party_sidebar_unavailable: '&7Pasek boczny grupy jest niedostępny na tym serwerze — użyj &f/ag party info&7.'
+arena_invalid_id: '&cId aren używają małych liter, cyfr, _ i - (maks. 64).'

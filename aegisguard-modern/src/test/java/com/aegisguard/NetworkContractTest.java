@@ -108,7 +108,7 @@ class NetworkContractTest {
     void chatRelayDedupesAndNeverRebroadcasts() throws Exception {
         String chat = read(NETWORK.resolve("NetworkChatService.java"));
         assertTrue(chat.contains("mid"), "every relayed message needs a dedupe id");
-        assertTrue(chat.contains("delivered.add(mid)"), "forwarded + polled copies must dedupe");
+        assertTrue(chat.contains("markDelivered(mid)"), "polled copies must dedupe on message id");
         assertTrue(chat.contains("origin.equalsIgnoreCase(n.serverName())"),
                 "own events must be skipped");
         assertTrue(chat.contains("if (from < 0) return;"),

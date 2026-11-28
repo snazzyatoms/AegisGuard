@@ -31,7 +31,7 @@ public final class BeaconService {
     private final BeaconCharges charges;
     private final Map<UUID, Long> lastPromptAt = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastUseAt = new ConcurrentHashMap<>();
-    private final Map<UUID, UUID> pendingRename = new ConcurrentHashMap<>();
+    private final Map<UUID, PendingRename> pendingRename = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastPadGiveAt = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastCreateAt = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastSparkleAt = new ConcurrentHashMap<>();
@@ -569,18 +569,42 @@ public final class BeaconService {
         return false; // never link into a stranger private pad
     }
 
+    /** A rename prompt abandoned for this long is dead — the player walked away. */
+    private static final long RENAME_PROMPT_TTL_MILLIS = 5L * 60L * 1000L;
+
+    private record PendingRename(UUID beaconId, long expiresAt) {}
+
     public boolean hasPendingRename(Player player) {
-        return player != null && pendingRename.containsKey(player.getUniqueId());
+        return player != null && liveRename(player.getUniqueId()) != null;
     }
 
     public void beginRename(Player player, TeleportBeacon beacon) {
         if (player == null || beacon == null) return;
-        pendingRename.put(player.getUniqueId(), beacon.getId());
+        prunePendingRenames();
+        pendingRename.put(player.getUniqueId(),
+                new PendingRename(beacon.getId(), System.currentTimeMillis() + RENAME_PROMPT_TTL_MILLIS));
         send(player, "beacon_rename_prompt", "&eType a new name in chat, or type &fcancel&e.");
     }
 
+    private UUID liveRename(UUID playerId) {
+        PendingRename pending = pendingRename.get(playerId);
+        if (pending == null) return null;
+        if (pending.expiresAt() <= System.currentTimeMillis()) {
+            pendingRename.remove(playerId, pending);
+            return null;
+        }
+        return pending.beaconId();
+    }
+
+    private void prunePendingRenames() {
+        if (pendingRename.size() <= 256) return;
+        long now = System.currentTimeMillis();
+        pendingRename.values().removeIf(v -> v == null || v.expiresAt() <= now);
+    }
+
     public boolean handleRenameChat(Player player, String message) {
-        UUID beaconId = pendingRename.remove(player.getUniqueId());
+        UUID beaconId = liveRename(player.getUniqueId());
+        pendingRename.remove(player.getUniqueId());
         if (beaconId == null) return false;
         TeleportBeacon beacon = store.get(beaconId);
         if (beacon == null || !canManage(player, beacon)) return true;

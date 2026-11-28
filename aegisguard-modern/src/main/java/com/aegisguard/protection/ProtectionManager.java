@@ -56,7 +56,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
+
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -611,12 +611,10 @@ public class ProtectionManager implements Listener {
                 && !to.allowsAllianceEntry(p.getUniqueId(), plugin);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onPlayerQuit(PlayerQuitEvent e) {
-        Player p = e.getPlayer();
-        Plot plot = plugin.store().getPlotAt(p.getLocation());
-        messageCooldowns.remove(p.getUniqueId());
-        mobCleanupCooldowns.remove(p.getUniqueId());
+    /** Drops expired "deadline" entries (value <= now); expired == absent. */
+    private static void pruneDeadlines(Map<UUID, Long> map, long now) {
+        if (map.size() <= 256) return;
+        map.values().removeIf(v -> v == null || v <= now);
     }
 
     // --------------------------------------------------
@@ -1080,6 +1078,7 @@ public class ProtectionManager implements Listener {
         if (messageCooldowns.getOrDefault(p.getUniqueId(), 0L) > now) return;
 
         plugin.runMain(p, () -> p.sendMessage(plugin.msg().color(msg)));
+        pruneDeadlines(messageCooldowns, now);
         messageCooldowns.put(p.getUniqueId(), now + TimeUnit.SECONDS.toMillis(5));
     }
 
@@ -1190,6 +1189,7 @@ public class ProtectionManager implements Listener {
             return;
         }
 
+        pruneDeadlines(mobCleanupCooldowns, now);
         mobCleanupCooldowns.put(player.getUniqueId(), now + TimeUnit.SECONDS.toMillis(intervalSeconds));
         purgePlotHostiles(plot);
     }

@@ -527,6 +527,8 @@ public final class ArenaService {
     public ArenaDefinition createArena(String id) {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("id");
         String key = id.toLowerCase(Locale.ROOT).replace(' ', '_');
+        // Slug charset only — ids are published to the shared network catalog.
+        if (!com.aegisguard.network.NetworkStore.isValidArenaId(key)) return null;
         if (definitions.containsKey(key)) {
             return definitions.get(key);
         }

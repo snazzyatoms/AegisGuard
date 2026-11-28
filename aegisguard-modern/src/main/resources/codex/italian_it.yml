@@ -6247,3 +6247,7 @@ log_coreprotect_missing: 'Il registro CoreProtect è attivo, ma CoreProtect non 
 log_coreprotect_bind_failed: 'CoreProtect è installato, ma l''aggancio di registro non ha potuto usare la sua API.'
 log_coreprotect_hook_failed: 'Impossibile attivare l''aggancio CoreProtect: {ERROR}'
 admin_migrate_unknown_source: '&cFonte sconosciuta. Usa griefprevention/gp, griefdefender/gd o lands, plotsquared/ps.'
+backup_restore_ambiguous: '&cQuesto id corrisponde a &f{COUNT}&c punti di ripristino ({IDS}&c). Digita più caratteri.'
+party_member_unknown: '&cNessun membro del gruppo chiamato &f{PLAYER}&c.'
+party_sidebar_unavailable: '&7La barra laterale del gruppo non è disponibile su questo server — prova &f/ag party info&7.'
+arena_invalid_id: '&cGli id arena usano lettere minuscole, cifre, _ e - (max 64).'

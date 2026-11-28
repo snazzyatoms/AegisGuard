@@ -47,12 +47,33 @@ public final class PartySidebarService {
         this.parties = parties;
     }
 
+    /** Folia has no per-entity scoreboard API — setScoreboard throws there. */
+    private boolean scoreboardsSupported() {
+        try {
+            return plugin == null || !plugin.isFolia();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     public boolean sidebarEnabled() {
-        return plugin.getConfig().getBoolean("party.sidebar.enabled", true);
+        return scoreboardsSupported()
+                && plugin.getConfig().getBoolean("party.sidebar.enabled", true);
     }
 
     public boolean toggle(Player player) {
         if (player == null) return true;
+        if (!scoreboardsSupported()) {
+            try {
+                if (plugin.msg() != null) {
+                    plugin.msg().send(player, "party_sidebar_unavailable");
+                    return true;
+                }
+            } catch (Throwable ignored) { }
+            player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                    "&7The party sidebar is not available on this server — try &f/ag party info&7."));
+            return true;
+        }
         boolean nowHidden = !hidden.remove(player.getUniqueId());
         if (nowHidden) {
             hidden.add(player.getUniqueId());

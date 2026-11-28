@@ -496,9 +496,11 @@ final class SocialCommands extends CommandBase {
                         Map.of("PLAYER", target.getName(), "NAME", current.getName()));
                 if (plugin.getNotificationManager() == null
                         || plugin.getNotificationManager().allowsCategory(target.getUniqueId(), "alliance")) {
-                    sendKey(target, "alliance_invite_received",
-                            "&e{PLAYER} &7invited you to alliance &e{NAME}&7. Use &e/ag alliance accept",
-                            Map.of("PLAYER", p.getName(), "NAME", current.getName()));
+                    plugin.scheduler().runEntity(target, () ->
+                            sendKey(target, "alliance_invite_received",
+                                    "&e{PLAYER} &7invited you to alliance &e{NAME}&7. Use &e/ag alliance accept",
+                                    Map.of("PLAYER", p.getName(), "NAME", current.getName())),
+                            () -> { });
                 }
             }
             case "accept" -> {

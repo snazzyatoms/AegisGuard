@@ -94,7 +94,11 @@ public final class PartyService implements Listener {
             long period = Math.max(20L, plugin.getConfig().getLong("party.sync_interval_seconds", 60L));
             syncTicker = plugin.scheduler().runAsyncRepeating(() -> {
                 if (!networkSyncOn()) return;
-                for (Party party : parties.values()) publishRoster(party);
+                for (Party party : parties.values()) {
+                    // Mirrors with no local member belong to their origin
+                    // backend — republishing them echoes a stale roster.
+                    if (hasLocalMember(party)) publishRoster(party);
+                }
             }, period, period);
         }
         if (trackerTicker == null) {
@@ -240,13 +244,17 @@ public final class PartyService implements Listener {
     // Network roster sync — mirrors of parties that span backends.
     // ------------------------------------------------------------------
 
-    /** Publish this party's full roster to the network event bus. */
+    /**
+     * Publish this party's full roster to the network event bus. An empty
+     * member list IS published — that is the disband signal that dissolves
+     * remote mirrors.
+     */
     public void publishRoster(Party party) {
-        if (party == null || party.isEmpty() || !networkSyncOn()) return;
+        if (party == null || !networkSyncOn()) return;
         Map<String, String> fields = new java.util.HashMap<>();
         fields.put("party", party.getPartyId().toString());
         fields.put("title", party.getName() == null ? "" : party.getName());
-        fields.put("leader", party.getLeaderId().toString());
+        fields.put("leader", party.getLeaderId() == null ? "" : party.getLeaderId().toString());
         fields.put("origin", plugin.network().serverName());
         StringBuilder csv = new StringBuilder();
         for (UUID m : party.getMembers()) {
@@ -260,6 +268,18 @@ public final class PartyService implements Listener {
     }
 
     /**
+     * Whether any member of this party has been online here — online now or
+     * still in the local name cache. Pure remote mirrors (whose members never
+     * touched this backend) return false.
+     */
+    private boolean hasLocalMember(Party party) {
+        for (UUID id : party.getMembers()) {
+            if (Bukkit.getPlayer(id) != null || memberNames.containsKey(id)) return true;
+        }
+        return false;
+    }
+
+    /**
      * Merge a roster event from another backend. Full-replace semantics per
      * party: the publisher's view wins for that party id; concurrent adds on
      * two backends self-heal on the next republication. A local mirror is
@@ -268,10 +288,13 @@ public final class PartyService implements Listener {
      */
     public void applyRemoteRoster(Map<String, String> fields) {
         if (fields == null || !enabled()) return;
-        UUID partyId, leaderId;
+        UUID partyId, leaderId = null;
         try {
             partyId = UUID.fromString(String.valueOf(fields.get("party")));
-            leaderId = UUID.fromString(String.valueOf(fields.get("leader")));
+            String rawLeader = fields.get("leader");
+            if (rawLeader != null && !rawLeader.isBlank()) {
+                leaderId = UUID.fromString(rawLeader);
+            }
         } catch (Throwable t) { return; }
         String title = fields.get("title");
         String origin = fields.get("origin");
@@ -290,17 +313,27 @@ public final class PartyService implements Listener {
                 } catch (Throwable ignored) { }
             }
         }
-        if (memberIds.isEmpty()) return;
+        if (memberIds.isEmpty()) {
+            // Empty roster = the origin disbanded it: dissolve the mirror.
+            Party removed = parties.remove(partyId);
+            if (removed != null) {
+                for (UUID id : new java.util.HashSet<>(removed.getMembers())) {
+                    partyByPlayer.remove(id, removed);
+                }
+                refreshSidebar();
+            }
+            return;
+        }
 
         Party mirror = parties.get(partyId);
         boolean anyLocalOnline = memberIds.stream().anyMatch(id -> Bukkit.getPlayer(id) != null);
-        if (mirror == null && anyLocalOnline) {
+        if (mirror == null && anyLocalOnline && leaderId != null) {
             mirror = new Party(leaderId, title, partyId);
             parties.put(partyId, mirror);
         }
         if (mirror == null) return;
         mirror.setName(title);
-        mirror.setLeaderId(leaderId);
+        if (leaderId != null) mirror.setLeaderId(leaderId);
         for (UUID id : new java.util.HashSet<>(mirror.getMembers())) {
             if (!memberIds.contains(id)) {
                 mirror.removeMember(id);
@@ -308,6 +341,10 @@ public final class PartyService implements Listener {
             }
         }
         for (UUID id : memberIds) {
+            // A player already in a different local party keeps their local
+            // membership — the remote roster does not steal routing.
+            Party current = partyByPlayer.get(id);
+            if (current != null && !current.getPartyId().equals(partyId)) continue;
             mirror.addMember(id);
             partyByPlayer.put(id, mirror);
         }

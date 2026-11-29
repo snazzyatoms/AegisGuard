@@ -4870,6 +4870,9 @@ presence_dir_west: Oeste
 presence_dir_east: Leste
 
 # --- Aegis Frequency (1.4.0) ---
+plot_chat_state_on: '&7Canal: &b{PLOT} &8— privado'
+plot_chat_state_off: '&7Canal: &fpúblico'
+plot_chat_button_hint: '&eClique para alternar.'
 button_plot_chat: '&bFrequência Aegis'
 plot_chat_button_lore:
 - '&7Ative o chat privado do terreno'

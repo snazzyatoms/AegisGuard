@@ -4835,6 +4835,9 @@ presence_dir_west: West
 presence_dir_east: East
 
 # --- Aegis Frequency (1.4.0) ---
+plot_chat_state_on: '&7Channel: &b{PLOT} &8— private'
+plot_chat_state_off: '&7Channel: &fpublic'
+plot_chat_button_hint: '&eClick to toggle.'
 button_plot_chat: '&bAegis Frequency'
 plot_chat_button_lore:
 - '&7Toggle private plot chat'

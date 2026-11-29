@@ -743,8 +743,18 @@ public class PlayerGUI {
                         placeholders = Vars.of();
                     }
                 }
-                // Center-screen popup — action bar renders behind an open inventory.
-                Text.title(player, plugin.gui().tr(player, key, fallback, placeholders), "", 0, 40, 10);
+                // Boss-bar toast — boss bars render above open inventories,
+                // unlike action bars and titles; zero progress shows only text.
+                org.bukkit.boss.BossBar toast = Text.toast(player,
+                        plugin.gui().tr(player, key, fallback, placeholders),
+                        result == com.aegisguard.chat.PlotChatService.ToggleResult.OFF
+                                ? org.bukkit.boss.BarColor.YELLOW : org.bukkit.boss.BarColor.BLUE);
+                if (toast != null) {
+                    plugin.scheduler().runEntityLater(player, toast::removeAll, null, 60);
+                }
+                if (plugin.effects() != null) {
+                    plugin.effects().playSound(player, org.bukkit.Sound.UI_BUTTON_CLICK, 0.5f, 1.4f);
+                }
                 open(player, Page.EXPLORE);
                 return true;
             }

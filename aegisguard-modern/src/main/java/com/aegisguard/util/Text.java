@@ -3,6 +3,9 @@ package com.aegisguard.util;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.ChatColor;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarStyle;
+import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
 
 /**
@@ -57,5 +60,25 @@ public final class Text {
                              int fadeIn, int stay, int fadeOut) {
         if (player == null) return;
         player.sendTitle(color(title), color(subtitle), fadeIn, stay, fadeOut);
+    }
+
+    /**
+     * Floating top-center toast via a boss bar at zero progress — the bar fill
+     * is invisible, so only the text shows. Boss bars render above open
+     * inventory screens, which action bars and titles do not; callers schedule
+     * {@code bar.removeAll()} to dismiss.
+     */
+    public static BossBar toast(Player player, String text, BarColor barColor) {
+        if (player == null) return null;
+        try {
+            BossBar bar = org.bukkit.Bukkit.createBossBar(color(text), barColor, BarStyle.SOLID);
+            bar.setProgress(0.0);
+            bar.setVisible(true);
+            bar.addPlayer(player);
+            return bar;
+        } catch (Throwable t) {
+            send(player, text);
+            return null;
+        }
     }
 }

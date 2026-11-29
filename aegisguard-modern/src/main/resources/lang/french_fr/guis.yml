@@ -3930,6 +3930,9 @@ beacon_link_status_unlinked: '&cPas encore liée.'
 beacon_confirm_cancel_lore:
 - '&7Restez où vous êtes.'
 # --- Aegis Frequency (1.4.0) ---
+plot_chat_state_on: '&7Canal : &b{PLOT} &8— privé'
+plot_chat_state_off: '&7Canal : &fpublic'
+plot_chat_button_hint: '&eCliquez pour basculer.'
 button_plot_chat: '&bFréquence Aegis'
 plot_chat_button_lore:
 - '&7Active le chat privé de parcelle'

@@ -3929,6 +3929,9 @@ beacon_link_status_unlinked: '&cNon ancora collegato.'
 beacon_confirm_cancel_lore:
 - '&7Resta dove sei.'
 # --- Aegis Frequency (1.4.0) ---
+plot_chat_state_on: '&7Canale: &b{PLOT} &8— privato'
+plot_chat_state_off: '&7Canale: &fpubblico'
+plot_chat_button_hint: '&eClicca per alternare.'
 button_plot_chat: '&bFrequenza Aegis'
 plot_chat_button_lore:
 - '&7Attiva la chat privata del lotto'

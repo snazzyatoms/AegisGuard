@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Text;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -74,6 +75,10 @@ public class PlayerGUI {
 
     private String t(Player p, String key, String fallback) {
         return plugin.gui().tr(p, key, fallback);
+    }
+
+    private String t(Player p, String key, String fallback, Map<String, String> vars) {
+        return plugin.gui().tr(p, key, fallback, vars);
     }
 
     private List<String> tl(Player p, String key, List<String> fallback) {
@@ -410,12 +415,19 @@ public class PlayerGUI {
             ));
         }
         if (ctx.showPlotChat) {
+            com.aegisguard.chat.PlotChatService chat = plugin.plotChat();
+            boolean tuned = chat != null && chat.isTuned(player.getUniqueId());
+            String stateKey = tuned ? "plot_chat_state_on" : "plot_chat_state_off";
+            String stateFallback = tuned ? "&7Channel: &b{PLOT} &8— private" : "&7Channel: &fpublic";
+            Map<String, String> stateVars = tuned
+                    ? Vars.of("PLOT", chat.plotLabel(chat.resolvePlot(player)))
+                    : Vars.of();
             inv.setItem(SLOT_CAT_C, GUIManager.createItem(
-                    Material.GOAT_HORN,
+                    tuned ? Material.GOAT_HORN : Material.GRAY_DYE,
                     t(player, "button_plot_chat", "&bAegis Frequency"),
-                    tl(player, "plot_chat_button_lore", List.of(
-                            "&7Toggle private plot chat",
-                            "&7for members of this claim."))
+                    List.of(
+                            t(player, stateKey, stateFallback, stateVars),
+                            t(player, "plot_chat_button_hint", "&eClick to toggle."))
             ));
         }
         if (ctx.showArena) {
@@ -731,10 +743,8 @@ public class PlayerGUI {
                         placeholders = Vars.of();
                     }
                 }
-                player.closeInventory();
-                player.sendMessage(GUIManager.color(
-                        t(player, "prefix", "&8[&bAegisGuard&8]&r ")
-                                + plugin.gui().tr(player, key, fallback, placeholders)));
+                Text.actionBar(player, plugin.gui().tr(player, key, fallback, placeholders));
+                open(player, Page.EXPLORE);
                 return true;
             }
             case SLOT_CAT_D -> {

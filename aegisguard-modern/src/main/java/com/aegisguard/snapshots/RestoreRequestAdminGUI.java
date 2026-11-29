@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.gui.GuiClicks;
@@ -90,7 +91,7 @@ public final class RestoreRequestAdminGUI {
                 boolean isArmed = request.id().equals(armed);
                 String when = new SimpleDateFormat("MMM d, HH:mm", Locale.ROOT)
                         .format(new Date(request.snapshotTimestamp()));
-                Map<String, String> ph = Map.of(
+                Map<String, String> ph = Vars.of(
                         "PLAYER", request.requesterName(),
                         "PLOT", request.plotName(),
                         "TIME", when,

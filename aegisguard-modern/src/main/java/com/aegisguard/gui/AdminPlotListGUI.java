@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -134,7 +135,7 @@ public class AdminPlotListGUI {
                 ? plugin.gui().title(player, "admin_plot_list_title", "&cPlot Registry")
                 : plugin.gui().title(player, "admin_plot_list_owner_title",
                         "&cPlots: " + (filterOwnerName == null ? "?" : filterOwnerName),
-                        java.util.Map.of("PLAYER", filterOwnerName == null ? "?" : filterOwnerName));
+                        Vars.of("PLAYER", filterOwnerName == null ? "?" : filterOwnerName));
         String title = clampTitleWithSuffix(baseTitle, suffix);
 
         Inventory inv = Bukkit.createInventory(new PlotListHolder(allPlots, page, ownerFilter, filterOwnerName), 54, title);
@@ -175,7 +176,7 @@ public class AdminPlotListGUI {
                 // Name: localized with placeholder
                 String rawName = null;
                 try {
-                    if (plugin.codex() != null) rawName = plugin.codex().tr(player, "admin_plot_item_name", Map.of("OWNER", ownerName));
+                    if (plugin.codex() != null) rawName = plugin.codex().tr(player, "admin_plot_item_name", Vars.of("OWNER", ownerName));
                 } catch (Throwable ignored) {}
 
                 String name = GUIManager.safeText(
@@ -320,7 +321,7 @@ public class AdminPlotListGUI {
                 } catch (Throwable t) {
                     plugin.getLogger().warning("[AdminPlotListGUI] removePlot failed: " + t.getMessage());
                 }
-                plugin.msg().send(player, "admin_plot_deleted", Map.of("PLAYER", plot.getOwnerName()));
+                plugin.msg().send(player, "admin_plot_deleted", Vars.of("PLAYER", plot.getOwnerName()));
                 plugin.effects().playUnclaim(player);
                 openFiltered(player, holder.getOwnerFilter(), holder.getOwnerName(), currentPage);
             });
@@ -349,7 +350,7 @@ public class AdminPlotListGUI {
                     com.aegisguard.travel.SafeTravelService.Kind.STAFF);
             if (!result.isSuccess()) return;
 
-            plugin.msg().send(player, "admin_plot_teleport", Map.of("PLAYER", plot.getOwnerName()));
+            plugin.msg().send(player, "admin_plot_teleport", Vars.of("PLAYER", plot.getOwnerName()));
             plugin.effects().playConfirm(player);
             player.closeInventory();
         } else {

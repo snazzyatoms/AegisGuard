@@ -1,5 +1,6 @@
 package com.aegisguard.lockdown;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
@@ -74,7 +75,7 @@ public class LockdownService {
             plugin.getDiscord().sendEventKey("lockdown",
                     "discord_event_lockdown_title", "Emergency lockdown activated",
                     "discord_event_lockdown_description", "{PLAYER} activated lockdown for {PLOT}.",
-                    java.util.Map.of("PLAYER", actorName == null ? "" : actorName, "PLOT", plotLabel(plot)),
+                    Vars.of("PLAYER", actorName == null ? "" : actorName, "PLOT", plotLabel(plot)),
                     0xE53935);
         }
 
@@ -93,7 +94,7 @@ public class LockdownService {
                     plugin.getNotificationManager().notifyCategory(id, "lockdown",
                             "lockdown_activated_notify",
                             "&cEmergency Lockdown activated on &f{PLOT}&c.",
-                            java.util.Map.of("PLOT", plotLabel(plot)));
+                            Vars.of("PLOT", plotLabel(plot)));
                 }
             }
         } catch (Throwable ignored) {}

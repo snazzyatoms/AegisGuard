@@ -1,5 +1,6 @@
 package com.aegisguard.admin;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.snapshots.ClaimSnapshot;
@@ -192,7 +193,7 @@ public final class DoctorRepairService {
             if (plot != null) {
                 plugin.store().savePlotSync(plot);
                 plugin.territoryLife().logKey(plotId, null, "DOCTOR_REPAIR",
-                        "activity_detail_doctor_repair", "Doctor repaired inconsistent territory state.", java.util.Map.of());
+                        "activity_detail_doctor_repair", "Doctor repaired inconsistent territory state.", Vars.of());
             }
         }
         plugin.territoryLife().save();

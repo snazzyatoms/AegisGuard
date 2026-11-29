@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
@@ -126,7 +127,7 @@ public abstract class CommandBase {
                 "&6Group Update",
                 "notify_group_treasury_low",
                 "&e{GROUP}'s treasury is running low. Remaining balance: &6{BALANCE}&e.",
-                Map.of(
+                Vars.of(
                         "GROUP", group.getName(),
                         "BALANCE", formattedBalance
                 )

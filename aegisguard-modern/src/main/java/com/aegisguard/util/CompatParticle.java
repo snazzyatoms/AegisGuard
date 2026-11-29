@@ -8,7 +8,7 @@ import java.util.Map;
 /** Resolves particle names across the legacy and current Bukkit enum naming schemes. */
 public final class CompatParticle {
 
-    private static final Map<String, String> MODERN_ALIASES = Map.of(
+    private static final Map<String, String> MODERN_ALIASES = Vars.of(
             "VILLAGER_HAPPY", "HAPPY_VILLAGER",
             "FIREWORKS_SPARK", "FIREWORK",
             "SMOKE_LARGE", "LARGE_SMOKE",

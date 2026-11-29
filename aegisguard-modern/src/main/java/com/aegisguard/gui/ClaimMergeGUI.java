@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claim.ClaimMergeMath;
 import com.aegisguard.claimblocks.ClaimBlockManager;
@@ -303,7 +304,7 @@ public class ClaimMergeGUI {
             plugin.territoryLife().logKey(base.getPlotId(), player.getUniqueId(), "CLAIM_MERGE",
                     "activity_detail_claim_merge",
                     "Merged plot " + other.getPlotId() + " into " + base.getPlotId(),
-                    java.util.Map.of("OTHER", String.valueOf(other.getPlotId()), "BASE", String.valueOf(base.getPlotId())));
+                    Vars.of("OTHER", String.valueOf(other.getPlotId()), "BASE", String.valueOf(base.getPlotId())));
             player.sendMessage(GUIManager.color(tr(player, "claim_merge_success",
                     "&aClaims merged successfully.")));
             plugin.effects().playConfirm(player);
@@ -318,19 +319,19 @@ public class ClaimMergeGUI {
             plugin.store().savePlot(other);
             fail(player, "claim_merge_failed_rollback",
                     "&cMerge failed and was rolled back: &7{ERROR}",
-                    Map.of("ERROR", t.getMessage() == null ? "unknown error" : t.getMessage()));
+                    Vars.of("ERROR", t.getMessage() == null ? "unknown error" : t.getMessage()));
         }
     }
 
     private Map<String, String> mergeFailVars(MergeCheck check) {
         if (check != null && "claim_merge_insufficient_blocks".equals(check.key())) {
-            return Map.of("COST", String.valueOf(mergeCost()));
+            return Vars.of("COST", String.valueOf(mergeCost()));
         }
-        return Map.of();
+        return Vars.of();
     }
 
     private void fail(Player player, String key, String fallback) {
-        fail(player, key, fallback, Map.of());
+        fail(player, key, fallback, Vars.of());
     }
 
     private void fail(Player player, String key, String fallback, Map<String, String> vars) {

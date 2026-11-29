@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.admin.AdminDiagnostics;
 import com.aegisguard.admin.DoctorRepairService;
@@ -112,7 +113,7 @@ public final class DoctorRepairGUI {
         plugin.runSync(() -> {
             DoctorRepairService.RepairResult result = DoctorRepairService.repair(plugin);
             plugin.runMain(player, () -> {
-                send(player, "doctor_repair_complete", "&aDoctor repaired {PLOTS} plot(s); {REMAINING} issue(s) remain.", Map.of(
+                send(player, "doctor_repair_complete", "&aDoctor repaired {PLOTS} plot(s); {REMAINING} issue(s) remain.", Vars.of(
                         "PLOTS", Integer.toString(result.repairedPlots()),
                         "REMAINING", Integer.toString(result.after().issues().size())
                 ));
@@ -127,10 +128,10 @@ public final class DoctorRepairGUI {
             try {
                 Path report = AdminDiagnostics.writeReport(plugin);
                 plugin.runMain(player, () -> send(player, "doctor_report_saved", "&aDoctor report saved: &f{FILE}",
-                        Map.of("FILE", report.getFileName().toString())));
+                        Vars.of("FILE", report.getFileName().toString())));
             } catch (Exception error) {
                 plugin.runMain(player, () -> send(player, "doctor_report_failed", "&cDoctor report failed: {ERROR}",
-                        Map.of("ERROR", safe(error.getMessage()))));
+                        Vars.of("ERROR", safe(error.getMessage()))));
             }
         });
     }
@@ -158,7 +159,7 @@ public final class DoctorRepairGUI {
         Inventory inventory = Bukkit.createInventory(new DoctorHolder(requestId, result, confirmation), 54, title);
         fill(inventory);
 
-        Map<String, String> summary = Map.of(
+        Map<String, String> summary = Vars.of(
                 "PLOTS", Integer.toString(result.plotsScanned()),
                 "ISSUES", Integer.toString(result.issues().size()),
                 "CRITICAL", Long.toString(result.criticalCount()),
@@ -244,7 +245,7 @@ public final class DoctorRepairGUI {
                 case INFO -> Material.LIGHT_BLUE_STAINED_GLASS;
             };
             String code = issue.code().toLowerCase(Locale.ROOT);
-            Map<String, String> values = Map.of(
+            Map<String, String> values = Vars.of(
                     "CODE", issue.code(),
                     "PLOT", issue.plotId() == null ? "-" : issue.plotId().toString(),
                     "DETAIL", issue.message()
@@ -281,7 +282,7 @@ public final class DoctorRepairGUI {
             if (slot >= 45) break;
             long remainingHours = Math.max(0L, (contract.expiresAt() - now) / 3_600_000L);
             boolean expired = contract.expiresAt() <= now;
-            Map<String, String> vars = Map.of(
+            Map<String, String> vars = Vars.of(
                     "PLOT", String.valueOf(contract.plotId()),
                     "RENTER", String.valueOf(contract.renterId()),
                     "HOURS", Long.toString(remainingHours)
@@ -331,7 +332,7 @@ public final class DoctorRepairGUI {
     }
 
     private void send(Player player, String key, String fallback) {
-        send(player, key, fallback, Map.of());
+        send(player, key, fallback, Vars.of());
     }
 
     private void send(Player player, String key, String fallback, Map<String, String> values) {

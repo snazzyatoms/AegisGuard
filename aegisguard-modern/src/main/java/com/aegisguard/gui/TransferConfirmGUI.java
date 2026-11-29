@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
@@ -132,7 +133,7 @@ public class TransferConfirmGUI {
         life.clearOffer(plot.getPlotId());
         life.logKey(plot.getPlotId(), actor.getUniqueId(), "OWNERSHIP_TRANSFER_SETTLE",
                 "activity_detail_transfer_settle",
-                "Cleared rentals/deposits before ownership transfer.", java.util.Map.of());
+                "Cleared rentals/deposits before ownership transfer.", Vars.of());
     }
 
     private boolean canTransfer(Player owner, Plot plot, UUID recipient) {

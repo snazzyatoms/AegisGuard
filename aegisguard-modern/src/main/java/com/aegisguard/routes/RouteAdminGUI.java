@@ -1,5 +1,6 @@
 package com.aegisguard.routes;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
 import org.bukkit.Bukkit;
@@ -98,7 +99,7 @@ public class RouteAdminGUI {
                     ? t(player, "routes_admin_enabled", "&aEnabled")
                     : t(player, "routes_admin_disabled", "&cDisabled")));
             lore.add(GUIManager.color(t(player, "routes_admin_checkpoints_line",
-                    Map.of("COUNT", String.valueOf(route.size())),
+                    Vars.of("COUNT", String.valueOf(route.size())),
                     "&7Checkpoints: &f{COUNT}")));
             lore.add(" ");
             lore.add(GUIManager.color(t(player, "routes_admin_click_edit", "&eClick to edit.")));
@@ -139,7 +140,7 @@ public class RouteAdminGUI {
         List<String> header = new ArrayList<>();
         header.add(GUIManager.color("&7" + route.getName()));
         header.add(GUIManager.color(t(player, "routes_admin_checkpoints_line",
-                Map.of("COUNT", String.valueOf(route.size())),
+                Vars.of("COUNT", String.valueOf(route.size())),
                 "&7Checkpoints: &f{COUNT}")));
         inv.setItem(4, GUIManager.createItem(Material.NAME_TAG, "&e" + route.getName(), header));
 
@@ -158,14 +159,14 @@ public class RouteAdminGUI {
 
         inv.setItem(14, GUIManager.createItem(Material.GOLD_INGOT,
                 t(player, "routes_admin_reward_money_name",
-                        Map.of("AMOUNT", String.valueOf(route.getRewardMoney())),
+                        Vars.of("AMOUNT", String.valueOf(route.getRewardMoney())),
                         "&6Money Reward: {AMOUNT}"),
                 tl(player, "routes_admin_reward_money_lore", List.of(
                         "&7Click to cycle: 0 → 10 → 25 → 50 → 100."))));
 
         inv.setItem(16, GUIManager.createItem(Material.EMERALD,
                 t(player, "routes_admin_reward_blocks_name",
-                        Map.of("AMOUNT", String.valueOf(route.getRewardClaimBlocks())),
+                        Vars.of("AMOUNT", String.valueOf(route.getRewardClaimBlocks())),
                         "&bClaim Blocks: {AMOUNT}"),
                 tl(player, "routes_admin_reward_blocks_lore", List.of(
                         "&7Click to cycle: 0 → 25 → 50 → 100 → 250."))));
@@ -204,7 +205,7 @@ public class RouteAdminGUI {
                     loc.getX(), loc.getY(), loc.getZ(),
                     plugin.routes().defaultCheckpointRadius()));
             plugin.routes().saveRoute(route);
-            plugin.msg().send(player, "routes_admin_created", Map.of("NAME", route.getName()));
+            plugin.msg().send(player, "routes_admin_created", Vars.of("NAME", route.getName()));
             plugin.effects().playConfirm(player);
             openEdit(player, route);
             return;
@@ -244,7 +245,7 @@ public class RouteAdminGUI {
                     plugin.routes().defaultCheckpointRadius()));
             plugin.routes().saveRoute(route);
             plugin.msg().send(player, "routes_admin_checkpoint_added",
-                    Map.of("COUNT", String.valueOf(route.size())));
+                    Vars.of("COUNT", String.valueOf(route.size())));
             plugin.effects().playConfirm(player);
             openEdit(player, route);
             return;
@@ -270,7 +271,7 @@ public class RouteAdminGUI {
 
         if (slot == 22) {
             plugin.routes().deleteRoute(route.getId());
-            plugin.msg().send(player, "routes_admin_deleted", Map.of("NAME", route.getName()));
+            plugin.msg().send(player, "routes_admin_deleted", Vars.of("NAME", route.getName()));
             plugin.effects().playConfirm(player);
             open(player);
         }

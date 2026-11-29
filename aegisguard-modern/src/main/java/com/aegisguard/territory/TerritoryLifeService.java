@@ -1,5 +1,6 @@
 package com.aegisguard.territory;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.api.events.PlotDeleteEvent;
@@ -445,7 +446,7 @@ public final class TerritoryLifeService implements Listener {
             if (!plugin.vault().has(renter, contract.rent())
                     || !plugin.vault().charge(renter, contract.rent())) {
                 queueNoticeKey(contract.renterId(), "rental_auto_renew_insufficient",
-                        "&cAuto-renew failed: insufficient funds. Your rental expires soon.", Map.of());
+                        "&cAuto-renew failed: insufficient funds. Your rental expires soon.", Vars.of());
                 continue;
             }
             if (!plugin.vault().deposit(owner, contract.rent())) {
@@ -453,7 +454,7 @@ public final class TerritoryLifeService implements Listener {
                     addSettlement(contract.renterId(), contract.rent(), "Failed auto-renew refund");
                 }
                 queueNoticeKey(contract.renterId(), "rental_auto_renew_payment_failed",
-                        "&cAuto-renew payment failed. No time was added.", Map.of());
+                        "&cAuto-renew payment failed. No time was added.", Vars.of());
                 continue;
             }
             contract.extendFrom(now);
@@ -461,10 +462,10 @@ public final class TerritoryLifeService implements Listener {
             renewed++;
             queueNoticeKey(contract.renterId(), "rental_auto_renewed_renter",
                     "&aRental auto-renewed for &e{DAYS} day(s)&a.",
-                    Map.of("DAYS", String.valueOf(contract.termDays())));
+                    Vars.of("DAYS", String.valueOf(contract.termDays())));
             queueNoticeKey(contract.ownerId(), "rental_auto_renewed_owner",
                     "&aA rental contract auto-renewed for &e{DAYS} day(s)&a.",
-                    Map.of("DAYS", String.valueOf(contract.termDays())));
+                    Vars.of("DAYS", String.valueOf(contract.termDays())));
         }
         return renewed;
     }
@@ -481,7 +482,7 @@ public final class TerritoryLifeService implements Listener {
         if (plugin.vault() != null && plugin.vault().deposit(renter, contract.deposit())) {
             queueNoticeKey(contract.renterId(), "rental_deposit_refunded",
                     "&aRental deposit refunded: &6{AMOUNT}&a.",
-                    Map.of("AMOUNT", String.valueOf(contract.deposit())));
+                    Vars.of("AMOUNT", String.valueOf(contract.deposit())));
             return;
         }
         addSettlement(contract.renterId(), contract.deposit(), reason);
@@ -541,7 +542,7 @@ public final class TerritoryLifeService implements Listener {
         Player online = Bukkit.getPlayer(settlement.playerId());
         if (online == null || plugin.codex() == null) return fallback;
         String localized = plugin.codex().tr(online, "settlement_delivered",
-                Map.of("AMOUNT", String.valueOf(settlement.amount())));
+                Vars.of("AMOUNT", String.valueOf(settlement.amount())));
         if (localized == null || localized.isBlank() || localized.equals("settlement_delivered")) return fallback;
         return localized;
     }
@@ -586,7 +587,7 @@ public final class TerritoryLifeService implements Listener {
 
     public void queueNoticeKey(UUID playerId, String key, String fallback, Map<String, String> placeholders) {
         if (playerId == null) return;
-        Map<String, String> ph = placeholders == null ? Map.of() : placeholders;
+        Map<String, String> ph = placeholders == null ? Vars.of() : placeholders;
         Player online = Bukkit.getPlayer(playerId);
         String message = null;
         if (plugin.codex() != null) {
@@ -624,7 +625,7 @@ public final class TerritoryLifeService implements Listener {
         logKey(event.getPlotId(), event.getPlayerId(), "PLOT_CLAIMED",
                 "activity_detail_plot_claimed",
                 "Territory claimed in " + world + ".",
-                Map.of("WORLD", world));
+                Vars.of("WORLD", world));
     }
 
     @EventHandler
@@ -633,7 +634,7 @@ public final class TerritoryLifeService implements Listener {
         refundDeposit(contract, "Deposit after plot deletion");
         clearOffer(event.getPlotId());
         logKey(event.getPlotId(), null, "PLOT_DELETED",
-                "activity_detail_plot_deleted", "Territory removed.", Map.of());
+                "activity_detail_plot_deleted", "Territory removed.", Vars.of());
     }
 
     public DiscoveryMeta discovery(UUID plotId) {
@@ -666,7 +667,7 @@ public final class TerritoryLifeService implements Listener {
         meta.lastVisit = System.currentTimeMillis();
         if (plugin.getConfig().getBoolean("territory_activity.log_visits", false)) {
             logKey(plotId, visitorId, "VISIT", "activity_detail_visit",
-                    "Plot visited through discovery or travel.", Map.of());
+                    "Plot visited through discovery or travel.", Vars.of());
         }
         if (plugin.horizons() != null) {
             plugin.store().getAllPlots().stream()

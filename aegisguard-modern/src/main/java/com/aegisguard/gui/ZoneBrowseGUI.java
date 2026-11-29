@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
@@ -284,7 +285,7 @@ public class ZoneBrowseGUI {
             plugin.effects().playConfirm(player);
             send(player, "zone_extend_success",
                     "&aRental extended for &f{ZONE}&a. New expiry: &f{TIME}",
-                    Map.of("ZONE", safeZoneName(zone), "TIME", zone.getRemainingTimeFormatted()));
+                    Vars.of("ZONE", safeZoneName(zone), "TIME", zone.getRemainingTimeFormatted()));
             plugin.gui().myRentals().open(player);
             return;
         }
@@ -309,18 +310,18 @@ public class ZoneBrowseGUI {
 
         send(player, "zone_rented_success",
                 "&aYou are now renting &f{ZONE}&a for &6{PRICE}&a.",
-                Map.of("ZONE", safeZoneName(zone),
+                Vars.of("ZONE", safeZoneName(zone),
                         "PRICE", plugin.eco().format(zone.getRentPrice(), CurrencyType.VAULT)));
         if (deposit > 0.0D) {
             send(player, "zone_deposit_held",
                     "&7Security deposit held: &6{DEPOSIT}",
-                    Map.of("DEPOSIT", plugin.eco().format(deposit, CurrencyType.VAULT)));
+                    Vars.of("DEPOSIT", plugin.eco().format(deposit, CurrencyType.VAULT)));
         }
 
         Player ownerOnline = Bukkit.getPlayer(plot.getOwner());
         if (ownerOnline != null && !ownerOnline.getUniqueId().equals(player.getUniqueId())) {
             plugin.msg().send(ownerOnline, "zone_rented",
-                    java.util.Map.of(
+                    Vars.of(
                             "PLAYER", player.getName(),
                             "ZONE", safeZoneName(zone)
                     ));

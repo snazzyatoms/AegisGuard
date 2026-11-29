@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
@@ -54,7 +55,7 @@ public class PlotCosmeticsGUI {
             return;
         }
         if (!plugin.modules().on(com.aegisguard.config.Modules.Id.COSMETICS)) {
-            plugin.msg().send(player, "module_disabled", java.util.Map.of("MODULE", "Cosmetics"));
+            plugin.msg().send(player, "module_disabled", Vars.of("MODULE", "Cosmetics"));
             return;
         }
 
@@ -127,7 +128,7 @@ public class PlotCosmeticsGUI {
                 // Effect line (vars)
                 lore.add(tv(player,
                         "cosmetics_effect_line",
-                        Map.of("EFFECT", (particleName == null ? "?" : particleName)),
+                        Vars.of("EFFECT", (particleName == null ? "?" : particleName)),
                         "&7Effect: &f" + (particleName == null ? "?" : particleName)
                 ));
                 lore.add(" ");
@@ -137,7 +138,7 @@ public class PlotCosmeticsGUI {
                 } else if (price > 0 && !plugin.isAdmin(player)) {
                     lore.add(tv(player,
                             "cosmetics_cost_line",
-                            Map.of("AMOUNT", plugin.eco().format(price, type)),
+                            Vars.of("AMOUNT", plugin.eco().format(price, type)),
                             "&7Cost: &e" + plugin.eco().format(price, type)
                     ));
                     lore.add(t(player, "cosmetics_click_buy", "&eLeft-Click: &7Buy"));
@@ -245,7 +246,7 @@ public class PlotCosmeticsGUI {
                 plugin.msg().send(
                         player,
                         "need_vault",
-                        Map.of("AMOUNT", plugin.eco().format(price, CurrencyType.VAULT))
+                        Vars.of("AMOUNT", plugin.eco().format(price, CurrencyType.VAULT))
                 );
                 plugin.effects().playError(player);
                 return;

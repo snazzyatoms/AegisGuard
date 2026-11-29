@@ -1,5 +1,6 @@
 package com.aegisguard.succession;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
@@ -42,7 +43,7 @@ public final class StewardshipGUI {
 
         inv.setItem(10, GUIManager.createItem(Material.NETHERITE_HELMET,
                 t(player, "stewardship_owner_name", "&cOwner: &f{PLAYER}",
-                        Map.of("PLAYER", safeName(plot.getOwner(), plot.getOwnerName()))),
+                        Vars.of("PLAYER", safeName(plot.getOwner(), plot.getOwnerName()))),
                 List.of(t(player, "stewardship_owner_lore", "&7The current plot owner."))));
 
         List<String> coOwners = new ArrayList<>();
@@ -60,7 +61,7 @@ public final class StewardshipGUI {
         UUID heir = plot.getHeir();
         inv.setItem(14, GUIManager.createItem(Material.ENCHANTED_BOOK,
                 t(player, "stewardship_heir_name", "&dHeir: &f{PLAYER}",
-                        Map.of("PLAYER", heir == null ? t(player, "stewardship_heir_none", "None")
+                        Vars.of("PLAYER", heir == null ? t(player, "stewardship_heir_none", "None")
                                 : safeName(heir, null))),
                 List.of(t(player, "stewardship_heir_lore",
                         "&7Use &e/ag heir <player>&7 while standing here."))));

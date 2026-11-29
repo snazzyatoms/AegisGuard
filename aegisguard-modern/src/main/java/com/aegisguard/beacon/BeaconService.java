@@ -1,5 +1,6 @@
 package com.aegisguard.beacon;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.ArenaRun;
 import com.aegisguard.config.Modules;
@@ -118,7 +119,7 @@ public final class BeaconService {
                 if (wait > 0) {
                     send(player, "beacon_give_cooldown",
                             "&eYou can request more pads in &f{SECONDS}&e second(s).",
-                            Map.of("SECONDS", String.valueOf(Math.max(1L, wait / 1000L))));
+                            Vars.of("SECONDS", String.valueOf(Math.max(1L, wait / 1000L))));
                     return false;
                 }
             }
@@ -154,7 +155,7 @@ public final class BeaconService {
         lastPadGiveAt.put(player.getUniqueId(), System.currentTimeMillis());
         send(player, "beacon_give_ok",
                 "&aReceived &f{COUNT}&a pad(s). Place them, then sneak-right-click to bind. Any allowed pad block also works.",
-                Map.of("COUNT", String.valueOf(amount)));
+                Vars.of("COUNT", String.valueOf(amount)));
         if (plugin.effects() != null) plugin.effects().playConfirm(player);
         return true;
     }
@@ -619,7 +620,7 @@ public final class BeaconService {
         }
         beacon.setName(cleaned);
         store.put(beacon);
-        send(player, "beacon_renamed", "&aBeacon renamed to &f{NAME}&a.", Map.of("NAME", beacon.getName()));
+        send(player, "beacon_renamed", "&aBeacon renamed to &f{NAME}&a.", Vars.of("NAME", beacon.getName()));
         return true;
     }
 
@@ -818,7 +819,7 @@ public final class BeaconService {
                     if (wait > 0) {
                         send(player, "travel_fail_cooldown",
                                 "&cTravel is cooling down. Try again in &e{SECONDS}&c second(s).",
-                                Map.of("SECONDS", String.valueOf(Math.max(1L, wait / 1000L))));
+                                Vars.of("SECONDS", String.valueOf(Math.max(1L, wait / 1000L))));
                         return;
                     }
                 }
@@ -898,7 +899,7 @@ public final class BeaconService {
                     if (wait > 0) {
                         send(player, "travel_fail_cooldown",
                                 "&cTravel is cooling down. Try again in &e{SECONDS}&c second(s).",
-                                Map.of("SECONDS", String.valueOf(Math.max(1L, wait / 1000L))));
+                                Vars.of("SECONDS", String.valueOf(Math.max(1L, wait / 1000L))));
                         return;
                     }
                 }
@@ -944,11 +945,11 @@ public final class BeaconService {
                         charges.payoutOwner(cost);
                         plugin.safeTravel().recordRecentDestination(player.getUniqueId(), destPlot.getPlotId());
                         flash(player, destLoc);
-                        send(player, "beacon_arrived", "&aArrived at &f{NAME}&a.", Map.of("NAME", dest.getName()));
+                        send(player, "beacon_arrived", "&aArrived at &f{NAME}&a.", Vars.of("NAME", dest.getName()));
                         if (!cost.isFree() && cost.payOwner() != null) {
                             send(player, "beacon_paid_owner",
                                     "&7Maintenance fee paid: &f{VAULT} &7/ &a{BLOCKS} ClaimBlocks.",
-                                    Map.of("VAULT", charges.vaultLabel(cost.vault()),
+                                    Vars.of("VAULT", charges.vaultLabel(cost.vault()),
                                             "BLOCKS", String.valueOf(cost.claimBlocks())));
                         }
                         if (plugin.effects() != null) plugin.effects().playConfirm(player);
@@ -1059,7 +1060,7 @@ public final class BeaconService {
     }
 
     public void send(Player player, String key, String fallback) {
-        send(player, key, fallback, Map.of());
+        send(player, key, fallback, Vars.of());
     }
 
     public void send(Player player, String key, String fallback, Map<String, String> vars) {

@@ -1,5 +1,6 @@
 package com.aegisguard.hooks;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.api.events.PlotDeleteEvent;
@@ -34,7 +35,7 @@ public class DiscordEventListener implements Listener {
         plugin.getDiscord().sendEventKey("claim_create",
                 "discord_event_claim_create_title", "Plot claimed",
                 "discord_event_claim_create_description", "{PLAYER} claimed {PLOT} in {WORLD}.",
-                Map.of(
+                Vars.of(
                         "PLAYER", actor,
                         "PLOT", plotName(plot),
                         "WORLD", plot == null || plot.getWorldName() == null ? "?" : plot.getWorldName()),
@@ -48,7 +49,7 @@ public class DiscordEventListener implements Listener {
         plugin.getDiscord().sendEventKey("claim_delete",
                 "discord_event_claim_delete_title", "Plot deleted",
                 "discord_event_claim_delete_description", "{PLOT} owned by {OWNER} was deleted.",
-                Map.of(
+                Vars.of(
                         "PLOT", plotName(plot),
                         "OWNER", plot == null || plot.getOwnerName() == null ? "?" : plot.getOwnerName()),
                 RED);

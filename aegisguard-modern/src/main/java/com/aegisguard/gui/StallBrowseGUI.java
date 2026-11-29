@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.MarketStall;
 import com.aegisguard.data.Plot;
@@ -181,7 +182,7 @@ public class StallBrowseGUI {
                 new StallPreviewHolder(plot, stall.getStorageKey()),
                 54,
                 plugin.gui().title(player, "market_stall_preview_title", "&6TradeStall: {STALL}",
-                        Map.of("STALL", shortenTitle(stall.getTitle())))
+                        Vars.of("STALL", shortenTitle(stall.getTitle())))
         );
 
         ItemStack filler = GUIManager.getFiller();

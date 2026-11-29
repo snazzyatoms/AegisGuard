@@ -1,5 +1,6 @@
 package com.aegisguard.gatherings;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
@@ -50,19 +51,19 @@ public final class GatheringGUI {
         inv.setItem(4, GUIManager.createItem(Material.CAMPFIRE,
                 t(player, "gathering_status_name", "&6Open House"),
                 List.of(
-                        t(player, "gathering_status_plot", "&7Plot: &f{PLOT}", Map.of("PLOT", plotName)),
+                        t(player, "gathering_status_plot", "&7Plot: &f{PLOT}", Vars.of("PLOT", plotName)),
                         t(player, "gathering_status_state", live == null ? "&7Not running." : "&aLive for &f{REMAINING}",
-                                Map.of("REMAINING", remaining)),
+                                Vars.of("REMAINING", remaining)),
                         t(player, "gathering_status_hint", "&7Visitors find you on Atlas Discover → Live.")
                 )));
 
         int shortMins = service.minMinutes();
         int defaultMins = service.defaultMinutes();
         inv.setItem(11, GUIManager.createItem(Material.CLOCK,
-                t(player, "gathering_start_short", "&aStart {MINUTES}m", Map.of("MINUTES", String.valueOf(shortMins))),
+                t(player, "gathering_start_short", "&aStart {MINUTES}m", Vars.of("MINUTES", String.valueOf(shortMins))),
                 List.of(t(player, "gathering_start_lore", "&eClick to open the house."))));
         inv.setItem(12, GUIManager.createItem(Material.CLOCK,
-                t(player, "gathering_start_default", "&aStart {MINUTES}m", Map.of("MINUTES", String.valueOf(defaultMins))),
+                t(player, "gathering_start_default", "&aStart {MINUTES}m", Vars.of("MINUTES", String.valueOf(defaultMins))),
                 List.of(t(player, "gathering_start_lore", "&eClick to open the house."))));
         inv.setItem(14, GUIManager.createItem(live != null && live.grantGuestPass() ? Material.LIME_DYE : Material.GRAY_DYE,
                 t(player, live != null && live.grantGuestPass() ? "gathering_pass_on" : "gathering_pass_off",

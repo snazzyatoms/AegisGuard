@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.PlotBackendMigrator;
 import org.bukkit.Bukkit;
@@ -105,7 +106,7 @@ public class StorageMigrateGUI {
         boolean ymlToSql = "yml-to-sql".equals(direction);
         inv.setItem(13, tagged(GUIManager.createItem(Material.RED_CONCRETE,
                 tr(player, "storage_migrate_confirm_name", "&cConfirm {DIRECTION}",
-                        Map.of("DIRECTION", ymlToSql ? "YML → SQLite" : "SQLite → YML")),
+                        Vars.of("DIRECTION", ymlToSql ? "YML → SQLite" : "SQLite → YML")),
                 trList(player, "storage_migrate_confirm_lore", List.of(
                         "&7Direction: &f{DIRECTION}",
                         "&7A backup is created before the copy runs.",
@@ -114,7 +115,7 @@ public class StorageMigrateGUI {
                         "&cDo not interrupt the server mid-migration.",
                         " ",
                         "&cClick to run now."
-                ), Map.of("DIRECTION", ymlToSql ? "YML → SQLite" : "SQLite → YML"))), "confirm_run"));
+                ), Vars.of("DIRECTION", ymlToSql ? "YML → SQLite" : "SQLite → YML"))), "confirm_run"));
 
         inv.setItem(18, tagged(GUIManager.createItem(Material.ARROW,
                 tr(player, "button_back", "&fBack"),
@@ -158,7 +159,7 @@ public class StorageMigrateGUI {
                     plugin.runMainGlobal(() -> {
                         String notice = GUIManager.color(tr(player, "storage_migrate_admin_notice",
                                 "&e[Storage] &f{REPORT} &7Remind players to re-check plot flags (safe zone, entry, etc.) after the backend switch.",
-                                Map.of("REPORT", safeReport)));
+                                Vars.of("REPORT", safeReport)));
                         for (Player p : Bukkit.getOnlinePlayers()) {
                             if (plugin.isAdmin(p)) p.sendMessage(notice);
                         }

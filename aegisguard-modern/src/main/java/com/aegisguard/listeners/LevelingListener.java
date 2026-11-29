@@ -1,5 +1,6 @@
 package com.aegisguard.listeners;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotLevelUpEvent;
 import com.aegisguard.data.Plot;
@@ -54,7 +55,7 @@ public final class LevelingListener implements Listener {
             int amount = Math.max(0, plugin.cfg().raw().getInt("claim_blocks.earn.level_up.per_level", 500));
             if (amount > 0 && plugin.getClaimBlockManager() != null) {
                 plugin.getClaimBlockManager().getOrCreate(player.getUniqueId()).addEarnedBlocks(amount);
-                send(player, "claim_blocks_earned_level", "&dAscension Bonus: &e+{AMOUNT} ClaimBlocks", Map.of(
+                send(player, "claim_blocks_earned_level", "&dAscension Bonus: &e+{AMOUNT} ClaimBlocks", Vars.of(
                         "AMOUNT", String.valueOf(amount), "LEVEL", String.valueOf(newLevel)));
             }
         }
@@ -126,7 +127,7 @@ public final class LevelingListener implements Listener {
                 if (amount > 0) {
                     plot.setMaxMembers(plot.getMaxMembers() + amount);
                     send(player, "ascension_member_reward", "&aYour plot can now trust {AMOUNT} additional player(s).",
-                            Map.of("AMOUNT", String.valueOf(amount)));
+                            Vars.of("AMOUNT", String.valueOf(amount)));
                 }
             } catch (NumberFormatException ignored) {}
             return;

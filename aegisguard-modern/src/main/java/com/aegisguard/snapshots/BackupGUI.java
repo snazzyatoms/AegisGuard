@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
@@ -79,7 +80,7 @@ public final class BackupGUI {
         BackupHolder holder = new BackupHolder(plot.getPlotId(), ids, page, armed);
         Inventory inv = Bukkit.createInventory(holder, SIZE,
                 title(player, "backup_gui_title", "&6Backups — {PLOT}",
-                        Map.of("PLOT", plot.getPlotName() == null ? "plot" : plot.getPlotName())));
+                        Vars.of("PLOT", plot.getPlotName() == null ? "plot" : plot.getPlotName())));
 
         ItemStack filler = GUIManager.getFiller();
         for (int slot : new int[]{45, 47, 50, 51, 52}) inv.setItem(slot, filler);
@@ -139,18 +140,18 @@ public final class BackupGUI {
                     isArmed ? Material.TNT : Material.CLOCK,
                     tr(player, isArmed ? "backup_item_name_armed" : "backup_item_name",
                             isArmed ? "&c⚠ Restore {TIME}" : "&f{TIME}",
-                            Map.of("TIME", FMT.format(new Date(s.getTimestamp())))),
+                            Vars.of("TIME", FMT.format(new Date(s.getTimestamp())))),
                     lore));
         }
 
         if (page > 0) inv.setItem(SLOT_PREV, GUIManager.createItem(Material.ARROW,
                 tr(player, "button_prev", "&fPrevious Page"),
                 trList(player, "button_page", List.of("&7Page: &f{PAGE}"),
-                        Map.of("PAGE", String.valueOf(page)))));
+                        Vars.of("PAGE", String.valueOf(page)))));
         if (page < maxPage) inv.setItem(SLOT_NEXT, GUIManager.createItem(Material.ARROW,
                 tr(player, "button_next", "&fNext Page"),
                 trList(player, "button_page", List.of("&7Page: &f{PAGE}"),
-                        Map.of("PAGE", (page + 2) + "/" + (maxPage + 1)))));
+                        Vars.of("PAGE", (page + 2) + "/" + (maxPage + 1)))));
         inv.setItem(SLOT_NEW, GUIManager.createItem(Material.EMERALD,
                 tr(player, "backup_new_name", "&a✚ New backup"),
                 trList(player, "backup_new_lore", List.of(
@@ -264,7 +265,7 @@ public final class BackupGUI {
     }
 
     private void sendKey(Player player, String key, String fallback) {
-        sendKey(player, key, fallback, Map.of());
+        sendKey(player, key, fallback, Vars.of());
     }
 
     private void sendKey(Player player, String key, String fallback, Map<String, String> placeholders) {

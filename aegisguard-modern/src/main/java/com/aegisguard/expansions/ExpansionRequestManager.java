@@ -1,5 +1,6 @@
 package com.aegisguard.expansions;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
@@ -343,7 +344,7 @@ public class ExpansionRequestManager {
      * ----------------------------- */
     public boolean createRequest(Player requester, Plot plot, int newRadius) {
         if (!plugin.modules().on(com.aegisguard.config.Modules.Id.EXPANSIONS)) {
-            plugin.msg().send(requester, "module_disabled", java.util.Map.of("MODULE", "Expansions"));
+            plugin.msg().send(requester, "module_disabled", Vars.of("MODULE", "Expansions"));
             return false;
         }
         if (plot == null || !plot.getOwner().equals(requester.getUniqueId())) {
@@ -366,7 +367,7 @@ public class ExpansionRequestManager {
 
         int minRadius = Math.max(1, plugin.cfg().getWorldMinRadius(requester.getWorld()));
         if (newRadius < minRadius && !requester.hasPermission("aegis.admin.bypass-limits")) {
-            plugin.msg().send(requester, "claim_too_small", Map.of("MIN", String.valueOf(minRadius)));
+            plugin.msg().send(requester, "claim_too_small", Vars.of("MIN", String.valueOf(minRadius)));
             return false;
         }
 
@@ -376,7 +377,7 @@ public class ExpansionRequestManager {
             maxRadius = plugin.horizons().maximumRadius();
         }
         if (newRadius > maxRadius && !requester.hasPermission("aegis.admin.bypass-limits")) {
-            plugin.msg().send(requester, "expansion_limit_reached", Map.of("LIMIT", String.valueOf(maxRadius)));
+            plugin.msg().send(requester, "expansion_limit_reached", Vars.of("LIMIT", String.valueOf(maxRadius)));
             return false;
         }
 
@@ -439,7 +440,7 @@ public class ExpansionRequestManager {
         activeRequests.put(requester.getUniqueId(), request);
         setDirty(true);
 
-        Map<String, String> placeholders = Map.of(
+        Map<String, String> placeholders = Vars.of(
                 "PLAYER", requester.getName(),
                 "AMOUNT", plugin.eco().format(cost, type),
                 "SIZE", newRadius + " blocks"
@@ -550,7 +551,7 @@ public class ExpansionRequestManager {
 
         // Notify player: approved by AUTO
         String actor = plugin.gui().tr(requester, "expansion_actor_auto", "Auto");
-        plugin.msg().send(requester, "expansion_approved", Map.of("PLAYER", actor));
+        plugin.msg().send(requester, "expansion_approved", Vars.of("PLAYER", actor));
         plugin.effects().playConfirm(requester);
 
         // Audit trail
@@ -634,7 +635,7 @@ public class ExpansionRequestManager {
         // 6) Notify (online only)
         if (p != null) {
             String actor = plugin.gui().tr(p, "expansion_actor_admin", "Admin");
-            plugin.msg().send(p, "expansion_approved", Map.of("PLAYER", actor));
+            plugin.msg().send(p, "expansion_approved", Vars.of("PLAYER", actor));
             plugin.effects().playConfirm(p);
         }
 
@@ -671,7 +672,7 @@ public class ExpansionRequestManager {
             Player p = target.getPlayer();
             if (p != null) {
                 String actor = plugin.gui().tr(p, "expansion_actor_admin", "Admin");
-                plugin.msg().send(p, "expansion_denied", Map.of("PLAYER", actor));
+                plugin.msg().send(p, "expansion_denied", Vars.of("PLAYER", actor));
                 plugin.effects().playError(p);
             }
         }
@@ -775,7 +776,7 @@ public class ExpansionRequestManager {
                 "&6Group Update",
                 "notify_group_treasury_low",
                 "&e{GROUP}'s treasury is running low. Remaining balance: &6{BALANCE}&e.",
-                Map.of(
+                Vars.of(
                         "GROUP", plot.getGroupName() == null || plot.getGroupName().isBlank() ? "Group" : plot.getGroupName(),
                         "BALANCE", plugin.eco() != null && plugin.eco().isVaultReady()
                                 ? plugin.eco().format(plot.getTreasuryBalance(), CurrencyType.VAULT)
@@ -1049,7 +1050,7 @@ public class ExpansionRequestManager {
         if (!notifyAdminsOnAuto()) return;
 
         String requesterName = requester.getName() == null ? "Unknown" : requester.getName();
-        Map<String, String> placeholders = Map.of(
+        Map<String, String> placeholders = Vars.of(
                 "PLAYER", requesterName,
                 "WORLD", req.getWorldName() == null ? "" : req.getWorldName(),
                 "CUR", String.valueOf(req.getCurrentRadius()),

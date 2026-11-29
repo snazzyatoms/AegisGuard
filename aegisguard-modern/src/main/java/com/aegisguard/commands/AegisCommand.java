@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockExchangeService;
 import com.aegisguard.claimblocks.ClaimBlockManager;
@@ -150,7 +151,7 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
                 ? null : com.aegisguard.config.Modules.commandModule(args[0]);
         if (gated != null && !plugin.modules().on(gated)) {
             sendKey(p, "module_disabled", "&c{MODULE} is disabled on this server.",
-                    Map.of("MODULE", gated.displayName()));
+                    Vars.of("MODULE", gated.displayName()));
             plugin.effects().playError(p);
             return true;
         }
@@ -363,13 +364,13 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
             // This should re-read config + re-seed missing bundles + reload Codex
             plugin.reloadAegisGuard(refreshGuis);
         } catch (Throwable t) {
-            sendKey(sender, "reload_failed", "&cReload failed: &7{ERROR}", Map.of("ERROR", String.valueOf(t.getMessage())));
+            sendKey(sender, "reload_failed", "&cReload failed: &7{ERROR}", Vars.of("ERROR", String.valueOf(t.getMessage())));
             if (sender instanceof Player pp) plugin.effects().playError(pp);
             return;
         }
 
         long ms = System.currentTimeMillis() - start;
-        sendKey(sender, "reload_done", "&aReload complete. &7({MS}ms)", Map.of("MS", String.valueOf(ms)));
+        sendKey(sender, "reload_done", "&aReload complete. &7({MS}ms)", Vars.of("MS", String.valueOf(ms)));
         if (sender instanceof Player pp) plugin.effects().playConfirm(pp);
     }
 
@@ -467,7 +468,7 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
                 return;
             }
             sendKey(sender, "help_category_" + cat, "&e— {CATEGORY} —",
-                    Map.of("CATEGORY", cat));
+                    Vars.of("CATEGORY", cat));
             List<String> matched = filterHelpLines(helpLines, subs);
             if (matched.isEmpty()) {
                 sendKey(sender, "help_category_empty",

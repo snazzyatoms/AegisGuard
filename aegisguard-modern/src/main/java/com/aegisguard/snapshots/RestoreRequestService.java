@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
@@ -94,14 +95,14 @@ public final class RestoreRequestService {
             refundRecorded(result.replaced());
             noticeRequester(result.replaced(), "backup_restore_superseded_you",
                     "&eYour restore request for &f{PLOT}&e was replaced by a newer one.",
-                    Map.of("PLOT", result.replaced().plotName()));
+                    Vars.of("PLOT", result.replaced().plotName()));
             audit(player, result.replaced(), ledger("audit_restore_superseded",
-                    "Superseded by a newer restore request", Map.of()));
+                    "Superseded by a newer restore request", Vars.of()));
         }
         dirty = true;
         save();
         audit(player, result.current(), ledger("audit_restore_filed",
-                "Filed restore request {ID}", Map.of("ID", result.current().shortId())));
+                "Filed restore request {ID}", Vars.of("ID", result.current().shortId())));
         notifyStaff(result.current());
         return new SelfRestoreService.Attempt.Queued(result.current(),
                 result.kind() == RestoreRequestQueue.SubmitKind.REPLACED);
@@ -118,14 +119,14 @@ public final class RestoreRequestService {
             return;
         }
         sendKey(staff, "backup_restore_staff_header", "&bPending restore requests (&f{COUNT}&b):",
-                Map.of("COUNT", String.valueOf(pending.size())));
+                Vars.of("COUNT", String.valueOf(pending.size())));
         SimpleDateFormat fmt = new SimpleDateFormat("MMM d, HH:mm", Locale.ROOT);
         int shown = 0;
         for (RestoreRequest request : pending) {
             if (++shown > 12) break;
             sendKey(staff, "backup_restore_staff_line",
                     "&8[&e{ID}&8] &f{PLAYER}&7 — &f{PLOT}&7 — {TIME}",
-                    Map.of(
+                    Vars.of(
                             "ID", request.shortId(),
                             "PLAYER", request.requesterName(),
                             "PLOT", request.plotName(),
@@ -147,7 +148,7 @@ public final class RestoreRequestService {
         if (remaining > 0L) {
             sendKey(staff, "backup_restore_staff_cooldown",
                     "&e{PLAYER}&e can restore again in &f{MINUTES}&e minute(s). The request stays pending.",
-                    Map.of("PLAYER", request.requesterName(),
+                    Vars.of("PLAYER", request.requesterName(),
                             "MINUTES", String.valueOf(Math.max(1L, remaining / 60_000L))));
             return;
         }
@@ -155,14 +156,14 @@ public final class RestoreRequestService {
         if (cost > 0.0D && !economyReady()) {
             sendKey(staff, "backup_restore_no_economy",
                     "&cThis restore has a fee of &f{AMOUNT}&c, but the economy is unavailable.",
-                    Map.of("AMOUNT", money(cost)));
+                    Vars.of("AMOUNT", money(cost)));
             return;
         }
         OfflinePlayer payer = Bukkit.getOfflinePlayer(request.requesterId());
         if (cost > 0.0D && (plugin.vault() == null || !plugin.vault().has(payer, cost))) {
             sendKey(staff, "backup_restore_cannot_afford",
                     "&cApproving this restore costs &f{AMOUNT}&c, and that balance is not available.",
-                    Map.of("AMOUNT", money(cost)));
+                    Vars.of("AMOUNT", money(cost)));
             return;
         }
         RestoreRequestQueue.Decision decision = queue.decide(request.id(), RestoreRequest.Status.APPROVED,
@@ -176,20 +177,20 @@ public final class RestoreRequestService {
         if (decision.kind() != RestoreRequestQueue.DecisionKind.APPLIED || decision.request() == null) {
             sendKey(staff, "backup_restore_staff_missing",
                     "&cNo pending restore request matches &f{ID}&c.",
-                    Map.of("ID", token == null ? "" : token));
+                    Vars.of("ID", token == null ? "" : token));
             return;
         }
         dirty = true;
         save();
         audit(staff, decision.request(), ledger("audit_restore_approved",
-                "Approved restore request {ID}", Map.of("ID", decision.request().shortId())));
+                "Approved restore request {ID}", Vars.of("ID", decision.request().shortId())));
         sendKey(staff, "backup_restore_staff_approved",
                 "&aApproved the restore for &f{PLAYER}&a on &f{PLOT}&a.",
-                Map.of("PLAYER", decision.request().requesterName(),
+                Vars.of("PLAYER", decision.request().requesterName(),
                         "PLOT", decision.request().plotName()));
         noticeRequester(decision.request(), "backup_restore_approved_you",
                 "&aStaff approved your restore of &f{PLOT}&a. Rolling it back now.",
-                Map.of("PLOT", decision.request().plotName()));
+                Vars.of("PLOT", decision.request().plotName()));
         UUID staffId = staff.getUniqueId();
         plugin.snapshots().selfRestore()
                 .runApproved(decision.request().snapshotId(), decision.request().requesterId())
@@ -215,20 +216,20 @@ public final class RestoreRequestService {
         if (decision.kind() != RestoreRequestQueue.DecisionKind.APPLIED || decision.request() == null) {
             sendKey(staff, "backup_restore_staff_missing",
                     "&cNo pending restore request matches &f{ID}&c.",
-                    Map.of("ID", token == null ? "" : token));
+                    Vars.of("ID", token == null ? "" : token));
             return;
         }
         refundRecorded(decision.request());
         dirty = true;
         save();
         audit(staff, decision.request(), ledger("audit_restore_denied",
-                "Denied restore request {ID}", Map.of("ID", decision.request().shortId())));
+                "Denied restore request {ID}", Vars.of("ID", decision.request().shortId())));
         sendKey(staff, "backup_restore_staff_denied",
                 "&eDenied the restore request from &f{PLAYER}&e.",
-                Map.of("PLAYER", decision.request().requesterName()));
+                Vars.of("PLAYER", decision.request().requesterName()));
         noticeRequester(decision.request(), "backup_restore_denied_you",
                 "&cStaff denied your restore request for &f{PLOT}&c.",
-                Map.of("PLOT", decision.request().plotName()));
+                Vars.of("PLOT", decision.request().plotName()));
     }
 
     public void withdraw(Player player, Plot plot) {
@@ -247,10 +248,10 @@ public final class RestoreRequestService {
         dirty = true;
         save();
         audit(player, decision.request(), ledger("audit_restore_withdrawn",
-                "Withdrew restore request {ID}", Map.of("ID", decision.request().shortId())));
+                "Withdrew restore request {ID}", Vars.of("ID", decision.request().shortId())));
         sendKey(player, "backup_restore_withdrawn",
                 "&7Withdrew your restore request for &f{PLOT}&7.",
-                Map.of("PLOT", decision.request().plotName()));
+                Vars.of("PLOT", decision.request().plotName()));
     }
 
     public void sendStatus(Player player, Plot plot) {
@@ -264,7 +265,7 @@ public final class RestoreRequestService {
                 .format(new Date(request.createdAt()));
         sendKey(player, "backup_restore_status",
                 "&7Pending restore &f{ID}&7 for &f{PLOT}&7, filed {TIME}.",
-                Map.of("ID", request.shortId(), "PLOT", request.plotName(), "TIME", when));
+                Vars.of("ID", request.shortId(), "PLOT", request.plotName(), "TIME", when));
     }
 
     /** Expires due tickets. Called from the Folia-safe global repeating task. */
@@ -361,14 +362,14 @@ public final class RestoreRequestService {
             dirty = true;
             save();
             audit(null, "System", request, ledger("audit_restore_failed",
-                    "Approved restore failed for {ID}", Map.of("ID", request.shortId())));
+                    "Approved restore failed for {ID}", Vars.of("ID", request.shortId())));
             noticeRequester(request, "backup_restore_failed_you",
                     "&cThe approved restore of &f{PLOT}&c did not finish.",
-                    Map.of("PLOT", request.plotName()));
+                    Vars.of("PLOT", request.plotName()));
             if (staff != null) {
                 sendKey(staff, "backup_restore_staff_failed",
                         "&cThe restore for &f{PLAYER}&c on &f{PLOT}&c did not finish.",
-                        Map.of("PLAYER", request.requesterName(), "PLOT", request.plotName()));
+                        Vars.of("PLAYER", request.requesterName(), "PLOT", request.plotName()));
             }
             return;
         }
@@ -382,21 +383,21 @@ public final class RestoreRequestService {
                 save();
                 noticeRequester(request, "backup_restore_charged",
                         "&7Charged &f{AMOUNT}&7 for the approved restore.",
-                        Map.of("AMOUNT", money(cost)));
+                        Vars.of("AMOUNT", money(cost)));
             } else {
                 noticeRequester(request, "backup_restore_charge_failed",
                         "&cThe restore finished, but the fee of &f{AMOUNT}&c could not be collected.",
-                        Map.of("AMOUNT", money(cost)));
+                        Vars.of("AMOUNT", money(cost)));
                 if (staff != null) {
                     sendKey(staff, "backup_restore_charge_failed",
                             "&cThe restore finished, but the fee of &f{AMOUNT}&c could not be collected.",
-                            Map.of("AMOUNT", money(cost)));
+                            Vars.of("AMOUNT", money(cost)));
                 }
             }
         }
         noticeRequester(request, "backup_restore_done_you",
                 "&aYour plot &f{PLOT}&a is back the way it was.",
-                Map.of("PLOT", request.plotName()));
+                Vars.of("PLOT", request.plotName()));
     }
 
     private RestoreRequest resolvePending(Player staff, String token) {
@@ -404,13 +405,13 @@ public final class RestoreRequestService {
         if (found.kind() == RestoreRequestQueue.FindKind.AMBIGUOUS) {
             sendKey(staff, "backup_restore_staff_ambiguous",
                     "&c{ID} matches more than one request. Use a longer id.",
-                    Map.of("ID", token == null ? "" : token));
+                    Vars.of("ID", token == null ? "" : token));
             return null;
         }
         if (found.kind() != RestoreRequestQueue.FindKind.FOUND || found.request() == null) {
             sendKey(staff, "backup_restore_staff_missing",
                     "&cNo pending restore request matches &f{ID}&c.",
-                    Map.of("ID", token == null ? "" : token));
+                    Vars.of("ID", token == null ? "" : token));
             return null;
         }
         long now = System.currentTimeMillis();
@@ -429,10 +430,10 @@ public final class RestoreRequestService {
         dirty = true;
         save();
         audit(null, "System", request, ledger("audit_restore_expired",
-                "Restore request expired {ID}", Map.of("ID", request.shortId())));
+                "Restore request expired {ID}", Vars.of("ID", request.shortId())));
         noticeRequester(request, "backup_restore_expired_you",
                 "&eYour restore request for &f{PLOT}&e expired before staff reviewed it.",
-                Map.of("PLOT", request.plotName()));
+                Vars.of("PLOT", request.plotName()));
     }
 
     /** Returns a recorded fee. No-op when charge-on-success never withdrew anything. */
@@ -454,12 +455,12 @@ public final class RestoreRequestService {
         dirty = true;
         noticeRequester(request, "backup_restore_refunded",
                 "&7Refunded &f{AMOUNT}&7 because the restore did not finish.",
-                Map.of("AMOUNT", money(amount)));
+                Vars.of("AMOUNT", money(amount)));
     }
 
     private void notifyStaff(RestoreRequest request) {
         if (!plugin.getConfig().getBoolean("self_backup.staff_requests.notify_staff", true)) return;
-        Map<String, String> ph = Map.of(
+        Map<String, String> ph = Vars.of(
                 "PLAYER", request.requesterName(),
                 "PLOT", request.plotName(),
                 "ID", request.shortId());
@@ -535,7 +536,7 @@ public final class RestoreRequestService {
     }
 
     private void sendKey(CommandSender sender, String key, String fallback) {
-        sendKey(sender, key, fallback, Map.of());
+        sendKey(sender, key, fallback, Vars.of());
     }
 
     private void sendKey(CommandSender sender, String key, String fallback, Map<String, String> placeholders) {

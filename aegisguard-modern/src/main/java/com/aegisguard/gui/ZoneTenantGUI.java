@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
@@ -97,7 +98,7 @@ public class ZoneTenantGUI {
                 new ZoneTenantHolder(plot, zone.getName(), guests, candidates, returnTo),
                 54,
                 plugin.gui().title(player, "zone_tenant_title", "&3Room Controls: {ZONE}",
-                        java.util.Map.of("ZONE", safeZoneName(zone)))
+                        Vars.of("ZONE", safeZoneName(zone)))
         );
 
         ItemStack filler = GUIManager.getFiller();
@@ -322,7 +323,7 @@ public class ZoneTenantGUI {
             zone.evict();
             save(plot);
             plugin.effects().playConfirm(player);
-            send(player, "zone_evicted", "&eTenant evicted from {ZONE}.", java.util.Map.of("ZONE", safeZoneName(zone)));
+            send(player, "zone_evicted", "&eTenant evicted from {ZONE}.", Vars.of("ZONE", safeZoneName(zone)));
             plugin.gui().zoning().open(player, plot, holder.getReturnTo().startsWith(MarketNav.ZONING)
                     ? holder.getReturnTo().substring(MarketNav.ZONING.length() + 1)
                     : MarketNav.MAIN);

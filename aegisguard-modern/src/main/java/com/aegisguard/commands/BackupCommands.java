@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
@@ -143,7 +144,7 @@ final class BackupCommands extends CommandBase {
         long wait = last + cooldownMs - System.currentTimeMillis();
         if (cooldownMs > 0L && wait > 0L) {
             sendKey(p, "backup_cooldown", "&eNext self-backup in &f{MINUTES}&e minute(s).",
-                    Map.of("MINUTES", String.valueOf(Math.max(1L, wait / 60_000L))));
+                    Vars.of("MINUTES", String.valueOf(Math.max(1L, wait / 60_000L))));
             return;
         }
         UUID playerId = p.getUniqueId();
@@ -158,7 +159,7 @@ final class BackupCommands extends CommandBase {
             boolean bill = cost > 0.0D && plugin.vault() != null && plugin.vault().isEnabled();
             if (bill && !plugin.vault().has(p, cost)) {
                 sendKey(p, "backup_cannot_afford", "&cA self-backup costs &f{AMOUNT}&c.",
-                        Map.of("AMOUNT", money(cost)));
+                        Vars.of("AMOUNT", money(cost)));
                 return;
             }
             String reason = label.isEmpty() ? SELF_REASON : SELF_REASON + ": " + label;
@@ -223,7 +224,7 @@ final class BackupCommands extends CommandBase {
                     plugin.snapshots().deleteSnapshot(snapshot.getSnapshotId());
                     if (audience != null) {
                         sendKey(audience, "backup_cannot_afford", "&cA self-backup costs &f{AMOUNT}&c.",
-                                Map.of("AMOUNT", money(cost)));
+                                Vars.of("AMOUNT", money(cost)));
                     }
                     return;
                 }
@@ -233,7 +234,7 @@ final class BackupCommands extends CommandBase {
             if (audience != null) {
                 sendKey(audience, "backup_created",
                         "&aBackup saved{LABEL}&a. &f/ag backup list&a shows your restore points.",
-                        Map.of("LABEL", label.isEmpty() ? "" : "&a — &f" + label));
+                        Vars.of("LABEL", label.isEmpty() ? "" : "&a — &f" + label));
             }
         } finally {
             releaseCreate(playerId, plotId);
@@ -294,7 +295,7 @@ final class BackupCommands extends CommandBase {
         String name = plot.getPlotName();
         if (name == null || name.isBlank()) name = "plot";
         sendKey(p, "backup_list_header", "&bRestore points for &f{PLOT}&b:",
-                Map.of("PLOT", name));
+                Vars.of("PLOT", name));
         SimpleDateFormat fmt = new SimpleDateFormat("MMM d, HH:mm", Locale.ROOT);
         int shown = 0;
         for (ClaimSnapshot snap : snapshots) {
@@ -339,7 +340,7 @@ final class BackupCommands extends CommandBase {
             }
             sendKey(p, "backup_restore_ambiguous",
                     "&cThat id matches &f{COUNT}&c restore points ({IDS}&c). Type more characters.",
-                    Map.of("COUNT", String.valueOf(matches.size()), "IDS", ids.toString()));
+                    Vars.of("COUNT", String.valueOf(matches.size()), "IDS", ids.toString()));
             return;
         }
         ClaimSnapshot target = matches.get(0);
@@ -358,14 +359,14 @@ final class BackupCommands extends CommandBase {
             String name = plot.getPlotName();
             sendKey(p, "backup_restore_confirm_staff",
                     "&eThis asks staff to roll &f{PLOT}&e back to &f{TIME}&e. Run &f/ag backup restore {ID}&e again within 30s to file the request.",
-                    Map.of("PLOT", name == null || name.isBlank() ? "plot" : name,
+                    Vars.of("PLOT", name == null || name.isBlank() ? "plot" : name,
                             "TIME", when,
                             "ID", args[2]));
             return;
         }
         sendKey(p, "backup_restore_confirm",
                 "&eThis rolls your plot back to &f{TIME}&e. Run &f/ag backup restore {ID}&e again within 30s to confirm.",
-                Map.of("TIME", when, "ID", args[2]));
+                Vars.of("TIME", when, "ID", args[2]));
     }
 
     /**

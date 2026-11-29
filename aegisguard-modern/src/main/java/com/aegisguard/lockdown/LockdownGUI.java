@@ -1,5 +1,6 @@
 package com.aegisguard.lockdown;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
@@ -138,11 +139,11 @@ public class LockdownGUI {
             long minutesAgo = Math.max(0L, (System.currentTimeMillis() - plot.getLockdownActivatedAt()) / 60_000L);
             lore.addAll(tl(player, "lockdown_status_active_lore", List.of("&7This plot is currently locked down.")));
             lore.add(GUIManager.color(t(player, "lockdown_status_activated_by",
-                    Map.of("PLAYER", plot.getLockdownActivatedByName()), "&7Activated by: &f{PLAYER}")));
+                    Vars.of("PLAYER", plot.getLockdownActivatedByName()), "&7Activated by: &f{PLAYER}")));
             lore.add(GUIManager.color(t(player, "lockdown_status_activated_ago",
-                    Map.of("MINUTES", String.valueOf(minutesAgo)), "&7Active for: &f{MINUTES}m")));
+                    Vars.of("MINUTES", String.valueOf(minutesAgo)), "&7Active for: &f{MINUTES}m")));
             lore.add(GUIManager.color(t(player, "lockdown_status_mode_line",
-                    Map.of("MODE", plot.isSoftLockdown()
+                    Vars.of("MODE", plot.isSoftLockdown()
                             ? t(player, "lockdown_mode_soft_label", "Soft (containers + build)")
                             : t(player, "lockdown_mode_full_label", "Full")),
                     "&7Mode: &f{MODE}")));
@@ -150,7 +151,7 @@ public class LockdownGUI {
                 long remain = Math.max(0L, plot.getLockdownExpiresAt() - System.currentTimeMillis());
                 long remainMin = TimeUnit.MILLISECONDS.toMinutes(remain);
                 lore.add(GUIManager.color(t(player, "lockdown_status_expires_line",
-                        Map.of("MINUTES", String.valueOf(remainMin)),
+                        Vars.of("MINUTES", String.valueOf(remainMin)),
                         "&7Auto-lifts in: &f{MINUTES}m")));
             } else {
                 lore.add(GUIManager.color(t(player, "lockdown_status_manual_line",
@@ -291,12 +292,12 @@ public class LockdownGUI {
                     " ",
                     "&aClick to activate lockdown.")));
             lore.add(GUIManager.color(t(player, "lockdown_confirm_mode_line",
-                    Map.of("MODE", "SOFT".equalsIgnoreCase(mode)
+                    Vars.of("MODE", "SOFT".equalsIgnoreCase(mode)
                             ? t(player, "lockdown_mode_soft_label", "Soft (containers + build)")
                             : t(player, "lockdown_mode_full_label", "Full")),
                     "&7Mode: &f{MODE}")));
             lore.add(GUIManager.color(t(player, "lockdown_confirm_duration_line",
-                    Map.of("DURATION", durationLabel(player, minutes)),
+                    Vars.of("DURATION", durationLabel(player, minutes)),
                     "&7Duration: &f{DURATION}")));
         } else {
             lore = tl(player, "lockdown_confirm_deactivate_lore", List.of(

@@ -1,5 +1,6 @@
 package com.aegisguard;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.api.AegisGuardAPI;
 import com.aegisguard.api.internal.DefaultAegisGuardAPI;
 import com.aegisguard.admin.AdminCommand;
@@ -1309,7 +1310,7 @@ public class AegisGuard extends JavaPlugin {
                 ? ecoManager.format(upkeepAmount, com.aegisguard.economy.CurrencyType.VAULT)
                 : String.format(Locale.US, "%.2f", upkeepAmount);
 
-        Map<String, String> placeholders = Map.of(
+        Map<String, String> placeholders = Vars.of(
                 "AMOUNT", formatted,
                 "CLAIM", resolveNotifyClaimName(plot)
         );
@@ -1470,10 +1471,10 @@ public class AegisGuard extends JavaPlugin {
                         && contract.expiresAt() - now <= reminderWindow) {
                     territoryLifeService.queueNoticeKey(contract.renterId(), "rental_expire_soon_renter",
                             "&eYour rental expires in less than {HOURS} hour(s). Use &b/ag rental renew&e.",
-                            java.util.Map.of("HOURS", String.valueOf(Math.max(1L, (contract.expiresAt() - now) / 3_600_000L))));
+                            Vars.of("HOURS", String.valueOf(Math.max(1L, (contract.expiresAt() - now) / 3_600_000L))));
                     territoryLifeService.queueNoticeKey(contract.ownerId(), "rental_expire_soon_owner",
                             "&eA plot rental expires soon. Plot: &f{PLOT}",
-                            java.util.Map.of("PLOT", String.valueOf(plot.getPlotId())));
+                            Vars.of("PLOT", String.valueOf(plot.getPlotId())));
                     territoryLifeService.markReminderSent(plot.getPlotId());
                 }
                 if (plot.getRentEndTime() > now) continue;
@@ -1487,7 +1488,7 @@ public class AegisGuard extends JavaPlugin {
                     TerritoryLifeService.RentalContract expired = territoryLifeService.removeContract(plot.getPlotId());
                     territoryLifeService.refundDeposit(expired, "Rental deposit refund after expiry");
                     territoryLifeService.logKey(plot.getPlotId(), null, "RENTAL_EXPIRED",
-                            "activity_detail_rental_expired", "Rental term expired normally.", java.util.Map.of());
+                            "activity_detail_rental_expired", "Rental term expired normally.", Vars.of());
                 }
 
                 Player renter = Bukkit.getPlayer(renterId);

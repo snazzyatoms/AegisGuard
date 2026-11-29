@@ -1,5 +1,6 @@
 package com.aegisguard.admin;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.config.ConfigMigrationService;
@@ -279,7 +280,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     "aegis.admin",
                     "admin_notify_reloaded",
                     "&6[Admin] &e{PLAYER} &7reloaded AegisGuard.",
-                    Map.of("PLAYER", player.getName())
+                    Vars.of("PLAYER", player.getName())
             );
         }
         plugin.effects().playConfirm(player);
@@ -366,7 +367,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 if (links.link(target.getUniqueId(), discordId)) {
                     sendLocalized(player, "admin_discord_linked",
                             "&aLinked &e{PLAYER}&a to Discord &e{ID}&a.",
-                            Map.of("PLAYER", target.getName(), "ID", discordId));
+                            Vars.of("PLAYER", target.getName(), "ID", discordId));
                     if (plugin.audit() != null) {
                         plugin.audit().record(AuditCategory.DISCORD_LINK, player, target.getName(),
                                 "Linked Discord ID " + discordId);
@@ -374,7 +375,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 } else {
                     sendLocalized(player, "admin_discord_already_linked",
                             "&e{PLAYER} is already linked to Discord {ID}.",
-                            Map.of("PLAYER", target.getName(), "ID", discordId));
+                            Vars.of("PLAYER", target.getName(), "ID", discordId));
                 }
             }
             case "unlink" -> {
@@ -391,7 +392,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 if (links.unlink(target.getUniqueId())) {
                     sendLocalized(player, "admin_discord_unlinked",
                             "&eRemoved the Discord link for {PLAYER}.",
-                            Map.of("PLAYER", target.getName()));
+                            Vars.of("PLAYER", target.getName()));
                     if (plugin.audit() != null) {
                         plugin.audit().record(AuditCategory.DISCORD_LINK, player, target.getName(),
                                 "Removed Discord link");
@@ -399,7 +400,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 } else {
                     sendLocalized(player, "admin_discord_not_linked",
                             "&e{PLAYER} has no Discord link.",
-                            Map.of("PLAYER", target.getName()));
+                            Vars.of("PLAYER", target.getName()));
                 }
             }
             case "whois" -> {
@@ -414,13 +415,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     if (uuid == null) {
                         sendLocalized(player, "admin_discord_not_linked",
                                 "&eNo Minecraft account is linked to Discord {ID}.",
-                                Map.of("ID", query));
+                                Vars.of("ID", query));
                     } else {
                         String name = Optional.ofNullable(Bukkit.getOfflinePlayer(uuid).getName())
                                 .orElse(uuid.toString());
                         sendLocalized(player, "admin_discord_whois_result",
                                 "&eDiscord {ID} is linked to {PLAYER} ({UUID}).",
-                                Map.of("ID", query, "PLAYER", name, "UUID", uuid.toString()));
+                                Vars.of("ID", query, "PLAYER", name, "UUID", uuid.toString()));
                     }
                     return;
                 }
@@ -433,11 +434,11 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 if (linked == null) {
                     sendLocalized(player, "admin_discord_not_linked",
                             "&e{PLAYER} has no Discord link.",
-                            Map.of("PLAYER", target.getName()));
+                            Vars.of("PLAYER", target.getName()));
                 } else {
                     sendLocalized(player, "admin_discord_whois_result",
                             "&e{PLAYER} is linked to Discord {ID}.",
-                            Map.of("PLAYER", target.getName(), "ID", linked));
+                            Vars.of("PLAYER", target.getName(), "ID", linked));
                 }
             }
             default -> sendLocalized(player, "admin_discord_usage",
@@ -455,13 +456,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         String state = enabled
                 ? plugin.gui().tr(player, "toggle_on", "&aON")
                 : plugin.gui().tr(player, "toggle_off", "&cOFF");
-        sendLocalized(player, "admin_bypass_mode", "&6Bypass Mode: {STATE}", Map.of("STATE", state));
+        sendLocalized(player, "admin_bypass_mode", "&6Bypass Mode: {STATE}", Vars.of("STATE", state));
         if (plugin.getNotificationManager() != null) {
             plugin.getNotificationManager().notifyAdmins(
                     "aegis.admin",
                     "admin_notify_bypass",
                     "&6[Admin] &e{PLAYER} &7set bypass mode to {STATE}&7.",
-                    Map.of("PLAYER", player.getName(), "STATE", state)
+                    Vars.of("PLAYER", player.getName(), "STATE", state)
             );
         }
         if (plugin.audit() != null) {
@@ -674,7 +675,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             sendLocalized(player, "admin_migrate_sources_header", "&6Detected migration sources:");
             for (SourcePlugin source : available) {
                 sendLocalized(player, "admin_migrate_source_line", "&7 - {SOURCE}",
-                        Map.of("SOURCE", source.getDisplayName()));
+                        Vars.of("SOURCE", source.getDisplayName()));
             }
             return;
         }
@@ -699,7 +700,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                         if (error != null) {
                             sendLocalized(player, "admin_migrate_preview_failed",
                                     "&cMigration preview failed: {ERROR}",
-                                    Map.of("ERROR", safeMessage(error)));
+                                    Vars.of("ERROR", safeMessage(error)));
                         } else if (plugin.gui().migration() != null) {
                             plugin.gui().migration().openPreview(player, source, result);
                         }
@@ -713,7 +714,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                         if (error != null) {
                             sendLocalized(player, "admin_migrate_failed",
                                     "&cMigration failed: {ERROR}",
-                                    Map.of("ERROR", safeMessage(error)));
+                                    Vars.of("ERROR", safeMessage(error)));
                         } else {
                             if (plugin.gui().migration() != null) {
                                 plugin.gui().migration().openPreview(player, source, result);
@@ -754,16 +755,16 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 plugin.runMain(player, () -> {
                     sendLocalized(player, "doctor_scan_summary",
                             "&6Doctor scan: &f{PLOTS} &7plots, &e{ISSUES} &7issue(s), &c{CRITICAL} &7critical.",
-                            Map.of("PLOTS", String.valueOf(result.plotsScanned()),
+                            Vars.of("PLOTS", String.valueOf(result.plotsScanned()),
                                     "ISSUES", String.valueOf(result.issues().size()),
                                     "CRITICAL", String.valueOf(result.criticalCount())));
                     result.issues().stream().limit(8).forEach(issue -> sendLocalized(player,
                             "doctor_scan_issue", "&e{SEVERITY} &f{CODE}",
-                            Map.of("SEVERITY", issue.severity().name(), "CODE", issue.code())));
+                            Vars.of("SEVERITY", issue.severity().name(), "CODE", issue.code())));
                     if (result.issues().size() > 8) {
                         sendLocalized(player, "doctor_scan_more",
                                 "&7Run /agadmin doctor report for all {COUNT} issues.",
-                                Map.of("COUNT", String.valueOf(result.issues().size())));
+                                Vars.of("COUNT", String.valueOf(result.issues().size())));
                     }
                 });
             });
@@ -787,7 +788,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 plugin.runMain(player, () -> {
                     sendLocalized(player, "doctor_repair_complete",
                             "&aDoctor repaired {PLOTS} plot(s); {REMAINING} issue(s) remain.",
-                            Map.of("PLOTS", String.valueOf(result.repairedPlots()),
+                            Vars.of("PLOTS", String.valueOf(result.repairedPlots()),
                                     "REMAINING", String.valueOf(result.after().issues().size())));
                     audit(player, "ran Doctor repair (plots=" + result.repairedPlots() + ", remaining=" + result.after().issues().size() + ")");
                     if (plugin.audit() != null) {
@@ -805,10 +806,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             try {
                 Path report = AdminDiagnostics.writeReport(plugin);
                 plugin.runMain(player, () -> sendLocalized(player, "doctor_report_saved",
-                        "&aDoctor report saved: &f{FILE}", Map.of("FILE", report.getFileName().toString())));
+                        "&aDoctor report saved: &f{FILE}", Vars.of("FILE", report.getFileName().toString())));
             } catch (Exception e) {
                 plugin.runMain(player, () -> sendLocalized(player, "doctor_report_failed",
-                        "&cDoctor report failed: {ERROR}", Map.of("ERROR", safeMessage(e))));
+                        "&cDoctor report failed: {ERROR}", Vars.of("ERROR", safeMessage(e))));
             }
         });
     }
@@ -835,7 +836,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 ? String.join(" ", Arrays.copyOfRange(args, 2, args.length))
                 : plugin.gui().tr(player, "admin_snapshot_reason_default",
                         "Manual admin recovery snapshot by {PLAYER}",
-                        Map.of("PLAYER", player.getName()));
+                        Vars.of("PLAYER", player.getName()));
         ClaimSnapshot snapshot = plugin.getSnapshotManager().createSnapshot(
                 plot,
                 ClaimSnapshot.SnapshotType.MANUAL,
@@ -844,7 +845,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         );
         sendLocalized(player, "admin_snapshot_created",
                 "&aCreated recovery snapshot: {ID}",
-                Map.of("ID", String.valueOf(snapshot.getSnapshotId())));
+                Vars.of("ID", String.valueOf(snapshot.getSnapshotId())));
     }
 
     private void handleRestore(Player player, String[] args) {
@@ -902,7 +903,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     } else {
                         sendLocalized(player, "admin_restore_success",
                                 "&aPlot restored from snapshot &f{ID}",
-                                Map.of("ID", String.valueOf(snapshotId)));
+                                Vars.of("ID", String.valueOf(snapshotId)));
                     }
                 } else {
                     sendLocalized(player, "admin_restore_failed",
@@ -920,7 +921,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         }
         sendLocalized(player, "admin_restore_prompt",
                 "&eLatest snapshot: &f{TYPE} &7| &f{REASON} &7| age &f{AGE}",
-                Map.of("TYPE", snapshot.getType().name(),
+                Vars.of("TYPE", snapshot.getType().name(),
                         "REASON", snapshot.getReason() == null || snapshot.getReason().isBlank()
                                 ? plugin.gui().tr(player, "admin_restore_no_reason", "No reason recorded")
                                 : snapshot.getReason(), "AGE", formatAgeMillis(snapshot.getAgeMillis())));
@@ -1015,7 +1016,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                         } else {
                             sendLocalized(player, "admin_restore_retry_review",
                                     "&6Restore retry needs review: &f{DETAIL}",
-                                    Map.of("DETAIL", result == null ? safeMessage(error) : result.detail()));
+                                    Vars.of("DETAIL", result == null ? safeMessage(error) : result.detail()));
                         }
                     }));
             return;
@@ -1047,7 +1048,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             plugin.runMainGlobal(() -> {
                 sendLocalized(sender, "admin_network_header",
                         "&6Network &8— &f{SERVER} &7(&f{LABEL}&7)",
-                        Map.of("SERVER", String.valueOf(net.serverName()),
+                        Vars.of("SERVER", String.valueOf(net.serverName()),
                                 "LABEL", String.valueOf(net.displayName())));
                 if (servers.isEmpty()) {
                     sendLocalized(sender, "admin_network_empty", "&7No servers registered yet.");
@@ -1057,7 +1058,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                         boolean self = net.serverName() != null && net.serverName().equalsIgnoreCase(srv.serverName());
                         sendLocalized(sender, "admin_network_entry",
                                 "{STATE} &f{SERVER} &8(&7{PLAYERS} online, v{VERSION}{SELF}&8)",
-                                Map.of(
+                                Vars.of(
                                         "STATE", online ? "&a●" : "&7○",
                                         "SERVER", srv.label(),
                                         "PLAYERS", String.valueOf(srv.onlinePlayers()),
@@ -1067,12 +1068,12 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 }
                 sendLocalized(sender, "admin_network_arrivals",
                         "&7Pending arrivals: &f{COUNT}&7 — relayed chat channels: alliance/group/staff.",
-                        Map.of("COUNT", String.valueOf(arrivals)));
+                        Vars.of("COUNT", String.valueOf(arrivals)));
                 var store = net.store();
                 if (store != null && store.consecutiveFailures() > 0) {
                     sendLocalized(sender, "admin_network_store_degraded",
                             "&cStore degraded &8— &7{FAILS} consecutive SQL failures (last: &f{PHASE}&7 at &f{TIME}&7).",
-                            Map.of("FAILS", String.valueOf(store.consecutiveFailures()),
+                            Vars.of("FAILS", String.valueOf(store.consecutiveFailures()),
                                     "PHASE", store.lastFailurePhase() == null ? "?" : store.lastFailurePhase(),
                                     "TIME", new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT)
                                             .format(new java.util.Date(store.lastFailureAt()))));
@@ -1106,13 +1107,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 if (lastServer == null || lastServer.isBlank()) {
                     sendLocalized(sender, "admin_network_find_unknown",
                             "&cNo record of &f{PLAYER}&c on this network.",
-                            Map.of("PLAYER", name));
+                            Vars.of("PLAYER", name));
                     return;
                 }
                 boolean online = net.isServerOnline(lastServer);
                 sendLocalized(sender, "admin_network_find_result",
                         "&7{PLAYER} &7last seen on &f{SERVER} &7({STATE}&7)",
-                        Map.of("PLAYER", name, "SERVER", lastServer,
+                        Vars.of("PLAYER", name, "SERVER", lastServer,
                                 "STATE", online ? "&aonline" : "&coffline"));
             });
         });
@@ -1157,7 +1158,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         sendLocalized(player, "admin_help_discord", "&e/agadmin discord <link|unlink|whois> &8- Discord account links");
         sendLocalized(player, "admin_help_transition",
                 "&e/agadmin transition &8- upgrade status for {VERSION}",
-                Map.of("VERSION", pluginVersion()));
+                Vars.of("VERSION", pluginVersion()));
         sendLocalized(player, "admin_help_season", "&e/agadmin season &8- Staff season featured plots and routes");
         sendLocalized(player, "admin_help_skill", "&e/agadmin skill fly <player> [seconds] &8- Temporary flight skill");
         sendLocalized(player, "admin_help_staffchat", "&e/agadmin staffchat &8- Toggle staff radio");
@@ -1179,7 +1180,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         int target = ConfigMigrationService.CURRENT_SCHEMA;
         sendLocalized(sender, "admin_transition_schema",
                 "&7Config schema: &f{CURRENT} &7/ {VERSION} target &f{TARGET}.",
-                Map.of("CURRENT", String.valueOf(schema),
+                Vars.of("CURRENT", String.valueOf(schema),
                         "TARGET", String.valueOf(target),
                         "VERSION", pluginVersion()));
         sendLocalized(sender, "admin_transition_plots",
@@ -1188,7 +1189,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         if (schema >= target) {
             sendLocalized(sender, "admin_transition_already",
                     "&aAlready on {VERSION}; nothing to convert.",
-                    Map.of("VERSION", pluginVersion()));
+                    Vars.of("VERSION", pluginVersion()));
             sendLocalized(sender, "admin_transition_doctor_optional",
                     "&7Doctor is optional. Use &e/agadmin doctor scan &7only if something looks wrong.");
             return;
@@ -1198,17 +1199,17 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         int after = plugin.getConfig().getInt("config_schema", plugin.getConfig().getInt("config-version", 0));
         sendLocalized(sender, "admin_transition_ran",
                 "&aConfig and language merge re-ran. Schema is now &f{SCHEMA}&a.",
-                Map.of("SCHEMA", String.valueOf(after)));
+                Vars.of("SCHEMA", String.valueOf(after)));
 
         ConfigMigrationService migration = plugin.configMigration();
         File backup = migration == null ? null : migration.backup();
         File report = migration == null ? null : migration.lastReport();
         sendLocalized(sender, "admin_transition_backup",
                 "&7Config backup: &f{PATH}",
-                Map.of("PATH", backup != null ? backup.getAbsolutePath() : "none"));
+                Vars.of("PATH", backup != null ? backup.getAbsolutePath() : "none"));
         sendLocalized(sender, "admin_transition_report",
                 "&7Migration report: &f{PATH}",
-                Map.of("PATH", report != null ? report.getAbsolutePath()
+                Vars.of("PATH", report != null ? report.getAbsolutePath()
                         : "plugins/AegisGuard/reports/config-migration-*.txt"));
         sendLocalized(sender, "admin_transition_doctor_optional",
                 "&7Doctor is optional. Use &e/agadmin doctor scan &7only if something looks wrong.");
@@ -1266,7 +1267,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             if (!any) {
                 sendLocalized(player, "admin_plots_none",
                         "&e{PLAYER} has no plots.",
-                        java.util.Map.of("PLAYER", targetName));
+                        Vars.of("PLAYER", targetName));
                 return;
             }
             plugin.gui().plotList().openFor(player, targetId, targetName, 0);
@@ -1311,7 +1312,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     if (owned.isEmpty()) {
                         sendLocalized(player, "admin_plots_none",
                                 "&e{PLAYER} has no plots.",
-                                java.util.Map.of("PLAYER", targetName));
+                                Vars.of("PLAYER", targetName));
                         return;
                     }
                     if (owned.size() == 1) {
@@ -1348,7 +1349,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             if (viewOnly) {
                 sendLocalized(player, "admin_blocks_view",
                         "&6{PLAYER} &7ClaimBlocks: total={TOTAL}, used={USED}, available={AVAILABLE}",
-                        Map.of(
+                        Vars.of(
                                 "PLAYER", targetName,
                                 "TOTAL", String.valueOf(plugin.claimBlocks().getTotalBlocks(targetId)),
                                 "USED", String.valueOf(plugin.claimBlocks().getUsedBlocks(targetId)),
@@ -1373,7 +1374,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             if (amount < 0L || amount > maximum) {
                 sendLocalized(player, "admin_blocks_amount_range",
                         "&cAmount must be between 0 and {MAX}.",
-                        Map.of("MAX", String.valueOf(maximum)));
+                        Vars.of("MAX", String.valueOf(maximum)));
                 return;
             }
 
@@ -1392,7 +1393,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             }
             sendLocalized(player, "admin_blocks_updated",
                     "&aUpdated {PLAYER} to {AMOUNT} available ClaimBlocks.",
-                    Map.of("PLAYER", targetName, "AMOUNT", String.valueOf(newBalance)));
+                    Vars.of("PLAYER", targetName, "AMOUNT", String.valueOf(newBalance)));
         });
     }
 
@@ -1453,7 +1454,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             plugin.territoryLife().logKey(current.getPlotId(), player.getUniqueId(), "SERVER_ZONE_MERGE",
                     "activity_detail_server_zone_merge",
                     "Merged adjacent server zone " + adjacent.getPlotId() + ".",
-                    Map.of("PLOT", String.valueOf(adjacent.getPlotId())));
+                    Vars.of("PLOT", String.valueOf(adjacent.getPlotId())));
             audit(player, "merged server zone " + adjacent.getPlotId() + " into " + current.getPlotId());
             sendLocalized(player, "admin_merge_success",
                     "&aServer zones merged. Recovery snapshots were created.");
@@ -1465,7 +1466,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             plugin.store().savePlot(adjacent);
             sendLocalized(player, "admin_merge_failed",
                     "&cMerge failed and was rolled back: {ERROR}",
-                    Map.of("ERROR", safeMessage(error)));
+                    Vars.of("ERROR", safeMessage(error)));
         }
     }
 
@@ -1498,7 +1499,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             int settled = plugin.territoryLife().retrySettlements();
             sendLocalized(player, "admin_rentals_settlements_done",
                     "&aDelivered {SETTLED} pending settlement(s). Remaining: {REMAINING}",
-                    Map.of("SETTLED", String.valueOf(settled),
+                    Vars.of("SETTLED", String.valueOf(settled),
                             "REMAINING", String.valueOf(plugin.territoryLife().settlements().size())));
             return;
         }
@@ -1541,12 +1542,12 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         plugin.store().savePlot(plot);
         plugin.territoryLife().queueNoticeKey(contract.ownerId(), "admin_rental_ended_owner",
                 "&eAn administrator ended rental contract &f{PLOT}&e.",
-                Map.of("PLOT", String.valueOf(plotId)));
+                Vars.of("PLOT", String.valueOf(plotId)));
         plugin.territoryLife().queueNoticeKey(contract.renterId(), "admin_rental_ended_renter",
                 "&eAn administrator ended rental contract &f{PLOT}&e. Your deposit was refunded or queued.",
-                Map.of("PLOT", String.valueOf(plotId)));
+                Vars.of("PLOT", String.valueOf(plotId)));
         plugin.territoryLife().logKey(plotId, player.getUniqueId(), "ADMIN_RENTAL_CANCEL",
-                "activity_detail_admin_rental_cancel", "Contract cancelled by administrator.", Map.of());
+                "activity_detail_admin_rental_cancel", "Contract cancelled by administrator.", Vars.of());
         audit(player, "cancelled rental contract for plot " + plotId);
         sendLocalized(player, "admin_rentals_cancelled", "&aRental contract cancelled safely.");
     }
@@ -1582,9 +1583,9 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "ADMIN_DISCOVERY",
                 "activity_detail_admin_discovery",
                 "Discovery state changed: " + action + ".",
-                Map.of("ACTION", action));
+                Vars.of("ACTION", action));
         sendLocalized(player, "admin_discover_updated",
-                "&aDiscovery state updated: {ACTION}.", Map.of("ACTION", action));
+                "&aDiscovery state updated: {ACTION}.", Vars.of("ACTION", action));
     }
 
     private void handleAdminSeason(Player player, String[] args) {
@@ -1701,7 +1702,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             plugin.flightSkills().clear(target.getUniqueId());
             plugin.flightSkills().refreshLater(target);
             sendLocalized(player, "flight_skill_cleared", "&aCleared flight skill for {PLAYER}.",
-                    Map.of("PLAYER", target.getName()));
+                    Vars.of("PLAYER", target.getName()));
             return;
         }
         if (!action.equals("fly") && !action.equals("flight")) {
@@ -1723,7 +1724,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         plugin.flightSkills().refreshLater(target);
         sendLocalized(player, "flight_skill_granted",
                 "&aGranted flight skill to {PLAYER} for {SECONDS}s.",
-                Map.of("PLAYER", target.getName(), "SECONDS", String.valueOf(seconds)));
+                Vars.of("PLAYER", target.getName(), "SECONDS", String.valueOf(seconds)));
         target.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&',
                 plugin.gui().tr(target, "flight_skill_received",
                         "&aA staff member granted you a temporary flight skill.")));
@@ -1742,14 +1743,14 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         }
         List<TerritoryLifeService.ActivityEntry> entries = plugin.territoryLife().activity(plot.getPlotId(), 20);
         sendLocalized(player, "admin_activity_header",
-                "&6Territory Activity: {PLOT}", Map.of("PLOT", String.valueOf(plot.getPlotId())));
+                "&6Territory Activity: {PLOT}", Vars.of("PLOT", String.valueOf(plot.getPlotId())));
         if (entries.isEmpty()) {
             sendLocalized(player, "admin_activity_empty", "&7No activity recorded.");
         }
         for (TerritoryLifeService.ActivityEntry entry : entries) {
             sendLocalized(player, "admin_activity_line",
                     "&8- &e{TYPE} &7{DETAILS}",
-                    Map.of(
+                    Vars.of(
                             "TYPE", com.aegisguard.territory.ActivityText.resolveTypeLabel(plugin, player, entry.type()),
                             "DETAILS", com.aegisguard.territory.ActivityText.resolveDetails(
                                     plugin, player, entry.details() == null ? "" : entry.details())));
@@ -1767,7 +1768,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     "aegis.admin",
                     "admin_notify_action",
                     "&6[Admin] &e{PLAYER} &7{ACTION}.",
-                    Map.of("PLAYER", actor.getName(), "ACTION", action));
+                    Vars.of("PLAYER", actor.getName(), "ACTION", action));
         }
     }
 
@@ -1778,7 +1779,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     }
 
     private void sendLocalized(CommandSender sender, String key, String fallback) {
-        sendLocalized(sender, key, fallback, Map.of());
+        sendLocalized(sender, key, fallback, Vars.of());
     }
 
     private void sendLocalized(CommandSender sender, String key, String fallback, Map<String, String> placeholders) {
@@ -1787,7 +1788,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             message = plugin.gui().tr(player, key, fallback, placeholders);
         } else if (plugin.codex() != null) {
             try {
-                message = plugin.codex().tr(key, placeholders == null ? Map.of() : placeholders);
+                message = plugin.codex().tr(key, placeholders == null ? Vars.of() : placeholders);
             } catch (Throwable ignored) {
                 message = null;
             }

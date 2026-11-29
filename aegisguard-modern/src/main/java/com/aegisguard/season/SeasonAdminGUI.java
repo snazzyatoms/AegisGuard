@@ -1,5 +1,6 @@
 package com.aegisguard.season;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
@@ -87,7 +88,7 @@ public final class SeasonAdminGUI {
                     ? plot.getOwnerName() : plot.getPlotName());
             inv.setItem(slot++, GUIManager.createItem(Material.MAP,
                     plugin.gui().tr(player, "season_featured_plot_name", "&6★ {NAME}",
-                            Map.of("NAME", name == null ? "Plot" : name)),
+                            Vars.of("NAME", name == null ? "Plot" : name)),
                     plugin.gui().trList(player, "season_featured_plot_lore", List.of(
                             "&7Pinned on Discover and Destinations."
                     ))
@@ -101,7 +102,7 @@ public final class SeasonAdminGUI {
             String name = route == null ? routeId.toString().substring(0, 8) : route.getName();
             inv.setItem(slot++, GUIManager.createItem(Material.FILLED_MAP,
                     plugin.gui().tr(player, "season_featured_route_name", "&a★ {NAME}",
-                            Map.of("NAME", name == null ? "Route" : name)),
+                            Vars.of("NAME", name == null ? "Route" : name)),
                     plugin.gui().trList(player, "season_featured_route_lore", List.of(
                             "&7Pinned first in the Routes browser."
                     ))

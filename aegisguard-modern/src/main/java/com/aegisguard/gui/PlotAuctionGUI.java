@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
@@ -111,7 +112,7 @@ public class PlotAuctionGUI {
                 String itemName = line(player,
                         "auction_item_name",
                         "&ePlot Auction (&f{OWNER}&e)",
-                        Map.of("OWNER", ownerName)
+                        Vars.of("OWNER", ownerName)
                 );
                 meta.setDisplayName(itemName);
 
@@ -121,7 +122,7 @@ public class PlotAuctionGUI {
                 lore.add(line(player,
                         "auction_lore_world",
                         "&7World: &f{WORLD}",
-                        Map.of("WORLD", plot.getWorld())
+                        Vars.of("WORLD", plot.getWorld())
                 ));
 
                 int sizeX = (plot.getX2() - plot.getX1() + 1);
@@ -129,7 +130,7 @@ public class PlotAuctionGUI {
                 lore.add(line(player,
                         "auction_lore_size",
                         "&7Size: &a{X}x{Z}",
-                        Map.of("X", String.valueOf(sizeX), "Z", String.valueOf(sizeZ))
+                        Vars.of("X", String.valueOf(sizeX), "Z", String.valueOf(sizeZ))
                 ));
 
                 lore.add(" ");
@@ -139,13 +140,13 @@ public class PlotAuctionGUI {
                 lore.add(line(player,
                         "auction_current_bid",
                         "&7Current Bid: &e{AMOUNT}",
-                        Map.of("AMOUNT", bidStr)
+                        Vars.of("AMOUNT", bidStr)
                 ));
 
                 lore.add(line(player,
                         "auction_highest_bidder",
                         "&7Highest Bidder: &f{PLAYER}",
-                        Map.of("PLAYER", bidderName)
+                        Vars.of("PLAYER", bidderName)
                 ));
 
                 lore.add(" ");
@@ -244,7 +245,7 @@ public class PlotAuctionGUI {
                             com.aegisguard.travel.SafeTravelService.Kind.MARKET);
                     if (!result.isSuccess()) return;
                     player.closeInventory();
-                    plugin.msg().send(player, "market-teleport", Map.of("PLAYER", plot.getOwnerName()));
+                    plugin.msg().send(player, "market-teleport", Vars.of("PLAYER", plot.getOwnerName()));
                     plugin.effects().playConfirm(player);
                 }
             } else if (GuiClicks.alternate(e)) {
@@ -286,7 +287,7 @@ public class PlotAuctionGUI {
 
             if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT)) {
                 plugin.msg().send(bidder, "need_vault",
-                        Map.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
+                        Vars.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
                 plugin.effects().playError(bidder);
                 return;
             }
@@ -301,7 +302,7 @@ public class PlotAuctionGUI {
                     plugin.runMain(oldOnline, () -> {
                         plugin.eco().deposit(oldOnline, refund, CurrencyType.VAULT);
                         plugin.msg().send(oldOnline, "auction-outbid",
-                                Map.of("PLAYER", bidder.getName()));
+                                Vars.of("PLAYER", bidder.getName()));
                     });
                 } else {
                     plugin.scheduler().runGlobal(() ->
@@ -313,7 +314,7 @@ public class PlotAuctionGUI {
             plugin.store().setDirty(true);
 
             plugin.msg().send(bidder, "auction-bid-success",
-                    Map.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
+                    Vars.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
             plugin.effects().playConfirm(bidder);
         } finally {
             activeBids.remove(plot.getPlotId());

@@ -1,5 +1,6 @@
 package com.aegisguard.arena;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
 import org.bukkit.Bukkit;
@@ -34,7 +35,7 @@ public final class ArenaGUI {
         public ArenaMenuHolder(int page,
                                java.util.Map<Integer, com.aegisguard.network.NetworkModels.RemoteArena> remoteSlots) {
             this.page = page;
-            this.remoteSlots = remoteSlots == null ? java.util.Map.of() : remoteSlots;
+            this.remoteSlots = remoteSlots == null ? Map.of() : remoteSlots;
         }
         public int getPage() { return page; }
         public com.aegisguard.network.NetworkModels.RemoteArena remoteAt(int slot) {
@@ -125,13 +126,13 @@ public final class ArenaGUI {
                     ? t(player, "arena_enabled", "&aEnabled")
                     : t(player, "arena_status_disabled", "&cDisabled")));
             lore.add(GUIManager.color(t(player, "arena_mode_line",
-                    Map.of("MODE", def.getMode().name()), "&7Mode: &f{MODE}")));
+                    Vars.of("MODE", def.getMode().name()), "&7Mode: &f{MODE}")));
             lore.add(GUIManager.color(t(player, "arena_players_line",
-                    Map.of("MIN", String.valueOf(def.getMinPlayers()),
+                    Vars.of("MIN", String.valueOf(def.getMinPlayers()),
                             "MAX", String.valueOf(def.getMaxPlayers())),
                     "&7Players: &f{MIN}-{MAX}")));
             lore.add(GUIManager.color(t(player, "arena_active_runs_line",
-                    Map.of("COUNT", String.valueOf(service.countActiveRuns(def.getId()))),
+                    Vars.of("COUNT", String.valueOf(service.countActiveRuns(def.getId()))),
                     "&7Active runs: &f{COUNT}")));
             lore.add(" ");
             lore.add(GUIManager.color(t(player, "arena_click_detail", "&eClick for details.")));
@@ -151,12 +152,12 @@ public final class ArenaGUI {
                 boolean online = net != null && net.isServerOnline(ra.serverName());
                 List<String> lore = new ArrayList<>();
                 lore.add(GUIManager.color(t(player, "arena_remote_server_line",
-                        Map.of("SERVER", ra.serverName() == null ? "?" : ra.serverName()),
+                        Vars.of("SERVER", ra.serverName() == null ? "?" : ra.serverName()),
                         "&7Server: &f{SERVER}")));
                 lore.add(GUIManager.color(t(player, "arena_mode_line",
-                        Map.of("MODE", ra.mode() == null ? "?" : ra.mode()), "&7Mode: &f{MODE}")));
+                        Vars.of("MODE", ra.mode() == null ? "?" : ra.mode()), "&7Mode: &f{MODE}")));
                 lore.add(GUIManager.color(t(player, "arena_players_line",
-                        Map.of("MIN", String.valueOf(ra.minPlayers()),
+                        Vars.of("MIN", String.valueOf(ra.minPlayers()),
                                 "MAX", String.valueOf(ra.maxPlayers())),
                         "&7Players: &f{MIN}-{MAX}")));
                 lore.add(GUIManager.color(online
@@ -205,16 +206,16 @@ public final class ArenaGUI {
             return;
         }
         String title = plugin.gui().title(player, "arena_detail_title",
-                "&6{NAME}", Map.of("NAME", def.getDisplayName()));
+                "&6{NAME}", Vars.of("NAME", def.getDisplayName()));
         Inventory inv = Bukkit.createInventory(new ArenaDetailHolder(def.getId()), 27, title);
         ItemStack filler = GUIManager.getFiller();
         for (int i = 0; i < 27; i++) inv.setItem(i, filler);
 
         List<String> header = new ArrayList<>();
         header.add(GUIManager.color(t(player, "arena_id_line",
-                Map.of("ID", def.getId()), "&7Id: &f{ID}")));
+                Vars.of("ID", def.getId()), "&7Id: &f{ID}")));
         header.add(GUIManager.color(t(player, "arena_mode_line",
-                Map.of("MODE", def.getMode().name()), "&7Mode: &f{MODE}")));
+                Vars.of("MODE", def.getMode().name()), "&7Mode: &f{MODE}")));
         header.add(GUIManager.color(def.isEnabled()
                 ? t(player, "arena_ready", "&aReady")
                 : t(player, "arena_not_available", "&cNot available")));
@@ -288,7 +289,7 @@ public final class ArenaGUI {
                 if (net == null || travel == null
                         || !net.isServerOnline(remote.serverName())) {
                     plugin.msg().send(player, "arena_remote_offline",
-                            Map.of("SERVER", remote.serverName() == null ? "?" : remote.serverName()));
+                            Vars.of("SERVER", remote.serverName() == null ? "?" : remote.serverName()));
                     return;
                 }
                 travel.sendToArenaJoin(player, remote.serverName(), remote.arenaId());
@@ -384,6 +385,6 @@ public final class ArenaGUI {
         }
         String queuedFor = queue.queuedArena(player.getUniqueId());
         plugin.msg().send(player, "arena_queue_joined",
-                Map.of("ARENA", queuedFor == null ? arenaId : queuedFor));
+                Vars.of("ARENA", queuedFor == null ? arenaId : queuedFor));
     }
 }

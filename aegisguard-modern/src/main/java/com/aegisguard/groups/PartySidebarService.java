@@ -1,5 +1,6 @@
 package com.aegisguard.groups;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -173,9 +174,9 @@ public final class PartySidebarService {
         }
         int overflow = ordered.size() - shown - hiddenOffline;
         if (overflow > 0) lines.add(tr(viewer, "party_sidebar_more", "&7+{COUNT} more…",
-                Map.of("COUNT", String.valueOf(overflow))));
+                Vars.of("COUNT", String.valueOf(overflow))));
         if (hiddenOffline > 0) lines.add(tr(viewer, "party_sidebar_offline_count",
-                "&8+{COUNT} offline", Map.of("COUNT", String.valueOf(hiddenOffline))));
+                "&8+{COUNT} offline", Vars.of("COUNT", String.valueOf(hiddenOffline))));
         return lines;
     }
 
@@ -188,7 +189,7 @@ public final class PartySidebarService {
             if (remote != null && remote.online()) {
                 return "§b" + (leader ? "★ " : "● ") + remote.name() + " "
                         + tr(viewer, "party_sidebar_remote_at", "&8@{SERVER}",
-                                Map.of("SERVER", remote.server()));
+                                Vars.of("SERVER", remote.server()));
             }
             String name = remote != null && remote.name() != null && !remote.name().isBlank()
                     ? remote.name() : parties.displayName(id);
@@ -228,7 +229,7 @@ public final class PartySidebarService {
             }
             int dist = (int) Math.round(from.distance(target));
             return " " + tr(viewer, "party_sidebar_distance", "&8{DIST}m",
-                    Map.of("DIST", String.valueOf(dist)));
+                    Vars.of("DIST", String.valueOf(dist)));
         } catch (Throwable ignored) {
             return "";
         }
@@ -236,7 +237,7 @@ public final class PartySidebarService {
 
     /** Localized sidebar fragment via the codex (falls back to English when absent). */
     private String tr(Player viewer, String key, String fallback) {
-        return tr(viewer, key, fallback, Map.of());
+        return tr(viewer, key, fallback, Vars.of());
     }
 
     private String tr(Player viewer, String key, String fallback, Map<String, String> placeholders) {

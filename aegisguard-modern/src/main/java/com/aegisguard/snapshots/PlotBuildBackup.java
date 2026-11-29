@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.sk89q.worldedit.EditSession;
@@ -1017,7 +1018,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 "discord_event_backup_warning_title", "AegisGuard build-backup warning",
                 "discord_event_backup_warning_description",
                 "Storage used {USED}/{LIMIT} bytes; corrupt={CORRUPT}, missing={MISSING}, incompatible={INCOMPATIBLE}, orphans={ORPHANS}.",
-                java.util.Map.of("USED", String.valueOf(report.totalBytes()),
+                Vars.of("USED", String.valueOf(report.totalBytes()),
                         "LIMIT", String.valueOf(report.configuredLimitBytes()),
                         "CORRUPT", String.valueOf(report.corruptBackups()),
                         "MISSING", String.valueOf(report.missingBackups()),

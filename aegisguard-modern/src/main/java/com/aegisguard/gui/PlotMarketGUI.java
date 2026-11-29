@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
@@ -125,7 +126,7 @@ public class PlotMarketGUI {
             String sizeStr = (plot.getX2() - plot.getX1() + 1) + "x" + (plot.getZ2() - plot.getZ1() + 1);
 
             // Localized display name (with safe fallback)
-            String nameTpl = plugin.msg().get(player, "market_listing_name", Map.of(
+            String nameTpl = plugin.msg().get(player, "market_listing_name", Vars.of(
                     "TYPE", typeStr,
                     "PRICE", priceStr
             ));
@@ -141,15 +142,15 @@ public class PlotMarketGUI {
                 List<String> lore = new ArrayList<>();
 
                 // ✅ Localized info lines (safe fallbacks)
-                String ownerLine = plugin.msg().get(player, "market_lore_owner", Map.of("OWNER", ownerName));
+                String ownerLine = plugin.msg().get(player, "market_lore_owner", Vars.of("OWNER", ownerName));
                 if (ownerLine == null || ownerLine.isBlank()) ownerLine = "&7Owner: &f" + ownerName;
                 lore.add(GUIManager.color(ownerLine));
 
-                String worldLine = plugin.msg().get(player, "market_lore_world", Map.of("WORLD", plot.getWorld()));
+                String worldLine = plugin.msg().get(player, "market_lore_world", Vars.of("WORLD", plot.getWorld()));
                 if (worldLine == null || worldLine.isBlank()) worldLine = "&7World: &f" + plot.getWorld();
                 lore.add(GUIManager.color(worldLine));
 
-                String sizeLine = plugin.msg().get(player, "market_lore_size", Map.of("SIZE", sizeStr));
+                String sizeLine = plugin.msg().get(player, "market_lore_size", Vars.of("SIZE", sizeStr));
                 if (sizeLine == null || sizeLine.isBlank()) sizeLine = "&7Size: &e" + sizeStr;
                 lore.add(GUIManager.color(sizeLine));
 
@@ -164,7 +165,7 @@ public class PlotMarketGUI {
                 }
 
                 if (plot.getDescription() != null && !plot.getDescription().isEmpty()) {
-                    String noteLine = plugin.msg().get(player, "market_lore_note", Map.of("NOTE", plot.getDescription()));
+                    String noteLine = plugin.msg().get(player, "market_lore_note", Vars.of("NOTE", plot.getDescription()));
                     if (noteLine == null || noteLine.isBlank()) noteLine = "&7Note: &f" + plot.getDescription();
                     lore.add(GUIManager.color(noteLine));
                 }
@@ -280,7 +281,7 @@ public class PlotMarketGUI {
                             com.aegisguard.travel.SafeTravelService.Kind.MARKET);
                     if (!result.isSuccess()) return;
                     player.closeInventory();
-                    plugin.msg().send(player, "market-teleport", Map.of("PLAYER", plot.getOwnerName()));
+                    plugin.msg().send(player, "market-teleport", Vars.of("PLAYER", plot.getOwnerName()));
                     plugin.effects().playConfirm(player);
                 }
             }
@@ -324,7 +325,7 @@ public class PlotMarketGUI {
         int max = plugin.cfg().getWorldMaxClaims(buyer.getWorld());
         int current = plugin.store().getPlots(buyer.getUniqueId()).size();
         if (current >= max && max > 0 && !plugin.isAdmin(buyer)) {
-            plugin.msg().send(buyer, "max_claims_reached", Map.of("AMOUNT", String.valueOf(max)));
+            plugin.msg().send(buyer, "max_claims_reached", Vars.of("AMOUNT", String.valueOf(max)));
             return;
         }
 
@@ -352,7 +353,7 @@ public class PlotMarketGUI {
         boolean sellerPaid = false;
         try {
         if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT)) {
-            plugin.msg().send(buyer, "need_vault", Map.of(
+            plugin.msg().send(buyer, "need_vault", Vars.of(
                     "AMOUNT", plugin.eco().format(price, CurrencyType.VAULT)
             ));
             return;
@@ -378,7 +379,7 @@ public class PlotMarketGUI {
         plugin.territoryLife().logKey(plot.getPlotId(), buyer.getUniqueId(), "PLOT_SOLD",
                 "activity_detail_plot_sold",
                 "Ownership transferred from " + sellerName + " to " + buyer.getName() + " for " + price + ".",
-                java.util.Map.of(
+                Vars.of(
                         "SELLER", sellerName == null ? "" : sellerName,
                         "BUYER", buyer.getName(),
                         "PRICE", String.valueOf(price)));
@@ -387,7 +388,7 @@ public class PlotMarketGUI {
                     "discord_event_market_sale_title", "Plot sold",
                     "discord_event_market_sale_description",
                     "{BUYER} bought {PLOT} from {SELLER} for {PRICE}.",
-                    java.util.Map.of(
+                    Vars.of(
                             "BUYER", buyer.getName(),
                             "PLOT", String.valueOf(plot.getPlotId()),
                             "SELLER", sellerName == null ? "" : sellerName,
@@ -398,7 +399,7 @@ public class PlotMarketGUI {
         plugin.getClaimBlockManager().invalidateOwnerCache(buyer.getUniqueId());
         if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
 
-        plugin.msg().send(buyer, "market-buy-success", Map.of(
+        plugin.msg().send(buyer, "market-buy-success", Vars.of(
                 "PRICE", plugin.eco().format(price, CurrencyType.VAULT),
                 "PLAYER", sellerName
         ));
@@ -406,7 +407,7 @@ public class PlotMarketGUI {
 
         Player sellerPlayer = seller.getPlayer();
         if (sellerPlayer != null && seller.isOnline()) {
-            plugin.runMain(sellerPlayer, () -> plugin.msg().send(sellerPlayer, "market-sold", Map.of(
+            plugin.runMain(sellerPlayer, () -> plugin.msg().send(sellerPlayer, "market-sold", Vars.of(
                     "PRICE", plugin.eco().format(price, CurrencyType.VAULT), "PLAYER", buyer.getName())));
         }
 
@@ -458,7 +459,7 @@ public class PlotMarketGUI {
                 .count();
         int maxRentals = Math.max(1, plugin.cfg().raw().getInt("full_plot_renting.max_active_rentals_per_player", 3));
         if (activeRentals >= maxRentals && !renter.hasPermission("aegis.rent.bypass-limit")) {
-            plugin.msg().send(renter, "market-rent-limit", Map.of("AMOUNT", String.valueOf(maxRentals)));
+            plugin.msg().send(renter, "market-rent-limit", Vars.of("AMOUNT", String.valueOf(maxRentals)));
             return;
         }
 
@@ -478,7 +479,7 @@ public class PlotMarketGUI {
         try {
             if (!Double.isFinite(total) || total <= 0.0D
                     || !plugin.eco().withdraw(renter, total, CurrencyType.VAULT)) {
-                plugin.msg().send(renter, "need_vault", Map.of("AMOUNT", plugin.eco().format(total, CurrencyType.VAULT)));
+                plugin.msg().send(renter, "need_vault", Vars.of("AMOUNT", plugin.eco().format(total, CurrencyType.VAULT)));
                 return;
             }
             renterCharged = true;
@@ -501,7 +502,7 @@ public class PlotMarketGUI {
             plugin.territoryLife().logKey(plot.getPlotId(), renter.getUniqueId(), "RENTAL_STARTED",
                     "activity_detail_rental_started",
                     "Rental started for " + days + " day(s); rent=" + price + ", deposit=" + offer.deposit() + ".",
-                    java.util.Map.of(
+                    Vars.of(
                             "DAYS", String.valueOf(days),
                             "RENT", String.valueOf(price),
                             "DEPOSIT", String.valueOf(offer.deposit())));
@@ -510,7 +511,7 @@ public class PlotMarketGUI {
                         "discord_event_rental_start_title", "Plot rental started",
                         "discord_event_rental_start_description",
                         "{PLAYER} rented {PLOT} for {DAYS} day(s).",
-                        java.util.Map.of(
+                        Vars.of(
                                 "PLAYER", renter.getName(),
                                 "PLOT", String.valueOf(plot.getPlotId()),
                                 "DAYS", String.valueOf(days)),
@@ -518,14 +519,14 @@ public class PlotMarketGUI {
             }
             plugin.territoryLife().queueNoticeKey(plot.getOwner(), "rental_plot_rented_owner",
                     "&aYour plot was rented by &f{PLAYER}&a for &e{DAYS} day(s)&a.",
-                    java.util.Map.of("PLAYER", renter.getName(), "DAYS", String.valueOf(days)));
+                    Vars.of("PLAYER", renter.getName(), "DAYS", String.valueOf(days)));
 
-            plugin.msg().send(renter, "market-rent-success", Map.of(
+            plugin.msg().send(renter, "market-rent-success", Vars.of(
                     "PRICE", plugin.eco().format(price, CurrencyType.VAULT),
                     "DAYS", String.valueOf(days)));
             Player ownerPlayer = owner.getPlayer();
             if (ownerPlayer != null && owner.isOnline()) {
-                plugin.runMain(ownerPlayer, () -> plugin.msg().send(ownerPlayer, "market-rented", Map.of(
+                plugin.runMain(ownerPlayer, () -> plugin.msg().send(ownerPlayer, "market-rented", Vars.of(
                         "PRICE", plugin.eco().format(price, CurrencyType.VAULT),
                         "PLAYER", renter.getName(), "DAYS", String.valueOf(days))));
             }

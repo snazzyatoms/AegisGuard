@@ -1,5 +1,6 @@
 package com.aegisguard.guidance;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.guestpass.GuestPass;
@@ -56,7 +57,7 @@ public final class DenialGuidance {
             key = "lockdown_action_blocked";
         } else if (plot != null && hasActivePassMissing(plot, player.getUniqueId(), permission)) {
             key = "guest_pass_missing_permission";
-            vars = Map.of("PERMISSION", permissionLabel(plugin, player, permission));
+            vars = Vars.of("PERMISSION", permissionLabel(plugin, player, permission));
         } else if (plot != null && plot.getActiveGuestPass(player.getUniqueId()) == null && isStranger(plot, player.getUniqueId())) {
             key = "plot_action_needs_pass";
         } else {
@@ -108,7 +109,7 @@ public final class DenialGuidance {
     private static void alertStaff(AegisGuard plugin, Player griefer, Plot plot, int threshold) {
         String plotName = plot.getDescription() != null && !plot.getDescription().isBlank()
                 ? plot.getDescription() : plot.getPlotId().toString().substring(0, 8);
-        Map<String, String> vars = Map.of(
+        Map<String, String> vars = Vars.of(
                 "PLAYER", griefer.getName(),
                 "PLOT", plotName,
                 "COUNT", Integer.toString(threshold));

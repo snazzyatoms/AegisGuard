@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.snapshots.ClaimSnapshot.SnapshotType;
@@ -1049,7 +1050,7 @@ public class SnapshotManager {
                         "discord_event_restore_failure_title", "AegisGuard restore requires attention",
                         "discord_event_restore_failure_description",
                         "Restore {OPERATION} for plot {PLOT} ended as {OUTCOME}: {DETAIL}",
-                        Map.of("OPERATION", String.valueOf(operation.operationId()),
+                        Vars.of("OPERATION", String.valueOf(operation.operationId()),
                                 "PLOT", String.valueOf(operation.plotId()), "OUTCOME", outcome,
                                 "DETAIL", detail == null ? "No detail" : detail), 0xD35400);
             }

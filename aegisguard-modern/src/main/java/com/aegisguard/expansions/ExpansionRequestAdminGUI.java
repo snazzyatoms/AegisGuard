@@ -1,5 +1,6 @@
 package com.aegisguard.expansions;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.gui.GUIManager;
@@ -123,7 +124,7 @@ public class ExpansionRequestAdminGUI {
             int maxPages
     ) {
         String baseTitle = plugin.gui().tr(player, "expansion_admin_title", "&6&lPending Petitions");
-        Map<String, String> ph = Map.of(
+        Map<String, String> ph = Vars.of(
                 "PAGE", String.valueOf(page + 1),
                 "PAGES", String.valueOf(safePages)
         );
@@ -181,7 +182,7 @@ public class ExpansionRequestAdminGUI {
                 String worldName = safe(req.getWorldName(), "Unknown");
                 String decidedBy = buildDeciderLabel(player, req);
 
-                Map<String, String> vars = Map.of(
+                Map<String, String> vars = Vars.of(
                         "PLAYER", name,
                         "WORLD", worldName,
                         "STATUS", statusText,
@@ -344,7 +345,7 @@ public class ExpansionRequestAdminGUI {
         if (e.getClick().isLeftClick() && !e.isShiftClick()) {
             boolean ok = manager.approveRequest(req, player.getUniqueId());
             if (ok) {
-                plugin.msg().send(player, "admin_request_approved", Map.of("PLAYER", reqName));
+                plugin.msg().send(player, "admin_request_approved", Vars.of("PLAYER", reqName));
                 plugin.effects().playConfirm(player);
             } else {
                 sendSystem(player, "expansion_admin_approve_failed", "&cFailed to approve request (overlap or economy error).");
@@ -352,7 +353,7 @@ public class ExpansionRequestAdminGUI {
             }
         } else if (com.aegisguard.gui.GuiClicks.alternate(e)) {
             manager.denyRequest(req, player.getUniqueId(), "Denied by staff review");
-            plugin.msg().send(player, "admin_request_denied", Map.of("PLAYER", reqName));
+            plugin.msg().send(player, "admin_request_denied", Vars.of("PLAYER", reqName));
             plugin.effects().playUnclaim(player);
         } else {
             return;

@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
@@ -57,7 +58,7 @@ final class MarketCommands extends CommandBase {
     }
 
     sendKey(p, "market-for-sale", "&a✔ Claim listed for &6{PRICE}&a.",
-            Map.of("PRICE", formatted));
+            Vars.of("PRICE", formatted));
     }
 
     void handleUnsell(Player p) {
@@ -139,7 +140,7 @@ final class MarketCommands extends CommandBase {
         double minimum = Math.max(0.01, plugin.cfg().raw().getDouble("full_plot_renting.minimum_price", 1.0));
         double maximum = Math.max(minimum, plugin.cfg().raw().getDouble("full_plot_renting.maximum_price", 1_000_000_000.0));
         if (!Double.isFinite(price) || price < minimum || price > maximum) {
-            sendKey(p, "rent_price_range", "&cRent must be between {MIN} and {MAX}.", Map.of(
+            sendKey(p, "rent_price_range", "&cRent must be between {MIN} and {MAX}.", Vars.of(
                     "MIN", String.valueOf(minimum), "MAX", String.valueOf(maximum)));
             return;
         }
@@ -165,14 +166,14 @@ final class MarketCommands extends CommandBase {
         plot.setForRent(true, price);
         plugin.territoryLife().setOffer(plot.getPlotId(), price, deposit, days);
         plugin.store().savePlot(plot);
-        sendKey(p, "market-for-rent", "&a✔ Claim listed for rent at &6{PRICE}&a per term.", Map.of(
+        sendKey(p, "market-for-rent", "&a✔ Claim listed for rent at &6{PRICE}&a per term.", Vars.of(
                 "PRICE", plugin.eco().format(price, CurrencyType.VAULT)));
         sendMsg(p, "&7Term: &b" + days + " day(s) &8| &7Deposit: &6"
                 + plugin.eco().format(deposit, CurrencyType.VAULT));
         plugin.territoryLife().logKey(plot.getPlotId(), p.getUniqueId(), "RENTAL_LISTED",
                 "activity_detail_rental_listed",
                 "Listed for " + price + ", deposit=" + deposit + ", term=" + days + " day(s).",
-                Map.of("PRICE", String.valueOf(price), "DEPOSIT", String.valueOf(deposit), "DAYS", String.valueOf(days)));
+                Vars.of("PRICE", String.valueOf(price), "DEPOSIT", String.valueOf(deposit), "DAYS", String.valueOf(days)));
     }
 
     void handleUnrent(Player p) {
@@ -190,7 +191,7 @@ final class MarketCommands extends CommandBase {
         plugin.store().savePlot(plot);
         sendKey(p, "market-not-for-rent", "&e✔ Rental listing removed.");
         plugin.territoryLife().logKey(plot.getPlotId(), p.getUniqueId(), "RENTAL_UNLISTED",
-                "activity_detail_rental_unlisted", "Rental listing removed.", Map.of());
+                "activity_detail_rental_unlisted", "Rental listing removed.", Vars.of());
     }
 
     void handleRentalContract(Player p, String[] args) {
@@ -280,7 +281,7 @@ final class MarketCommands extends CommandBase {
             String category = args[2].toLowerCase(Locale.ROOT);
             List<String> allowed = plugin.getConfig().getStringList("plot_discovery.categories");
             if (!allowed.stream().anyMatch(value -> value.equalsIgnoreCase(category))) {
-                sendKey(player, "discovery_invalid_category", "&cCategory must be one of: &f{CATEGORIES}", Map.of(
+                sendKey(player, "discovery_invalid_category", "&cCategory must be one of: &f{CATEGORIES}", Vars.of(
                         "CATEGORIES", String.join(", ", allowed)));
                 return;
             }
@@ -288,8 +289,8 @@ final class MarketCommands extends CommandBase {
             plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "DISCOVERY_CATEGORY",
                     "activity_detail_discovery_category",
                     "Discovery category changed to " + category + ".",
-                    Map.of("CATEGORY", category == null ? "" : category));
-            sendKey(player, "discovery_category_set", "&aDiscovery category set to &e{CATEGORY}&a.", Map.of(
+                    Vars.of("CATEGORY", category == null ? "" : category));
+            sendKey(player, "discovery_category_set", "&aDiscovery category set to &e{CATEGORY}&a.", Vars.of(
                     "CATEGORY", category));
             return;
         }
@@ -305,7 +306,7 @@ final class MarketCommands extends CommandBase {
             plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "DISCOVERY_VISIBILITY",
                     "activity_detail_discovery_visibility",
                     "Discovery visibility changed to " + visibility + ".",
-                    Map.of("VISIBILITY", visibility));
+                    Vars.of("VISIBILITY", visibility));
             sendKey(player, visible ? "discovery_visible" : "discovery_hidden",
                     visible ? "&aThis plot is visible in discovery." : "&eThis plot is hidden from discovery.");
             return;
@@ -339,7 +340,7 @@ final class MarketCommands extends CommandBase {
             return;
         }
         List<TerritoryLifeService.ActivityEntry> entries = plugin.territoryLife().activity(plot.getPlotId(), 10);
-        sendKey(player, "activity_title", "&6Recent Territory Activity &8(&f{PLOT}&8)", Map.of(
+        sendKey(player, "activity_title", "&6Recent Territory Activity &8(&f{PLOT}&8)", Vars.of(
                 "PLOT", getReadablePlotName(plot)));
         if (entries.isEmpty()) {
             sendKey(player, "activity_empty", "&7No activity has been recorded yet.");
@@ -348,7 +349,7 @@ final class MarketCommands extends CommandBase {
         long now = System.currentTimeMillis();
         for (TerritoryLifeService.ActivityEntry entry : entries) {
             long minutes = Math.max(0L, (now - entry.timestamp()) / 60_000L);
-            sendKey(player, "activity_entry", "&8- &e{TYPE} &7{DETAILS} &8({MINUTES}m ago)", Map.of(
+            sendKey(player, "activity_entry", "&8- &e{TYPE} &7{DETAILS} &8({MINUTES}m ago)", Vars.of(
                     "TYPE", com.aegisguard.territory.ActivityText.resolveTypeLabel(plugin, player, entry.type()),
                     "DETAILS", com.aegisguard.territory.ActivityText.resolveDetails(plugin, player, entry.details()),
                     "MINUTES", Long.toString(minutes)));
@@ -377,7 +378,7 @@ final class MarketCommands extends CommandBase {
         } else {
             plot.toggleLike(p.getUniqueId());
             sendKey(p, "like_success", "&a✔ You liked this claim. Total likes: &e{AMOUNT}",
-                    Map.of("AMOUNT", String.valueOf(plot.getLikes())));
+                    Vars.of("AMOUNT", String.valueOf(plot.getLikes())));
             if (plugin.horizons() != null) plugin.horizons().recordLike(plot, p.getUniqueId());
             plugin.effects().playConfirm(p);
         }

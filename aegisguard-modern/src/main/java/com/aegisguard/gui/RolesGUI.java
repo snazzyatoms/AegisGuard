@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
@@ -308,7 +309,7 @@ public class RolesGUI implements Listener {
             List<String> lore = new ArrayList<>();
 
             String worldLine = t(player, "trusted_plot_world_line",
-                    Map.of("WORLD", plot.getWorld()),
+                    Vars.of("WORLD", plot.getWorld()),
                     "&7World: &f{WORLD}"
             );
             lore.add(GUIManager.color(worldLine));
@@ -317,7 +318,7 @@ public class RolesGUI implements Listener {
             int sizeZ = (plot.getZ2() - plot.getZ1()) + 1;
 
             String sizeLine = t(player, "trusted_plot_size_line",
-                    Map.of("X", String.valueOf(sizeX), "Z", String.valueOf(sizeZ)),
+                    Vars.of("X", String.valueOf(sizeX), "Z", String.valueOf(sizeZ)),
                     "&7Size: &e{X}x{Z}"
             );
             lore.add(GUIManager.color(sizeLine));
@@ -328,7 +329,7 @@ public class RolesGUI implements Listener {
             lore.add(GUIManager.color(clickLine));
 
             String name = t(player, "trusted_plot_name",
-                    Map.of("INDEX", String.valueOf(idx + 1)),
+                    Vars.of("INDEX", String.valueOf(idx + 1)),
                     "&aPlot #{INDEX}"
             );
 
@@ -357,7 +358,7 @@ public class RolesGUI implements Listener {
         inv.setItem(52, GUIManager.createItem(
                 Material.PAPER,
                 t(player, "button_page",
-                        Map.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
+                        Vars.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
                         "&7Page: &f" + (safePage + 1) + "/" + (maxPage + 1)
                 ),
                 List.of(GUIManager.color("&7 "))
@@ -433,7 +434,7 @@ public class RolesGUI implements Listener {
                 String nickname = plot.getRoleNickname(uuid);
                 String shown = (nickname != null && !nickname.isBlank()) ? nickname : name;
                 String displayName = t(player, "roles_member_name",
-                        Map.of("PLAYER", shown),
+                        Vars.of("PLAYER", shown),
                         "&e{PLAYER}"
                 );
                 meta.setDisplayName(GUIManager.color(displayName));
@@ -443,13 +444,13 @@ public class RolesGUI implements Listener {
                 // v1.2.6: Use role display name
                 String roleDisplay = getRoleDisplayName(role);
                 String roleLine = t(player, "roles_member_role_line",
-                        Map.of("ROLE", roleDisplay),
+                        Vars.of("ROLE", roleDisplay),
                         "&7Role: &f{ROLE}"
                 );
                 lore.add(GUIManager.color(roleLine));
                 if (nickname != null && !nickname.isBlank()) {
                     lore.add(GUIManager.color(t(player, "roles_member_account_line",
-                            Map.of("PLAYER", name),
+                            Vars.of("PLAYER", name),
                             "&7Account: &f{PLAYER}")));
                 }
                 lore.add(" ");
@@ -523,7 +524,7 @@ public class RolesGUI implements Listener {
         inv.setItem(53, GUIManager.createItem(
                 Material.PAPER,
                 t(player, "button_page",
-                        Map.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
+                        Vars.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
                         "&7Page: &f" + (safePage + 1) + "/" + (maxPage + 1)
                 ),
                 List.of(GUIManager.color("&7 "))
@@ -620,7 +621,7 @@ public class RolesGUI implements Listener {
                 meta.setOwningPlayer(nearby);
 
                 String headName = t(player, "add_trusted_player_name",
-                        Map.of("PLAYER", nearby.getName()),
+                        Vars.of("PLAYER", nearby.getName()),
                         "&a{PLAYER}"
                 );
 
@@ -667,7 +668,7 @@ public class RolesGUI implements Listener {
         inv.setItem(52, GUIManager.createItem(
                 Material.PAPER,
                 t(player, "button_page",
-                        Map.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
+                        Vars.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
                         "&7Page: &f" + (safePage + 1) + "/" + (maxPage + 1)
                 ),
                 List.of(GUIManager.color("&7 "))
@@ -708,7 +709,7 @@ public class RolesGUI implements Listener {
         String targetName = (target.getName() != null) ? target.getName() : "Unknown";
 
         String rawTitle = t(player, "roles_manage_title",
-                Map.of("PLAYER", targetName),
+                Vars.of("PLAYER", targetName),
                 "&8Manage: {PLAYER}"
         );
 
@@ -740,7 +741,7 @@ public class RolesGUI implements Listener {
             Material icon = isCurrent ? Material.LIME_DYE : Material.GRAY_DYE;
 
             String displayRoleName = t(player, "roles_role_name",
-                    Map.of("ROLE", getRoleDisplayName(player, roleName)),
+                    Vars.of("ROLE", getRoleDisplayName(player, roleName)),
                     (isCurrent ? "&a" : "&7") + getRoleDisplayName(player, roleName)
             );
 
@@ -786,7 +787,7 @@ public class RolesGUI implements Listener {
         inv.setItem(26, GUIManager.createItem(
                 Material.PAPER,
                 t(player, "button_page",
-                        Map.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
+                        Vars.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
                         "&7Page: &f" + (safePage + 1) + "/" + (maxPage + 1)
                 ),
                 List.of(GUIManager.color("&7 "))
@@ -809,7 +810,7 @@ public class RolesGUI implements Listener {
         )));
         if (nickname != null && !nickname.isBlank()) {
             nickLore.add(0, GUIManager.color(t(player, "roles_nickname_current_line",
-                    Map.of("NICK", nickname),
+                    Vars.of("NICK", nickname),
                     "&7Current: &f{NICK}")));
             nickLore.add(1, " ");
         }
@@ -825,7 +826,7 @@ public class RolesGUI implements Listener {
 
         // ✅ FULLY TRANSLATABLE LORE WITH {ROLE}
         List<String> permsLore = new ArrayList<>(tl(player, "role_permissions_lore",
-                Map.of("ROLE", roleDisplay),
+                Vars.of("ROLE", roleDisplay),
                 List.of(
                         "&7Role: &f{ROLE}",
                         " ",
@@ -880,7 +881,7 @@ public class RolesGUI implements Listener {
         }
 
         String rawTitle = t(player, "role_flags_title",
-                Map.of("ROLE", getRoleDisplayName(player, roleName)),
+                Vars.of("ROLE", getRoleDisplayName(player, roleName)),
                 "&8Role Flags: {ROLE}"
         );
         String title = clampTitle(rawTitle, "&8Role Flags: " + roleName);
@@ -1152,7 +1153,7 @@ public class RolesGUI implements Listener {
             boolean changed = locked ? plot.unlockMember(targetId) : plot.lockMember(targetId);
             if (!changed) {
                 player.sendMessage(GUIManager.color(t(player, "roles_lock_failed",
-                        Map.of("ACTION", locked ? "unlock" : "lock"),
+                        Vars.of("ACTION", locked ? "unlock" : "lock"),
                         "&cCould not {ACTION} that member.")));
                 plugin.effects().playError(player);
                 return;
@@ -1164,7 +1165,7 @@ public class RolesGUI implements Listener {
                         plot.getPlotName(), (locked ? "unlock " : "lock ") + safeName(target));
             }
             player.sendMessage(GUIManager.color(t(player, "roles_lock_ok",
-                    Map.of("PLAYER", safeName(target), "ACTION", locked ? "unlocked" : "locked"),
+                    Vars.of("PLAYER", safeName(target), "ACTION", locked ? "unlocked" : "locked"),
                     "&aMember {PLAYER} is now {ACTION}.")));
             plugin.effects().playConfirm(player);
             openManageMenu(player, plot, target, page);
@@ -1182,16 +1183,16 @@ public class RolesGUI implements Listener {
             // v1.2.6: Safety check - prevent owner self-removal and enforce admin override
             if (!plot.canModifyMember(player, target.getUniqueId())) {
                 if (player.getUniqueId().equals(target.getUniqueId())) {
-                    plugin.msg().send(player, "role_cannot_remove_self", Map.of());
+                    plugin.msg().send(player, "role_cannot_remove_self", Vars.of());
                 } else {
-                    plugin.msg().send(player, "role_no_permission", Map.of());
+                    plugin.msg().send(player, "role_no_permission", Vars.of());
                 }
                 plugin.effects().playError(player);
                 return;
             }
 
             plugin.store().removePlayerRole(plot, target.getUniqueId());
-            plugin.msg().send(player, "role_removed", Map.of("PLAYER", safeName(target)));
+            plugin.msg().send(player, "role_removed", Vars.of("PLAYER", safeName(target)));
             plugin.effects().playUnclaim(player);
             openRolesMenu(player, plot, 0);
             return;
@@ -1224,13 +1225,13 @@ public class RolesGUI implements Listener {
             if (newRole == null || newRole.isBlank()) return;
             if (newRole.equalsIgnoreCase("owner")) {
                 plugin.effects().playError(player);
-                plugin.msg().send(player, "roles_owner_not_assignable", Map.of());
+                plugin.msg().send(player, "roles_owner_not_assignable", Vars.of());
                 return;
             }
 
             if (!plot.canAssignRole(player, newRole, plugin)) {
                 plugin.effects().playError(player);
-                plugin.msg().send(player, "role_no_permission", Map.of());
+                plugin.msg().send(player, "role_no_permission", Vars.of());
                 return;
             }
 
@@ -1243,13 +1244,13 @@ public class RolesGUI implements Listener {
             if (!alreadyCounted && plot.isAtMemberCapacity()) {
                 plugin.effects().playError(player);
                 player.sendMessage(GUIManager.color(t(player, "roles_capacity_full",
-                        Map.of("MAX", String.valueOf(plot.getMaxMembers())),
+                        Vars.of("MAX", String.valueOf(plot.getMaxMembers())),
                         "&cThis plot is at capacity (&f{MAX}&c members).")));
                 return;
             }
 
             plugin.store().addPlayerRole(plot, target.getUniqueId(), newRole);
-            plugin.msg().send(player, "role_set_to", Map.of("PLAYER", safeName(target), "ROLE", getRoleDisplayName(player, newRole)));
+            plugin.msg().send(player, "role_set_to", Vars.of("PLAYER", safeName(target), "ROLE", getRoleDisplayName(player, newRole)));
             plugin.effects().playConfirm(player);
             openRolesMenu(player, plot, 0);
         }
@@ -1260,7 +1261,7 @@ public class RolesGUI implements Listener {
         pendingNicknames.put(player.getUniqueId(), new NicknamePrompt(plot.getPlotId(), target.getUniqueId()));
         player.closeInventory();
         player.sendMessage(GUIManager.color(t(player, "roles_nickname_prompt",
-                Map.of("PLAYER", safeName(target)),
+                Vars.of("PLAYER", safeName(target)),
                 "&eType a nickname for &f{PLAYER}&e in chat (max 24), or &fcancel&e.")));
         plugin.effects().playMenuFlip(player);
     }
@@ -1352,7 +1353,7 @@ public class RolesGUI implements Listener {
             plot.clearRoleNickname(prompt.targetId());
             plugin.store().savePlot(plot);
             player.sendMessage(GUIManager.color(t(player, "roles_nickname_cleared",
-                    Map.of("PLAYER", safeName(target)),
+                    Vars.of("PLAYER", safeName(target)),
                     "&aCleared nickname for &f{PLAYER}&a.")));
             plugin.effects().playConfirm(player);
             openManageMenu(player, plot, target, 0);
@@ -1370,7 +1371,7 @@ public class RolesGUI implements Listener {
         }
         plugin.store().savePlot(plot);
         player.sendMessage(GUIManager.color(t(player, "roles_nickname_set",
-                Map.of("PLAYER", safeName(target), "NICK", applied),
+                Vars.of("PLAYER", safeName(target), "NICK", applied),
                 "&aSet nickname for &f{PLAYER}&a to &e{NICK}&a.")));
         plugin.effects().playConfirm(player);
         openManageMenu(player, plot, target, 0);
@@ -1475,7 +1476,7 @@ public class RolesGUI implements Listener {
         String stateLabel = (state == TriState.ALLOW) ? allowLbl : (state == TriState.DENY) ? denyLbl : inheritLbl;
 
         String currentLine = t(player, "role_flags_current_line",
-                Map.of("STATE", stateLabel),
+                Vars.of("STATE", stateLabel),
                 "&7Current: {STATE}"
         );
 
@@ -1561,7 +1562,7 @@ public class RolesGUI implements Listener {
         if (pass == null) return null;
         String preset = pass.getPreset() != null ? pass.getPreset().fallbackLabel() : "Guest";
         return t(player, "roles_member_guest_pass_line",
-                Map.of("PRESET", preset, "TIME", formatPassRemaining(player, pass)),
+                Vars.of("PRESET", preset, "TIME", formatPassRemaining(player, pass)),
                 "&bGuest Pass: &f{PRESET} · {TIME}");
     }
 
@@ -1591,7 +1592,7 @@ public class RolesGUI implements Listener {
         String to = (last.next() == null || last.next().isBlank())
                 ? unassigned : getRoleDisplayName(player, last.next());
         return tl(player, "roles_undo_preview_lore",
-                Map.of("PLAYER", name, "FROM", from, "TO", to),
+                Vars.of("PLAYER", name, "FROM", from, "TO", to),
                 List.of(
                         "&7Restore the last role edit",
                         "&7on this plot.",

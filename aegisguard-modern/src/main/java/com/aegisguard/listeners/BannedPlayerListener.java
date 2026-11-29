@@ -1,5 +1,6 @@
 package com.aegisguard.listeners;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.hooks.DiscordWebhook;
@@ -79,7 +80,7 @@ public class BannedPlayerListener implements Listener {
                         .setDescription(plugin.console().plain(
                                 "discord_ban_wipe_description",
                                 "Player **{PLAYER}** was detected as banned. Their land has been seized.",
-                                Map.of("PLAYER", name == null ? "" : name)))
+                                Vars.of("PLAYER", name == null ? "" : name)))
                         .addField(
                                 plugin.console().plain("discord_ban_wipe_action_name", "Action"),
                                 plugin.console().plain("discord_ban_wipe_action_value", "All plots removed"),

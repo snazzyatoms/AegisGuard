@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
@@ -54,7 +55,7 @@ final class SocialCommands extends CommandBase {
                     return;
                 }
                 sendKey(p, "group_created", "&aCreated group &e{GROUP}&a. Invite players, build a treasury, then use &e/ag group claim&a.",
-                        Map.of("GROUP", created.getName()));
+                        Vars.of("GROUP", created.getName()));
             }
             case "status", "info" -> {
                 if (group == null) {
@@ -64,20 +65,20 @@ final class SocialCommands extends CommandBase {
                 Plot linkedPlot = getLinkedGroupPlot(group);
                 double treasury = linkedPlot != null ? linkedPlot.getTreasuryBalance() : group.getTreasuryBalance();
                 sendKey(p, "group_status_header", "&6Group Status");
-                sendKey(p, "group_status_name", "&7Group: &e{GROUP}", Map.of("GROUP", group.getName()));
+                sendKey(p, "group_status_name", "&7Group: &e{GROUP}", Vars.of("GROUP", group.getName()));
                 sendKey(p, "group_status_leader", "&7Leader: &e{PLAYER}",
-                        Map.of("PLAYER", plugin.groups().getMemberName(group.getLeader())));
-                sendKey(p, "group_status_members", "&7Members: &e{COUNT}", Map.of("COUNT", String.valueOf(group.size())));
+                        Vars.of("PLAYER", plugin.groups().getMemberName(group.getLeader())));
+                sendKey(p, "group_status_members", "&7Members: &e{COUNT}", Vars.of("COUNT", String.valueOf(group.size())));
                 sendKey(p, "group_status_treasury", "&7Treasury: &e{AMOUNT}",
-                        Map.of("AMOUNT", plugin.eco() != null && plugin.eco().isVaultEnabled()
+                        Vars.of("AMOUNT", plugin.eco() != null && plugin.eco().isVaultEnabled()
                                 ? plugin.eco().format(treasury, CurrencyType.VAULT)
                                 : String.format(Locale.US, "%.2f", treasury)));
                 sendKey(p, "group_status_linked_plot", "&7Linked Plot: {STATE}",
-                        Map.of("STATE", linkedPlot == null ? "&cNone" : "&aYes"));
+                        Vars.of("STATE", linkedPlot == null ? "&cNone" : "&aYes"));
                 sendKey(p, "group_status_eligible_members", "&7Starter-eligible members: &e{COUNT}",
-                        Map.of("COUNT", String.valueOf(plugin.groups().getEligibleStarterMemberCount(group))));
+                        Vars.of("COUNT", String.valueOf(plugin.groups().getEligibleStarterMemberCount(group))));
                 sendKey(p, "group_status_starter_area", "&7Free starter max area: &e{AREA}",
-                        Map.of("AREA", String.valueOf(plugin.groups().getStarterMaxArea(group))));
+                        Vars.of("AREA", String.valueOf(plugin.groups().getStarterMaxArea(group))));
             }
             case "invite" -> {
                 if (group == null) {
@@ -116,10 +117,10 @@ final class SocialCommands extends CommandBase {
                 }
                 plugin.groups().invitePlayer(group, target.getUniqueId());
                 sendKey(p, "group_invite_sent", "&aInvited &e{PLAYER} &ato join &e{GROUP}&a.",
-                        Map.of("PLAYER", target.getName(), "GROUP", group.getName()));
+                        Vars.of("PLAYER", target.getName(), "GROUP", group.getName()));
                 sendKey(target, "group_invite_received",
                         "&e{PLAYER} &7invited you to join &e{GROUP}&7. Use &e/ag group accept {GROUP}",
-                        Map.of("PLAYER", p.getName(), "GROUP", group.getName()));
+                        Vars.of("PLAYER", p.getName(), "GROUP", group.getName()));
             }
             case "accept" -> {
                 if (group != null) {
@@ -139,7 +140,7 @@ final class SocialCommands extends CommandBase {
                     sendKey(p, "group_accept_failed", "&cThat invite could not be accepted.");
                     return;
                 }
-                sendKey(p, "group_joined", "&aYou joined group &e{GROUP}&a.", Map.of("GROUP", invited.getName()));
+                sendKey(p, "group_joined", "&aYou joined group &e{GROUP}&a.", Vars.of("GROUP", invited.getName()));
                 notifyGroup(
                         invited,
                         p.getUniqueId(),
@@ -147,7 +148,7 @@ final class SocialCommands extends CommandBase {
                         "&6Group Update",
                         "notify_group_member_joined",
                         "&a{PLAYER} joined the group &e{GROUP}&a.",
-                        Map.of("PLAYER", p.getName(), "GROUP", invited.getName())
+                        Vars.of("PLAYER", p.getName(), "GROUP", invited.getName())
                 );
             }
             case "leave" -> {
@@ -163,7 +164,7 @@ final class SocialCommands extends CommandBase {
                     sendKey(p, "group_leave_failed", "&cYou could not leave the group right now.");
                     return;
                 }
-                sendKey(p, "group_left", "&eYou left group &6{GROUP}&e.", Map.of("GROUP", group.getName()));
+                sendKey(p, "group_left", "&eYou left group &6{GROUP}&e.", Vars.of("GROUP", group.getName()));
                 notifyGroup(
                         group,
                         p.getUniqueId(),
@@ -171,7 +172,7 @@ final class SocialCommands extends CommandBase {
                         "&6Group Update",
                         "notify_group_member_left",
                         "&e{PLAYER} left the group &6{GROUP}&e.",
-                        Map.of("PLAYER", p.getName(), "GROUP", group.getName())
+                        Vars.of("PLAYER", p.getName(), "GROUP", group.getName())
                 );
             }
             case "kick" -> {
@@ -202,7 +203,7 @@ final class SocialCommands extends CommandBase {
                     }
                     if (!plugin.groups().canRemoveMemberNow(group)) {
                         sendKey(p, "group_kick_locked", "&cStarter protection is active. You can remove members in about &e{MINUTES} &cminutes.",
-                                Map.of("MINUTES", plugin.groups().describeStarterLockRemaining(group)));
+                                Vars.of("MINUTES", plugin.groups().describeStarterLockRemaining(group)));
                         return;
                     }
                     if (!plugin.groups().kickMember(group, target.getUniqueId())) {
@@ -211,7 +212,7 @@ final class SocialCommands extends CommandBase {
                     }
                     String targetName = target.getName() == null ? args[2] : target.getName();
                     sendKey(p, "group_member_kicked", "&eRemoved &6{PLAYER} &efrom the group.",
-                            Map.of("PLAYER", targetName));
+                            Vars.of("PLAYER", targetName));
                     if (plugin.notifications() != null) {
                         plugin.notifications().notifyPlayer(
                                 target.getUniqueId(),
@@ -219,7 +220,7 @@ final class SocialCommands extends CommandBase {
                                 "&6Group Update",
                                 "notify_group_member_removed",
                                 "&cYou were removed from the group &6{GROUP}&c by &e{PLAYER}&c.",
-                                Map.of("GROUP", group.getName(), "PLAYER", p.getName())
+                                Vars.of("GROUP", group.getName(), "PLAYER", p.getName())
                         );
                     }
                     notifyGroup(
@@ -229,7 +230,7 @@ final class SocialCommands extends CommandBase {
                             "&6Group Update",
                             "notify_group_member_kicked",
                             "&e{TARGET} was removed from the group by &6{PLAYER}&e.",
-                            Map.of("TARGET", targetName, "PLAYER", p.getName(), "GROUP", group.getName())
+                            Vars.of("TARGET", targetName, "PLAYER", p.getName(), "GROUP", group.getName())
                     );
                 });
             }
@@ -268,7 +269,7 @@ final class SocialCommands extends CommandBase {
                     String newBalance = plugin.eco().format(linkedPlot.getTreasuryBalance(), CurrencyType.VAULT);
                     sendKey(p, "group_deposit_success",
                             "&aDeposited &e{AMOUNT} &ainto the group treasury. New balance: &e{BALANCE}",
-                            Map.of("AMOUNT", plugin.eco().format(amount, CurrencyType.VAULT),
+                            Vars.of("AMOUNT", plugin.eco().format(amount, CurrencyType.VAULT),
                                     "BALANCE", newBalance));
                     notifyGroup(
                             group,
@@ -277,7 +278,7 @@ final class SocialCommands extends CommandBase {
                             "&6Group Update",
                             "notify_group_treasury_updated",
                             "&e{PLAYER} deposited &6{AMOUNT} &einto {GROUP}'s treasury. New balance: &6{BALANCE}&e.",
-                            Map.of(
+                            Vars.of(
                                     "PLAYER", p.getName(),
                                     "AMOUNT", plugin.eco().format(amount, CurrencyType.VAULT),
                                     "BALANCE", newBalance,
@@ -291,7 +292,7 @@ final class SocialCommands extends CommandBase {
                     String newBalance = plugin.eco().format(group.getTreasuryBalance(), CurrencyType.VAULT);
                     sendKey(p, "group_deposit_success",
                             "&aDeposited &e{AMOUNT} &ainto the group treasury. New balance: &e{BALANCE}",
-                            Map.of("AMOUNT", plugin.eco().format(amount, CurrencyType.VAULT),
+                            Vars.of("AMOUNT", plugin.eco().format(amount, CurrencyType.VAULT),
                                     "BALANCE", newBalance));
                     notifyGroup(
                             group,
@@ -300,7 +301,7 @@ final class SocialCommands extends CommandBase {
                             "&6Group Update",
                             "notify_group_treasury_updated",
                             "&e{PLAYER} deposited &6{AMOUNT} &einto {GROUP}'s treasury. New balance: &6{BALANCE}&e.",
-                            Map.of(
+                            Vars.of(
                                     "PLAYER", p.getName(),
                                     "AMOUNT", plugin.eco().format(amount, CurrencyType.VAULT),
                                     "BALANCE", newBalance,
@@ -334,7 +335,7 @@ final class SocialCommands extends CommandBase {
                 if (eligible < minMembers) {
                     sendKey(p, "group_not_enough_members",
                             "&cYour group needs at least &e{COUNT} &cstarter-eligible members before it can claim a group plot.",
-                            Map.of("COUNT", String.valueOf(minMembers)));
+                            Vars.of("COUNT", String.valueOf(minMembers)));
                     return;
                 }
 
@@ -349,7 +350,7 @@ final class SocialCommands extends CommandBase {
                     if (group.getTreasuryBalance() + 0.000001D < cost) {
                         sendKey(p, "group_claim_not_enough_treasury",
                                 "&cYour group treasury needs &e{AMOUNT} &cmore before this plot can be claimed.",
-                                Map.of("AMOUNT", plugin.eco().format(cost - group.getTreasuryBalance(), CurrencyType.VAULT)));
+                                Vars.of("AMOUNT", plugin.eco().format(cost - group.getTreasuryBalance(), CurrencyType.VAULT)));
                         return;
                     }
                     if (!group.withdrawTreasuryFunds(cost)) {
@@ -373,11 +374,11 @@ final class SocialCommands extends CommandBase {
                     plugin.groups().markStarterClaimUsed(group);
                     sendKey(p, "group_free_claim_created",
                             "&aCreated the free starter plot for &e{GROUP}&a. Protected size used: &e{AREA}&a blocks.",
-                            Map.of("GROUP", group.getName(), "AREA", String.valueOf(area)));
+                            Vars.of("GROUP", group.getName(), "AREA", String.valueOf(area)));
                 } else {
                     sendKey(p, "group_paid_claim_created",
                             "&aCreated the group plot for &e{GROUP}&a using &6{AMOUNT}&a from the treasury.",
-                            Map.of("GROUP", group.getName(), "AMOUNT", plugin.eco().format(charged, CurrencyType.VAULT)));
+                            Vars.of("GROUP", group.getName(), "AMOUNT", plugin.eco().format(charged, CurrencyType.VAULT)));
                 }
 
                 plugin.groups().attachPlot(group, newPlot);
@@ -392,7 +393,7 @@ final class SocialCommands extends CommandBase {
                         "&6Group Update",
                         "notify_group_plot_created",
                         "&a{PLAYER} created the group plot for &e{GROUP}&a.",
-                        Map.of("PLAYER", p.getName(), "GROUP", group.getName())
+                        Vars.of("PLAYER", p.getName(), "GROUP", group.getName())
                 );
             }
             case "disband", "disable", "off" -> {
@@ -415,10 +416,10 @@ final class SocialCommands extends CommandBase {
                         "&6Group Update",
                         "notify_group_disbanded",
                         "&c{PLAYER} disbanded the group &6{GROUP}&c.",
-                        Map.of("PLAYER", p.getName(), "GROUP", group.getName())
+                        Vars.of("PLAYER", p.getName(), "GROUP", group.getName())
                 );
                 plugin.groups().disbandGroup(group);
-                sendKey(p, "group_disbanded", "&eDisbanded group &6{GROUP}&e.", Map.of("GROUP", group.getName()));
+                sendKey(p, "group_disbanded", "&eDisbanded group &6{GROUP}&e.", Vars.of("GROUP", group.getName()));
             }
             default -> sendKey(p, "group_usage", "&cUsage: /ag group <create|invite|accept|status|deposit|claim|leave|kick|disband>");
         }
@@ -472,7 +473,7 @@ final class SocialCommands extends CommandBase {
                             created.getName(), "Created alliance");
                 }
                 sendKey(p, "alliance_created", "&aCreated alliance &e{NAME}&a. Invite friends, then join a plot from Alliance Access.",
-                        Map.of("NAME", created.getName()));
+                        Vars.of("NAME", created.getName()));
             }
             case "invite" -> {
                 if (args.length < 3) {
@@ -498,13 +499,13 @@ final class SocialCommands extends CommandBase {
                     return;
                 }
                 sendKey(p, "alliance_invite_sent", "&aInvited &e{PLAYER}&a to &e{NAME}&a.",
-                        Map.of("PLAYER", target.getName(), "NAME", current.getName()));
+                        Vars.of("PLAYER", target.getName(), "NAME", current.getName()));
                 if (plugin.getNotificationManager() == null
                         || plugin.getNotificationManager().allowsCategory(target.getUniqueId(), "alliance")) {
                     plugin.scheduler().runEntity(target, () ->
                             sendKey(target, "alliance_invite_received",
                                     "&e{PLAYER} &7invited you to alliance &e{NAME}&7. Use &e/ag alliance accept",
-                                    Map.of("PLAYER", p.getName(), "NAME", current.getName())),
+                                    Vars.of("PLAYER", p.getName(), "NAME", current.getName())),
                             () -> { });
                 }
             }
@@ -521,7 +522,7 @@ final class SocialCommands extends CommandBase {
                             allianceName, "Accepted alliance invite");
                 }
                 sendKey(p, "alliance_accepted", "&aYou joined alliance &e{NAME}&a.",
-                        Map.of("NAME", allianceName));
+                        Vars.of("NAME", allianceName));
             }
             case "leave" -> {
                 if (current == null) {
@@ -537,7 +538,7 @@ final class SocialCommands extends CommandBase {
                 if (plugin.audit() != null) {
                     plugin.audit().record(com.aegisguard.audit.AuditCategory.ALLIANCE, p, name, "Left alliance");
                 }
-                sendKey(p, "alliance_left", "&eYou left alliance &6{NAME}&e.", Map.of("NAME", name));
+                sendKey(p, "alliance_left", "&eYou left alliance &6{NAME}&e.", Vars.of("NAME", name));
             }
             case "disband" -> {
                 if (current == null) {
@@ -556,7 +557,7 @@ final class SocialCommands extends CommandBase {
                     plugin.audit().record(com.aegisguard.audit.AuditCategory.ALLIANCE, p, name, "Disbanded alliance");
                 }
                 sendKey(p, "alliance_disbanded", "&eDisbanded alliance &6{NAME}&e. Joined plots lost alliance access.",
-                        Map.of("NAME", name));
+                        Vars.of("NAME", name));
             }
             case "menu", "gui" -> plugin.gui().allianceAccess().open(p);
             case "status", "info" -> {
@@ -565,7 +566,7 @@ final class SocialCommands extends CommandBase {
                     return;
                 }
                 sendKey(p, "alliance_status", "&6Alliance: &f{NAME} &7| Members: &f{COUNT} &7| Leader: &f{LEADER}",
-                        Map.of(
+                        Vars.of(
                                 "NAME", current.getName(),
                                 "COUNT", String.valueOf(current.size()),
                                 "LEADER", Optional.ofNullable(Bukkit.getOfflinePlayer(current.getLeaderId()).getName())

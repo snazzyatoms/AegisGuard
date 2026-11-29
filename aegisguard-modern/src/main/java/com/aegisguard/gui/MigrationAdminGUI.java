@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
@@ -138,11 +139,11 @@ public class MigrationAdminGUI {
             }
             lore.add(" ");
             lore.add(GUIManager.color(tr(player, "migration_option_trusted_line", "&7Trusted import: {STATE}",
-                    Map.of("STATE", stateLabel(player, options.importTrusted)))));
+                    Vars.of("STATE", stateLabel(player, options.importTrusted)))));
             lore.add(GUIManager.color(tr(player, "migration_option_flags_line", "&7Flag import: {STATE}",
-                    Map.of("STATE", stateLabel(player, options.importFlags)))));
+                    Vars.of("STATE", stateLabel(player, options.importFlags)))));
             lore.add(GUIManager.color(tr(player, "migration_option_force_line", "&7Force overlap: {STATE}",
-                    Map.of("STATE", stateLabel(player, options.forceOverlap)))));
+                    Vars.of("STATE", stateLabel(player, options.forceOverlap)))));
             lore.add(" ");
             lore.addAll(trList(player, "migration_source_click_lore",
                     List.of("&eClick to preview (dry-run).", "&8No claims are written until you confirm import.")));
@@ -209,7 +210,7 @@ public class MigrationAdminGUI {
         fill(inv);
         inv.setItem(13, tagged(GUIManager.createItem(Material.CLOCK,
                 tr(player, "migration_scanning_name", "&eScanning {SOURCE}",
-                        Map.of("SOURCE", source.getDisplayName())),
+                        Vars.of("SOURCE", source.getDisplayName())),
                 trList(player, "migration_scanning_lore", List.of(
                         "&7Running a dry-run preview.",
                         "&7This may take a moment on larger servers.",
@@ -239,7 +240,7 @@ public class MigrationAdminGUI {
         Inventory inv = Bukkit.createInventory(new MigrationPreviewHolder(source, result, confirmImport), 45, title);
         fill(inv);
 
-        Map<String, String> counts = Map.of(
+        Map<String, String> counts = Vars.of(
                 "SOURCE", source.getDisplayName(),
                 "FOUND", Integer.toString(result.totalFound),
                 "IMPORT", Integer.toString(result.imported),
@@ -421,7 +422,7 @@ public class MigrationAdminGUI {
                     if (error != null || result == null) {
                         player.sendMessage(GUIManager.color(tr(player, "migration_preview_failed",
                                 "&cMigration preview failed: {ERROR}",
-                                Map.of("ERROR", error == null ? "unknown error" : trim(error.getMessage(), 96)))));
+                                Vars.of("ERROR", error == null ? "unknown error" : trim(error.getMessage(), 96)))));
                         plugin.effects().playError(player);
                         open(player, source);
                         return;
@@ -440,7 +441,7 @@ public class MigrationAdminGUI {
         player.closeInventory();
         player.sendMessage(GUIManager.color(tr(player, "migration_import_starting",
                 "&6[AegisGuard] &7Starting live import for &e{SOURCE}&7...",
-                Map.of("SOURCE", source.getDisplayName()))));
+                Vars.of("SOURCE", source.getDisplayName()))));
         plugin.effects().playConfirm(player);
 
         MigrationOptions options = copyOptions(getOptions(player));
@@ -449,7 +450,7 @@ public class MigrationAdminGUI {
                     if (error != null) {
                         player.sendMessage(GUIManager.color(tr(player, "migration_import_failed",
                                 "&cMigration failed: {ERROR}",
-                                Map.of("ERROR", trim(error.getMessage(), 96)))));
+                                Vars.of("ERROR", trim(error.getMessage(), 96)))));
                         plugin.effects().playError(player);
                     } else {
                         player.sendMessage(GUIManager.color(tr(player, "migration_import_finished",
@@ -475,7 +476,7 @@ public class MigrationAdminGUI {
             lore.addAll(trList(player, "migration_scan_detected_lore", List.of(
                     "&7Detected source: &e{HOOK}",
                     "&7Suggested migration source: &a{SOURCE}"
-            ), Map.of(
+            ), Vars.of(
                     "HOOK", blockingHook,
                     "SOURCE", suggested == null ? "-" : suggested.getDisplayName()
             )));
@@ -489,7 +490,7 @@ public class MigrationAdminGUI {
                 lore.addAll(trList(player, "migration_scan_aegis_plot_lore", List.of(
                         "&7Aegis plot here: &fYes",
                         "&7Owner: &f{OWNER}"
-                ), Map.of("OWNER", owner)));
+                ), Vars.of("OWNER", owner)));
             }
         } catch (Throwable ignored) {}
 
@@ -498,7 +499,7 @@ public class MigrationAdminGUI {
             lore.addAll(trList(player, "migration_scan_focus_active_lore", List.of(
                     "&7Focused claim filter: &aACTIVE",
                     "&7Target: &f{X}, {Z}"
-            ), Map.of("X", Integer.toString(options.focusX), "Z", Integer.toString(options.focusZ))));
+            ), Vars.of("X", Integer.toString(options.focusX), "Z", Integer.toString(options.focusZ))));
             lore.add(" ");
         }
         lore.addAll(trList(player, "migration_scan_footer_lore", List.of(
@@ -586,7 +587,7 @@ public class MigrationAdminGUI {
                 "&7World: &f{WORLD}",
                 " ",
                 "&eClick to clear this exact-claim filter."
-        ), Map.of(
+        ), Vars.of(
                 "X", Integer.toString(options.focusX),
                 "Z", Integer.toString(options.focusZ),
                 "WORLD", options.worldFilter == null || options.worldFilter.isBlank() ? "-" : options.worldFilter
@@ -607,7 +608,7 @@ public class MigrationAdminGUI {
                 "&7Bounds: &f{BOUNDS}",
                 "&7Trusted entries: &f{TRUSTED}",
                 "&7Imported flags: &f{FLAGS}"
-        ), Map.of(
+        ), Vars.of(
                 "OWNER", trim(result.focusedOwnerName, 28),
                 "WORLD", result.focusedWorld,
                 "NAME", result.focusedName == null || result.focusedName.isBlank() ? "-" : trim(result.focusedName, 28),

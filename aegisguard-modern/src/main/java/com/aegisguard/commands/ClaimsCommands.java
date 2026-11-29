@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockManager;
 import com.aegisguard.data.Plot;
@@ -77,7 +78,7 @@ final class ClaimsCommands extends CommandBase {
                 } else {
                     sendKey(p, "claim_cannot_afford",
                             "&c❌ You need {COST} to claim this area.",
-                            Map.of("COST", formatted));
+                            Vars.of("COST", formatted));
                 }
                 plugin.effects().playError(p);
                 return;
@@ -88,7 +89,7 @@ final class ClaimsCommands extends CommandBase {
             if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT)) {
                 sendKey(p, "claim_cannot_afford",
                         "&c❌ You need {COST} to claim this area.",
-                        Map.of("COST", formatted));
+                        Vars.of("COST", formatted));
                 plugin.effects().playError(p);
                 return;
             }
@@ -99,7 +100,7 @@ final class ClaimsCommands extends CommandBase {
 
             sendKey(p, "claim_success_vault",
                     "&a✔ Claimed &e{AREA}&a blocks for &6{COST}&a!",
-                    Map.of("AREA", String.valueOf(area), "COST", formatted));
+                    Vars.of("AREA", String.valueOf(area), "COST", formatted));
             plugin.effects().playConfirm(p);
             return;
         }
@@ -126,13 +127,13 @@ final class ClaimsCommands extends CommandBase {
                 if (pricing != null && pricing.isEnabled() && blockCost > area) {
                     sendKey(p, "claim_blocks_not_enough_fair",
                             "&c❌ You need {AMOUNT} more Claim Blocks.",
-                            Map.of("AMOUNT", String.valueOf(missing)));
+                            Vars.of("AMOUNT", String.valueOf(missing)));
                     sendMsg(p, "&7Area: &e" + area + " blocks");
                     sendMsg(p, "&7Cost (with multiplier): &c" + blockCost + " claim blocks");
                 } else {
                     sendKey(p, "claim_blocks_not_enough",
                             "&c❌ You need {AMOUNT} more Claim Blocks.",
-                            Map.of("AMOUNT", String.valueOf(missing)));
+                            Vars.of("AMOUNT", String.valueOf(missing)));
                 }
                 plugin.effects().playError(p);
                 return;
@@ -144,7 +145,7 @@ final class ClaimsCommands extends CommandBase {
                 if (area > maxStarter) {
                     sendKey(p, "claim_blocks_first_claim_limit",
                             "&c❌ First claim limit: max area &6{MAX}&c.",
-                            Map.of("MAX", String.valueOf(maxStarter)));
+                            Vars.of("MAX", String.valueOf(maxStarter)));
                     plugin.effects().playError(p);
                     return;
                 }
@@ -165,7 +166,7 @@ final class ClaimsCommands extends CommandBase {
             if (pricing != null && pricing.isEnabled() && blockCost > area) {
                 sendKey(p, "claim_success_blocks_fair",
                         "&a✔ Claimed &e{AREA}&a blocks (cost: &6{COST}&a claim blocks)!",
-                        Map.of("AREA", String.valueOf(area), "COST", String.valueOf(blockCost)));
+                        Vars.of("AREA", String.valueOf(area), "COST", String.valueOf(blockCost)));
             }
             return;
         }
@@ -214,7 +215,7 @@ final class ClaimsCommands extends CommandBase {
         int cap = Math.max(1, maxRadius);
         if (radius > cap) {
             sendKey(p, "quickclaim_radius_capped", "&eRadius capped at {MAX}.",
-                    Map.of("MAX", String.valueOf(cap)));
+                    Vars.of("MAX", String.valueOf(cap)));
             radius = cap;
         }
         plugin.selection().setSelectionAround(p, radius);

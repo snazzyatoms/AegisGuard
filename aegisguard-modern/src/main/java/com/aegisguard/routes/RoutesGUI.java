@@ -1,5 +1,6 @@
 package com.aegisguard.routes;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.gui.HubOriginHolder;
@@ -168,7 +169,7 @@ public class RoutesGUI {
             lore.add(" ");
         }
         lore.add(GUIManager.color(t(player, "routes_progress_line",
-                Map.of("COUNT", String.valueOf(done), "TOTAL", String.valueOf(total)),
+                Vars.of("COUNT", String.valueOf(done), "TOTAL", String.valueOf(total)),
                 "&7Progress: &f{COUNT}/{TOTAL}"))
                 + "  " + progressBar(done, total));
         if (tracking) {
@@ -176,14 +177,14 @@ public class RoutesGUI {
         }
         if (next != null) {
             lore.add(GUIManager.color(t(player, "routes_next_checkpoint_line",
-                    Map.of("NAME", next.getName()),
+                    Vars.of("NAME", next.getName()),
                     "&7Next: &e{NAME}")));
         } else if (complete) {
             lore.add(GUIManager.color(t(player, "routes_complete_line", "&a✔ Route complete")));
         }
         if (route.getRewardMoney() > 0 || route.getRewardClaimBlocks() > 0) {
             lore.add(GUIManager.color(t(player, "routes_reward_line",
-                    Map.of("MONEY", String.valueOf(route.getRewardMoney()),
+                    Vars.of("MONEY", String.valueOf(route.getRewardMoney()),
                             "BLOCKS", String.valueOf(route.getRewardClaimBlocks())),
                     "&7Reward: &6{MONEY} &7+ &b{BLOCKS} blocks")));
         }
@@ -195,7 +196,7 @@ public class RoutesGUI {
         lore.add(GUIManager.color(t(player, "routes_click_detail", "&eClick for details.")));
         Material icon = done == 0 ? Material.MAP : Material.FILLED_MAP;
         ItemStack item = GUIManager.createItem(icon,
-                t(player, "routes_entry_name", Map.of("NAME", route.getName()), "&a🗺 {NAME}"), lore);
+                t(player, "routes_entry_name", Vars.of("NAME", route.getName()), "&a🗺 {NAME}"), lore);
         if (complete) glow(item);
         return item;
     }
@@ -216,7 +217,7 @@ public class RoutesGUI {
 
         List<String> header = new ArrayList<>();
         header.add(GUIManager.color(t(player, "routes_progress_line",
-                Map.of("COUNT", String.valueOf(progress.getDiscoveredCount()),
+                Vars.of("COUNT", String.valueOf(progress.getDiscoveredCount()),
                         "TOTAL", String.valueOf(route.size())),
                 "&7Progress: &f{COUNT}/{TOTAL}"))
                 + "  " + progressBar(progress.getDiscoveredCount(), route.size()));
@@ -226,7 +227,7 @@ public class RoutesGUI {
         }
         if (route.getRewardMoney() > 0 || route.getRewardClaimBlocks() > 0) {
             header.add(GUIManager.color(t(player, "routes_reward_line",
-                    Map.of("MONEY", String.valueOf(route.getRewardMoney()),
+                    Vars.of("MONEY", String.valueOf(route.getRewardMoney()),
                             "BLOCKS", String.valueOf(route.getRewardClaimBlocks())),
                     "&7Reward: &6{MONEY} &7+ &b{BLOCKS} blocks")));
         }
@@ -243,12 +244,12 @@ public class RoutesGUI {
             }
             if (checkpoints.size() > shown) {
                 header.add(GUIManager.color(t(player, "routes_more_checkpoints",
-                        Map.of("COUNT", String.valueOf(checkpoints.size() - shown)),
+                        Vars.of("COUNT", String.valueOf(checkpoints.size() - shown)),
                         "&7… and {COUNT} more")));
             }
         }
         ItemStack headerItem = GUIManager.createItem(Material.FILLED_MAP,
-                t(player, "routes_entry_name", Map.of("NAME", route.getName()), "&a🗺 {NAME}"), header);
+                t(player, "routes_entry_name", Vars.of("NAME", route.getName()), "&a🗺 {NAME}"), header);
         inv.setItem(4, headerItem);
 
         if (next != null) {
@@ -263,7 +264,7 @@ public class RoutesGUI {
                         "&eClick to teleport nearby (optional).")));
             }
             inv.setItem(13, GUIManager.createItem(Material.COMPASS,
-                    t(player, "routes_next_name", Map.of("NAME", next.getName()), "&eNext: {NAME}"), nextLore));
+                    t(player, "routes_next_name", Vars.of("NAME", next.getName()), "&eNext: {NAME}"), nextLore));
         } else {
             inv.setItem(13, GUIManager.createItem(Material.LIME_DYE,
                     t(player, "routes_complete_title", "&aRoute Complete"),
@@ -324,7 +325,7 @@ public class RoutesGUI {
             var result = plugin.safeTravel().travel(player, loc, com.aegisguard.travel.SafeTravelService.Kind.ROUTE);
             if (!result.isSuccess()) return;
             player.closeInventory();
-            plugin.msg().send(player, "routes_teleported", Map.of("NAME", next.getName()));
+            plugin.msg().send(player, "routes_teleported", Vars.of("NAME", next.getName()));
         }
     }
 

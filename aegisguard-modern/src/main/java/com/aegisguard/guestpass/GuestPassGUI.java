@@ -1,5 +1,6 @@
 package com.aegisguard.guestpass;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
@@ -277,18 +278,18 @@ public class GuestPassGUI implements Listener {
             if (meta != null) {
                 meta.setOwningPlayer(member);
                 meta.setDisplayName(GUIManager.color(t(player, "guest_pass_entry_name",
-                        Map.of("PLAYER", pass.getPlayerName()), "&e{PLAYER}")));
+                        Vars.of("PLAYER", pass.getPlayerName()), "&e{PLAYER}")));
 
                 List<String> lore = new ArrayList<>();
                 lore.add(GUIManager.color(t(player, "guest_pass_entry_preset_line",
-                        Map.of("PRESET", presetLabel(player, pass.getPreset())), "&7Preset: &f{PRESET}")));
+                        Vars.of("PRESET", presetLabel(player, pass.getPreset())), "&7Preset: &f{PRESET}")));
                 lore.add(GUIManager.color(t(player, "guest_pass_entry_mode_line",
-                        Map.of("MODE", modeLabel(player, pass.getMode())), "&7Mode: &f{MODE}")));
+                        Vars.of("MODE", modeLabel(player, pass.getMode())), "&7Mode: &f{MODE}")));
                 lore.add(GUIManager.color(t(player, remainingLineKey(pass),
-                        Map.of("TIME", formatRemaining(player, pass.getRemainingMillis(now))),
+                        Vars.of("TIME", formatRemaining(player, pass.getRemainingMillis(now))),
                         remainingLineFallback(pass))));
                 lore.add(GUIManager.color(t(player, "guest_pass_entry_issuer_line",
-                        Map.of("PLAYER", pass.getIssuerName()), "&7Issued by: &f{PLAYER}")));
+                        Vars.of("PLAYER", pass.getIssuerName()), "&7Issued by: &f{PLAYER}")));
                 lore.add(" ");
                 lore.add(GUIManager.color(t(player, "guest_pass_entry_click_lore", "&eClick to view or revoke")));
 
@@ -331,7 +332,7 @@ public class GuestPassGUI implements Listener {
                     tl(player, "button_next_lore", List.of("&7Go to the next page."))));
         }
         inv.setItem(53, GUIManager.createItem(Material.PAPER,
-                t(player, "button_page", Map.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
+                t(player, "button_page", Vars.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
                         "&7Page: &f" + (safePage + 1) + "/" + (maxPage + 1)),
                 List.of(GUIManager.color("&7 "))));
 
@@ -384,7 +385,7 @@ public class GuestPassGUI implements Listener {
             if (meta != null) {
                 meta.setOwningPlayer(nearby);
                 meta.setDisplayName(GUIManager.color(t(player, "add_trusted_player_name",
-                        Map.of("PLAYER", nearby.getName()), "&a{PLAYER}")));
+                        Vars.of("PLAYER", nearby.getName()), "&a{PLAYER}")));
                 meta.setLore(List.of(GUIManager.color(t(player, "guest_pass_add_click_lore", "&7Click to choose a preset."))));
                 head.setItemMeta(meta);
             }
@@ -416,7 +417,7 @@ public class GuestPassGUI implements Listener {
                     tl(player, "button_next_lore", List.of("&7Go to the next page."))));
         }
         inv.setItem(52, GUIManager.createItem(Material.PAPER,
-                t(player, "button_page", Map.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
+                t(player, "button_page", Vars.of("PAGE", (safePage + 1) + "/" + (maxPage + 1)),
                         "&7Page: &f" + (safePage + 1) + "/" + (maxPage + 1)),
                 List.of(GUIManager.color("&7 "))));
 
@@ -457,7 +458,7 @@ public class GuestPassGUI implements Listener {
     // --------------------------------------------------
 
     private void openPresetMenu(Player player, Plot plot, OfflinePlayer target) {
-        String rawTitle = t(player, "guest_pass_preset_title", Map.of("PLAYER", safeName(target)), "&8Preset: {PLAYER}");
+        String rawTitle = t(player, "guest_pass_preset_title", Vars.of("PLAYER", safeName(target)), "&8Preset: {PLAYER}");
         String title = clampTitle(rawTitle, "&8Preset: " + safeName(target));
         Inventory inv = Bukkit.createInventory(new GuestPassPresetHolder(plot, target), 27, title);
 
@@ -546,7 +547,7 @@ public class GuestPassGUI implements Listener {
     // --------------------------------------------------
 
     private void openDurationMenu(Player player, Plot plot, OfflinePlayer target, GuestPassPreset preset) {
-        String rawTitle = t(player, "guest_pass_duration_title", Map.of("PLAYER", safeName(target)), "&8Duration: {PLAYER}");
+        String rawTitle = t(player, "guest_pass_duration_title", Vars.of("PLAYER", safeName(target)), "&8Duration: {PLAYER}");
         String title = clampTitle(rawTitle, "&8Duration: " + safeName(target));
         Inventory inv = Bukkit.createInventory(new GuestPassDurationHolder(plot, target, preset), 27, title);
 
@@ -558,7 +559,7 @@ public class GuestPassGUI implements Listener {
         for (int minutes : durations) {
             if (slot >= 18) break;
             inv.setItem(slot++, GUIManager.createItem(Material.CLOCK,
-                    t(player, "guest_pass_duration_label", Map.of("TIME", formatMinutes(player, minutes)), "&e{TIME}"),
+                    t(player, "guest_pass_duration_label", Vars.of("TIME", formatMinutes(player, minutes)), "&e{TIME}"),
                     tl(player, "guest_pass_duration_click_lore", List.of("&7Click to choose how time is counted."))));
         }
 
@@ -578,7 +579,7 @@ public class GuestPassGUI implements Listener {
     // --------------------------------------------------
 
     private void openModeMenu(Player player, Plot plot, OfflinePlayer target, GuestPassPreset preset, long minutes) {
-        String rawTitle = t(player, "guest_pass_mode_title", Map.of("PLAYER", safeName(target)), "&8Timing: {PLAYER}");
+        String rawTitle = t(player, "guest_pass_mode_title", Vars.of("PLAYER", safeName(target)), "&8Timing: {PLAYER}");
         String title = clampTitle(rawTitle, "&8Timing: " + safeName(target));
         Inventory inv = Bukkit.createInventory(new GuestPassModeHolder(plot, target, preset, minutes), 27, title);
 
@@ -631,13 +632,13 @@ public class GuestPassGUI implements Listener {
 
         List<String> lore = new ArrayList<>();
         lore.add(GUIManager.color(t(player, "guest_pass_confirm_player_line",
-                Map.of("PLAYER", safeName(target)), "&7Player: &f{PLAYER}")));
+                Vars.of("PLAYER", safeName(target)), "&7Player: &f{PLAYER}")));
         lore.add(GUIManager.color(t(player, "guest_pass_confirm_preset_line",
-                Map.of("PRESET", presetLabel(player, preset)), "&7Preset: &f{PRESET}")));
+                Vars.of("PRESET", presetLabel(player, preset)), "&7Preset: &f{PRESET}")));
         lore.add(GUIManager.color(t(player, "guest_pass_confirm_duration_line",
-                Map.of("TIME", formatMinutes(player, (int) minutes)), "&7Duration: &f{TIME}")));
+                Vars.of("TIME", formatMinutes(player, (int) minutes)), "&7Duration: &f{TIME}")));
         lore.add(GUIManager.color(t(player, "guest_pass_confirm_mode_line",
-                Map.of("MODE", modeLabel(player, mode)), "&7Mode: &f{MODE}")));
+                Vars.of("MODE", modeLabel(player, mode)), "&7Mode: &f{MODE}")));
         if (preset.requiresContainerWarning()) {
             lore.add(" ");
             lore.add(GUIManager.color(t(player, "guest_pass_confirm_container_warning",
@@ -674,7 +675,7 @@ public class GuestPassGUI implements Listener {
             return;
         }
 
-        String rawTitle = t(player, "guest_pass_detail_title", Map.of("PLAYER", safeName(target)), "&8Pass: {PLAYER}");
+        String rawTitle = t(player, "guest_pass_detail_title", Vars.of("PLAYER", safeName(target)), "&8Pass: {PLAYER}");
         String title = clampTitle(rawTitle, "&8Pass: " + safeName(target));
         Inventory inv = Bukkit.createInventory(new GuestPassDetailHolder(plot, target), 27, title);
 
@@ -684,21 +685,21 @@ public class GuestPassGUI implements Listener {
         long now = System.currentTimeMillis();
         List<String> lore = new ArrayList<>();
         lore.add(GUIManager.color(t(player, "guest_pass_entry_preset_line",
-                Map.of("PRESET", presetLabel(player, pass.getPreset())), "&7Preset: &f{PRESET}")));
+                Vars.of("PRESET", presetLabel(player, pass.getPreset())), "&7Preset: &f{PRESET}")));
         lore.add(GUIManager.color(t(player, "guest_pass_entry_mode_line",
-                Map.of("MODE", modeLabel(player, pass.getMode())), "&7Mode: &f{MODE}")));
+                Vars.of("MODE", modeLabel(player, pass.getMode())), "&7Mode: &f{MODE}")));
         lore.add(GUIManager.color(t(player, remainingLineKey(pass),
-                Map.of("TIME", formatRemaining(player, pass.getRemainingMillis(now))),
+                Vars.of("TIME", formatRemaining(player, pass.getRemainingMillis(now))),
                 remainingLineFallback(pass))));
         lore.add(GUIManager.color(t(player, "guest_pass_entry_issuer_line",
-                Map.of("PLAYER", pass.getIssuerName()), "&7Issued by: &f{PLAYER}")));
+                Vars.of("PLAYER", pass.getIssuerName()), "&7Issued by: &f{PLAYER}")));
 
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) head.getItemMeta();
         if (meta != null) {
             meta.setOwningPlayer(target);
             meta.setDisplayName(GUIManager.color(t(player, "guest_pass_entry_name",
-                    Map.of("PLAYER", pass.getPlayerName()), "&e{PLAYER}")));
+                    Vars.of("PLAYER", pass.getPlayerName()), "&e{PLAYER}")));
             meta.setLore(lore);
             head.setItemMeta(meta);
         }
@@ -730,13 +731,13 @@ public class GuestPassGUI implements Listener {
         if (minutes <= 0) return t(player, "guest_pass_duration_unknown", "?");
         if (minutes % 1440 == 0) {
             long days = minutes / 1440L;
-            return t(player, "guest_pass_duration_days", Map.of("DAYS", String.valueOf(days)), days + "d");
+            return t(player, "guest_pass_duration_days", Vars.of("DAYS", String.valueOf(days)), days + "d");
         }
         if (minutes % 60 == 0) {
             long hours = minutes / 60L;
-            return t(player, "guest_pass_duration_hours", Map.of("HOURS", String.valueOf(hours)), hours + "h");
+            return t(player, "guest_pass_duration_hours", Vars.of("HOURS", String.valueOf(hours)), hours + "h");
         }
-        return t(player, "guest_pass_duration_minutes", Map.of("MINUTES", String.valueOf(minutes)), minutes + "m");
+        return t(player, "guest_pass_duration_minutes", Vars.of("MINUTES", String.valueOf(minutes)), minutes + "m");
     }
 
     private String formatRemaining(Player player, long remainingMillis) {
@@ -749,7 +750,7 @@ public class GuestPassGUI implements Listener {
             long remMinutes = minutes % 60L;
             if (remMinutes == 0) return formatMinutes(player, (int) minutes);
             return t(player, "guest_pass_duration_hours_minutes",
-                    Map.of("HOURS", String.valueOf(hours), "MINUTES", String.valueOf(remMinutes)),
+                    Vars.of("HOURS", String.valueOf(hours), "MINUTES", String.valueOf(remMinutes)),
                     hours + "h " + remMinutes + "m");
         }
         return formatMinutes(player, (int) minutes);
@@ -917,7 +918,7 @@ public class GuestPassGUI implements Listener {
                 openMenu(player, plot, 0);
                 return;
             }
-            plugin.msg().send(player, "guest_pass_issued", Map.of(
+            plugin.msg().send(player, "guest_pass_issued", Vars.of(
                     "PLAYER", safeName(target), "PRESET", presetLabel(player, preset)));
             plugin.effects().playConfirm(player);
             if (plugin.getDiscord() != null) {
@@ -925,7 +926,7 @@ public class GuestPassGUI implements Listener {
                         "discord_event_guest_pass_title", "Guest pass issued",
                         "discord_event_guest_pass_description",
                         "{PLAYER} issued {PRESET} access to {TARGET} for {PLOT}.",
-                        java.util.Map.of(
+                        Vars.of(
                                 "PLAYER", player.getName(),
                                 "PRESET", preset.fallbackLabel(),
                                 "TARGET", safeName(target),
@@ -937,7 +938,7 @@ public class GuestPassGUI implements Listener {
             if (online != null && online.isOnline()
                     && (plugin.getNotificationManager() == null
                     || plugin.getNotificationManager().allowsCategory(online.getUniqueId(), "guest_pass"))) {
-                plugin.msg().send(online, "guest_pass_received", Map.of(
+                plugin.msg().send(online, "guest_pass_received", Vars.of(
                         "PRESET", presetLabel(player, preset), "PLOT", plotDisplayName(plot)));
             }
 
@@ -967,7 +968,7 @@ public class GuestPassGUI implements Listener {
             }
             boolean revoked = plugin.guestPasses().revoke(player, plot, target.getUniqueId());
             if (revoked) {
-                plugin.msg().send(player, "guest_pass_revoked", Map.of("PLAYER", safeName(target)));
+                plugin.msg().send(player, "guest_pass_revoked", Vars.of("PLAYER", safeName(target)));
                 plugin.effects().playUnclaim(player);
             } else {
                 plugin.effects().playError(player);

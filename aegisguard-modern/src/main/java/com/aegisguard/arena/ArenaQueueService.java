@@ -1,5 +1,6 @@
 package com.aegisguard.arena;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -231,7 +232,7 @@ public final class ArenaQueueService {
             Player p = Bukkit.getPlayer(mid);
             if (p != null && p.isOnline()) {
                 plugin.msg().send(p, "arena_queue_matched",
-                        Map.of("ARENA", def.getDisplayName(), "COUNT", String.valueOf(roster.size())));
+                        Vars.of("ARENA", def.getDisplayName(), "COUNT", String.valueOf(roster.size())));
             }
         }
         String err = plugin.arena().tryStart(leader, def.getId());

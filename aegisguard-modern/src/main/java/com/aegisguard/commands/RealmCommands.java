@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -34,7 +35,7 @@ final class RealmCommands extends CommandBase {
 
         if (name.length() > 32) {
             sendKey(p, "rename_too_long", "&cName is too long (Max {MAX} chars).",
-                    Map.of("MAX", "32"));
+                    Vars.of("MAX", "32"));
             return;
         }
 
@@ -45,7 +46,7 @@ final class RealmCommands extends CommandBase {
         plugin.store().setDirty(true);
 
         sendKey(p, "plot_renamed", "&a✔ Plot renamed to: &r{NAME}",
-                Map.of("NAME", name));
+                Vars.of("NAME", name));
         notifyPlot(
                 plot,
                 p.getUniqueId(),
@@ -53,7 +54,7 @@ final class RealmCommands extends CommandBase {
                 "&bClaim Update",
                 "notify_plot_renamed",
                 "&e{PLAYER} renamed {OLD_NAME} &eto &b{NEW_NAME}&e.",
-                Map.of(
+                Vars.of(
                         "PLAYER", p.getName(),
                         "OLD_NAME", oldName,
                         "NEW_NAME", name
@@ -130,7 +131,7 @@ final class RealmCommands extends CommandBase {
             int maxLength = Math.max(1, plugin.getConfig().getInt("realm_profiles.noticeboard.max_length", 200));
             if (text.length() > maxLength) {
                 sendKey(p, "notice_too_long", "&cThat notice is too long (Max {MAX} chars).",
-                        Map.of("MAX", String.valueOf(maxLength)));
+                        Vars.of("MAX", String.valueOf(maxLength)));
                 return;
             }
 
@@ -139,7 +140,7 @@ final class RealmCommands extends CommandBase {
             plugin.store().savePlot(plot);
             plugin.store().setDirty(true);
             plugin.territoryLife().logKey(plot.getPlotId(), p.getUniqueId(), "NOTICE_POSTED",
-                    "activity_detail_notice_posted", "Posted a noticeboard notice.", Map.of());
+                    "activity_detail_notice_posted", "Posted a noticeboard notice.", Vars.of());
 
             sendKey(p, "notice_posted", "&a✔ Notice posted to this plot's noticeboard.");
             plugin.effects().playConfirm(p);
@@ -168,7 +169,7 @@ final class RealmCommands extends CommandBase {
             plugin.store().savePlot(plot);
             plugin.store().setDirty(true);
             plugin.territoryLife().logKey(plot.getPlotId(), p.getUniqueId(), "NOTICE_REMOVED",
-                    "activity_detail_notice_removed", "Removed a noticeboard notice.", Map.of());
+                    "activity_detail_notice_removed", "Removed a noticeboard notice.", Vars.of());
 
             sendKey(p, "notice_removed", "&e✔ Notice removed.");
             plugin.effects().playConfirm(p);
@@ -221,7 +222,7 @@ final class RealmCommands extends CommandBase {
         if (args.length < 2) {
             sendKey(p, "arrival_status",
                     "&7Public arrival for this plot: &f{MODE}&7. Use &e/ag arrival classic|beacon&7.",
-                    Map.of("MODE", plot.getArrivalMode().name().toLowerCase(Locale.ROOT)));
+                    Vars.of("MODE", plot.getArrivalMode().name().toLowerCase(Locale.ROOT)));
             return;
         }
         Plot.ArrivalMode mode;
@@ -237,7 +238,7 @@ final class RealmCommands extends CommandBase {
         plugin.store().savePlot(plot);
         plugin.store().setDirty(true);
         sendKey(p, "arrival_set", "&a✔ Public arrival set to &f{MODE}&a for this plot.",
-                Map.of("MODE", mode.name().toLowerCase(Locale.ROOT)));
+                Vars.of("MODE", mode.name().toLowerCase(Locale.ROOT)));
         if (plugin.effects() != null) plugin.effects().playConfirm(p);
     }
 
@@ -289,7 +290,7 @@ final class RealmCommands extends CommandBase {
             boolean changed = action.equals("lock") ? plot.lockMember(targetId) : plot.unlockMember(targetId);
             if (!changed) {
                 sendKey(p, "roles_lock_failed", "&cCould not {ACTION} that member.",
-                        Map.of("ACTION", action));
+                        Vars.of("ACTION", action));
                 plugin.effects().playError(p);
                 return;
             }
@@ -301,7 +302,7 @@ final class RealmCommands extends CommandBase {
                         plot.getPlotName(), action + " " + name);
             }
             sendKey(p, "roles_lock_ok", "&aMember {PLAYER} is now {ACTION}.",
-                    Map.of("PLAYER", target.getName() == null ? args[2] : target.getName(),
+                    Vars.of("PLAYER", target.getName() == null ? args[2] : target.getName(),
                             "ACTION", action + "ed"));
             plugin.effects().playConfirm(p);
         });
@@ -354,11 +355,11 @@ final class RealmCommands extends CommandBase {
 
             // Target gets message in THEIR language.
             sendKey(kTarget, "kicked_target", "§cYou were kicked from {OWNER}'s plot.",
-                    Map.of("OWNER", kPlot.getOwnerName()));
+                    Vars.of("OWNER", kPlot.getOwnerName()));
 
             // Sender gets message in THEIR language.
             sendKey(p, "kicked_sender", "&eKicked {PLAYER}",
-                    Map.of("PLAYER", kTarget.getName()));
+                    Vars.of("PLAYER", kTarget.getName()));
         }, () -> { });
     }
 
@@ -399,7 +400,7 @@ final class RealmCommands extends CommandBase {
             plugin.store().setDirty(true);
 
             sendKey(p, "ban_success", "&cBanned {PLAYER}",
-                    Map.of("PLAYER", (bTarget.getName() == null ? args[1] : bTarget.getName())));
+                    Vars.of("PLAYER", (bTarget.getName() == null ? args[1] : bTarget.getName())));
 
             if (bTarget.isOnline()) {
                 Player online = bTarget.getPlayer();
@@ -444,7 +445,7 @@ final class RealmCommands extends CommandBase {
             plugin.store().setDirty(true);
 
             sendKey(p, "unban_success", "&aUnbanned {PLAYER}",
-                    Map.of("PLAYER", (uTarget.getName() == null ? args[1] : uTarget.getName())));
+                    Vars.of("PLAYER", (uTarget.getName() == null ? args[1] : uTarget.getName())));
         });
     }
 
@@ -457,7 +458,7 @@ final class RealmCommands extends CommandBase {
         if (args.length < 2) {
             String name = plot.getHeir() == null ? "none" : Bukkit.getOfflinePlayer(plot.getHeir()).getName();
             sendKey(player, "heir_status", "&7Heir: &f{PLAYER}",
-                    Map.of("PLAYER", name == null ? (plot.getHeir() == null ? "none" : plot.getHeir().toString()) : name));
+                    Vars.of("PLAYER", name == null ? (plot.getHeir() == null ? "none" : plot.getHeir().toString()) : name));
             return;
         }
         if (args[1].equalsIgnoreCase("clear") || args[1].equalsIgnoreCase("none")) {
@@ -479,7 +480,7 @@ final class RealmCommands extends CommandBase {
             plot.lockMember(target.getUniqueId());
             plugin.store().savePlot(plot);
             sendKey(player, "heir_set", "&aHeir set to &f{PLAYER}&a.",
-                    Map.of("PLAYER", target.getName() == null ? args[1] : target.getName()));
+                    Vars.of("PLAYER", target.getName() == null ? args[1] : target.getName()));
         });
     }
 

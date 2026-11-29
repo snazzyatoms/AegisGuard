@@ -1,5 +1,6 @@
 package com.aegisguard.audit;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.entity.Player;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -90,7 +91,7 @@ public class AuditService {
                     "discord_event_admin_actions_title", "Staff action logged",
                     "discord_event_admin_actions_description",
                     "{ACTOR} — {CATEGORY}: {SUMMARY}",
-                    java.util.Map.of(
+                    Vars.of(
                             "ACTOR", entry.getActorName() == null ? "System" : entry.getActorName(),
                             "CATEGORY", category.name(),
                             "SUMMARY", entry.getSummary() == null ? "" : entry.getSummary()),

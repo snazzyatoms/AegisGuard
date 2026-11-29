@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
@@ -645,7 +646,7 @@ public class PlotFlagsGUI {
             plugin.store().setDirty(true);
             plugin.effects().playConfirm(player);
             plugin.msg().send(player, "protection_preset_applied",
-                    Map.of("PRESET", preset.fallbackLabel()));
+                    Vars.of("PRESET", preset.fallbackLabel()));
             open(player, plot, Page.PRESETS);
         }
     }
@@ -664,7 +665,7 @@ public class PlotFlagsGUI {
         if (!enabled && cost > 0 && !plugin.isAdmin(p)) {
             if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT)) {
                 plugin.msg().send(p, "need_vault",
-                        Map.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)));
+                        Vars.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)));
                 plugin.effects().playError(p);
                 return;
             }

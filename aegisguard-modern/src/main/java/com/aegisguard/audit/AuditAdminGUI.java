@@ -1,5 +1,6 @@
 package com.aegisguard.audit;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
 import org.bukkit.Bukkit;
@@ -124,7 +125,7 @@ public class AuditAdminGUI {
         ItemStack filterItem = GUIManager.createItem(
                 Material.HOPPER,
                 plugin.gui().tr(player, "audit_filter_button", "&bFilter: &f{FILTER}",
-                        Map.of("FILTER", filterLabel(player, filter))),
+                        Vars.of("FILTER", filterLabel(player, filter))),
                 plugin.gui().trList(player, "audit_filter_lore", List.of(
                         "&7What: narrow the ledger by category.",
                         "&7When: hunting restores, migrations, or bypass events.",
@@ -179,7 +180,7 @@ public class AuditAdminGUI {
         OfflinePlayer actorPlayer = entry.getActorId() != null ? Bukkit.getOfflinePlayer(entry.getActorId()) : null;
         String actorName = actorPlayer != null && actorPlayer.getName() != null ? actorPlayer.getName() : entry.getActorName();
 
-        Map<String, String> vars = Map.of(
+        Map<String, String> vars = Vars.of(
                 "CATEGORY", categoryLabel(player, entry.getCategory()),
                 "ACTOR", actorName,
                 "TARGET", entry.getTarget().isBlank() ? "-" : entry.getTarget(),
@@ -244,7 +245,7 @@ public class AuditAdminGUI {
 
         player.sendMessage(ChatColor.translateAlternateColorCodes('&',
                 plugin.gui().tr(player, "audit_entry_detail", "&e[Audit] &7{SUMMARY}",
-                        Map.of("SUMMARY", entry.getSummary()))));
+                        Vars.of("SUMMARY", entry.getSummary()))));
         plugin.effects().playMenuFlip(player);
     }
 

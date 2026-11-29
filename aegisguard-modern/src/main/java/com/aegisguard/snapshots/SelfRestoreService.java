@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
@@ -114,7 +115,7 @@ public final class SelfRestoreService {
                 }));
             }
             case Attempt.Queued queued -> {
-                Map<String, String> ph = Map.of(
+                Map<String, String> ph = Vars.of(
                         "PLOT", queued.request().plotName(),
                         "ID", queued.request().shortId());
                 if (queued.replaced()) {
@@ -127,10 +128,10 @@ public final class SelfRestoreService {
             }
             case Attempt.Duplicate duplicate -> sendKey(player, "backup_restore_duplicate",
                     "&eA restore of that point is already waiting for staff. Id &f{ID}&e.",
-                    Map.of("ID", duplicate.existing().shortId()));
+                    Vars.of("ID", duplicate.existing().shortId()));
             case Attempt.Cooldown cooldown -> sendKey(player, "backup_restore_cooldown",
                     "&eYou can restore again in &f{MINUTES}&e minute(s).",
-                    Map.of("MINUTES", String.valueOf(Math.max(1L, cooldown.remainingMillis() / 60_000L))));
+                    Vars.of("MINUTES", String.valueOf(Math.max(1L, cooldown.remainingMillis() / 60_000L))));
             case Attempt.Unavailable ignored -> sendKey(player, "backup_restore_unavailable",
                     "&cRestore requests are unavailable right now.");
         }

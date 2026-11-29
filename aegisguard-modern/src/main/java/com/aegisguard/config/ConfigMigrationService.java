@@ -1,5 +1,6 @@
 package com.aegisguard.config;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -116,7 +117,7 @@ public final class ConfigMigrationService {
     public File lastReport() { return lastReport; }
 
     private void migrateAliases(YamlConfiguration config) {
-        Map<String, String> aliases = Map.of(
+        Map<String, String> aliases = Vars.of(
                 "claim_blocks.starter_amount", "claim_blocks.starting_blocks",
                 "travel_system.enabled", "claims.travel_system.enabled",
                 "travel_system.allow_home_teleport", "claims.travel_system.allow_home_teleport",

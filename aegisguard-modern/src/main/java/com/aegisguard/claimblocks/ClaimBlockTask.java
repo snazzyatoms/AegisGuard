@@ -1,5 +1,6 @@
 package com.aegisguard.claimblocks;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Text;
 import org.bukkit.Bukkit;
@@ -94,7 +95,7 @@ public class ClaimBlockTask implements Runnable, Listener {
                     if (afkMinutes > activity.lastAfkWarningMinute) {
                         activity.lastAfkWarningMinute = afkMinutes;
                         String afkMsg = plugin.codex().tr(p, "claim_blocks_afk_warning",
-                                Map.of("MINUTES", String.valueOf(afkMinutes))
+                                Vars.of("MINUTES", String.valueOf(afkMinutes))
                         );
                         if (afkMsg != null && !afkMsg.isEmpty()) {
                             Text.send(p, afkMsg);
@@ -116,7 +117,7 @@ public class ClaimBlockTask implements Runnable, Listener {
             long total = plugin.getClaimBlockManager().getTotalBlocks(p.getUniqueId());
 
             String msg = plugin.codex().tr(p, "claim_blocks_earned_playtime",
-                    Map.of(
+                    Vars.of(
                             "AMOUNT", String.valueOf(amount),
                             "TOTAL", String.valueOf(total)
                     )

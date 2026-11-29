@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.network.NetworkModels.NetworkServer;
 import com.aegisguard.network.NetworkService;
@@ -118,7 +119,7 @@ public class NetworkServersGUI {
 
         String name = t(player,
                 isSelf ? "network_server_self_name" : "network_server_name",
-                Map.of("server", server.label()),
+                Vars.of("server", server.label()),
                 isSelf ? "&a{server} &7(you are here)" : "&b{server}");
 
         List<String> lore = new ArrayList<>();
@@ -127,12 +128,12 @@ public class NetworkServersGUI {
                 online ? "&a● Online" : "&c● Offline"));
         if (online) {
             lore.add(t(player, "network_server_players",
-                    Map.of("count", String.valueOf(Math.max(0, server.onlinePlayers()))),
+                    Vars.of("count", String.valueOf(Math.max(0, server.onlinePlayers()))),
                     "&7Players: &f{count}"));
         }
         if (server.pluginVersion() != null && !server.pluginVersion().isBlank()) {
             lore.add(t(player, "network_server_version",
-                    Map.of("version", server.pluginVersion()),
+                    Vars.of("version", server.pluginVersion()),
                     "&7AegisGuard: &f{version}"));
         }
         lore.add("");

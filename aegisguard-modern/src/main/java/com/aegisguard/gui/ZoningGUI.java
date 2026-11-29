@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
@@ -373,7 +374,7 @@ public class ZoningGUI {
                 plugin.effects().playConfirm(player);
                 send(player, "zone_rent_price_set",
                         "&aZone rent updated for &f{ZONE}&a: &6{PRICE}",
-                        Map.of("ZONE", target.getName(),
+                        Vars.of("ZONE", target.getName(),
                                 "PRICE", plugin.eco().format(target.getRentPrice(), CurrencyType.VAULT)));
                 open(player, plot, holder.getReturnTo());
                 return;
@@ -388,7 +389,7 @@ public class ZoningGUI {
                 plugin.effects().playConfirm(player);
                 send(player, "zone_rent_price_set",
                         "&aZone rent updated for &f{ZONE}&a: &6{PRICE}",
-                        Map.of("ZONE", target.getName(),
+                        Vars.of("ZONE", target.getName(),
                                 "PRICE", plugin.eco().format(target.getRentPrice(), CurrencyType.VAULT)));
                 open(player, plot, holder.getReturnTo());
                 return;
@@ -414,7 +415,7 @@ public class ZoningGUI {
                 plugin.store().setDirty(true);
                 plugin.effects().playUnclaim(player);
 
-                send(player, "zone_deleted", "&cZone deleted: &f{ZONE}", Map.of("ZONE", target.getName()));
+                send(player, "zone_deleted", "&cZone deleted: &f{ZONE}", Vars.of("ZONE", target.getName()));
                 open(player, plot, holder.getReturnTo());
                 return;
             }
@@ -428,7 +429,7 @@ public class ZoningGUI {
                     if (target.isListedForRent()) {
                         target.setRentPrice(0.0D);
                         send(player, "zone_rent_disabled", "&eRental listing disabled for &f{ZONE}",
-                                Map.of("ZONE", target.getName()));
+                                Vars.of("ZONE", target.getName()));
                     } else {
                         target.setRentPrice(defaultRentPrice());
                         if (target.getDeposit() <= 0.0D) {
@@ -440,7 +441,7 @@ public class ZoningGUI {
                                     target.getDeposit(), target.getHeldDeposit());
                         }
                         send(player, "zone_rent_enabled", "&aRental listing enabled for &f{ZONE}",
-                                Map.of("ZONE", target.getName()));
+                                Vars.of("ZONE", target.getName()));
                     }
                     plugin.store().savePlot(plot);
                     plugin.store().setDirty(true);
@@ -526,7 +527,7 @@ public class ZoningGUI {
             plugin.selection().clearSelection(player);
         }
         plugin.effects().playConfirm(player);
-        send(player, "zone_created", "&a✔ Zone ''{ZONE}'' created.", Map.of("ZONE", zoneName));
+        send(player, "zone_created", "&a✔ Zone ''{ZONE}'' created.", Vars.of("ZONE", zoneName));
         return true;
     }
 

@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockExchangeService;
 import com.aegisguard.claimblocks.ClaimBlockManager;
@@ -211,13 +212,13 @@ public class ClaimBlockExchangeGUI {
         inv.setItem(SLOT_MODE_BUY, item(
                 Material.EMERALD,
                 buyName,
-                trList(p, "claimblocks_exchange_buy_lore", List.of("&7Buy ClaimBlocks with money.", "&8Requires: &f{PERM}"), Map.of("PERM", permExchange))
+                trList(p, "claimblocks_exchange_buy_lore", List.of("&7Buy ClaimBlocks with money.", "&8Requires: &f{PERM}"), Vars.of("PERM", permExchange))
         ));
 
         inv.setItem(SLOT_MODE_SELL, item(
                 Material.GOLD_INGOT,
                 sellName,
-                trList(p, "claimblocks_exchange_sell_lore", List.of("&7Sell ClaimBlocks for money.", "&8Requires: &f{PERM}"), Map.of("PERM", permSell))
+                trList(p, "claimblocks_exchange_sell_lore", List.of("&7Sell ClaimBlocks for money.", "&8Requires: &f{PERM}"), Vars.of("PERM", permSell))
         ));
 
         // Amount controls
@@ -248,22 +249,22 @@ public class ClaimBlockExchangeGUI {
 
         lore.add(apply(
                 tr(p, "claimblocks_exchange_line_enabled", "&7Exchange Enabled: {STATE}"),
-                Map.of("STATE", state)
+                Vars.of("STATE", state)
         ));
 
         lore.add(apply(
                 tr(p, "claimblocks_exchange_line_money", "&7Your Balance: &e{MONEY}"),
-                Map.of("MONEY", money(vaultBal))
+                Vars.of("MONEY", money(vaultBal))
         ));
 
         lore.add(apply(
                 tr(p, "claimblocks_exchange_line_blocks", "&7ClaimBlocks: &f{AVAILABLE} &8available"),
-                Map.of("AVAILABLE", String.valueOf(avail))
+                Vars.of("AVAILABLE", String.valueOf(avail))
         ));
 
         lore.add(apply(
                 tr(p, "claimblocks_exchange_line_totals", "&8Total: &7{TOTAL}  &8Spent: &7{SPENT}"),
-                Map.of("TOTAL", String.valueOf(total), "SPENT", String.valueOf(spent))
+                Vars.of("TOTAL", String.valueOf(total), "SPENT", String.valueOf(spent))
         ));
 
         lore.add(tr(p, "claimblocks_exchange_spacer", " "));
@@ -273,46 +274,46 @@ public class ClaimBlockExchangeGUI {
 
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_buy_amount", "&aBuy Amount: &f{AMOUNT}"),
-                    Map.of("AMOUNT", String.valueOf(q.blocks()))
+                    Vars.of("AMOUNT", String.valueOf(q.blocks()))
             ));
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_unit", "&7Unit Price: &e{UNIT}"),
-                    Map.of("UNIT", money(q.unitPrice()))
+                    Vars.of("UNIT", money(q.unitPrice()))
             ));
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_subtotal", "&7Subtotal: &e{SUBTOTAL}"),
-                    Map.of("SUBTOTAL", money(q.subtotal()))
+                    Vars.of("SUBTOTAL", money(q.subtotal()))
             ));
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_fee", "&7Fee: &6{FEE}"),
-                    Map.of("FEE", money(q.fee()))
+                    Vars.of("FEE", money(q.fee()))
             ));
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_total_cost", "&aTotal Cost: &e{TOTAL}"),
-                    Map.of("TOTAL", money(q.totalOrPayout()))
+                    Vars.of("TOTAL", money(q.totalOrPayout()))
             ));
         } else {
             ClaimBlockExchangeService.Quote q = exchange.quoteSell(s.amount);
 
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_sell_amount", "&eSell Amount: &f{AMOUNT}"),
-                    Map.of("AMOUNT", String.valueOf(q.blocks()))
+                    Vars.of("AMOUNT", String.valueOf(q.blocks()))
             ));
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_unit", "&7Unit Price: &e{UNIT}"),
-                    Map.of("UNIT", money(q.unitPrice()))
+                    Vars.of("UNIT", money(q.unitPrice()))
             ));
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_gross", "&7Gross: &e{GROSS}"),
-                    Map.of("GROSS", money(q.subtotal()))
+                    Vars.of("GROSS", money(q.subtotal()))
             ));
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_fee", "&7Fee: &6{FEE}"),
-                    Map.of("FEE", money(q.fee()))
+                    Vars.of("FEE", money(q.fee()))
             ));
             lore.add(apply(
                     tr(p, "claimblocks_exchange_line_payout", "&aPayout: &e{PAYOUT}"),
-                    Map.of("PAYOUT", money(q.totalOrPayout()))
+                    Vars.of("PAYOUT", money(q.totalOrPayout()))
             ));
         }
 
@@ -437,17 +438,17 @@ public class ClaimBlockExchangeGUI {
         String unlimited = tr(player, "claimblocks_exchange_guide_unlimited", "Unlimited");
         List<String> lore = new ArrayList<>();
         lore.add(apply(tr(player, "claimblocks_exchange_guide_buy_rate", "&aBuy: &f{PRICE} &7per block"),
-                Map.of("PRICE", money(overview.buyPrice()))));
+                Vars.of("PRICE", money(overview.buyPrice()))));
         lore.add(apply(tr(player, "claimblocks_exchange_guide_sell_rate", "&6Sell: &f{PRICE} &7per block"),
-                Map.of("PRICE", money(overview.sellPrice()))));
+                Vars.of("PRICE", money(overview.sellPrice()))));
         lore.add(apply(tr(player, "claimblocks_exchange_guide_buy_fee", "&7Buy Fee: &f{PERCENT}% + {FLAT}"),
-                Map.of("PERCENT", compactNumber(overview.buyFeePercent()), "FLAT", money(overview.buyFeeFlat()))));
+                Vars.of("PERCENT", compactNumber(overview.buyFeePercent()), "FLAT", money(overview.buyFeeFlat()))));
         lore.add(apply(tr(player, "claimblocks_exchange_guide_sell_fee", "&7Sell Fee: &f{PERCENT}% + {FLAT}"),
-                Map.of("PERCENT", compactNumber(overview.sellFeePercent()), "FLAT", money(overview.sellFeeFlat()))));
+                Vars.of("PERCENT", compactNumber(overview.sellFeePercent()), "FLAT", money(overview.sellFeeFlat()))));
         lore.add(" ");
         lore.add(apply(tr(player, "claimblocks_exchange_guide_trade_range",
                         "&7Per Trade: Buy &f{BUY_MIN}-{BUY_MAX} &8| &7Sell &f{SELL_MIN}-{SELL_MAX}"),
-                Map.of(
+                Vars.of(
                         "BUY_MIN", String.valueOf(overview.buyMinimum()),
                         "BUY_MAX", overview.buyMaximum() <= 0 ? unlimited : String.valueOf(overview.buyMaximum()),
                         "SELL_MIN", String.valueOf(overview.sellMinimum()),
@@ -455,21 +456,21 @@ public class ClaimBlockExchangeGUI {
                 )));
         lore.add(apply(tr(player, "claimblocks_exchange_guide_daily_remaining",
                         "&7Today Remaining: Buy &a{BUY} &8| &7Sell &6{SELL}"),
-                Map.of(
+                Vars.of(
                         "BUY", overview.buyRemainingToday() < 0 ? unlimited : String.valueOf(overview.buyRemainingToday()),
                         "SELL", overview.sellRemainingToday() < 0 ? unlimited : String.valueOf(overview.sellRemainingToday())
                 )));
         lore.add(apply(tr(player, "claimblocks_exchange_guide_hourly_remaining",
                         "&7Trades This Hour: &f{TRADES}"),
-                Map.of("TRADES", overview.tradesRemainingThisHour() < 0
+                Vars.of("TRADES", overview.tradesRemainingThisHour() < 0
                         ? unlimited : String.valueOf(overview.tradesRemainingThisHour()))));
         lore.add(apply(tr(player, "claimblocks_exchange_guide_cooldown_live",
                         "&7Cooldown Remaining: &e{SECONDS}s"),
-                Map.of("SECONDS", String.valueOf(overview.cooldownRemainingSeconds()))));
+                Vars.of("SECONDS", String.valueOf(overview.cooldownRemainingSeconds()))));
         if (overview.sellLockEnabled()) {
             lore.add(apply(tr(player, "claimblocks_exchange_guide_sell_lock_live",
                             "&dSell Lock: &f{MINUTES} minutes"),
-                    Map.of("MINUTES", String.valueOf(overview.sellLockMinutes()))));
+                    Vars.of("MINUTES", String.valueOf(overview.sellLockMinutes()))));
         }
         return lore;
     }
@@ -526,7 +527,7 @@ public class ClaimBlockExchangeGUI {
         switch (res.type()) {
             case OK -> {
                 send(p, "claimblocks_exchange_success", "&a[OK] Exchange complete: &f{MESSAGE}",
-                        Map.of("MESSAGE", safe(res.message())));
+                        Vars.of("MESSAGE", safe(res.message())));
                 trySound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.25f);
             }
             case NO_PERMISSION -> {
@@ -543,17 +544,17 @@ public class ClaimBlockExchangeGUI {
             }
             case COOLDOWN -> {
                 send(p, "claimblocks_exchange_cooldown", "&eCooldown: wait &6{SECONDS}s&e.",
-                        Map.of("SECONDS", String.valueOf(res.longA())));
+                        Vars.of("SECONDS", String.valueOf(res.longA())));
                 trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.9f);
             }
             case DAILY_CAP -> {
                 send(p, "claimblocks_exchange_daily_cap", "&eDaily cap reached. &7Remaining today: &6{REMAINING}&e.",
-                        Map.of("REMAINING", String.valueOf(res.longA())));
+                        Vars.of("REMAINING", String.valueOf(res.longA())));
                 trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.9f);
             }
             case INSUFFICIENT_FUNDS -> {
                 send(p, "claimblocks_exchange_insufficient_funds", "&cInsufficient funds. Need: &e{AMOUNT}",
-                        Map.of("AMOUNT", money(res.dblA())));
+                        Vars.of("AMOUNT", money(res.dblA())));
                 trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.85f);
             }
             case INSUFFICIENT_BLOCKS -> {
@@ -566,7 +567,7 @@ public class ClaimBlockExchangeGUI {
             }
             default -> {
                 send(p, "claimblocks_exchange_trade_failed", "&cExchange failed: &7{REASON}",
-                        Map.of("REASON", safe(res.message())));
+                        Vars.of("REASON", safe(res.message())));
                 trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
             }
         }

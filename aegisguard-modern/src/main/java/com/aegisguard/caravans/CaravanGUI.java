@@ -1,5 +1,6 @@
 package com.aegisguard.caravans;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.gui.HubOriginHolder;
@@ -84,16 +85,16 @@ public final class CaravanGUI {
                 if (slot > 25) break;
                 List<String> lore = new ArrayList<>();
                 lore.add(t(player, "caravan_route_distance", "&7Distance: &f{BLOCKS} blocks",
-                        Map.of("BLOCKS", String.valueOf(route.distance()))));
+                        Vars.of("BLOCKS", String.valueOf(route.distance()))));
                 lore.add(t(player, "caravan_route_eta", "&7Travel: &f{SECONDS}s",
-                        Map.of("SECONDS", String.valueOf(Math.max(1L, route.travelMs() / 1000L)))));
+                        Vars.of("SECONDS", String.valueOf(Math.max(1L, route.travelMs() / 1000L)))));
                 lore.add(t(player, "caravan_route_risk", "&7Risk: &f{RISK}",
-                        Map.of("RISK", route.risk().name())));
+                        Vars.of("RISK", route.risk().name())));
                 lore.add(t(player, "caravan_route_cost", "&7Stake: &f{AMOUNT}",
-                        Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", quote.charged()))));
+                        Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", quote.charged()))));
                 lore.add(t(player, "caravan_route_click", "&eClick to dispatch."));
                 ItemStack item = GUIManager.createItem(iconFor(route.risk()),
-                        t(player, "caravan_route_name", "&6{ROUTE}", Map.of("ROUTE", route.label())),
+                        t(player, "caravan_route_name", "&6{ROUTE}", Vars.of("ROUTE", route.label())),
                         lore);
                 plugin.gui().tagAction(item, "dispatch:" + route.originId());
                 inv.setItem(slot++, item);
@@ -118,7 +119,7 @@ public final class CaravanGUI {
         double cargo = cargoFor(player, service);
         ItemStack cargoItem = GUIManager.createItem(Material.GOLD_INGOT,
                 t(player, "caravan_cargo_name", "&eCargo: &f{AMOUNT}",
-                        Map.of("AMOUNT", String.format(java.util.Locale.US, "%.0f", cargo))),
+                        Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.0f", cargo))),
                 List.of(t(player, "caravan_cargo_lore", "&7Click to cycle cargo value.")));
         plugin.gui().tagAction(cargoItem, "cycle_cargo");
         inv.setItem(42, cargoItem);
@@ -138,10 +139,10 @@ public final class CaravanGUI {
             ItemStack escortItem = GUIManager.createItem(Material.SHIELD,
                     t(player, escort == null ? "caravan_escort_none" : "caravan_escort_picked",
                             escort == null ? "&7Escort: &fnone" : "&aEscort: &f{PLAYER}",
-                            Map.of("PLAYER", escortName)),
+                            Vars.of("PLAYER", escortName)),
                     List.of(t(player, "caravan_escort_lore",
                             "&7Halves ambush risk for a {PCT}% cut of delivery. Click to cycle online players.",
-                            Map.of("PCT", String.valueOf(Math.round(service.escortCutRate() * 100.0D))))));
+                            Vars.of("PCT", String.valueOf(Math.round(service.escortCutRate() * 100.0D))))));
             plugin.gui().tagAction(escortItem, "cycle_escort");
             inv.setItem(44, escortItem);
         }
@@ -243,34 +244,34 @@ public final class CaravanGUI {
         };
         List<String> lore = new ArrayList<>();
         lore.add(t(player, "caravan_status_line", "&7Status: &f{STATUS}",
-                Map.of("STATUS", caravan.getStatus().name())));
+                Vars.of("STATUS", caravan.getStatus().name())));
         lore.add(t(player, "caravan_event_line", "&7Event: &f{EVENT}",
-                Map.of("EVENT", caravan.getLastEvent().name())));
+                Vars.of("EVENT", caravan.getLastEvent().name())));
         lore.add(t(player, "caravan_entry_cargo", "&7Cargo: &f{AMOUNT} &8(stake {STAKE})",
-                Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getCargoValue()),
+                Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getCargoValue()),
                         "STAKE", String.format(java.util.Locale.US, "%.2f", caravan.getChargedVault()))));
         if (caravan.inFlight()) {
             long remain = Math.max(0L, caravan.getEtaAt() - System.currentTimeMillis());
             lore.add(t(player, "caravan_eta_line", "&7ETA: &f{SECONDS}s",
-                    Map.of("SECONDS", String.valueOf(Math.max(1L, remain / 1000L)))));
+                    Vars.of("SECONDS", String.valueOf(Math.max(1L, remain / 1000L)))));
             lore.add(t(player, "caravan_cancel_hint", "&eClick to recall if still near the origin."));
         } else if (caravan.getStatus() == Caravan.Status.ARRIVED) {
             lore.add(t(player, "caravan_payout_line", "&7Payout: &f{AMOUNT}",
-                    Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getDeliveredValue()))));
+                    Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getDeliveredValue()))));
             if (caravan.getTollPaid() > 0.0D) {
                 lore.add(t(player, "caravan_entry_toll", "&7Route toll: &f{AMOUNT}",
-                        Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getTollPaid()))));
+                        Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getTollPaid()))));
             }
             if (caravan.getEscortPaid() > 0.0D) {
                 lore.add(t(player, "caravan_entry_escort", "&7Escort cut: &f{AMOUNT}",
-                        Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getEscortPaid()))));
+                        Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getEscortPaid()))));
             }
             lore.add(t(player, "caravan_return_hint", "&eClick to send the return caravan."));
         } else if (!caravan.getFailReason().isBlank()) {
-            lore.add(t(player, "caravan_fail_line", "&c{REASON}", Map.of("REASON", caravan.getFailReason())));
+            lore.add(t(player, "caravan_fail_line", "&c{REASON}", Vars.of("REASON", caravan.getFailReason())));
         }
         ItemStack item = GUIManager.createItem(icon,
-                t(player, "caravan_entry_name", "&6{ROUTE}", Map.of("ROUTE", caravan.routeLabel())),
+                t(player, "caravan_entry_name", "&6{ROUTE}", Vars.of("ROUTE", caravan.routeLabel())),
                 lore);
         if (caravan.inFlight()) {
             plugin.gui().tagAction(item, "cancel:" + caravan.getId());
@@ -300,13 +301,13 @@ public final class CaravanGUI {
                 t(player, "caravan_ledger_name", "&6Ledger"),
                 List.of(
                         t(player, "caravan_ledger_runs", "&7Runs: &f{COUNT}",
-                                Map.of("COUNT", String.valueOf(owned.size()))),
+                                Vars.of("COUNT", String.valueOf(owned.size()))),
                         t(player, "caravan_ledger_earned", "&7Delivered: &a{AMOUNT}",
-                                Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", delivered))),
+                                Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", delivered))),
                         t(player, "caravan_ledger_staked", "&7Staked: &f{AMOUNT}",
-                                Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", staked))),
+                                Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", staked))),
                         t(player, "caravan_ledger_split", "&7Arrived &a{OK}&7 / lost &c{BAD}&7 / riding &e{FLYING}",
-                                Map.of("OK", String.valueOf(arrived), "BAD", String.valueOf(failed),
+                                Vars.of("OK", String.valueOf(arrived), "BAD", String.valueOf(failed),
                                         "FLYING", String.valueOf(transit)))));
     }
 

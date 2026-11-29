@@ -1,5 +1,6 @@
 package com.aegisguard.caravans;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.beacon.TeleportBeacon;
@@ -199,13 +200,13 @@ public final class CaravanService {
         if (wait > 0L) {
             send(player, "caravan_cooldown",
                     "&eYou can dispatch another caravan in &f{SECONDS}&e second(s).",
-                    Map.of("SECONDS", String.valueOf(Math.max(1L, wait / 1000L))));
+                    Vars.of("SECONDS", String.valueOf(Math.max(1L, wait / 1000L))));
             return null;
         }
         if (store.activeCount(player.getUniqueId()) >= maxActive()) {
             send(player, "caravan_at_cap",
                     "&cYou already have &f{COUNT}&c caravan(s) in transit.",
-                    Map.of("COUNT", String.valueOf(maxActive())));
+                    Vars.of("COUNT", String.valueOf(maxActive())));
             return null;
         }
         TeleportBeacon origin = plugin.beacons().store().get(originBeaconId);
@@ -251,7 +252,7 @@ public final class CaravanService {
             if (!plugin.vault().has(player, cost.charged()) || !plugin.vault().charge(player, cost.charged())) {
                 send(player, "caravan_cannot_afford",
                         "&cYou cannot afford this caravan (&f{AMOUNT}&c).",
-                        Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", cost.charged())));
+                        Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", cost.charged())));
                 return null;
             }
         }
@@ -286,7 +287,7 @@ public final class CaravanService {
         }
         send(player, "caravan_dispatched",
                 "&aCaravan dispatched on &f{ROUTE}&a. ETA &f{SECONDS}&a second(s).",
-                Map.of("ROUTE", caravan.routeLabel(),
+                Vars.of("ROUTE", caravan.routeLabel(),
                         "SECONDS", String.valueOf(Math.max(1L, route.travelMs() / 1000L))));
         if (escort != null) {
             Player escortPlayer = Bukkit.getPlayer(escort);
@@ -294,7 +295,7 @@ public final class CaravanService {
                 long pct = Math.round(escortCutRate() * 100.0D);
                 plugin.runMain(escortPlayer, () -> send(escortPlayer, "caravan_escort_hired",
                         "&6{PLAYER}&e hired you to escort a caravan on &f{ROUTE}&e for a &f{PCT}%&e cut.",
-                        Map.of("PLAYER", player.getName(), "ROUTE", caravan.routeLabel(),
+                        Vars.of("PLAYER", player.getName(), "ROUTE", caravan.routeLabel(),
                                 "PCT", String.valueOf(pct))));
             }
         }
@@ -440,7 +441,7 @@ public final class CaravanService {
                 double cut = settlement.escortCut();
                 plugin.runMain(escortPlayer, () -> send(escortPlayer, "caravan_escort_paid",
                         "&aYour escort cut arrived: &f{AMOUNT}&a.",
-                        Map.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", cut))));
+                        Vars.of("AMOUNT", String.format(java.util.Locale.US, "%.2f", cut))));
             }
             caravan.setStatus(Caravan.Status.ARRIVED);
             caravan.setDeliveredValue(settlement.merchantPayout());
@@ -529,14 +530,14 @@ public final class CaravanService {
             if (caravan.getStatus() == Caravan.Status.ARRIVED) {
                 send(owner, "caravan_arrived",
                         "&aCaravan arrived at &f{DEST}&a via &e{EVENT}&a. You received &f{AMOUNT}&a.",
-                        Map.of("DEST", caravan.getDestName(),
+                        Vars.of("DEST", caravan.getDestName(),
                                 "EVENT", caravan.getLastEvent().name().toLowerCase(),
                                 "AMOUNT", String.format(java.util.Locale.US, "%.2f", caravan.getDeliveredValue())));
                 if (plugin.effects() != null) plugin.effects().playClaimSuccess(owner);
             } else if (caravan.getStatus() == Caravan.Status.FAILED) {
                 send(owner, "caravan_failed",
                         "&cCaravan failed on &f{ROUTE}&c ({REASON}).",
-                        Map.of("ROUTE", caravan.routeLabel(),
+                        Vars.of("ROUTE", caravan.routeLabel(),
                                 "REASON", caravan.getFailReason().isBlank() ? "lost" : caravan.getFailReason()));
                 if (plugin.effects() != null) plugin.effects().playError(owner);
             }
@@ -568,7 +569,7 @@ public final class CaravanService {
     }
 
     public void send(Player player, String key, String fallback) {
-        send(player, key, fallback, Map.of());
+        send(player, key, fallback, Vars.of());
     }
 
     public void send(Player player, String key, String fallback, Map<String, String> vars) {

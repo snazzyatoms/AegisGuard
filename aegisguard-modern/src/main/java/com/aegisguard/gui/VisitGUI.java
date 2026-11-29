@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.travel.SafeTravelResult;
@@ -351,7 +352,7 @@ public class VisitGUI {
             }
         } catch (Throwable ignored) { }
         out.add(GUIManager.color(t(player, "visit_remote_line", "&7Server: &b{SERVER}",
-                Map.of("SERVER", label))));
+                Vars.of("SERVER", label))));
         return out;
     }
 
@@ -432,7 +433,7 @@ public class VisitGUI {
                         ? plot.getWarpName()
                         : t(player, "visit_server_warp_default", "Server Warp");
 
-                String dn = t(player, "visit_warp_name", "&6{WARP}", Map.of("WARP", warpName));
+                String dn = t(player, "visit_warp_name", "&6{WARP}", Vars.of("WARP", warpName));
 
                 String warpCategory = plot.getWarpCategory() == null || plot.getWarpCategory().isBlank()
                         ? "HUB" : plot.getWarpCategory();
@@ -441,7 +442,7 @@ public class VisitGUI {
                         "&7Category: &f{CATEGORY}",
                         " ",
                         "&eClick to teleport"
-                ), Map.of("WARP", warpName, "CATEGORY", warpCategory));
+                ), Vars.of("WARP", warpName, "CATEGORY", warpCategory));
                 lore = appendRemoteBadge(player, plot, lore);
                 lore = appendArrivalCue(player, plot, lore);
 
@@ -479,7 +480,7 @@ public class VisitGUI {
                         try { meta.setOwningPlayer(owner); } catch (Throwable ignored) {}
                     }
 
-                    String displayName = t(player, "visit_plot_name", "&e{PLOT}", Map.of("PLOT", alias));
+                    String displayName = t(player, "visit_plot_name", "&e{PLOT}", Vars.of("PLOT", alias));
                     meta.setDisplayName(GUIManager.color(displayName));
 
                     String worldName = (plot.getWorld() != null && !plot.getWorld().isBlank())
@@ -492,7 +493,7 @@ public class VisitGUI {
                             "&7Capacity: &f{TRUSTED}&7/&f{MAX}",
                             " ",
                             "&eClick to teleport"
-                    ), Map.of("WORLD", worldName, "ROLE", role,
+                    ), Vars.of("WORLD", worldName, "ROLE", role,
                             "TRUSTED", String.valueOf(plot.countTrustedMembers()),
                             "MAX", String.valueOf(plot.getMaxMembers())));
 
@@ -505,16 +506,16 @@ public class VisitGUI {
                         if (plot.isForSale()) {
                             lore.add(GUIManager.color(t(player, "visit_for_sale_line",
                                     "&aFor sale: &f{PRICE}",
-                                    Map.of("PRICE", String.valueOf((long) plot.getSalePrice())))));
+                                    Vars.of("PRICE", String.valueOf((long) plot.getSalePrice())))));
                         }
                         if (plot.isForRent()) {
                             lore.add(GUIManager.color(t(player, "visit_for_rent_line",
                                     "&aFor rent: &f{PRICE}",
-                                    Map.of("PRICE", String.valueOf((long) plot.getRentPrice())))));
+                                    Vars.of("PRICE", String.valueOf((long) plot.getRentPrice())))));
                         }
                         lore.add(GUIManager.color(t(player, "visit_plot_likes_line",
                                 "&7Likes: &d{LIKES} &8| &7Visits: &b{VISITS}",
-                                Map.of("LIKES", String.valueOf(plot.getLikes()),
+                                Vars.of("LIKES", String.valueOf(plot.getLikes()),
                                         "VISITS", String.valueOf(discovery.visits())))));
                         if (plugin.seasons() != null && plugin.seasons().isEnabled()
                                 && plugin.seasons().isFeaturedPlot(plot.getPlotId())) {
@@ -522,7 +523,7 @@ public class VisitGUI {
                                     ? t(player, "season_untitled", "Season")
                                     : plugin.seasons().title();
                             lore.add(GUIManager.color(t(player, "visit_season_featured_line",
-                                    "&6★ Season feature: {SEASON}", Map.of("SEASON", seasonName))));
+                                    "&6★ Season feature: {SEASON}", Vars.of("SEASON", seasonName))));
                         }
                         if (discovery.featured()) {
                             lore.add(GUIManager.color(t(player, "visit_featured_line", "&6★ Featured Territory")));
@@ -533,7 +534,7 @@ public class VisitGUI {
                         if (!plot.getNoticeboard().isEmpty()) {
                             lore.add(GUIManager.color(t(player, "visit_plot_notice_count",
                                     "&7📌 " + plot.getNoticeboard().size() + " noticeboard notice(s)",
-                                    Map.of("COUNT", String.valueOf(plot.getNoticeboard().size())))));
+                                    Vars.of("COUNT", String.valueOf(plot.getNoticeboard().size())))));
                         }
                         lore.add(GUIManager.color(plugin.territoryLife().isFavorite(player.getUniqueId(), plot.getPlotId())
                                 ? t(player, "visit_favorite_remove", "&eRight-click to remove favorite")
@@ -591,7 +592,7 @@ public class VisitGUI {
                     ? t(player, "visit_filter_live", "Live") : prettyFilter(discoverFilter);
             ItemStack filter = GUIManager.createItem(Material.HOPPER,
                     t(player, "visit_discover_filter_name", "&eFilter: &f{FILTER}",
-                            Map.of("FILTER", label)),
+                            Vars.of("FILTER", label)),
                     tl(player, "visit_discover_filter_lore", List.of(
                             "&7Cycle: All, Featured, Live,",
                             "&7For Sale, For Rent.",
@@ -602,7 +603,7 @@ public class VisitGUI {
 
             ItemStack cat = GUIManager.createItem(Material.NAME_TAG,
                     t(player, "visit_discover_category_name", "&dCategory: &f{CATEGORY}",
-                            Map.of("CATEGORY", category == null
+                            Vars.of("CATEGORY", category == null
                                     ? t(player, "visit_discover_category_all", "All") : category)),
                     tl(player, "visit_discover_category_lore", List.of(
                             "&7Narrow results to a plot category.",
@@ -614,7 +615,7 @@ public class VisitGUI {
         if (mode == VisitMode.DISCOVER || mode == VisitMode.FAVORITES) {
             ItemStack sortItem = GUIManager.createItem(Material.COMPARATOR,
                     t(player, "visit_discover_sort_name", "&bSort: &f{SORT}",
-                            Map.of("SORT", prettySort(player, sort))),
+                            Vars.of("SORT", prettySort(player, sort))),
                     tl(player, "visit_discover_sort_lore", List.of(
                             "&7Popular, Most liked, Recently",
                             "&7active, or A-Z.",

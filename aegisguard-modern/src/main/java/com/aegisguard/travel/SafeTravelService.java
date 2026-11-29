@@ -1,5 +1,6 @@
 package com.aegisguard.travel;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.TeleportUtil;
 import org.bukkit.Location;
@@ -326,7 +327,7 @@ public final class SafeTravelService implements Listener {
     private SafeTravelResult notify(Player player, SafeTravelResult result) {
         if (player == null || result == null || result.isSuccess()) return result;
         if (result.messageKey() == null) return result;
-        Map<String, String> vars = Map.of(
+        Map<String, String> vars = Vars.of(
                 "SECONDS", String.valueOf(Math.max(1L,
                         result.remainingSeconds() > 0
                                 ? result.remainingSeconds()

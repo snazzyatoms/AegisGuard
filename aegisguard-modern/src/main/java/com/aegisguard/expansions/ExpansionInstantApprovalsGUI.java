@@ -1,5 +1,6 @@
 package com.aegisguard.expansions;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.gui.GUIManager;
@@ -105,7 +106,7 @@ public class ExpansionInstantApprovalsGUI {
             int maxPages
     ) {
         String baseTitle = plugin.gui().tr(player, "expansion_instant_title", "&b&lInstant Approvals");
-        Map<String, String> ph = Map.of(
+        Map<String, String> ph = Vars.of(
                 "PAGE", String.valueOf(page + 1),
                 "PAGES", String.valueOf(safePages)
         );
@@ -158,7 +159,7 @@ public class ExpansionInstantApprovalsGUI {
                         : "-";
                 String note = buildNoteText(player, decision);
 
-                Map<String, String> vars = Map.of(
+                Map<String, String> vars = Vars.of(
                         "PLAYER", name,
                         "WORLD", worldName,
                         "STATUS", statusText,

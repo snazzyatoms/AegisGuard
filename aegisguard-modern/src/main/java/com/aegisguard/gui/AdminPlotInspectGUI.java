@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -62,7 +63,7 @@ public class AdminPlotInspectGUI {
 
         String ownerName = plot.getOwnerName() != null ? plot.getOwnerName() : "Unknown";
         String title = plugin.gui().title(player, "admin_inspect_title", "&4Inspect: {OWNER}",
-                Map.of("OWNER", ownerName));
+                Vars.of("OWNER", ownerName));
 
         InspectHolder holder = new InspectHolder(plot);
         Inventory inv = Bukkit.createInventory(holder, 54, title);
@@ -80,7 +81,7 @@ public class AdminPlotInspectGUI {
             } catch (Throwable ignored) {}
             skull.setDisplayName(GUIManager.color(
                     plugin.gui().tr(player, "admin_inspect_owner", "&bOwner: &f{OWNER}",
-                            Map.of("OWNER", ownerName))));
+                            Vars.of("OWNER", ownerName))));
             head.setItemMeta(skull);
         }
         inv.setItem(13, head);
@@ -94,7 +95,7 @@ public class AdminPlotInspectGUI {
                 "admin_inspect_location_lore",
                 List.of("&7World: &f{WORLD}", "&7From: &a{X1}, {Z1}", "&7To: &a{X2}, {Z2}",
                         "&7Size: &f{SIZE}"),
-                Map.of("WORLD", world, "X1", Integer.toString(plot.getX1()),
+                Vars.of("WORLD", world, "X1", Integer.toString(plot.getX1()),
                         "Z1", Integer.toString(plot.getZ1()), "X2", Integer.toString(plot.getX2()),
                         "Z2", Integer.toString(plot.getZ2()), "SIZE", sizeX + "x" + sizeZ)));
 
@@ -107,7 +108,7 @@ public class AdminPlotInspectGUI {
                 "admin_inspect_identity_lore",
                 List.of("&7ID: &f{ID}", "&7Level: &b{LEVEL}", "&7Biome: &f{BIOME}",
                         "&7Trusted: &f{TRUSTED}", "&7Flags set: &f{FLAGS}"),
-                Map.of("ID", shortId, "LEVEL", Integer.toString(plot.getLevel()), "BIOME", biome,
+                Vars.of("ID", shortId, "LEVEL", Integer.toString(plot.getLevel()), "BIOME", biome,
                         "TRUSTED", Integer.toString(plot.countTrustedMembers()),
                         "FLAGS", Integer.toString(plot.getFlags().size()))));
 
@@ -115,7 +116,7 @@ public class AdminPlotInspectGUI {
         inv.setItem(24, card(player, Material.OBSERVER, "admin_inspect_status", "&eStatus",
                 "admin_inspect_status_lore",
                 List.of("{ZONE}", "{LOCKDOWN}"),
-                Map.of("ZONE", plot.isServerZone()
+                Vars.of("ZONE", plot.isServerZone()
                                 ? plugin.gui().tr(player, "admin_inspect_zone_server", "&cServer Zone")
                                 : plugin.gui().tr(player, "admin_inspect_zone_player", "&7Player claim"),
                         "LOCKDOWN", plot.isLockdownActive()
@@ -179,7 +180,7 @@ public class AdminPlotInspectGUI {
                 var result = plugin.safeTravel().travel(player, loc,
                         com.aegisguard.travel.SafeTravelService.Kind.STAFF);
                 if (!result.isSuccess()) return;
-                plugin.msg().send(player, "admin_plot_teleport", Map.of("PLAYER", plot.getOwnerName()));
+                plugin.msg().send(player, "admin_plot_teleport", Vars.of("PLAYER", plot.getOwnerName()));
                 plugin.effects().playConfirm(player);
                 player.closeInventory();
             }
@@ -203,7 +204,7 @@ public class AdminPlotInspectGUI {
                     } catch (Throwable t) {
                         plugin.getLogger().warning("[AdminPlotInspectGUI] removePlot failed: " + t.getMessage());
                     }
-                    plugin.msg().send(player, "admin_plot_deleted", Map.of("PLAYER", plot.getOwnerName()));
+                    plugin.msg().send(player, "admin_plot_deleted", Vars.of("PLAYER", plot.getOwnerName()));
                     plugin.effects().playUnclaim(player);
                     player.closeInventory();
                 });

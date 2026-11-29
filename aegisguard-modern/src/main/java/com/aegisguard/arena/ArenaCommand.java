@@ -1,5 +1,6 @@
 package com.aegisguard.arena;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.preset.LavaDungeonPreset;
 import com.aegisguard.data.Plot;
@@ -131,7 +132,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
             String disabledLabel = sender instanceof Player p
                     ? plugin.msg().get(p, "arena_list_disabled")
                     : plugin.msg().get("arena_list_disabled");
-            msg(sender, "arena_list_entry", Map.of(
+            msg(sender, "arena_list_entry", Vars.of(
                     "ID", def.getId(),
                     "NAME", def.getDisplayName(),
                     "STATUS", def.isEnabled() ? enabledLabel : disabledLabel,
@@ -157,7 +158,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 for (com.aegisguard.network.NetworkModels.RemoteArena ra : remotes) {
                     if (ra == null || ra.arenaId() == null) continue;
                     boolean online = net.isServerOnline(ra.serverName());
-                    msg(sender, "arena_list_remote_entry", Map.of(
+                    msg(sender, "arena_list_remote_entry", Vars.of(
                             "ID", ra.arenaId(),
                             "NAME", ra.label(),
                             "SERVER", ra.serverName() == null ? "?" : ra.serverName(),
@@ -257,7 +258,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 }
                 if (!net.isServerOnline(chosen.serverName())) {
                     msg(player, "arena_remote_offline",
-                            Map.of("SERVER", chosen.serverName() == null ? "?" : chosen.serverName()));
+                            Vars.of("SERVER", chosen.serverName() == null ? "?" : chosen.serverName()));
                     return;
                 }
                 travel.sendToArenaJoin(player, chosen.serverName(), chosen.arenaId());
@@ -284,7 +285,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 msg(sender, "arena_staging_set");
                 if (zonedArea > 0) {
                     msg(sender, "arena_zone_from_selection",
-                            Map.of("AREA", String.valueOf(zonedArea)));
+                            Vars.of("AREA", String.valueOf(zonedArea)));
                 }
             } else {
                 msg(sender, staging.clearStaging()
@@ -330,7 +331,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
             sendFail(sender, err);
         } else {
             msg(sender, "arena_queue_joined",
-                    Map.of("ARENA", queue.queuedArena(player.getUniqueId()) == null
+                    Vars.of("ARENA", queue.queuedArena(player.getUniqueId()) == null
                             ? args[1] : queue.queuedArena(player.getUniqueId())));
         }
         return true;
@@ -387,8 +388,8 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 String err = service.invite(player, target);
                 if (err != null) sendFail(sender, err);
                 else {
-                    msg(sender, "arena_invited", Map.of("PLAYER", target.getName()));
-                    msg(target, "arena_invite_received", Map.of("PLAYER", player.getName()));
+                    msg(sender, "arena_invited", Vars.of("PLAYER", target.getName()));
+                    msg(target, "arena_invite_received", Vars.of("PLAYER", player.getName()));
                 }
             }
             case "accept" -> {
@@ -420,12 +421,12 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
             msg(sender, "arena_unknown");
             return true;
         }
-        msg(sender, "arena_leaderboard_header", Map.of("NAME", def.getDisplayName()));
+        msg(sender, "arena_leaderboard_header", Vars.of("NAME", def.getDisplayName()));
         List<ArenaLeaderboardRecord> top = service.leaderboard().top(
                 ArenaLeaderboardRecord.Board.SOLO_SCORE, def.getId(), def.getMode(), 5);
         int i = 1;
         for (ArenaLeaderboardRecord r : top) {
-            msg(sender, "arena_leaderboard_entry", Map.of(
+            msg(sender, "arena_leaderboard_entry", Vars.of(
                     "RANK", String.valueOf(i++),
                     "WAVE", String.valueOf(r.getWave()),
                     "SCORE", String.valueOf(r.getScore()),
@@ -457,7 +458,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         service.teleportPlayerAllowed(player, loc);
-        msg(sender, "arena_spectating", Map.of("NAME", def.getDisplayName()));
+        msg(sender, "arena_spectating", Vars.of("NAME", def.getDisplayName()));
         return true;
     }
 
@@ -472,7 +473,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
             msg(sender, "arena_invalid_id");
             return true;
         }
-        msg(sender, "arena_created", Map.of("ID", def.getId()));
+        msg(sender, "arena_created", Vars.of("ID", def.getId()));
 
         // On unclaimed ground a zone is auto-claimed and pre-bound (lobby/
         // floor + entry/exit). A complete Aegis-wand selection sizes the zone
@@ -488,9 +489,9 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 if (bindErr == null) bindErr = service.setSpawn(player, def.getId(), "exit");
                 if (bindErr != null) sendFail(sender, bindErr);
                 else if (selZone) msg(sender, "arena_zone_from_selection",
-                        Map.of("ID", def.getId(), "AREA", String.valueOf(selArea)));
+                        Vars.of("ID", def.getId(), "AREA", String.valueOf(selArea)));
                 else msg(sender, "arena_auto_zoned",
-                        Map.of("ID", def.getId(), "WORLD", plugin.arenaWorld().worldName()));
+                        Vars.of("ID", def.getId(), "WORLD", plugin.arenaWorld().worldName()));
             }
         }
         return true;
@@ -500,7 +501,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
         if (!requireAdmin(sender) || !requirePlayer(sender)) return true;
         Player player = (Player) sender;
         if (args.length < 2) {
-            msg(sender, "arena_usage_bind", Map.of("SUB", sub));
+            msg(sender, "arena_usage_bind", Vars.of("SUB", sub));
             return true;
         }
         String arenaId = args[1];
@@ -546,13 +547,13 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 int weight = args.length >= 5 ? Math.max(1, parseInt(args[4], 1)) : 1;
                 String err = service.addFloorVariant((Player) sender, arenaId, name, weight);
                 if (err != null) sendFail(sender, err);
-                else msg(sender, "arena_floor_added", Map.of(
+                else msg(sender, "arena_floor_added", Vars.of(
                         "ID", arenaId,
                         "FLOOR", name == null ? "floor_" + def.getFloors().size() : name));
             }
             case "list" -> {
-                msg(sender, "arena_floor_list_header", Map.of("ID", arenaId));
-                msg(sender, "arena_floor_list_entry", Map.of(
+                msg(sender, "arena_floor_list_header", Vars.of("ID", arenaId));
+                msg(sender, "arena_floor_list_entry", Vars.of(
                         "INDEX", "0",
                         "FLOOR", def.getDisplayName(),
                         "MOBS", String.valueOf(def.getMobSpawns().size()),
@@ -560,7 +561,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 int i = 0;
                 for (var f : def.getFloors()) {
                     i++;
-                    msg(sender, "arena_floor_list_entry", Map.of(
+                    msg(sender, "arena_floor_list_entry", Vars.of(
                             "INDEX", String.valueOf(i),
                             "FLOOR", f.getName(),
                             "MOBS", String.valueOf(f.getMobSpawns().size()),
@@ -616,7 +617,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                             : f.getSchematic() != null
                                     ? f.getSchematic() + " (no origin — run map setorigin)"
                                     : "—";
-                    msg(sender, "arena_map_info_entry", Map.of(
+                    msg(sender, "arena_map_info_entry", Vars.of(
                             "INDEX", String.valueOf(i),
                             "FLOOR", f.getName(),
                             "MAP", state));
@@ -645,7 +646,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 int maxY = args.length >= 6 ? parseInt(args[5], Integer.MAX_VALUE) : Integer.MAX_VALUE;
                 int[] b = ArenaSchematicService.plotBounds(plot, world, minY, maxY);
                 String fileName = arenaId + "_" + (idx <= 0 ? "primary" : f.getName()) + ".schem";
-                msg(sender, "arena_map_saving", Map.of("FILE", fileName));
+                msg(sender, "arena_map_saving", Vars.of("FILE", fileName));
                 ArenaFloor target = f;
                 schematics.captureFloor(f, fileName, world, b[0], b[1], b[2], b[3], b[4], b[5])
                         .thenAccept(ok -> plugin.scheduler().runEntity((Player) sender, () -> {
@@ -659,7 +660,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                                         target.getCaptureSizeX(), target.getCaptureSizeY(), target.getCaptureSizeZ());
                             }
                             service.saveDefinition(def);
-                            msg(sender, "arena_map_saved", Map.of("FILE", fileName));
+                            msg(sender, "arena_map_saved", Vars.of("FILE", fileName));
                         }, null));
             }
             case "use" -> {
@@ -670,12 +671,12 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                 String fileName = args[3];
                 java.io.File file = schematics == null ? null : schematics.schematicFile(fileName);
                 if (file == null || !file.isFile()) {
-                    msg(sender, "arena_map_missing_file", Map.of("FILE", fileName));
+                    msg(sender, "arena_map_missing_file", Vars.of("FILE", fileName));
                     return true;
                 }
                 applyMapTarget(def, idx, file.getName(), null, 0, 0, 0, 0, 0, 0);
                 service.saveDefinition(def);
-                msg(sender, "arena_map_set", Map.of(
+                msg(sender, "arena_map_set", Vars.of(
                         "FILE", file.getName(), "INDEX", String.valueOf(Math.max(0, idx))));
             }
             case "setorigin" -> {
@@ -700,7 +701,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
                         plugin.scheduler().runEntity(p, () -> {
                             if (dims == null) {
                                 msg(sender, "arena_map_missing_file",
-                                        Map.of("FILE", f.getSchematic()));
+                                        Vars.of("FILE", f.getSchematic()));
                                 return;
                             }
                             applyMapTarget(def, idx, f.getSchematic(), world,
@@ -758,7 +759,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
         try {
             mode = ArenaMode.valueOf(args[2].toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            msg(sender, "arena_mode_invalid", Map.of("MODE", args[2]));
+            msg(sender, "arena_mode_invalid", Vars.of("MODE", args[2]));
             return true;
         }
         if (mode.isPvp() && !service.pvpArenasAllowed()) {
@@ -767,7 +768,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
         }
         def.setMode(mode);
         service.saveDefinition(def);
-        msg(sender, "arena_mode_set", Map.of("ID", def.getId(), "MODE", mode.name()));
+        msg(sender, "arena_mode_set", Vars.of("ID", def.getId(), "MODE", mode.name()));
         return true;
     }
 
@@ -803,10 +804,10 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
         }
         ArenaDefinition def = service.applyLavaPreset(args[2]);
         if (def == null) {
-            msg(sender, "arena_preset_disabled", Map.of("PRESET", LavaDungeonPreset.PRESET_ID));
+            msg(sender, "arena_preset_disabled", Vars.of("PRESET", LavaDungeonPreset.PRESET_ID));
             return true;
         }
-        msg(sender, "arena_preset_applied", Map.of(
+        msg(sender, "arena_preset_applied", Vars.of(
                 "PRESET", LavaDungeonPreset.PRESET_ID,
                 "ID", def.getId()));
         return true;
@@ -882,10 +883,10 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
         String action = args[1].toLowerCase(Locale.ROOT);
         if ("review".equals(action)) {
             List<ArenaRewardEntry> list = service.rewardsReview();
-            msg(sender, "arena_reward_review_header", Map.of("COUNT", String.valueOf(list.size())));
+            msg(sender, "arena_reward_review_header", Vars.of("COUNT", String.valueOf(list.size())));
             for (ArenaRewardEntry e : list) {
                 String detail = e.getDetail() == null ? "" : " — " + e.getDetail();
-                msg(sender, "arena_reward_review_entry", Map.of(
+                msg(sender, "arena_reward_review_entry", Vars.of(
                         "ID", e.getEntryId(),
                         "STATUS", String.valueOf(e.getStatus()),
                         "DETAIL", detail));

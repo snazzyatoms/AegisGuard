@@ -1,5 +1,6 @@
 package com.aegisguard.arena;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -176,7 +177,7 @@ public final class ArenaStagingService {
         String arenaId = def == null ? "" : def.getId();
         plugin.arena().scheduler().runForEntity(player, () -> {
             plugin.arena().teleportPlayerAllowed(player, staging);
-            plugin.msg().send(player, "arena_staging_return", Map.of("ARENA", arenaId));
+            plugin.msg().send(player, "arena_staging_return", Vars.of("ARENA", arenaId));
             plugin.msg().send(player, "arena_staging_hint");
             try {
                 plugin.gui().arena().open(player);

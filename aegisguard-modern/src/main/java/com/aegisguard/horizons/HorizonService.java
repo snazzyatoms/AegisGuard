@@ -1,5 +1,6 @@
 package com.aegisguard.horizons;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
@@ -130,18 +131,18 @@ public final class HorizonService implements Listener {
         if (player == null || plot == null || !player.getUniqueId().equals(plot.getOwner())
                 || !canClaimSigil(plot, rank) || !isExpansionAvailable(player, plot, rank)) {
             if (player != null) {
-                send(player, "horizon_sigil_not_ready", "&cThis territory is not ready to awaken that Horizon Rank.", Map.of());
+                send(player, "horizon_sigil_not_ready", "&cThis territory is not ready to awaken that Horizon Rank.", Vars.of());
                 plugin.effects().playError(player);
             }
             return false;
         }
         if (findSigil(player, plot.getPlotId(), rank.index()) != null) {
-            send(player, "horizon_sigil_already_held", "&eYou already carry this plot's next Horizon Sigil.", Map.of());
+            send(player, "horizon_sigil_already_held", "&eYou already carry this plot's next Horizon Sigil.", Vars.of());
             plugin.effects().playError(player);
             return false;
         }
         if (player.getInventory().firstEmpty() < 0) {
-            send(player, "horizon_sigil_inventory_full", "&cMake one empty inventory slot before claiming this Sigil.", Map.of());
+            send(player, "horizon_sigil_inventory_full", "&cMake one empty inventory slot before claiming this Sigil.", Vars.of());
             plugin.effects().playError(player);
             return false;
         }
@@ -171,7 +172,7 @@ public final class HorizonService implements Listener {
         sigil.setItemMeta(meta);
         player.getInventory().addItem(sigil);
         send(player, "horizon_sigil_granted", "&dA {RANK} Sigil has answered your territory's call. Activate it within your plot.",
-                Map.of("RANK", rankName));
+                Vars.of("RANK", rankName));
         plugin.effects().playConfirm(player);
         return true;
     }
@@ -232,7 +233,7 @@ public final class HorizonService implements Listener {
         long remaining = pulseCooldowns.getOrDefault(player.getUniqueId(), 0L) - now;
         if (remaining > 0L) {
             send(player, "horizon_pulse_cooldown", "&eThe Starward Pulse will answer again in {SECONDS} seconds.",
-                    Map.of("SECONDS", String.valueOf((remaining + 999L) / 1000L)));
+                    Vars.of("SECONDS", String.valueOf((remaining + 999L) / 1000L)));
             plugin.effects().playError(player);
             return;
         }
@@ -256,19 +257,19 @@ public final class HorizonService implements Listener {
         event.setCancelled(true);
         Player player = event.getPlayer();
         if (!data.ownerId().equals(player.getUniqueId())) {
-            send(player, "horizon_sigil_wrong_bearer", "&cThis Sigil does not answer to you.", Map.of());
+            send(player, "horizon_sigil_wrong_bearer", "&cThis Sigil does not answer to you.", Vars.of());
             plugin.effects().playError(player);
             return;
         }
         Plot plot = plugin.store().getPlotAt(player.getLocation());
         HorizonRank rank = HorizonRank.byIndex(data.rank());
         if (plot == null || !plot.getPlotId().equals(data.plotId()) || !plot.getOwner().equals(player.getUniqueId())) {
-            send(player, "horizon_sigil_wrong_plot", "&cThis Sigil must be awakened inside its bound plot.", Map.of());
+            send(player, "horizon_sigil_wrong_plot", "&cThis Sigil must be awakened inside its bound plot.", Vars.of());
             plugin.effects().playError(player);
             return;
         }
         if (!canClaimSigil(plot, rank) || !isExpansionAvailable(player, plot, rank)) {
-            send(player, "horizon_sigil_not_ready", "&cThis territory is not ready to awaken that Horizon Rank.", Map.of());
+            send(player, "horizon_sigil_not_ready", "&cThis territory is not ready to awaken that Horizon Rank.", Vars.of());
             plugin.effects().playError(player);
             return;
         }
@@ -285,7 +286,7 @@ public final class HorizonService implements Listener {
     public void onDrop(PlayerDropItemEvent event) {
         if (readSigil(event.getItemDrop().getItemStack()) == null) return;
         event.setCancelled(true);
-        send(event.getPlayer(), "horizon_sigil_soulbound", "&cA bound Horizon Sigil cannot be dropped or traded.", Map.of());
+        send(event.getPlayer(), "horizon_sigil_soulbound", "&cA bound Horizon Sigil cannot be dropped or traded.", Vars.of());
     }
 
     @EventHandler
@@ -303,7 +304,7 @@ public final class HorizonService implements Listener {
                 && !event.getClickedInventory().equals(player.getInventory());
         if (outsidePlayerInventory || event.isShiftClick()) {
             event.setCancelled(true);
-            send(player, "horizon_sigil_soulbound", "&cA bound Horizon Sigil cannot be dropped or traded.", Map.of());
+            send(player, "horizon_sigil_soulbound", "&cA bound Horizon Sigil cannot be dropped or traded.", Vars.of());
         }
     }
 
@@ -312,7 +313,7 @@ public final class HorizonService implements Listener {
         if (!(event.getWhoClicked() instanceof Player player) || readSigil(event.getOldCursor()) == null) return;
         if (event.getRawSlots().stream().anyMatch(slot -> slot < event.getView().getTopInventory().getSize())) {
             event.setCancelled(true);
-            send(player, "horizon_sigil_soulbound", "&cA bound Horizon Sigil cannot be dropped or traded.", Map.of());
+            send(player, "horizon_sigil_soulbound", "&cA bound Horizon Sigil cannot be dropped or traded.", Vars.of());
         }
     }
 
@@ -326,7 +327,7 @@ public final class HorizonService implements Listener {
                 || !destination.getFlag("horizon-ender-seal", true)) return;
         if (!destination.hasPermission(event.getPlayer().getUniqueId(), "INTERACT", plugin)) {
             event.setCancelled(true);
-            send(event.getPlayer(), "horizon_ender_seal_denied", "&cAn Ender Seal rejects entry into this territory.", Map.of());
+            send(event.getPlayer(), "horizon_ender_seal_denied", "&cAn Ender Seal rejects entry into this territory.", Vars.of());
             plugin.effects().playError(event.getPlayer());
         }
     }
@@ -468,7 +469,7 @@ public final class HorizonService implements Listener {
         player.sendTitle(color(tr(player, "horizon_awakened_title", "&d&lHORIZON AWAKENED")),
                 color(tr(player, "horizon_awakened_subtitle", "&f{RANK}").replace("{RANK}", rankName)), 10, 70, 20);
         send(player, "horizon_awakened_message",
-                "&dYour territory has awakened &f{RANK}&d. Its new powers now answer to you.", Map.of("RANK", rankName));
+                "&dYour territory has awakened &f{RANK}&d. Its new powers now answer to you.", Vars.of("RANK", rankName));
     }
 
     private void applyHeartBlessing(Player player, Plot plot) {
@@ -479,7 +480,7 @@ public final class HorizonService implements Listener {
         heartCooldowns.put(player.getUniqueId(), now + HEART_COOLDOWN_MILLIS);
         player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 4.0D));
         player.getWorld().spawnParticle(Particle.HEART, player.getLocation().add(0, 1, 0), 8, 0.5, 0.6, 0.5, 0.02);
-        send(player, "horizon_heart_blessing", "&dThe Eternal Aegis welcomes you home with a protective blessing.", Map.of());
+        send(player, "horizon_heart_blessing", "&dThe Eternal Aegis welcomes you home with a protective blessing.", Vars.of());
     }
 
     private void applyClimate(Player player, Plot plot) {

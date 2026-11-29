@@ -1,5 +1,6 @@
 package com.aegisguard.guestpass;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
@@ -162,13 +163,13 @@ public class GuestPassService implements Listener {
                 Player target = Bukkit.getPlayer(pass.getPlayerId());
                 if (target != null && target.isOnline()) {
                     plugin.runMain(target, () -> plugin.msg().send(target, "guest_pass_expired_notice",
-                            Map.of("PLOT", plotLabel(plot))));
+                            Vars.of("PLOT", plotLabel(plot))));
                 }
 
                 Player owner = Bukkit.getPlayer(plot.getOwner());
                 if (owner != null && owner.isOnline()) {
                     plugin.runMain(owner, () -> plugin.msg().send(owner, "guest_pass_expired_owner_notice",
-                            Map.of("PLAYER", pass.getPlayerName())));
+                            Vars.of("PLAYER", pass.getPlayerName())));
                 }
             }
         }

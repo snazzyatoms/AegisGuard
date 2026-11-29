@@ -1,5 +1,6 @@
 package com.aegisguard.arena;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.preset.LavaDungeonPreset;
 import com.aegisguard.gui.GUIManager;
@@ -101,7 +102,7 @@ public final class ArenaAdminGUI {
                     ? t(player, "arena_admin_config_ok", "&aConfig OK")
                     : "&c" + def.getConfigError()));
             lore.add(GUIManager.color(t(player, "arena_admin_active_line",
-                    Map.of("COUNT", String.valueOf(service.countActiveRuns(def.getId()))),
+                    Vars.of("COUNT", String.valueOf(service.countActiveRuns(def.getId()))),
                     "&7Active: &f{COUNT}")));
             lore.add(" ");
             lore.add(GUIManager.color(t(player, "arena_admin_click_edit", "&eClick to edit.")));
@@ -139,7 +140,7 @@ public final class ArenaAdminGUI {
             return;
         }
         String title = plugin.gui().title(player, "arena_admin_edit_title",
-                "&cEdit: {ID}", Map.of("ID", def.getId()));
+                "&cEdit: {ID}", Vars.of("ID", def.getId()));
         Inventory inv = Bukkit.createInventory(new ArenaAdminEditHolder(def.getId()), 27, title);
         ItemStack filler = GUIManager.getFiller();
         for (int i = 0; i < 27; i++) inv.setItem(i, filler);
@@ -181,13 +182,13 @@ public final class ArenaAdminGUI {
             if (slot >= 45) break;
             List<String> lore = new ArrayList<>();
             lore.add(GUIManager.color(t(player, "arena_admin_run_arena_line",
-                    Map.of("ID", run.getArenaId()), "&7Arena: &f{ID}")));
+                    Vars.of("ID", run.getArenaId()), "&7Arena: &f{ID}")));
             lore.add(GUIManager.color(t(player, "arena_admin_run_state_line",
-                    Map.of("STATE", String.valueOf(run.getState())), "&7State: &f{STATE}")));
+                    Vars.of("STATE", String.valueOf(run.getState())), "&7State: &f{STATE}")));
             lore.add(GUIManager.color(t(player, "arena_admin_run_wave_line",
-                    Map.of("WAVE", String.valueOf(run.getDeepestWave())), "&7Wave: &f{WAVE}")));
+                    Vars.of("WAVE", String.valueOf(run.getDeepestWave())), "&7Wave: &f{WAVE}")));
             lore.add(GUIManager.color(t(player, "arena_admin_run_fighters_line",
-                    Map.of("COUNT", String.valueOf(run.countFighting())), "&7Fighters: &f{COUNT}")));
+                    Vars.of("COUNT", String.valueOf(run.countFighting())), "&7Fighters: &f{COUNT}")));
             lore.add(" ");
             lore.add(GUIManager.color(t(player, "arena_admin_run_abort_hint", "&cClick to abort.")));
             inv.setItem(slot++, GUIManager.createItem(Material.TNT,
@@ -225,10 +226,10 @@ public final class ArenaAdminGUI {
                 ArenaDefinition def = service.applyLavaPreset(id);
                 if (def == null) {
                     plugin.msg().send(player, "arena_preset_disabled",
-                            Map.of("PRESET", LavaDungeonPreset.PRESET_ID));
+                            Vars.of("PRESET", LavaDungeonPreset.PRESET_ID));
                     return;
                 }
-                plugin.msg().send(player, "arena_created_from_preset", Map.of(
+                plugin.msg().send(player, "arena_created_from_preset", Vars.of(
                         "ID", def.getId(),
                         "PRESET", LavaDungeonPreset.PRESET_ID));
                 openEdit(player, def.getId());
@@ -312,7 +313,7 @@ public final class ArenaAdminGUI {
                         name.replaceAll("§.", "").trim())) {
                     service.endRun(run, ArenaEndReason.ADMIN_ABORT);
                     plugin.msg().send(player, "arena_aborted_run_id",
-                            Map.of("ID", run.getRunId().toString()));
+                            Vars.of("ID", run.getRunId().toString()));
                     openRuns(player);
                     return;
                 }

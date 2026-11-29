@@ -1,5 +1,6 @@
 package com.aegisguard.territory;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -70,7 +71,7 @@ public final class ActivityText {
     public static String resolveTypeLabel(AegisGuard plugin, CommandSender viewer, String type) {
         if (type == null || type.isBlank()) return "";
         String key = "activity_type_" + type.trim().toLowerCase(Locale.ROOT);
-        String resolved = lookup(plugin, viewer, key, Map.of("TYPE", type.trim()));
+        String resolved = lookup(plugin, viewer, key, Vars.of("TYPE", type.trim()));
         if (resolved == null || resolved.isBlank() || resolved.equalsIgnoreCase(key)) {
             return type.trim();
         }

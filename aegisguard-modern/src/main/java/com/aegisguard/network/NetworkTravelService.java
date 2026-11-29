@@ -1,5 +1,6 @@
 package com.aegisguard.network;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.beacon.BeaconService;
 import com.aegisguard.beacon.TeleportBeacon;
@@ -127,7 +128,7 @@ public final class NetworkTravelService {
                     return;
                 }
                 send(player, sendingKey, sendingFallback,
-                        Map.of("SERVER", serverLabel(targetServer)));
+                        Vars.of("SERVER", serverLabel(targetServer)));
                 if (plugin.safeTravel() != null) plugin.safeTravel().recordNetworkHop(player);
                 player.closeInventory();
             }, null);

@@ -1,5 +1,6 @@
 package com.aegisguard.beacon;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.data.Plot;
@@ -111,7 +112,7 @@ public final class BeaconListener implements Listener {
                 if (service.onCreateCooldown(player)) {
                     service.send(player, "beacon_create_cooldown",
                             "&eYou are binding beacons too quickly. Try again in &f{SECONDS}&e second(s).",
-                            java.util.Map.of("SECONDS",
+                            Vars.of("SECONDS",
                                     String.valueOf(service.createCooldownRemainingSeconds(player))));
                     if (plugin.effects() != null) plugin.effects().playError(player);
                     return;

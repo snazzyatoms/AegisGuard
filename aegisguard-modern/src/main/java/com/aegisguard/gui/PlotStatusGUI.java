@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -89,21 +90,21 @@ public class PlotStatusGUI {
         headerLore.add(tr(player,
                 "plot_status_owner_line", "plot_status_header_owner",
                 "&7Owner: &f{OWNER}",
-                Map.of("OWNER", owner == null || owner.isBlank() ? "—" : owner)
+                Vars.of("OWNER", owner == null || owner.isBlank() ? "—" : owner)
         ));
         headerLore.add(tr(player,
                 "plot_status_world_line", "plot_status_header_world",
                 "&7World: &f{WORLD}",
-                Map.of("WORLD", world == null ? "—" : world)
+                Vars.of("WORLD", world == null ? "—" : world)
         ));
         headerLore.add(tr(player,
                 "plot_status_level_line", "plot_status_header_level",
                 "&7Plot Level: &b{LEVEL}&7 / &f{MAX}",
-                Map.of("LEVEL", String.valueOf(level), "MAX", String.valueOf(maxLevel))
+                Vars.of("LEVEL", String.valueOf(level), "MAX", String.valueOf(maxLevel))
         ));
         if (plot.getPlotName() != null && !plot.getPlotName().isBlank()) {
             headerLore.add(tr(player, "plot_status_name_line", null, "&7Name: &f{NAME}",
-                    Map.of("NAME", plot.getPlotName())));
+                    Vars.of("NAME", plot.getPlotName())));
         }
         if (plot.isServerZone()) {
             headerLore.add(tr(player, "plot_status_server_zone_banner", null,
@@ -142,7 +143,7 @@ public class PlotStatusGUI {
             territoryLore.add(tr(player,
                     "plot_status_territory_hint_line", "plot_status_territory_path",
                     "&b{MENU} &7→ &b{EXPAND}",
-                    Map.of("MENU", menuName, "EXPAND", expandName)
+                    Vars.of("MENU", menuName, "EXPAND", expandName)
             ));
             inv.setItem(13, GUIManager.createItem(Material.GRASS_BLOCK, territoryTitle, colorList(territoryLore)));
         }
@@ -201,9 +202,9 @@ public class PlotStatusGUI {
                     tr(player, "plot_status_upkeep_name", null, "&6Upkeep"),
                     colorList(List.of(
                             tr(player, "plot_status_upkeep_cost", null, "&7Cost: &6{COST}",
-                                    Map.of("COST", plugin.eco().format(cost, com.aegisguard.economy.CurrencyType.VAULT))),
+                                    Vars.of("COST", plugin.eco().format(cost, com.aegisguard.economy.CurrencyType.VAULT))),
                             tr(player, "plot_status_upkeep_paid", null, "&7Last paid: &f{TIME}",
-                                    Map.of("TIME", new java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.ROOT)
+                                    Vars.of("TIME", new java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.ROOT)
                                             .format(new java.util.Date(plot.getLastUpkeepPayment())))),
                             tr(player, "plot_status_upkeep_click", null, "&eClick to pay early.")
                     ))));
@@ -293,7 +294,7 @@ public class PlotStatusGUI {
             plugin.territoryLife().logKey(holder.getPlot().getPlotId(), player.getUniqueId(), "UPKEEP_PAID_EARLY",
                     "activity_detail_upkeep_paid",
                     "Early upkeep payment collected: " + cost + ".",
-                    java.util.Map.of("AMOUNT", String.valueOf(cost)));
+                    Vars.of("AMOUNT", String.valueOf(cost)));
             sendSystem(player, "upkeep_pay_success", null, "&aUpkeep payment collected.");
             plugin.effects().playConfirm(player);
             open(player, holder.getPlot(), holder.getReturnWalkthroughPage());
@@ -316,9 +317,9 @@ public class PlotStatusGUI {
             if (plot.getGuestPasses() != null) guests = plot.getGuestPasses().size();
         } catch (Throwable ignored) {}
         lore.add(tr(player, "plot_status_members_line", null, "&7Members: &f{COUNT}",
-                Map.of("COUNT", String.valueOf(members))));
+                Vars.of("COUNT", String.valueOf(members))));
         lore.add(tr(player, "plot_status_guests_line", null, "&7Guest Passes: &f{COUNT}",
-                Map.of("COUNT", String.valueOf(guests))));
+                Vars.of("COUNT", String.valueOf(guests))));
         lore.add(plot.isLockdownActive()
                 ? tr(player, "plot_status_lockdown_on", null, "&cLockdown: &fActive")
                 : tr(player, "plot_status_lockdown_off", null, "&7Lockdown: &fOff"));
@@ -371,7 +372,7 @@ public class PlotStatusGUI {
         lore.add(tr(player,
                 "ledger_applies_2", "plot_status_ledger_footer_2",
                 "&8owned by &f{OWNER}&8.",
-                Map.of("OWNER", ownerName)
+                Vars.of("OWNER", ownerName)
         ));
 
         return colorList(lore);
@@ -499,7 +500,7 @@ public class PlotStatusGUI {
 
     private String bullet(Player p, String label, String state) {
         String fmt = tr(p, "plot_status_line_bullet", null, "&f- {LABEL}: {STATE}");
-        return apply(fmt, Map.of("LABEL", label, "STATE", state));
+        return apply(fmt, Vars.of("LABEL", label, "STATE", state));
     }
 
     // --------------------------------------------------
@@ -561,7 +562,7 @@ public class PlotStatusGUI {
                 String fmt = tr(player,
                         "plot_status_blessing_effect_format", "plot_status_buff_effect",
                         "{COLOR}✦ &f{EFFECT} &7(Effect &f{TIER}&7)",
-                        Map.of("COLOR", color, "EFFECT", effectName, "TIER", roman)
+                        Vars.of("COLOR", color, "EFFECT", effectName, "TIER", roman)
                 );
 
                 result.add(fmt);
@@ -574,7 +575,7 @@ public class PlotStatusGUI {
                 String fmt = tr(player,
                         "plot_status_blessing_member_slots_format", "plot_status_buff_members",
                         "&a✦ &fTrusted member slots: &b+{AMOUNT}",
-                        Map.of("AMOUNT", String.valueOf(amount))
+                        Vars.of("AMOUNT", String.valueOf(amount))
                 );
 
                 result.add(fmt);
@@ -587,7 +588,7 @@ public class PlotStatusGUI {
             pretty = formatName(pretty);
 
             String gen = tr(player, "plot_status_blessing_generic_format", null, "&a✦ &f{TEXT}",
-                    Map.of("TEXT", pretty));
+                    Vars.of("TEXT", pretty));
             result.add(gen);
         }
 

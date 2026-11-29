@@ -1,5 +1,6 @@
 package com.aegisguard.expansions;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
@@ -68,7 +69,7 @@ public class ExpansionRequestGUI {
 
     public void open(Player player) {
         if (!plugin.modules().on(com.aegisguard.config.Modules.Id.EXPANSIONS)) {
-            plugin.msg().send(player, "module_disabled", java.util.Map.of("MODULE", "Expansions"));
+            plugin.msg().send(player, "module_disabled", Vars.of("MODULE", "Expansions"));
             return;
         }
         // Title via centralized gateway (colors + fallback + clamp handled)
@@ -125,7 +126,7 @@ public class ExpansionRequestGUI {
         ));
 
         // Mode info
-        Map<String, String> vars = Map.of("MODE", modeLabel);
+        Map<String, String> vars = Vars.of("MODE", modeLabel);
         inv.setItem(13, GUIManager.createItem(
                 Material.CLOCK,
                 tr(player, "expansion_mode_item_name", "&fApproval: {MODE}", vars),

@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
@@ -510,7 +511,7 @@ public class ConvertToServerGUI {
         plugin.territoryLife().logKey(plot.getPlotId(), actor.getUniqueId(), "SERVER_ZONE_CONVERT",
                 "activity_detail_server_zone_convert",
                 "Player territory converted into a server zone (" + resolved.name() + ").",
-                java.util.Map.of("TARGET", resolved.name()));
+                Vars.of("TARGET", resolved.name()));
 
         plugin.console().info("log_convert_audit", "[Admin Audit] {PLAYER} converted plot {PLOT} into a server zone.", "PLAYER", actor.getName(), "PLOT", String.valueOf(plot.getPlotId()));
         if (plugin.notifications() != null) {
@@ -518,7 +519,7 @@ public class ConvertToServerGUI {
                     "aegis.admin",
                     "admin_notify_convert",
                     "&6[Admin] &e{PLAYER} &7converted plot {PLOT} into a server zone.",
-                    java.util.Map.of("PLAYER", actor.getName(), "PLOT", String.valueOf(plot.getPlotId())));
+                    Vars.of("PLAYER", actor.getName(), "PLOT", String.valueOf(plot.getPlotId())));
         }
 
         send(actor, "convert_success",

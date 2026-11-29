@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.travel.SafeTravelService;
@@ -133,7 +134,7 @@ public class ModerationGUI {
             target.sendMessage(GUIManager.color(tr(target, "kicked_target", "&cYou were kicked from this plot.")));
         });
         actor.sendMessage(GUIManager.color(plugin.gui().tr(actor, "kicked_sender", "&eKicked {PLAYER}",
-                java.util.Map.of("PLAYER", target.getName()))));
+                Vars.of("PLAYER", target.getName()))));
         plugin.effects().playConfirm(actor);
     }
 

@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.groups.PlotGroup;
@@ -57,7 +58,7 @@ public class GroupPlotsGUI {
             if (slot >= 45) break;
             PlotGroup invite = plugin.groups().getGroup(groupId);
             if (invite != null) inv.setItem(slot++, GUIManager.createItem(Material.LIME_DYE,
-                    tr(player, "group_plots_join_name", "&aJoin {GROUP}", java.util.Map.of("GROUP", invite.getName())),
+                    tr(player, "group_plots_join_name", "&aJoin {GROUP}", Vars.of("GROUP", invite.getName())),
                     trList(player, "group_plots_invite_lore", List.of("&eClick to accept invitation."))));
         }
         inv.setItem(48, GUIManager.createItem(Material.ARROW, tr(player, "button_back", "&fBack"), trList(player, "back_lore", List.of("&7Return to menu."))));

@@ -1,5 +1,6 @@
 package com.aegisguard.chat;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.alliance.Alliance;
 import com.aegisguard.config.Modules;
@@ -647,7 +648,7 @@ public final class PlotChatService {
     private String translate(Player player, String key, String fallback) {
         try {
             if (plugin.codex() != null) {
-                String value = plugin.codex().tr(player, key, Map.of());
+                String value = plugin.codex().tr(player, key, Vars.of());
                 if (value != null && !value.isBlank() && !value.equalsIgnoreCase(key)) return value;
             }
         } catch (Throwable ignored) {}

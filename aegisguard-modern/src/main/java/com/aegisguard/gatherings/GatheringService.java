@@ -1,5 +1,6 @@
 package com.aegisguard.gatherings;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
@@ -139,7 +140,7 @@ public final class GatheringService {
         expire(gathering);
         if (player != null && plugin.msg() != null) {
             plugin.msg().send(player, "gathering_stopped",
-                    java.util.Map.of("PLOT", plot.getPlotName()));
+                    Vars.of("PLOT", plot.getPlotName()));
         }
         return StopResult.STOPPED;
     }
@@ -181,7 +182,7 @@ public final class GatheringService {
         store.markDirty();
         if (plugin.msg() != null) {
             plugin.msg().send(player, "gathering_guest_pass",
-                    java.util.Map.of("PLOT", plot.getPlotName()));
+                    Vars.of("PLOT", plot.getPlotName()));
         }
     }
 
@@ -233,7 +234,7 @@ public final class GatheringService {
         if (host != null) {
             if (plugin.msg() != null) {
                 plugin.msg().send(host, extended ? "gathering_extended" : "gathering_started",
-                        java.util.Map.of("PLOT", plot.getPlotName(), "MINUTES", String.valueOf(minutes)));
+                        Vars.of("PLOT", plot.getPlotName(), "MINUTES", String.valueOf(minutes)));
             }
             EffectUtil effects = plugin.effects();
             if (effects != null) effects.playConfirm(host);
@@ -241,7 +242,7 @@ public final class GatheringService {
                     plugin.gui() == null ? "Open House" : plugin.gui().tr(host, "gathering_title", "&6Open House"),
                     plugin.gui() == null ? plot.getPlotName() : plugin.gui().tr(host, "gathering_subtitle",
                             "&7{PLOT} · {MINUTES}m",
-                            java.util.Map.of("PLOT", plot.getPlotName(), "MINUTES", String.valueOf(minutes))),
+                            Vars.of("PLOT", plot.getPlotName(), "MINUTES", String.valueOf(minutes))),
                     10, 40, 10);
         }
         String broadcast = "&6" + gathering.plotName() + " &7is holding an Open House.";

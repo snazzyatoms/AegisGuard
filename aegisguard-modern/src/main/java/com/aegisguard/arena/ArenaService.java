@@ -1,5 +1,6 @@
 package com.aegisguard.arena;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.preset.LavaDungeonPreset;
 import com.aegisguard.data.Plot;
@@ -116,7 +117,7 @@ public final class ArenaService {
     public Map<String, String> takeFailVars() {
         Map<String, String> vars = failVars.get();
         failVars.set(new HashMap<>());
-        if (vars == null || vars.isEmpty()) return Map.of();
+        if (vars == null || vars.isEmpty()) return Vars.of();
         return Map.copyOf(vars);
     }
 
@@ -943,7 +944,7 @@ public final class ArenaService {
             Player p = Bukkit.getPlayer(part.getPlayerId());
             if (p != null && p.isOnline()) {
                 plugin.msg().send(p, "arena_lobby_open",
-                        Map.of("SECONDS", String.valueOf(run.getLobbyTicksRemaining())));
+                        Vars.of("SECONDS", String.valueOf(run.getLobbyTicksRemaining())));
             }
         }
         flushJournalAsync();
@@ -993,7 +994,7 @@ public final class ArenaService {
                 }
                 if (run.getParticipants().size() >= def.getMaxPlayers()) {
                     plugin.msg().send(player, "arena_lobby_full",
-                            Map.of("MAX", String.valueOf(def.getMaxPlayers())));
+                            Vars.of("MAX", String.valueOf(def.getMaxPlayers())));
                     return;
                 }
                 if (policy.isProtectedInventory()) {
@@ -1015,7 +1016,7 @@ public final class ArenaService {
                     Player p = Bukkit.getPlayer(other.getPlayerId());
                     if (p != null && p.isOnline()) {
                         plugin.msg().send(p, "arena_lobby_member_joined",
-                                Map.of("PLAYER", player.getName()));
+                                Vars.of("PLAYER", player.getName()));
                     }
                 }
                 flushJournalAsync();
@@ -1148,7 +1149,7 @@ public final class ArenaService {
             Player p = Bukkit.getPlayer(part.getPlayerId());
             if (p != null && p.isOnline()) {
                 plugin.msg().send(p, "arena_lobby_countdown",
-                        Map.of("SECONDS", String.valueOf(secondsLeft)));
+                        Vars.of("SECONDS", String.valueOf(secondsLeft)));
             }
         }
     }
@@ -1330,9 +1331,9 @@ public final class ArenaService {
             if (pvp) {
                 plugin.msg().send(p, "arena_pvp_begin");
             } else if (boss) {
-                plugin.msg().send(p, "arena_boss_wave", Map.of("WAVE", wave));
+                plugin.msg().send(p, "arena_boss_wave", Vars.of("WAVE", wave));
             } else {
-                plugin.msg().send(p, "arena_wave_started", Map.of(
+                plugin.msg().send(p, "arena_wave_started", Vars.of(
                         "WAVE", wave,
                         "DIFFICULTY", difficulty));
             }

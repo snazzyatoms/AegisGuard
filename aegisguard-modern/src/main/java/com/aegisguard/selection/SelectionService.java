@@ -1,5 +1,6 @@
 package com.aegisguard.selection;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.claimblocks.ClaimBlockData;
@@ -136,7 +137,7 @@ public class SelectionService implements Listener {
             setLoc1(player, selected);
             player.sendMessage(color(plugin.gui().tr(player, "selection_corner1",
                     "&aFirst corner selected: &f{X}, {Y}, {Z}",
-                    java.util.Map.of(
+                    Vars.of(
                             "X", String.valueOf(selected.getBlockX()),
                             "Y", String.valueOf(selected.getBlockY()),
                             "Z", String.valueOf(selected.getBlockZ())))));
@@ -147,7 +148,7 @@ public class SelectionService implements Listener {
         setLoc2(player, selected);
         player.sendMessage(color(plugin.gui().tr(player, "selection_corner2",
                 "&bSecond corner selected: &f{X}, {Y}, {Z}",
-                java.util.Map.of(
+                Vars.of(
                         "X", String.valueOf(selected.getBlockX()),
                         "Y", String.valueOf(selected.getBlockY()),
                         "Z", String.valueOf(selected.getBlockZ())))));
@@ -157,7 +158,7 @@ public class SelectionService implements Listener {
             String confirmCommand = isServerWand(item) ? "/agadmin claim" : "/ag claim";
             player.sendMessage(color(plugin.gui().tr(player, "selection_area_confirm",
                     "&7Selection area: &e{AREA} blocks &7- use &a{COMMAND} &7to confirm.",
-                    java.util.Map.of("AREA", String.valueOf(area), "COMMAND", confirmCommand))));
+                    Vars.of("AREA", String.valueOf(area), "COMMAND", confirmCommand))));
         }
 
         if (plugin.effects() != null) plugin.effects().playConfirm(player);
@@ -379,7 +380,7 @@ public class SelectionService implements Listener {
             if (maxClaims > 0) {
                 int current = plugin.store().getPlots(p.getUniqueId()).size();
                 if (current >= maxClaims) {
-                    denyClaim(p, "max_claims_reached", Map.of("AMOUNT", String.valueOf(maxClaims)),
+                    denyClaim(p, "max_claims_reached", Vars.of("AMOUNT", String.valueOf(maxClaims)),
                             "claim_hint_max_claims",
                             "&7Unclaim a plot you no longer need, or ask staff to raise your limit.");
                     return false;
@@ -529,7 +530,7 @@ public class SelectionService implements Listener {
                 embed.setDescription(plugin.console().plain(
                         "discord_claim_description",
                         "{PLAYER} claimed a plot.",
-                        java.util.Map.of("PLAYER", p.getName())));
+                        Vars.of("PLAYER", p.getName())));
                 embed.addField(plugin.console().plain("discord_claim_field_world", "World"), ctx.worldName, true);
                 embed.addField(plugin.console().plain("discord_claim_field_area", "Area"), String.valueOf(ctx.area), true);
                 embed.addField(plugin.console().plain("discord_claim_field_owner", "Owner"),
@@ -691,7 +692,7 @@ public class SelectionService implements Listener {
         int halfDepth = ctx.depth / 2;
         int minRadius = Math.max(1, plugin.cfg().getWorldMinRadius(ctx.world));
         if (halfWidth < minRadius || halfDepth < minRadius) {
-            denyClaim(p, "claim_too_small", Map.of("MIN", String.valueOf(minRadius)),
+            denyClaim(p, "claim_too_small", Vars.of("MIN", String.valueOf(minRadius)),
                     "claim_hint_too_small",
                     "&7Expand your selection so both sides meet the minimum radius.");
             return true;

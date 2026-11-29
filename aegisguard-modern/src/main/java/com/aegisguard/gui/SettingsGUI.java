@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.notify.NotificationMode;
@@ -189,7 +190,7 @@ public class SettingsGUI {
                     t(player,
                             "settings_language_name",
                             "&eLanguage: {LANG}",
-                            Map.of("LANG", langDisplay)
+                            Vars.of("LANG", langDisplay)
                     ),
                     tl(player, "settings_language_lore",
                             List.of(
@@ -223,7 +224,7 @@ public class SettingsGUI {
                 t(player,
                         "settings_notifications_name",
                         "&bNotifications: {MODE}",
-                        Map.of("MODE", modeDisplay)
+                        Vars.of("MODE", modeDisplay)
                 ),
                 tl(player, "settings_notifications_lore",
                         List.of("&7Click to cycle:", "&7Chat -> Action Bar -> Title"))

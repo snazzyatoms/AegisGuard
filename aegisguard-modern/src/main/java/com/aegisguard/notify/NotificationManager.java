@@ -1,5 +1,6 @@
 package com.aegisguard.notify;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.groups.PlotGroup;
@@ -470,7 +471,7 @@ public class NotificationManager {
 
     public void notifyAdmins(String permission, String message) {
         if (message == null || message.isBlank()) return;
-        notifyAdmins(permission, null, message, Map.of());
+        notifyAdmins(permission, null, message, Vars.of());
     }
 
     public void notifyAdmins(String permission, String messageKey, String fallback, Map<String, String> placeholders) {
@@ -489,7 +490,7 @@ public class NotificationManager {
             String body = messageKey == null || messageKey.isBlank()
                     ? applyPlaceholders(fallback, placeholders)
                     : translate(online, messageKey, fallback == null ? "" : fallback, placeholders);
-            String title = translate(online, "notify_admin_update_title", "&6Admin Update", Map.of());
+            String title = translate(online, "notify_admin_update_title", "&6Admin Update", Vars.of());
             dispatch(online, title, body, false);
         }
     }
@@ -530,7 +531,7 @@ public class NotificationManager {
         String value = null;
         try {
             if (plugin.codex() != null) {
-                value = plugin.codex().tr(player, key, placeholders == null ? Map.of() : placeholders);
+                value = plugin.codex().tr(player, key, placeholders == null ? Vars.of() : placeholders);
             }
         } catch (Throwable ignored) {
         }

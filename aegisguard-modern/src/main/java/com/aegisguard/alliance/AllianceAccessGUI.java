@@ -1,5 +1,6 @@
 package com.aegisguard.alliance;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
@@ -112,10 +113,10 @@ public class AllianceAccessGUI {
                     "&8Use /ag alliance create <name>")));
         } else {
             header.add(GUIManager.color(t(player, "alliance_personal_line",
-                    Map.of("NAME", personal.getName()),
+                    Vars.of("NAME", personal.getName()),
                     "&7Your alliance: &f{NAME}")));
             header.add(GUIManager.color(t(player, "alliance_members_line",
-                    Map.of("COUNT", String.valueOf(personal.size())),
+                    Vars.of("COUNT", String.valueOf(personal.size())),
                     "&7Members: &f{COUNT}")));
         }
         boolean hasPendingInvite = plugin.alliances().all().stream()
@@ -192,7 +193,7 @@ public class AllianceAccessGUI {
         } else {
             String allianceName = plotAlliance == null ? "Alliance" : plotAlliance.getName();
             inv.setItem(20, GUIManager.createItem(Material.LIME_DYE,
-                    t(player, "alliance_plot_joined_name", Map.of("NAME", allianceName),
+                    t(player, "alliance_plot_joined_name", Vars.of("NAME", allianceName),
                             "&aJoined: &f{NAME}"),
                     tl(player, canManage ? "alliance_leave_plot_lore" : "alliance_manage_locked_lore",
                             canManage
@@ -349,10 +350,10 @@ public class AllianceAccessGUI {
         for (int i = 0; i < 54; i++) inv.setItem(i, GUIManager.getFiller());
         inv.setItem(4, GUIManager.createItem(Material.SHIELD, "&6" + alliance.getName(),
                 List.of(GUIManager.color(t(player, "alliance_roster_members_line",
-                                Map.of("COUNT", String.valueOf(alliance.size())),
+                                Vars.of("COUNT", String.valueOf(alliance.size())),
                                 "&7Members: &f{COUNT}")),
                         GUIManager.color(t(player, "alliance_roster_invites_line",
-                                Map.of("COUNT", String.valueOf(alliance.getInvites().size())),
+                                Vars.of("COUNT", String.valueOf(alliance.getInvites().size())),
                                 "&7Pending invites: &f{COUNT}")))));
         int slot = 9;
         for (UUID memberId : alliance.getMemberIds()) {
@@ -388,7 +389,7 @@ public class AllianceAccessGUI {
                     ? inviteeId.toString().substring(0, 8)
                     : invitee.getName();
             ItemStack item = GUIManager.createItem(Material.PAPER,
-                    t(player, "alliance_roster_pending_name", Map.of("PLAYER", inviteName),
+                    t(player, "alliance_roster_pending_name", Vars.of("PLAYER", inviteName),
                             "&ePending: &f{PLAYER}"),
                     List.of(GUIManager.color(leader
                             ? t(player, "alliance_roster_pending_cancel_lore", "&eClick to cancel invitation.")

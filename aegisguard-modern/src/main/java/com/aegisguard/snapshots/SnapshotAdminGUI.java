@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
@@ -177,7 +178,7 @@ public class SnapshotAdminGUI {
                 player,
                 "snapshots_admin_title",
                 "&c&lClaim Snapshots",
-                Map.of("PAGE", String.valueOf(page + 1), "PAGES", String.valueOf(safePages))
+                Vars.of("PAGE", String.valueOf(page + 1), "PAGES", String.valueOf(safePages))
         );
 
         // Add a compact page suffix (and clamp)
@@ -233,7 +234,7 @@ public class SnapshotAdminGUI {
 
                 String age = formatAge(snapshot.getAgeMillis());
 
-                Map<String, String> vars = Map.of(
+                Map<String, String> vars = Vars.of(
                         "OWNER", ownerName,
                         "WORLD", snapshot.getWorldName(),
                         "TYPE", snapshot.getType().name(),
@@ -469,7 +470,7 @@ public class SnapshotAdminGUI {
         }
 
         if (snapshot == null) {
-            plugin.msg().send(player, "snapshot_not_found", Map.of());
+            plugin.msg().send(player, "snapshot_not_found", Vars.of());
             open(player, page, holder.getFilter());
             return;
         }
@@ -516,10 +517,10 @@ public class SnapshotAdminGUI {
                     .whenComplete((ok, error) -> {
                 plugin.runMain(player, () -> {
                     if (error == null && Boolean.TRUE.equals(ok)) {
-                        plugin.msg().send(player, "snapshot_deleted", Map.of());
+                        plugin.msg().send(player, "snapshot_deleted", Vars.of());
                         plugin.effects().playUnclaim(player);
                     } else {
-                        plugin.msg().send(player, "snapshot_delete_failed", Map.of());
+                        plugin.msg().send(player, "snapshot_delete_failed", Vars.of());
                         plugin.effects().playError(player);
                     }
                     open(player, finalPage, finalFilter);
@@ -579,7 +580,7 @@ public class SnapshotAdminGUI {
                     player.sendMessage(ChatColor.translateAlternateColorCodes('&',
                             plugin.gui().tr(player, "snapshot_created_server_zones",
                                     "&aSaved {COUNT} server-zone snapshots. Full build backups were queued where enabled and compatible.",
-                                    Map.of("COUNT", String.valueOf(count)))));
+                                    Vars.of("COUNT", String.valueOf(count)))));
                     plugin.effects().playConfirm(player);
                     open(player, page, filter);
                 }));
@@ -895,7 +896,7 @@ public class SnapshotAdminGUI {
         player.sendMessage(ChatColor.translateAlternateColorCodes('&',
                 plugin.gui().tr(player, "snapshot_restore_summary",
                         "&eRestore summary: &f{TYPE} &7| &f{REASON} &7| age &f{AGE}&7. Shift-Left again to confirm.",
-                        Map.of("TYPE", snapshot.getType().name(),
+                        Vars.of("TYPE", snapshot.getType().name(),
                                 "REASON", snapshot.getReason() == null || snapshot.getReason().isBlank()
                                         ? "No reason recorded" : snapshot.getReason(),
                                 "AGE", formatAge(snapshot.getAgeMillis())))));
@@ -935,11 +936,11 @@ public class SnapshotAdminGUI {
                                         "&6Restore is partial; the plot remains maintenance-locked for staff review.")));
                     } else {
                         plugin.msg().send(player, "snapshot_rollback_success",
-                                Map.of("ID", snapshot.getPlotId().toString()));
+                                Vars.of("ID", snapshot.getPlotId().toString()));
                     }
                     plugin.effects().playConfirm(player);
                 } else {
-                    plugin.msg().send(player, "snapshot_rollback_failed", Map.of());
+                    plugin.msg().send(player, "snapshot_rollback_failed", Vars.of());
                     plugin.effects().playError(player);
                 }
                 open(player, page, filter);

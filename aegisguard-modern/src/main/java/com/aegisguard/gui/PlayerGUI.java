@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -709,7 +710,7 @@ public class PlayerGUI {
                 String label = chat.plotLabel(tuned);
                 String key;
                 String fallback;
-                Map<String, String> placeholders = Map.of("PLOT", label);
+                Map<String, String> placeholders = Vars.of("PLOT", label);
                 switch (result) {
                     case ON -> {
                         key = "plot_chat_on";
@@ -722,12 +723,12 @@ public class PlayerGUI {
                     case OFF -> {
                         key = "plot_chat_off";
                         fallback = "&eAegis Frequency off. Chat is public again.";
-                        placeholders = Map.of();
+                        placeholders = Vars.of();
                     }
                     default -> {
                         key = "plot_chat_need_member";
                         fallback = "&cStand in a plot you belong to before opening Frequency.";
-                        placeholders = Map.of();
+                        placeholders = Vars.of();
                     }
                 }
                 player.closeInventory();

@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotLevelUpEvent;
 import com.aegisguard.data.Plot;
@@ -270,7 +271,7 @@ public final class LevelingGUI {
         long remaining = focusCooldownRemaining(plot);
         if (current != AscensionFocus.UNCHOSEN && remaining > 0L) {
             send(player, "ascension_focus_cooldown", "&eThis plot may change discipline again in {DAYS} day(s).",
-                    Map.of("DAYS", String.valueOf((remaining + 86_399_999L) / 86_400_000L)));
+                    Vars.of("DAYS", String.valueOf((remaining + 86_399_999L) / 86_400_000L)));
             plugin.effects().playError(player);
             return;
         }
@@ -279,7 +280,7 @@ public final class LevelingGUI {
         plugin.store().savePlot(plot);
         if (plugin.ascensionEffects() != null) plugin.ascensionEffects().refresh(player, plot);
         send(player, "ascension_focus_selected", "&a{FOCUS} now guides this plot's Ascension.",
-                Map.of("FOCUS", focusName(player, focus)));
+                Vars.of("FOCUS", focusName(player, focus)));
         plugin.effects().playConfirm(player);
         openDisciplines(player, plot);
     }
@@ -296,7 +297,7 @@ public final class LevelingGUI {
         Bounds expanded = validateExpansion(player, plot);
         if (expanded == Bounds.INVALID) return;
         if (!plugin.eco().withdraw(player, cost, type)) {
-            send(player, "level_up_fail_cost", "&cYou do not have enough currency to ascend.", Map.of());
+            send(player, "level_up_fail_cost", "&cYou do not have enough currency to ascend.", Vars.of());
             plugin.effects().playError(player);
             return;
         }
@@ -329,14 +330,14 @@ public final class LevelingGUI {
             plugin.store().savePlot(plot);
             plugin.eco().deposit(player, cost, type);
             plugin.getLogger().severe("Ascension transaction rolled back for " + player.getName() + ": " + error.getMessage());
-            send(player, "ascension_transaction_rollback", "&cAscension could not complete. Your payment was returned.", Map.of());
+            send(player, "ascension_transaction_rollback", "&cAscension could not complete. Your payment was returned.", Vars.of());
             plugin.effects().playError(player);
             openHall(player, plot);
             return;
         }
 
         send(player, "level_up_success", "&dYour plot has ascended to Level &f{LEVEL}&d!",
-                Map.of("LEVEL", String.valueOf(nextLevel)));
+                Vars.of("LEVEL", String.valueOf(nextLevel)));
         ceremony(player, plot, nextLevel);
     }
 
@@ -346,7 +347,7 @@ public final class LevelingGUI {
         Bounds bounds = new Bounds(plot.getX1() - amount, plot.getZ1() - amount,
                 plot.getX2() + amount, plot.getZ2() + amount);
         if (plugin.store().isAreaOverlapping(plot, plot.getWorld(), bounds.x1, bounds.z1, bounds.x2, bounds.z2)) {
-            send(player, "level_up_fail_overlap", "&cThe new boundary would overlap another plot.", Map.of());
+            send(player, "level_up_fail_overlap", "&cThe new boundary would overlap another plot.", Vars.of());
             plugin.effects().playError(player);
             return Bounds.INVALID;
         }
@@ -356,7 +357,7 @@ public final class LevelingGUI {
         int limit = plugin.cfg().getWorldMaxRadius(player.getWorld());
         if (radius > limit && !player.hasPermission("aegis.admin.bypass-limits")) {
             send(player, "level_up_fail_world_limit", "&cThis world permits a maximum radius of {LIMIT}.",
-                    Map.of("LIMIT", String.valueOf(limit)));
+                    Vars.of("LIMIT", String.valueOf(limit)));
             plugin.effects().playError(player);
             return Bounds.INVALID;
         }
@@ -364,7 +365,7 @@ public final class LevelingGUI {
         if ((halfWidth < minRadius || halfDepth < minRadius)
                 && !player.hasPermission("aegis.admin.bypass-limits")) {
             send(player, "claim_too_small", "&cThis world requires a minimum radius of {MIN}.",
-                    Map.of("MIN", String.valueOf(minRadius)));
+                    Vars.of("MIN", String.valueOf(minRadius)));
             plugin.effects().playError(player);
             return Bounds.INVALID;
         }
@@ -374,7 +375,7 @@ public final class LevelingGUI {
                 && !player.hasPermission("aegis.admin.bypass-limits")) {
             long added = Math.max(0L, ((long) (bounds.x2 - bounds.x1 + 1) * (bounds.z2 - bounds.z1 + 1)) - plot.getArea());
             if (added > 0L && !plugin.getClaimBlockManager().canAfford(player.getUniqueId(), added)) {
-                send(player, "claim_blocks_not_enough", "&cYou do not have enough ClaimBlocks.", Map.of());
+                send(player, "claim_blocks_not_enough", "&cYou do not have enough ClaimBlocks.", Vars.of());
                 plugin.effects().playError(player);
                 return Bounds.INVALID;
             }

@@ -1,5 +1,6 @@
 package com.aegisguard.visualization;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
@@ -30,12 +31,12 @@ public final class VisualPresence {
         if (!plugin.getConfig().getBoolean("visual_presence.holographic_entry", true)) return;
 
         String title = tr(plugin, player, "presence_enter_title", "&b{PLOT}",
-                Map.of("PLOT", plotName(plot)));
+                Vars.of("PLOT", plotName(plot)));
         String subtitle = tr(plugin, player, "presence_enter_subtitle", "&7{OWNER}",
-                Map.of("OWNER", ownerName(plot)));
+                Vars.of("OWNER", ownerName(plot)));
         if (plugin.getConfig().getBoolean("visual_presence.for_sale_labels", true) && plot.isForSale()) {
             subtitle = tr(plugin, player, "presence_enter_sale", "&6For sale: {PRICE}",
-                    Map.of("PRICE", formatPrice(plot.getSalePrice())));
+                    Vars.of("PRICE", formatPrice(plot.getSalePrice())));
         }
         int fadeIn = plugin.getConfig().getInt("titles.claim_enter_exit.fade_in", 10);
         int stay = plugin.getConfig().getInt("titles.claim_enter_exit.stay", 40);
@@ -50,7 +51,7 @@ public final class VisualPresence {
         String dir = nearestCardinal(player.getLocation().getBlockX(), player.getLocation().getBlockZ(), plot, reach);
         if (dir == null) return;
         String label = tr(plugin, player, "presence_border_label", "&b{DIR} &7border · &f{PLOT}",
-                Map.of("DIR", dirName(plugin, player, dir), "PLOT", plotName(plot)));
+                Vars.of("DIR", dirName(plugin, player, dir), "PLOT", plotName(plot)));
         Text.actionBar(player, label);
     }
 
@@ -70,10 +71,10 @@ public final class VisualPresence {
 
     private static String dirName(AegisGuard plugin, Player player, String dir) {
         return switch (dir) {
-            case "south" -> tr(plugin, player, "presence_dir_south", "South", Map.of());
-            case "west" -> tr(plugin, player, "presence_dir_west", "West", Map.of());
-            case "east" -> tr(plugin, player, "presence_dir_east", "East", Map.of());
-            default -> tr(plugin, player, "presence_dir_north", "North", Map.of());
+            case "south" -> tr(plugin, player, "presence_dir_south", "South", Vars.of());
+            case "west" -> tr(plugin, player, "presence_dir_west", "West", Vars.of());
+            case "east" -> tr(plugin, player, "presence_dir_east", "East", Vars.of());
+            default -> tr(plugin, player, "presence_dir_north", "North", Vars.of());
         };
     }
 

@@ -1,5 +1,6 @@
 package com.aegisguard.admin;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.guestpass.GuestPass;
@@ -26,7 +27,7 @@ public final class StaffHealthCheck {
 
     public record Finding(String code, String messageKey, String fallback, Map<String, String> placeholders) {
         public Finding(String code, String messageKey, String fallback) {
-            this(code, messageKey, fallback, Map.of());
+            this(code, messageKey, fallback, Vars.of());
         }
     }
 
@@ -67,17 +68,17 @@ public final class StaffHealthCheck {
         if (missingWorlds > 0) {
             findings.add(new Finding("MISSING_WORLDS", "staff_health_missing_worlds",
                     "{COUNT} plot(s) reference worlds that are not loaded.",
-                    Map.of("COUNT", String.valueOf(missingWorlds))));
+                    Vars.of("COUNT", String.valueOf(missingWorlds))));
         }
         if (invalidDestinations > 0) {
             findings.add(new Finding("INVALID_DESTINATIONS", "staff_health_invalid_destinations",
                     "{COUNT} warp/spawn destination(s) are missing or unsafe.",
-                    Map.of("COUNT", String.valueOf(invalidDestinations))));
+                    Vars.of("COUNT", String.valueOf(invalidDestinations))));
         }
         if (staleGuestPasses > 0) {
             findings.add(new Finding("STALE_GUEST_PASSES", "staff_health_stale_guest_passes",
                     "{COUNT} expired Guest Pass(es) still stored on plots.",
-                    Map.of("COUNT", String.valueOf(staleGuestPasses))));
+                    Vars.of("COUNT", String.valueOf(staleGuestPasses))));
         }
 
         if (plugin.getSnapshotManager() == null
@@ -88,7 +89,7 @@ public final class StaffHealthCheck {
             List<ClaimSnapshot> snaps = plugin.getSnapshotManager().getAllSnapshots();
             findings.add(new Finding("SNAPSHOT_STATUS", "staff_health_snapshot_status",
                     "Snapshots stored: {COUNT} (auto lockdown={LOCKDOWN}, alliance={ALLIANCE}).",
-                    Map.of(
+                    Vars.of(
                             "COUNT", String.valueOf(snaps.size()),
                             "LOCKDOWN", String.valueOf(plugin.getConfig().getBoolean(
                                     "snapshots.auto_snapshot.before_lockdown", true)),
@@ -105,7 +106,7 @@ public final class StaffHealthCheck {
                 < com.aegisguard.config.ConfigMigrationService.CURRENT_SCHEMA) {
             findings.add(new Finding("CONFIG_SCHEMA", "staff_health_config_schema",
                     "config_schema is behind CURRENT_SCHEMA {SCHEMA}.",
-                    Map.of("SCHEMA", String.valueOf(
+                    Vars.of("SCHEMA", String.valueOf(
                             com.aegisguard.config.ConfigMigrationService.CURRENT_SCHEMA))));
         }
 
@@ -113,7 +114,7 @@ public final class StaffHealthCheck {
                 && plugin.protection() != null) {
             findings.add(new Finding("MOB_BARRIER", "staff_health_mob_barrier",
                     "Mob barrier enabled={ENABLED}, hostile={HOSTILE}, passive={PASSIVE}, boss={BOSS}.",
-                    Map.of(
+                    Vars.of(
                             "ENABLED", String.valueOf(plugin.getConfig().getBoolean("mob_barrier.enabled", true)),
                             "HOSTILE", String.valueOf(plugin.getConfig().getBoolean("mob_barrier.protect_hostile", true)),
                             "PASSIVE", String.valueOf(plugin.getConfig().getBoolean("mob_barrier.protect_passive", false)),
@@ -171,7 +172,7 @@ public final class StaffHealthCheck {
                             if (unsafeDestinations.get() > 0) {
                                 base.add(new Finding("UNSAFE_DESTINATIONS", "staff_health_unsafe_destinations",
                                         "{COUNT} destination(s) failed a Folia-region-safe block check.",
-                                        Map.of("COUNT", String.valueOf(unsafeDestinations.get()))));
+                                        Vars.of("COUNT", String.valueOf(unsafeDestinations.get()))));
                             }
                             appendRecoveryFindings(plugin, base, storage, error);
                             result.complete(List.copyOf(base));
@@ -197,16 +198,16 @@ public final class StaffHealthCheck {
         findings.add(new Finding(integrationCode,
                 "staff_health_build_integration",
                 "Build integration: {NAME} {VERSION}; compatible={COMPATIBLE}; {DETAIL}",
-                Map.of("NAME", integration.name(), "VERSION", integration.version(),
+                Vars.of("NAME", integration.name(), "VERSION", integration.version(),
                         "COMPATIBLE", String.valueOf(integration.compatible()), "DETAIL", integration.detail())));
         if (storageError != null || storage == null) {
             findings.add(new Finding("SNAPSHOT_STORAGE_ERROR", "staff_health_snapshot_storage_error",
                     "Snapshot storage inspection failed: {ERROR}",
-                    Map.of("ERROR", storageError == null ? "unknown error" : String.valueOf(storageError.getMessage()))));
+                    Vars.of("ERROR", storageError == null ? "unknown error" : String.valueOf(storageError.getMessage()))));
         } else {
             findings.add(new Finding("SNAPSHOT_STORAGE_STATUS", "staff_health_snapshot_storage_status",
                     "Build storage {USED}/{LIMIT} bytes; manifests={MANIFESTS}, missing={MISSING}, corrupt={CORRUPT}, incompatible={INCOMPATIBLE}, orphans={ORPHANS}, protected={PROTECTED}.",
-                    Map.of("USED", String.valueOf(storage.totalBytes()),
+                    Vars.of("USED", String.valueOf(storage.totalBytes()),
                             "LIMIT", String.valueOf(storage.configuredLimitBytes()),
                             "MANIFESTS", String.valueOf(storage.manifests()),
                             "MISSING", String.valueOf(storage.missingBackups()),
@@ -227,12 +228,12 @@ public final class StaffHealthCheck {
         }
         findings.add(new Finding("RESTORE_OPERATIONS_STATUS", "staff_health_restore_operations",
                 "Restores pending={PENDING}, paused={PAUSED}, partial={PARTIAL}, failed={FAILED}, maintenance locks={LOCKS}.",
-                Map.of("PENDING", String.valueOf(pending), "PAUSED", String.valueOf(paused),
+                Vars.of("PENDING", String.valueOf(pending), "PAUSED", String.valueOf(paused),
                         "PARTIAL", String.valueOf(partial), "FAILED", String.valueOf(failed),
                         "LOCKS", String.valueOf(plugin.getSnapshotManager().maintenanceLockCount()))));
         findings.add(new Finding("SCHEDULER_STATUS", "staff_health_scheduler_status",
                 "Scheduler platform={PLATFORM}; in-flight restores={RESTORES}; automatic backups={BACKUPS}.",
-                Map.of("PLATFORM", plugin.isFolia() ? "Folia" : "Paper/Purpur/Spigot",
+                Vars.of("PLATFORM", plugin.isFolia() ? "Folia" : "Paper/Purpur/Spigot",
                         "RESTORES", String.valueOf(plugin.getSnapshotManager().inFlightRestoreCount()),
                         "BACKUPS", String.valueOf(plugin.getSnapshotManager().automaticPlayerBackups().inFlightCount()))));
         var modules = plugin.getConfig().getConfigurationSection("modules");
@@ -241,7 +242,7 @@ public final class StaffHealthCheck {
                     .filter(key -> !modules.getBoolean(key, true)).sorted().toList();
             findings.add(new Finding("DISABLED_MODULES_STATUS", "staff_health_disabled_modules",
                     "Disabled modules: {MODULES}",
-                    Map.of("MODULES", disabled.isEmpty() ? "none" : String.join(", ", disabled))));
+                    Vars.of("MODULES", disabled.isEmpty() ? "none" : String.join(", ", disabled))));
         }
     }
 
@@ -251,15 +252,15 @@ public final class StaffHealthCheck {
             Runnable deliver = () -> {
                 List<Finding> safe = error == null && findings != null ? findings
                         : List.of(new Finding("HEALTH_SCAN_FAILED", "staff_health_scan_failed",
-                        "Health scan failed: {ERROR}", Map.of("ERROR",
+                        "Health scan failed: {ERROR}", Vars.of("ERROR",
                         error == null ? "unknown error" : String.valueOf(error.getMessage()))));
-                send(plugin, sender, "staff_health_title", "&6&lAegisGuard Staff Health Check", Map.of());
+                send(plugin, sender, "staff_health_title", "&6&lAegisGuard Staff Health Check", Vars.of());
                 for (Finding finding : safe) {
                     String color = "OK".equals(finding.code()) || finding.code().endsWith("STATUS")
                             || "MOB_BARRIER".equals(finding.code()) ? "&a" : "&e";
                     String body = localize(plugin, sender, finding.messageKey(), finding.fallback(), finding.placeholders());
                     send(plugin, sender, "staff_health_line", "{COLOR}[{CODE}] &7{MESSAGE}",
-                            Map.of("COLOR", color, "CODE", finding.code(), "MESSAGE", ChatColor.stripColor(
+                            Vars.of("COLOR", color, "CODE", finding.code(), "MESSAGE", ChatColor.stripColor(
                                     ChatColor.translateAlternateColorCodes('&', body))));
                 }
             };
@@ -279,7 +280,7 @@ public final class StaffHealthCheck {
 
     private static String localize(AegisGuard plugin, CommandSender sender, String key, String fallback,
                                    Map<String, String> placeholders) {
-        Map<String, String> ph = placeholders == null ? Map.of() : placeholders;
+        Map<String, String> ph = placeholders == null ? Vars.of() : placeholders;
         if (sender instanceof Player player && plugin != null && plugin.gui() != null) {
             return plugin.gui().tr(player, key, fallback, ph);
         }

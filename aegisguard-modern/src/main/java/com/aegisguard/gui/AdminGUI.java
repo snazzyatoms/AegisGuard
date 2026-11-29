@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.util.TeleportUtil;
@@ -1073,7 +1074,7 @@ public class AdminGUI {
                 p,
                 "admin_toggle_format",
                 "{NAME}: {STATE}",
-                Map.of("NAME", name, "STATE", status)
+                Vars.of("NAME", name, "STATE", status)
         );
 
         Material icon = mat;
@@ -1100,7 +1101,7 @@ public class AdminGUI {
                 p,
                 "button_admin_expansion_mode",
                 "&eExpansion Approval: {MODE}",
-                Map.of("MODE", modeLabel)
+                Vars.of("MODE", modeLabel)
         );
         List<String> lore = plugin.gui().trList(
                 p,
@@ -1237,10 +1238,10 @@ public class AdminGUI {
         int minutes = Math.max(1, plugin.getConfig().getInt("snapshots.scheduled.interval_minutes", 360));
         String interval = enabled
                 ? plugin.gui().tr(p, "admin_snapshot_schedule_interval", "&aEvery {MINUTES} min",
-                Map.of("MINUTES", String.valueOf(minutes)))
+                Vars.of("MINUTES", String.valueOf(minutes)))
                 : plugin.gui().tr(p, "admin_snapshot_schedule_off", "&cOff");
         String display = plugin.gui().tr(p, "button_admin_snapshot_schedule",
-                "&dAuto Snapshots: {STATE}", Map.of("STATE", interval));
+                "&dAuto Snapshots: {STATE}", Vars.of("STATE", interval));
         List<String> lore = plugin.gui().trList(p, enabled
                         ? "admin_snapshot_schedule_lore_on"
                         : "admin_snapshot_schedule_lore_off",
@@ -1279,7 +1280,7 @@ public class AdminGUI {
                         ? plugin.gui().tr(p, "admin_snapshot_schedule_set_off", "&cAutomatic snapshots disabled.")
                         : plugin.gui().tr(p, "admin_snapshot_schedule_set",
                         "&aAutomatic snapshots every {MINUTES} minutes.",
-                        Map.of("MINUTES", String.valueOf(next)));
+                        Vars.of("MINUTES", String.valueOf(next)));
                 p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
                 plugin.effects().playConfirm(p);
                 open(p, from);

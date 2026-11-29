@@ -1,5 +1,6 @@
 package com.aegisguard.profile;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
@@ -137,9 +138,9 @@ public class RealmProfileGUI {
                 : null;
 
         List<String> headerLore = new ArrayList<>();
-        headerLore.add(GUIManager.color(t(player, "realm_profile_name_line", Map.of("NAME", plotName), "&7Name: &f{NAME}")));
+        headerLore.add(GUIManager.color(t(player, "realm_profile_name_line", Vars.of("NAME", plotName), "&7Name: &f{NAME}")));
         if (description != null) {
-            headerLore.add(GUIManager.color(t(player, "realm_profile_desc_line", Map.of("DESC", description), "&7\"{DESC}\"")));
+            headerLore.add(GUIManager.color(t(player, "realm_profile_desc_line", Vars.of("DESC", description), "&7\"{DESC}\"")));
         } else {
             headerLore.add(GUIManager.color(t(player, "realm_profile_no_desc", "&8No description set yet.")));
         }
@@ -160,7 +161,7 @@ public class RealmProfileGUI {
                 ? t(player, "realm_profile_category_click", "&eClick to cycle to the next category.")
                 : t(player, "realm_profile_category_locked", "&8Only the owner can change this.")));
         inv.setItem(10, GUIManager.createItem(categoryIcon(category),
-                t(player, "realm_profile_category_name", Map.of("CATEGORY", categoryLabel(player, category)),
+                t(player, "realm_profile_category_name", Vars.of("CATEGORY", categoryLabel(player, category)),
                         "&6Category: &f{CATEGORY}"), categoryLore));
 
         boolean visible = discovery.visible();
@@ -185,11 +186,11 @@ public class RealmProfileGUI {
         } else {
             if (entryTitle != null && !entryTitle.isBlank()) {
                 greetingLore.add(GUIManager.color(t(player, "realm_profile_entry_title_line",
-                        Map.of("TITLE", entryTitle), "&7Title: &f{TITLE}")));
+                        Vars.of("TITLE", entryTitle), "&7Title: &f{TITLE}")));
             }
             if (welcome != null && !welcome.isBlank()) {
                 greetingLore.add(GUIManager.color(t(player, "realm_profile_welcome_line",
-                        Map.of("MESSAGE", welcome), "&7Chat: &f{MESSAGE}")));
+                        Vars.of("MESSAGE", welcome), "&7Chat: &f{MESSAGE}")));
             }
         }
         greetingLore.add(" ");
@@ -203,7 +204,7 @@ public class RealmProfileGUI {
                 List.of("&7Rules, event details, shop info,", "&7or announcements for visitors.")));
         noticeboardLore.add(" ");
         noticeboardLore.add(GUIManager.color(t(player, "realm_profile_noticeboard_count",
-                Map.of("COUNT", String.valueOf(noticeCount), "MAX", String.valueOf(maxEntries())),
+                Vars.of("COUNT", String.valueOf(noticeCount), "MAX", String.valueOf(maxEntries())),
                 "&7Notices: &f{COUNT}/{MAX}")));
         noticeboardLore.add(GUIManager.color(t(player, "realm_profile_noticeboard_click", "&eClick to open the noticeboard.")));
         inv.setItem(16, GUIManager.createItem(Material.WRITTEN_BOOK,
@@ -263,9 +264,9 @@ public class RealmProfileGUI {
     private ItemStack buildNoticeItem(Player player, PlotNotice notice, boolean canManage) {
         List<String> lore = new ArrayList<>();
         lore.add(GUIManager.color(t(player, "noticeboard_entry_author_line",
-                Map.of("PLAYER", notice.getAuthorName()), "&7Posted by: &f{PLAYER}")));
+                Vars.of("PLAYER", notice.getAuthorName()), "&7Posted by: &f{PLAYER}")));
         lore.add(GUIManager.color(t(player, "noticeboard_entry_age_line",
-                Map.of("AGE", formatAge(player, notice.getAgeMillis())), "&7When: &f{AGE} ago")));
+                Vars.of("AGE", formatAge(player, notice.getAgeMillis())), "&7When: &f{AGE} ago")));
         lore.add(" ");
         lore.add(GUIManager.color(notice.getText()));
         if (canManage) {
@@ -283,10 +284,10 @@ public class RealmProfileGUI {
         long days = minutes / 1440;
         long hours = (minutes % 1440) / 60;
         long mins = minutes % 60;
-        if (days > 0) return t(player, "guest_pass_duration_days", Map.of("DAYS", String.valueOf(days)), "{DAYS}d");
+        if (days > 0) return t(player, "guest_pass_duration_days", Vars.of("DAYS", String.valueOf(days)), "{DAYS}d");
         if (hours > 0) return t(player, "guest_pass_duration_hours_minutes",
-                Map.of("HOURS", String.valueOf(hours), "MINUTES", String.valueOf(mins)), "{HOURS}h {MINUTES}m");
-        return t(player, "guest_pass_duration_minutes", Map.of("MINUTES", String.valueOf(mins)), "{MINUTES}m");
+                Vars.of("HOURS", String.valueOf(hours), "MINUTES", String.valueOf(mins)), "{HOURS}h {MINUTES}m");
+        return t(player, "guest_pass_duration_minutes", Vars.of("MINUTES", String.valueOf(mins)), "{MINUTES}m");
     }
 
     private Material categoryIcon(String category) {
@@ -337,7 +338,7 @@ public class RealmProfileGUI {
             plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "DISCOVERY_CATEGORY",
                     "activity_detail_discovery_category",
                     "Discovery category changed to " + next + ".",
-                    java.util.Map.of("CATEGORY", next == null ? "" : next));
+                    Vars.of("CATEGORY", next == null ? "" : next));
             plugin.effects().playMenuFlip(player);
             openMenu(player, plot);
             return;
@@ -351,7 +352,7 @@ public class RealmProfileGUI {
             plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "DISCOVERY_VISIBILITY",
                     "activity_detail_discovery_visibility",
                     "Discovery visibility changed to " + visibility + ".",
-                    java.util.Map.of("VISIBILITY", visibility));
+                    Vars.of("VISIBILITY", visibility));
             plugin.effects().playMenuFlip(player);
             openMenu(player, plot);
             return;
@@ -386,7 +387,7 @@ public class RealmProfileGUI {
         plugin.store().savePlot(plot);
         plugin.store().setDirty(true);
         plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "NOTICE_REMOVED",
-                "activity_detail_notice_removed", "Removed a noticeboard notice.", java.util.Map.of());
+                "activity_detail_notice_removed", "Removed a noticeboard notice.", Vars.of());
 
         plugin.msg().send(player, "notice_removed");
         plugin.effects().playConfirm(player);

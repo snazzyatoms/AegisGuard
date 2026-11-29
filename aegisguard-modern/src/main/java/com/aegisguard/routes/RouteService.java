@@ -1,5 +1,6 @@
 package com.aegisguard.routes;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.economy.CurrencyType;
 import org.bukkit.Bukkit;
@@ -154,7 +155,7 @@ public class RouteService {
             saveProgressAsync();
 
             plugin.msg().send(player, "route_checkpoint_discovered",
-                    Map.of("ROUTE", route.getName(), "CHECKPOINT", next.getName(),
+                    Vars.of("ROUTE", route.getName(), "CHECKPOINT", next.getName(),
                             "COUNT", String.valueOf(p.getDiscoveredCount()),
                             "TOTAL", String.valueOf(route.size())));
 
@@ -168,7 +169,7 @@ public class RouteService {
 
     private void grantCompletionReward(Player player, Route route, RouteProgress p) {
         if (!rewardsEnabled() || p.isRewardClaimed()) {
-            plugin.msg().send(player, "route_completed", Map.of("ROUTE", route.getName()));
+            plugin.msg().send(player, "route_completed", Vars.of("ROUTE", route.getName()));
             return;
         }
 
@@ -201,12 +202,12 @@ public class RouteService {
         saveProgressAsync();
 
         if (any) {
-            plugin.msg().send(player, "route_completed_rewarded", Map.of(
+            plugin.msg().send(player, "route_completed_rewarded", Vars.of(
                     "ROUTE", route.getName(),
                     "MONEY", String.valueOf(route.getRewardMoney()),
                     "BLOCKS", String.valueOf(route.getRewardClaimBlocks())));
         } else {
-            plugin.msg().send(player, "route_completed", Map.of("ROUTE", route.getName()));
+            plugin.msg().send(player, "route_completed", Vars.of("ROUTE", route.getName()));
         }
     }
 

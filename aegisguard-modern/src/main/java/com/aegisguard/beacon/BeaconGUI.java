@@ -1,5 +1,6 @@
 package com.aegisguard.beacon;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.ArenaDefinition;
 import com.aegisguard.data.Plot;
@@ -167,10 +168,10 @@ public final class BeaconGUI {
                 "&73. Stand on it to travel.")));
         guideLore.add(t(player, "beacon_count_lore",
                 "&7You manage &f{COUNT}&7 pad(s) across &f{PLOTS}&7 claim(s).",
-                Map.of("COUNT", String.valueOf(own.size()), "PLOTS", String.valueOf(plots))));
+                Vars.of("COUNT", String.valueOf(own.size()), "PLOTS", String.valueOf(plots))));
         if (here != null && beacons != null && here.canManage(player, plugin)) {
             guideLore.add(t(player, "beacon_cap_lore", "&7This claim: &f{USED}&7/&f{MAX}&7 pads.",
-                    Map.of("USED", String.valueOf(beacons.store().forPlot(hereId).size()),
+                    Vars.of("USED", String.valueOf(beacons.store().forPlot(hereId).size()),
                             "MAX", String.valueOf(beacons.maxFor(here)))));
         }
         inv.setItem(4, GUIManager.createItem(Material.END_PORTAL_FRAME,
@@ -400,11 +401,11 @@ public final class BeaconGUI {
                 t(player, "beacon_rename_button", "&bRename"),
                 plugin.gui().trList(player, "beacon_rename_lore",
                         List.of("&7Currently: &f{NAME}", "&eClick, then type a name in chat."),
-                        Map.of("NAME", beacon.getName()))));
+                        Vars.of("NAME", beacon.getName()))));
         plugin.gui().tagAction(inv.getItem(15), "rename");
         inv.setItem(16, GUIManager.createItem(purposeIcon(beacon.getPurpose()),
                 plugin.gui().tr(player, "beacon_purpose_button", "&dPurpose: &f{PURPOSE}",
-                        Map.of("PURPOSE", pretty(player, beacon.getPurpose()))),
+                        Vars.of("PURPOSE", pretty(player, beacon.getPurpose()))),
                 tl(player, "beacon_purpose_lore", List.of("&7Used by market, auction, and visit listings.", "&eClick to cycle."))));
         plugin.gui().tagAction(inv.getItem(16), "purpose");
         inv.setItem(22, GUIManager.createItem(Material.ENDER_PEARL,
@@ -439,7 +440,7 @@ public final class BeaconGUI {
         placeFeeButtons(inv, player, beacon);
         inv.setItem(34, GUIManager.createItem(Material.CLOCK,
                 plugin.gui().tr(player, "beacon_cooldown", "&eExtra cooldown: &f{SECONDS}s",
-                        Map.of("SECONDS", String.valueOf(beacon.getExtraCooldownSeconds()))),
+                        Vars.of("SECONDS", String.valueOf(beacon.getExtraCooldownSeconds()))),
                 tl(player, "beacon_cooldown_lore", List.of("&7Click +5s, right-click to clear."))));
         plugin.gui().tagAction(inv.getItem(34), "cool");
         inv.setItem(40, GUIManager.createItem(Material.ENDER_PEARL,
@@ -467,7 +468,7 @@ public final class BeaconGUI {
         plugin.gui().tagAction(inv.getItem(51), "unbind");
         inv.setItem(53, GUIManager.createItem(purposeIcon(beacon.getPurpose()),
                 plugin.gui().tr(player, "beacon_purpose_button", "&dPurpose: &f{PURPOSE}",
-                        Map.of("PURPOSE", pretty(player, beacon.getPurpose()))),
+                        Vars.of("PURPOSE", pretty(player, beacon.getPurpose()))),
                 tl(player, "beacon_purpose_cycle_lore", List.of("&eClick to cycle."))));
         plugin.gui().tagAction(inv.getItem(53), "purpose");
         player.openInventory(inv);
@@ -485,7 +486,7 @@ public final class BeaconGUI {
                 List.of("&7Linked pads pointing here", "&7will be unlinked.")));
         if (inbound > 0) {
             warnLore.add(plugin.gui().tr(player, "beacon_unbind_inbound",
-                    "&c{COUNT} pad(s) link here.", Map.of("COUNT", String.valueOf(inbound))));
+                    "&c{COUNT} pad(s) link here.", Vars.of("COUNT", String.valueOf(inbound))));
         }
         ItemStack yes = GUIManager.createItem(Material.LIME_STAINED_GLASS_PANE,
                 t(player, "beacon_unbind_confirm", "&cUnbind this beacon"), warnLore);
@@ -646,7 +647,7 @@ public final class BeaconGUI {
         inv.setItem(13, padIcon(player, dest));
         ItemStack go = GUIManager.createItem(Material.LIME_STAINED_GLASS_PANE,
                 plugin.gui().tr(player, "beacon_confirm_go", "&aConfirm teleport to &f{NAME}",
-                        Map.of("NAME", destName)),
+                        Vars.of("NAME", destName)),
                 confirmLore(player, origin, dest));
         plugin.gui().tagAction(go, "go");
         inv.setItem(11, go);
@@ -757,7 +758,7 @@ public final class BeaconGUI {
                     service.store().saveAsync();
                     service.send(player, "beacon_linked_arena",
                             "&aArena gate linked — travelers now head to &f{NAME}&a.",
-                            Map.of("NAME", arenaGateName(spec)));
+                            Vars.of("NAME", arenaGateName(spec)));
                     if (plugin.effects() != null) plugin.effects().playConfirm(player);
                 }
                 openSetup(player, origin);
@@ -773,7 +774,7 @@ public final class BeaconGUI {
                     // Remote rows are read-only here — link is always one-way.
                     service.send(player, "beacon_linked_remote",
                             "&aLinked to &f{NAME}&a on &b{SERVER}&a — one-way link. Stand here to travel.",
-                            Map.of("NAME", remote.name() == null ? "pad" : remote.name(),
+                            Vars.of("NAME", remote.name() == null ? "pad" : remote.name(),
                                     "SERVER", remote.server() == null ? "?" : remote.server()));
                 }
                 openSetup(player, origin);
@@ -790,16 +791,16 @@ public final class BeaconGUI {
                     service.store().saveAsync();
                     switch (result) {
                         case LINKED_BOTH -> service.send(player, "beacon_link_both_done",
-                                "&aRound trip linked: &f{NAME}&a ↔ here.", Map.of("NAME", dest.getName()));
+                                "&aRound trip linked: &f{NAME}&a ↔ here.", Vars.of("NAME", dest.getName()));
                         case DEST_LINKED_ELSEWHERE -> service.send(player, "beacon_link_both_denied",
                                 "&eLinked to &f{NAME}&e, but it already links elsewhere — one-way only.",
-                                Map.of("NAME", dest.getName()));
+                                Vars.of("NAME", dest.getName()));
                         case NO_DEST_PERMS -> service.send(player, "beacon_link_both_no_perms",
                                 "&eLinked to &f{NAME}&e. You do not manage it, so only one-way was applied.",
-                                Map.of("NAME", dest.getName()));
+                                Vars.of("NAME", dest.getName()));
                         default -> service.send(player, "beacon_linked",
                                 "&aLinked to &f{NAME}&a. Stand here to travel.",
-                                Map.of("NAME", dest.getName()));
+                                Vars.of("NAME", dest.getName()));
                     }
                     openSetup(player, origin);
                 } else {
@@ -916,18 +917,18 @@ public final class BeaconGUI {
         if (policy.mode() == BeaconCharges.Mode.ALWAYS) {
             inv.setItem(32, GUIManager.createItem(Material.GOLD_INGOT,
                     plugin.gui().tr(player, "beacon_charges_always_vault", "&6Server vault fee: &f{VAULT}",
-                            Map.of("VAULT", policy.vaultLabel(listed.vault()))),
+                            Vars.of("VAULT", policy.vaultLabel(listed.vault()))),
                     tl(player, "beacon_charges_always_lore", List.of("&7Set in config.yml — players cannot change this."))));
             inv.setItem(33, GUIManager.createItem(Material.EMERALD,
                     plugin.gui().tr(player, "beacon_charges_always_blocks", "&aServer ClaimBlocks: &f{BLOCKS}",
-                            Map.of("BLOCKS", String.valueOf(listed.claimBlocks()))),
+                            Vars.of("BLOCKS", String.valueOf(listed.claimBlocks()))),
                     tl(player, "beacon_charges_always_lore", List.of("&7Set in config.yml — players cannot change this."))));
             return;
         }
         if (policy.canEditVaultFees()) {
             inv.setItem(32, GUIManager.createItem(Material.GOLD_INGOT,
                     plugin.gui().tr(player, "beacon_vault_cost", "&6Vault maintenance: &f{VAULT}",
-                            Map.of("VAULT", policy.vaultLabel(beacon.getVaultCost()))),
+                            Vars.of("VAULT", policy.vaultLabel(beacon.getVaultCost()))),
                     tl(player, "beacon_vault_cost_lore", List.of(
                             "&7Charge travelers a maintenance fee.",
                             "&7Paid to the plot owner when they arrive.",
@@ -941,7 +942,7 @@ public final class BeaconGUI {
         if (policy.canEditClaimBlockFees()) {
             inv.setItem(33, GUIManager.createItem(Material.EMERALD,
                     plugin.gui().tr(player, "beacon_cb_cost", "&aClaimBlock fee: &f{BLOCKS}",
-                            Map.of("BLOCKS", String.valueOf(beacon.getClaimBlockCost()))),
+                            Vars.of("BLOCKS", String.valueOf(beacon.getClaimBlockCost()))),
                     tl(player, "beacon_cb_cost_lore", List.of(
                             "&7Optional ClaimBlock maintenance fee.",
                             "&7Left-click +1, shift-left -1, right-click to clear."))));
@@ -961,7 +962,7 @@ public final class BeaconGUI {
         if (!cost.isFree()) {
             lore.add(plugin.gui().tr(player, "beacon_confirm_fee",
                     "&6Fee: &f{VAULT} &7/ &a{BLOCKS} ClaimBlocks",
-                    Map.of("VAULT", svc().charges().vaultLabel(cost.vault()),
+                    Vars.of("VAULT", svc().charges().vaultLabel(cost.vault()),
                             "BLOCKS", String.valueOf(cost.claimBlocks()))));
         } else {
             lore.add(t(player, "beacon_confirm_free", "&aThis trip is free."));
@@ -992,7 +993,7 @@ public final class BeaconGUI {
         List<String> lore = new ArrayList<>();
         if (server != null) {
             lore.add(plugin.gui().tr(player, "visit_remote_line", "&7Server: &b{SERVER}",
-                    Map.of("SERVER", server)));
+                    Vars.of("SERVER", server)));
         }
         lore.add(t(player, "beacon_arena_gate_lore",
                 "&7Link this pad to send travelers here."));
@@ -1034,22 +1035,22 @@ public final class BeaconGUI {
         if (!mat.isItem()) mat = Material.LODESTONE;
         List<String> lore = new ArrayList<>();
         lore.add(plugin.gui().tr(player, "beacon_icon_purpose", "&7Purpose: &f{PURPOSE}",
-                Map.of("PURPOSE", pretty(player, beacon.getPurpose()))));
+                Vars.of("PURPOSE", pretty(player, beacon.getPurpose()))));
         TeleportBeacon linked = beacon.getLinkedBeaconId() == null ? null
                 : svc().store().get(beacon.getLinkedBeaconId());
         if (linked != null) {
             lore.add(plugin.gui().tr(player, "beacon_linked_to", "&aLinked &7→ &f{NAME}",
-                    Map.of("NAME", linked.getName())));
+                    Vars.of("NAME", linked.getName())));
         } else if (beacon.isArenaLinked()) {
             lore.add(plugin.gui().tr(player, "beacon_linked_arena_to",
-                    "&aGate &7→ &f{NAME}", Map.of("NAME", arenaGateName(beacon.getLinkedTarget()))));
+                    "&aGate &7→ &f{NAME}", Vars.of("NAME", arenaGateName(beacon.getLinkedTarget()))));
         } else {
             lore.add(t(player, "beacon_icon_unlinked", "&cNot linked yet"));
         }
         int inbound = svc().inboundLinks(beacon).size();
         if (inbound > 0) {
             lore.add(plugin.gui().tr(player, "beacon_inbound", "&7Inbound: &f{COUNT} pad(s)",
-                    Map.of("COUNT", String.valueOf(inbound))));
+                    Vars.of("COUNT", String.valueOf(inbound))));
         }
         lore.add(beacon.isPublicAccess()
                 ? t(player, "beacon_icon_public", "&aPublic")
@@ -1058,13 +1059,13 @@ public final class BeaconGUI {
         BeaconCharges.TripCost listed = svc().charges().listedFee(beacon);
         if (!listed.isFree()) {
             lore.add(plugin.gui().tr(player, "beacon_icon_fee", "&6Fee: &f{VAULT} &7/ &a{BLOCKS} CB",
-                    Map.of("VAULT", svc().charges().vaultLabel(listed.vault()),
+                    Vars.of("VAULT", svc().charges().vaultLabel(listed.vault()),
                             "BLOCKS", String.valueOf(listed.claimBlocks()))));
         }
         Plot plot = plugin.store().getPlotById(beacon.getPlotId());
         if (plot != null && plot.getPlotName() != null && !plot.getPlotName().isBlank()) {
             lore.add(plugin.gui().tr(player, "beacon_icon_plot", "&7Plot: &f{PLOT}",
-                    Map.of("PLOT", plot.getPlotName())));
+                    Vars.of("PLOT", plot.getPlotName())));
         }
         return GUIManager.createItem(mat, "&b" + beacon.getName(), lore);
     }
@@ -1073,7 +1074,7 @@ public final class BeaconGUI {
     private ItemStack remotePadIcon(Player player, com.aegisguard.network.NetworkStore.RemoteBeacon rb) {
         List<String> lore = new ArrayList<>();
         lore.add(plugin.gui().tr(player, "visit_remote_line", "&7Server: &b{SERVER}",
-                Map.of("SERVER", rb.server() == null ? "?" : rb.server())));
+                Vars.of("SERVER", rb.server() == null ? "?" : rb.server())));
         if (rb.world() != null) {
             lore.add("&8" + rb.world() + " " + (int) rb.x() + ", " + (int) rb.y() + ", " + (int) rb.z());
         }
@@ -1096,14 +1097,14 @@ public final class BeaconGUI {
         List<String> goLore = new ArrayList<>(tl(player, "beacon_confirm_go_lore",
                 List.of("&7You will arrive at the linked pad.")));
         goLore.add(plugin.gui().tr(player, "visit_remote_line", "&7Server: &b{SERVER}",
-                Map.of("SERVER", remote.server() == null ? "?" : remote.server())));
+                Vars.of("SERVER", remote.server() == null ? "?" : remote.server())));
         TeleportBeacon billed = origin != null ? origin : null;
         if (billed != null) {
             BeaconCharges.TripCost cost = svc().charges().resolve(player, billed);
             if (!cost.isFree()) {
                 goLore.add(plugin.gui().tr(player, "beacon_confirm_fee",
                         "&6Fee: &f{VAULT} &7/ &a{BLOCKS} ClaimBlocks",
-                        Map.of("VAULT", svc().charges().vaultLabel(cost.vault()),
+                        Vars.of("VAULT", svc().charges().vaultLabel(cost.vault()),
                                 "BLOCKS", String.valueOf(cost.claimBlocks()))));
             } else {
                 goLore.add(t(player, "beacon_confirm_free", "&aThis trip is free."));
@@ -1111,7 +1112,7 @@ public final class BeaconGUI {
         }
         ItemStack go = GUIManager.createItem(Material.LIME_STAINED_GLASS_PANE,
                 plugin.gui().tr(player, "beacon_confirm_go", "&aConfirm teleport to &f{NAME}",
-                        Map.of("NAME", destName)),
+                        Vars.of("NAME", destName)),
                 goLore);
         plugin.gui().tagAction(go, "go");
         inv.setItem(11, go);

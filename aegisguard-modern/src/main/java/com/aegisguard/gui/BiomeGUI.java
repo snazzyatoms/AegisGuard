@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
@@ -48,7 +49,7 @@ public class BiomeGUI {
             return;
         }
         if (!plugin.modules().on(com.aegisguard.config.Modules.Id.BIOMES)) {
-            plugin.msg().send(player, "module_disabled", Map.of("MODULE", "Biomes"));
+            plugin.msg().send(player, "module_disabled", Vars.of("MODULE", "Biomes"));
             return;
         }
 
@@ -72,7 +73,7 @@ public class BiomeGUI {
 
             List<String> lore = new ArrayList<>();
             lore.add(tv(player, "biome_effect_line",
-                    Map.of("BIOME", biomeName),
+                    Vars.of("BIOME", biomeName),
                     "&7Sets this claim to &f" + biomeName));
             lore.add(" ");
             if (selected) {
@@ -80,7 +81,7 @@ public class BiomeGUI {
             } else {
                 if (cost > 0 && !plugin.isAdmin(player)) {
                     lore.add(tv(player, "cosmetics_cost_line",
-                            Map.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)),
+                            Vars.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)),
                             "&7Cost: &e" + plugin.eco().format(cost, CurrencyType.VAULT)));
                 }
                 lore.add(t(player, "biome_click_apply", "&eLeft-Click: &7Apply to claim"));
@@ -154,7 +155,7 @@ public class BiomeGUI {
         if (cost > 0 && !plugin.isAdmin(player)) {
             if (!plugin.eco().withdraw(player, cost, CurrencyType.VAULT)) {
                 plugin.msg().send(player, "need_vault",
-                        Map.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)));
+                        Vars.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)));
                 plugin.effects().playError(player);
                 return;
             }
@@ -162,11 +163,11 @@ public class BiomeGUI {
 
         player.closeInventory();
         plugin.msg().send(player, "biome_applying",
-                Map.of("BIOME", biomeDisplay(player, biome.name())));
+                Vars.of("BIOME", biomeDisplay(player, biome.name())));
         plugin.biomes().apply(plot, biome, player, () -> {
             if (!player.isOnline()) return;
             plugin.msg().send(player, "biome_applied",
-                    Map.of("BIOME", biomeDisplay(player, biome.name())));
+                    Vars.of("BIOME", biomeDisplay(player, biome.name())));
             plugin.effects().playConfirm(player);
         });
     }

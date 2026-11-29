@@ -1,5 +1,6 @@
 package com.aegisguard.hooks.market;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -133,7 +134,7 @@ public class MarketBridgeManager {
         if (player == null || plot == null || entry == null) return false;
         if (!entry.accessible()) return false;
 
-        Map<String, String> vars = Map.of(
+        Map<String, String> vars = Vars.of(
                 "player", player.getName(),
                 "plot_owner", safe(plot.getOwnerName()),
                 "plot_name", safe(plot.getPlotName()),

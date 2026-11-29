@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.groups.PlotGroup;
@@ -72,10 +73,10 @@ final class ChatCommands extends CommandBase {
         switch (result) {
             case ON -> sendKey(p, "plot_chat_on",
                     "&aAegis Frequency on for &f{PLOT}&a. Your chat stays on this plot.",
-                    Map.of("PLOT", label));
+                    Vars.of("PLOT", label));
             case SWITCHED -> sendKey(p, "plot_chat_switched",
                     "&aFrequency switched to &f{PLOT}&a.",
-                    Map.of("PLOT", label));
+                    Vars.of("PLOT", label));
             case OFF -> sendKey(p, "plot_chat_off", "&eAegis Frequency off. Chat is public again.");
             case NEED_MEMBER -> sendKey(p, "plot_chat_need_member",
                     "&cStand in a plot you belong to before opening Frequency.");
@@ -111,7 +112,7 @@ final class ChatCommands extends CommandBase {
                 String label = alliance == null ? title : alliance.getChatTitle();
                 sendKey(p, "alliance_chat_renamed",
                         "&aAlliance radio is now called &f{ALLIANCE}&a.",
-                        Map.of("ALLIANCE", label));
+                        Vars.of("ALLIANCE", label));
                 return;
             }
             if ("alliance_chat_rename_denied".equals(error)) {
@@ -150,7 +151,7 @@ final class ChatCommands extends CommandBase {
         switch (chat.toggleAlliance(p)) {
             case ON -> sendKey(p, "alliance_chat_on",
                     "&aAlliance radio on for &f{ALLIANCE}&a. Public chat stays with your alliance.",
-                    Map.of("ALLIANCE", label));
+                    Vars.of("ALLIANCE", label));
             case OFF -> sendKey(p, "alliance_chat_off", "&eAlliance radio off. Chat is public again.");
             case NEED_MEMBER -> sendKey(p, "alliance_chat_need",
                     "&cJoin an alliance before opening alliance radio.");
@@ -188,7 +189,7 @@ final class ChatCommands extends CommandBase {
                 String label = group == null ? title : chat.groupLabel(group);
                 sendKey(p, "group_chat_renamed",
                         "&aGroup chat title is now &f{GROUP}&a.",
-                        Map.of("GROUP", label));
+                        Vars.of("GROUP", label));
                 return;
             }
             if ("group_chat_rename_denied".equals(error)) {
@@ -227,7 +228,7 @@ final class ChatCommands extends CommandBase {
         switch (chat.toggleGroup(p)) {
             case ON -> sendKey(p, "group_chat_on",
                     "&aGroup chat on for &f{GROUP}&a. Your chat stays with your group.",
-                    Map.of("GROUP", label));
+                    Vars.of("GROUP", label));
             case OFF -> sendKey(p, "group_chat_off", "&eGroup chat off. Chat is public again.");
             case NEED_MEMBER -> sendKey(p, "group_chat_need",
                     "&cJoin a group before opening group chat.");
@@ -272,7 +273,7 @@ final class ChatCommands extends CommandBase {
         switch (chat.toggleParty(p)) {
             case ON -> sendKey(p, "party_chat_on",
                     "&aParty chat on for &f{PARTY}&a. Your chat stays with your crew.",
-                    Map.of("PARTY", label));
+                    Vars.of("PARTY", label));
             case OFF -> sendKey(p, "party_chat_off", "&eParty chat off. Chat is public again.");
             case NEED_MEMBER -> sendKey(p, "party_chat_need",
                     "&cJoin a party before opening party chat. /ag party create to start one.");
@@ -537,7 +538,7 @@ final class ChatCommands extends CommandBase {
             "&7Admin Updates: {ADMIN}\n" +
             "&7Mode: {MODE}\n" +
             "&e&l━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-            Map.of(
+            Vars.of(
                     "GREETINGS", greetingStatus,
                     "ADMIN", adminStatus,
                     "MODE", mode

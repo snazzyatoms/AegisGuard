@@ -1,5 +1,6 @@
 package com.aegisguard.groups;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.commands.CommandBase;
 import org.bukkit.Bukkit;
@@ -35,7 +36,7 @@ public final class PartyCommands extends CommandBase {
                 } else {
                     sendKey(p, "party_created",
                             "&aParty formed: &f{PARTY}&a. Invite friends with &f/ag party invite <player>&a.",
-                            Map.of("PARTY", party.getName()));
+                            Vars.of("PARTY", party.getName()));
                 }
             }
             case "invite" -> {
@@ -52,10 +53,10 @@ public final class PartyCommands extends CommandBase {
                 }
                 if (parties.invite(p, target)) {
                     sendKey(p, "party_invited", "&aInvited &f{PLAYER}&a to your party.",
-                            Map.of("PLAYER", target.getName()));
+                            Vars.of("PLAYER", target.getName()));
                     sendMember(target, "party_invite_received",
                             "&e{PLAYER} invited you to their party. &f/ag party accept&e to join.",
-                            Map.of("PLAYER", p.getName()));
+                            Vars.of("PLAYER", p.getName()));
                 } else {
                     sendKey(p, "party_invite_failed", "&cCould not invite that player (party full, already grouped, or cooling down).");
                 }
@@ -66,10 +67,10 @@ public final class PartyCommands extends CommandBase {
                     case JOINED -> {
                         Party party = parties.partyOf(p.getUniqueId());
                         sendKey(p, "party_joined", "&aYou joined &f{PARTY}&a.",
-                                Map.of("PARTY", party == null ? "the party" : party.getName()));
+                                Vars.of("PARTY", party == null ? "the party" : party.getName()));
                         for (Player member : parties.onlineMembers(p.getUniqueId())) {
                             if (!member.equals(p)) sendMember(member, "party_member_joined",
-                                    "&a{PLAYER} joined the party.", Map.of("PLAYER", p.getName()));
+                                    "&a{PLAYER} joined the party.", Vars.of("PLAYER", p.getName()));
                         }
                     }
                     case PARTY_FULL -> sendKey(p, "party_full", "&cThat party is full.");
@@ -90,7 +91,7 @@ public final class PartyCommands extends CommandBase {
                     for (UUID id : party.getMembers()) {
                         Player member = Bukkit.getPlayer(id);
                         if (member != null) sendMember(member, "party_member_left",
-                                "&7{PLAYER} left the party.", Map.of("PLAYER", p.getName()));
+                                "&7{PLAYER} left the party.", Vars.of("PLAYER", p.getName()));
                     }
                 }
             }
@@ -99,12 +100,12 @@ public final class PartyCommands extends CommandBase {
                 UUID targetId = resolveMemberId(parties, parties.partyOf(p.getUniqueId()), args[2]);
                 if (targetId == null) {
                     sendKey(p, "party_member_unknown",
-                            "&cNo party member named &f{PLAYER}&c.", Map.of("PLAYER", args[2]));
+                            "&cNo party member named &f{PLAYER}&c.", Vars.of("PLAYER", args[2]));
                     return;
                 }
                 if (parties.kick(p, targetId)) {
                     sendKey(p, "party_kicked", "&eRemoved &f{PLAYER}&e from the party.",
-                            Map.of("PLAYER", parties.displayName(targetId)));
+                            Vars.of("PLAYER", parties.displayName(targetId)));
                     sendMember(Bukkit.getPlayer(targetId),
                             "party_kick_received", "&cYou were removed from the party.");
                 } else {
@@ -116,12 +117,12 @@ public final class PartyCommands extends CommandBase {
                 UUID targetId = resolveMemberId(parties, parties.partyOf(p.getUniqueId()), args[2]);
                 if (targetId == null) {
                     sendKey(p, "party_member_unknown",
-                            "&cNo party member named &f{PLAYER}&c.", Map.of("PLAYER", args[2]));
+                            "&cNo party member named &f{PLAYER}&c.", Vars.of("PLAYER", args[2]));
                     return;
                 }
                 if (parties.promote(p, targetId)) {
                     sendKey(p, "party_promoted", "&6★ &e{PLAYER} now leads the party.",
-                            Map.of("PLAYER", parties.displayName(targetId)));
+                            Vars.of("PLAYER", parties.displayName(targetId)));
                     sendMember(Bukkit.getPlayer(targetId),
                             "party_promoted_you", "&6★ You now lead the party.");
                 } else {
@@ -148,7 +149,7 @@ public final class PartyCommands extends CommandBase {
                     for (Player member : parties.onlineMembers(p.getUniqueId())) {
                         if (!member.equals(p)) sendMember(member, "party_rally_called",
                                 "&6⚑ {PLAYER} called a rally — &f/ag party rally &6to join them.",
-                                Map.of("PLAYER", p.getName()));
+                                Vars.of("PLAYER", p.getName()));
                     }
                 } else {
                     // Member answers the call — self-consenting teleport.
@@ -197,11 +198,11 @@ public final class PartyCommands extends CommandBase {
                     if (member.equals(p)) {
                         sendKey(p, "party_ping_marked",
                                 "&d◎ {PLAYER} marked a spot — watch your tracker & party map.",
-                                Map.of("PLAYER", p.getName()));
+                                Vars.of("PLAYER", p.getName()));
                     } else {
                         sendMember(member, "party_ping_marked",
                                 "&d◎ {PLAYER} marked a spot — watch your tracker & party map.",
-                                Map.of("PLAYER", p.getName()));
+                                Vars.of("PLAYER", p.getName()));
                     }
                 }
             }
@@ -292,7 +293,7 @@ public final class PartyCommands extends CommandBase {
             sb.append(name == null ? "?" : name);
         }
         sendKey(p, "party_info", "&6{PARTY} &8— &f{MEMBERS}",
-                Map.of("PARTY", view.title(), "MEMBERS", sb.toString()));
+                Vars.of("PARTY", view.title(), "MEMBERS", sb.toString()));
     }
 
     /**
@@ -315,7 +316,7 @@ public final class PartyCommands extends CommandBase {
      * is already on their own thread and is told with {@code sendKey} directly.
      */
     private void sendMember(Player member, String key, String fallback) {
-        sendMember(member, key, fallback, Map.of());
+        sendMember(member, key, fallback, Vars.of());
     }
 
     private void sendMember(Player member, String key, String fallback, Map<String, String> placeholders) {

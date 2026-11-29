@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -169,7 +170,7 @@ public class LanguageSelectGUI {
                 player,
                 "language_set_to",
                 "&aLanguage set to: {STYLE}",
-                Map.of("STYLE", stripColors(display))
+                Vars.of("STYLE", stripColors(display))
         ));
         playFlip(player);
         plugin.runMain(player, () -> resumeAfterLanguage(player, plot, dest, settingsDest));

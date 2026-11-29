@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -88,13 +89,13 @@ public final class WorldControlsGUI {
             };
             inventory.setItem(index - start + 9, GUIManager.createItem(
                     material,
-                    plugin.gui().tr(player, "world_controls_world_name", "&b{WORLD}", Map.of("WORLD", world.getName())),
+                    plugin.gui().tr(player, "world_controls_world_name", "&b{WORLD}", Vars.of("WORLD", world.getName())),
                     plugin.gui().trList(player, "world_controls_world_lore", List.of(
                             "&7Claims: {STATE}",
                             "&7Environment: &f{ENVIRONMENT}",
                             " ",
                             "&eClick to manage this world."
-                    ), Map.of(
+                    ), Vars.of(
                             "STATE", state(player, claimsAllowed),
                             "ENVIRONMENT", environmentName(player, world)
                     ))
@@ -115,7 +116,7 @@ public final class WorldControlsGUI {
         Inventory inventory = Bukkit.createInventory(
                 new WorldControlsHolder(world.getName(), listPage),
                 54,
-                plugin.gui().title(player, "world_controls_detail_title", "&bWorld: {WORLD}", Map.of("WORLD", world.getName()))
+                plugin.gui().title(player, "world_controls_detail_title", "&bWorld: {WORLD}", Vars.of("WORLD", world.getName()))
         );
         fill(inventory);
 
@@ -129,7 +130,7 @@ public final class WorldControlsGUI {
                         "&7can create claims in this world.",
                         " ",
                         "&eClick to toggle."
-                ), Map.of("STATE", state(player, claimsAllowed)))
+                ), Vars.of("STATE", state(player, claimsAllowed)))
         ));
 
         inventory.setItem(22, GUIManager.createItem(
@@ -153,7 +154,7 @@ public final class WorldControlsGUI {
                             "&8Existing plot settings are not overwritten.",
                             " ",
                             "&eClick to toggle."
-                    ), Map.of("STATE", state(player, enabled)))
+                    ), Vars.of("STATE", state(player, enabled)))
             ));
         }
 
@@ -176,7 +177,7 @@ public final class WorldControlsGUI {
                             "&7Applies immediately to this world.",
                             " ",
                             "&eClick to toggle."
-                    ), Map.of("STATE", state(player, enabled)))
+                    ), Vars.of("STATE", state(player, enabled)))
             ));
         }
 

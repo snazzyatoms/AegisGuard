@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockExchangeService;
 import com.aegisguard.claimblocks.ClaimBlockManager;
@@ -31,13 +32,13 @@ final class EconomyCommands extends CommandBase {
 
         sendMsg(p, "&8&m------------------------");
         sendKey(p, "blocks_ledger_title", "&6&lLand Ledger &7({PLAYER})",
-                Map.of("PLAYER", p.getName()));
+                Vars.of("PLAYER", p.getName()));
         sendKey(p, "blocks_ledger_total", "&7Total Capacity: &e{TOTAL}",
-                Map.of("TOTAL", String.valueOf(total)));
+                Vars.of("TOTAL", String.valueOf(total)));
         sendKey(p, "blocks_ledger_used", "&7Used Land: &c{USED}",
-                Map.of("USED", String.valueOf(used)));
+                Vars.of("USED", String.valueOf(used)));
         sendKey(p, "blocks_ledger_available", "&7Available: &a{AVAILABLE}",
-                Map.of("AVAILABLE", String.valueOf(avail)));
+                Vars.of("AVAILABLE", String.valueOf(avail)));
         sendMsg(p, "&8&m------------------------");
     }
 
@@ -213,12 +214,12 @@ final class EconomyCommands extends CommandBase {
             String targetName = target.getName() == null ? args[1] : target.getName();
             sendKey(sender, "giftblocks_success_sender",
                     "&aGifted &e{AMOUNT} &aclaim blocks to &f{PLAYER}&a.",
-                    Map.of("AMOUNT", String.valueOf(amount), "PLAYER", targetName));
+                    Vars.of("AMOUNT", String.valueOf(amount), "PLAYER", targetName));
             Player online = target.getPlayer();
             if (online != null) {
                 sendKey(online, "giftblocks_success_receiver",
                         "&aYou received &e{AMOUNT} &aclaim blocks from &f{PLAYER}&a.",
-                        Map.of("AMOUNT", String.valueOf(amount), "PLAYER", sender.getName()));
+                        Vars.of("AMOUNT", String.valueOf(amount), "PLAYER", sender.getName()));
             }
         });
     }

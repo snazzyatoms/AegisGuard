@@ -205,7 +205,8 @@ public final class NetworkService implements PluginMessageListener {
             boolean conflict = store.heartbeat(serverName, displayName,
                     plugin.getDescription().getVersion(),
                     Bukkit.getOnlinePlayers().size(), instanceId,
-                    Math.max(10_000L, offlineAfterMillis()));
+                    Math.max(10_000L, offlineAfterMillis()),
+                    plugin.worldRules() == null ? "" : plugin.worldRules().summaryString());
             if (conflict) {
                 nameConflicted = true;
                 networked = false;
@@ -239,7 +240,7 @@ public final class NetworkService implements PluginMessageListener {
      */
     private void publishArenaCatalog() {
         try {
-            if (!plugin.getConfig().getBoolean("network.arenas.publish", true)) return;
+            if (!plugin.getConfig().getBoolean("network.arenas.publish", false)) return;
             com.aegisguard.arena.ArenaService arenas = plugin.arena();
             if (arenas == null || !arenas.isEnabled()) {
                 store.publishArenas(serverName, List.of());
@@ -256,10 +257,38 @@ public final class NetworkService implements PluginMessageListener {
     public void refreshServers() {
         try {
             List<NetworkServer> fresh = store.servers();
-            if (fresh != null) servers = new CopyOnWriteArrayList<>(fresh);
+            if (fresh != null) {
+                servers = new CopyOnWriteArrayList<>(fresh);
+                warnOnVersionDrift(fresh);
+            }
         } catch (Throwable t) {
             plugin.getLogger().log(java.util.logging.Level.FINE, "[Network] server refresh failed: " + t.getMessage());
         }
+    }
+
+    private long lastVersionDriftWarnAt;
+    /**
+     * Warn (rate-limited) when registry rows show backends running a different
+     * plugin version — rolling upgrades are the case where bus payloads and
+     * rows stamped with unknown protocol versions must be skipped (#80.1).
+     */
+    private void warnOnVersionDrift(List<NetworkServer> fresh) {
+        String own = plugin.getDescription().getVersion();
+        StringBuilder drift = new StringBuilder();
+        for (NetworkServer s : fresh) {
+            if (s == null || s.pluginVersion() == null) continue;
+            if (s.serverName() != null && s.serverName().equalsIgnoreCase(serverName)) continue;
+            if (!s.pluginVersion().equals(own)) {
+                if (drift.length() > 0) drift.append(", ");
+                drift.append(s.serverName()).append('(').append(s.pluginVersion()).append(')');
+            }
+        }
+        if (drift.length() == 0) return;
+        long now = System.currentTimeMillis();
+        if (now - lastVersionDriftWarnAt < 600_000L) return;
+        lastVersionDriftWarnAt = now;
+        plugin.getLogger().warning("[Network] Version drift: " + own + " here vs " + drift
+                + " — unknown-protocol events are skipped until versions match.");
     }
 
     // ------------------------------------------------------------------

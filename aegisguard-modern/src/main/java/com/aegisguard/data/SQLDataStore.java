@@ -332,6 +332,7 @@ public class SQLDataStore implements IDataStore {
                     " last_seen BIGINT" +
                     " )");
             ensureColumn(s, "aegis_network_servers", "instance_id", "VARCHAR(36)");
+            ensureColumn(s, "aegis_network_servers", "world_rules", "VARCHAR(255)");
             s.execute("CREATE TABLE IF NOT EXISTS aegis_network_arrivals (" +
                     " player_uuid VARCHAR(36) PRIMARY KEY," +
                     " target_server VARCHAR(64)," +
@@ -386,6 +387,15 @@ public class SQLDataStore implements IDataStore {
             try { s.execute("CREATE INDEX IF NOT EXISTS idx_net_events_created ON aegis_network_events (created_at)"); } catch (SQLException ignored) { }
             try { s.execute("CREATE INDEX IF NOT EXISTS idx_net_arrivals_expires ON aegis_network_arrivals (expires_at)"); } catch (SQLException ignored) { }
             try { s.execute("CREATE INDEX IF NOT EXISTS idx_beacons_linked ON aegis_teleport_beacons (linked_id)"); } catch (SQLException ignored) { }
+            // Per-backend event-bus read cursor: a backend that was offline
+            // resumes where it stopped instead of jumping to the table tail.
+            s.execute("CREATE TABLE IF NOT EXISTS aegis_network_cursors (" +
+                    " server_name VARCHAR(64) PRIMARY KEY," +
+                    " last_seen_id BIGINT" +
+                    " )");
+            // Row-format versions so mixed-version backends can skip shapes
+            // they don't understand during rolling upgrades (#80.1).
+            ensureColumn(s, "aegis_network_arrivals", "schema_version", "INT");
             s.execute("CREATE TABLE IF NOT EXISTS aegis_player_data (" +
                     " player_uuid VARCHAR(36) PRIMARY KEY," +
                     " data TEXT," +
@@ -394,6 +404,7 @@ public class SQLDataStore implements IDataStore {
             // Optimistic-concurrency token for the shared-data row — a stale
             // pull may never REPLACE a newer write (server-switch dupe).
             ensureColumn(s, "aegis_player_data", "version", "BIGINT");
+            ensureColumn(s, "aegis_player_data", "schema_version", "INT");
             s.execute("CREATE TABLE IF NOT EXISTS aegis_network_alliances (" +
                     " alliance_id VARCHAR(36) PRIMARY KEY," +
                     " name VARCHAR(64)," +

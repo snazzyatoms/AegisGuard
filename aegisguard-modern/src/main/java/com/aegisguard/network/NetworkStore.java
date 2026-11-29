@@ -25,6 +25,16 @@ import java.util.logging.Level;
  */
 public final class NetworkStore {
 
+    /**
+     * Bus/row format version. Receivers skip payloads and rows stamped with a
+     * version they don't understand, so mixed-version backends (rolling
+     * upgrades) degrade to "that event was ignored" instead of misreading it.
+     * Bump when a payload/row shape changes incompatibly.
+     */
+    public static final int PROTOCOL_VERSION = 1;
+    /** Hard cap on a bus payload — larger events are dropped at publish. */
+    public static final int MAX_EVENT_PAYLOAD_CHARS = 8192;
+
     private final AegisGuard plugin;
 
     public NetworkStore(AegisGuard plugin) {
@@ -52,13 +62,14 @@ public final class NetworkStore {
      * survivor keeps the name and the loser stops heartbeating).
      */
     public boolean heartbeat(String serverName, String displayName, String version,
-                             int onlinePlayers, String instanceId, long freshWindowMs) {
+                             int onlinePlayers, String instanceId, long freshWindowMs,
+                             String worldRules) {
         // last_seen uses the DATABASE clock — every backend shares one DB, so
         // it is the canonical time reference and backend clock skew cannot
         // make a live server look offline.
         String sql = "REPLACE INTO aegis_network_servers " +
-                "(server_name, display_name, plugin_version, online_players, instance_id, last_seen) " +
-                "VALUES (?,?,?,?,?, UNIX_TIMESTAMP(NOW(3))*1000)";
+                "(server_name, display_name, plugin_version, online_players, instance_id, last_seen, world_rules) " +
+                "VALUES (?,?,?,?,?, UNIX_TIMESTAMP(NOW(3))*1000, ?)";
         try (Connection c = conn()) {
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT instance_id, last_seen, UNIX_TIMESTAMP(NOW(3))*1000 " +
@@ -84,6 +95,7 @@ public final class NetworkStore {
                 ps.setString(3, version);
                 ps.setInt(4, onlinePlayers);
                 ps.setString(5, instanceId);
+                ps.setString(6, worldRules == null ? "" : worldRules);
                 ps.executeUpdate();
             }
             markOk();
@@ -124,7 +136,8 @@ public final class NetworkStore {
                         rs.getString("display_name"),
                         rs.getString("plugin_version"),
                         rs.getInt("online_players"),
-                        rs.getLong("last_seen")));
+                        rs.getLong("last_seen"),
+                        rs.getString("world_rules")));
             }
             markOk();
         } catch (SQLException e) {
@@ -284,8 +297,8 @@ public final class NetworkStore {
         // issued_at/expires_at stamped by the DB clock; the TTL comes from the
         // model delta so consumers on any backend compare like-for-like times.
         String sql = "REPLACE INTO aegis_network_arrivals " +
-                "(player_uuid, target_server, kind, plot_id, beacon_id, world, x, y, z, yaw, pitch, payload, issued_at, expires_at) " +
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?, UNIX_TIMESTAMP(NOW(3))*1000, UNIX_TIMESTAMP(NOW(3))*1000 + ?)";
+                "(player_uuid, target_server, kind, plot_id, beacon_id, world, x, y, z, yaw, pitch, payload, schema_version, issued_at, expires_at) " +
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, UNIX_TIMESTAMP(NOW(3))*1000, UNIX_TIMESTAMP(NOW(3))*1000 + ?)";
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, arrival.playerUuid().toString());
             ps.setString(2, arrival.targetServer());
@@ -299,7 +312,8 @@ public final class NetworkStore {
             ps.setFloat(10, arrival.yaw());
             ps.setFloat(11, arrival.pitch());
             ps.setString(12, arrival.payload());
-            ps.setLong(13, Math.max(0L, arrival.expiresAt() - arrival.issuedAt()));
+            ps.setInt(13, PROTOCOL_VERSION);
+            ps.setLong(14, Math.max(0L, arrival.expiresAt() - arrival.issuedAt()));
             ps.executeUpdate();
             markOk();
             return true;
@@ -402,6 +416,14 @@ public final class NetworkStore {
     // ------------------------------------------------------------------
 
     public void publishEvent(String originServer, String kind, String payload) {
+        // Publish-time size cap (#80.6): an oversized payload would never be
+        // delivered anyway (receivers cap reads), so fail loudly here.
+        if (payload == null || payload.length() > MAX_EVENT_PAYLOAD_CHARS) {
+            plugin.getLogger().warning("[NetworkStore] Dropped " + kind + " event: payload "
+                    + (payload == null ? "null" : payload.length() + " chars")
+                    + " exceeds " + MAX_EVENT_PAYLOAD_CHARS);
+            return;
+        }
         String sql = "INSERT INTO aegis_network_events (origin_server, kind, payload, created_at) " +
                 "VALUES (?,?,?, UNIX_TIMESTAMP(NOW(3))*1000)";
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
@@ -411,6 +433,35 @@ public final class NetworkStore {
             ps.executeUpdate();
         } catch (SQLException e) {
             log("publish event", e);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Per-backend bus cursor (#80.5) — survives restarts so a backend that
+    // was offline resumes where it stopped instead of skipping events.
+    // ------------------------------------------------------------------
+
+    public long loadEventCursor(String serverName) {
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "SELECT last_seen_id FROM aegis_network_cursors WHERE server_name = ?")) {
+            ps.setString(1, serverName);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getLong(1);
+            }
+        } catch (SQLException e) {
+            log("load cursor", e);
+        }
+        return -1L;
+    }
+
+    public void saveEventCursor(String serverName, long lastSeenId) {
+        String sql = "REPLACE INTO aegis_network_cursors (server_name, last_seen_id) VALUES (?,?)";
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, serverName);
+            ps.setLong(2, lastSeenId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            log("save cursor", e);
         }
     }
 
@@ -511,6 +562,7 @@ public final class NetworkStore {
         try (Connection c = conn()) {
             try (PreparedStatement ps = c.prepareStatement(
                     "UPDATE aegis_player_data SET data=?, version=COALESCE(version,0)+1, " +
+                            "schema_version=" + PROTOCOL_VERSION + ", " +
                             "updated_at=UNIX_TIMESTAMP(NOW(3))*1000 " +
                             "WHERE player_uuid=? AND COALESCE(version,0)=?")) {
                 ps.setString(1, data);
@@ -523,8 +575,8 @@ public final class NetworkStore {
             }
             // 0 rows: either absent (insert) or a newer version won (conflict).
             try (PreparedStatement ins = c.prepareStatement(
-                    "INSERT INTO aegis_player_data (player_uuid, data, version, updated_at) " +
-                            "VALUES (?,?,1, UNIX_TIMESTAMP(NOW(3))*1000)")) {
+                    "INSERT INTO aegis_player_data (player_uuid, data, version, schema_version, updated_at) " +
+                            "VALUES (?,?,1," + PROTOCOL_VERSION + ", UNIX_TIMESTAMP(NOW(3))*1000)")) {
                 ins.setString(1, playerUuid.toString());
                 ins.setString(2, data);
                 try {

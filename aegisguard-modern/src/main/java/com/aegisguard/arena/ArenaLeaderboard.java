@@ -49,6 +49,23 @@ public final class ArenaLeaderboard {
         boards.put(key, records == null ? new CopyOnWriteArrayList<>() : new CopyOnWriteArrayList<>(records));
     }
 
+    /**
+     * Drop records older than {@code cutoffMillis} and boards that empty out.
+     * Returns the number of records removed.
+     */
+    public synchronized int pruneOlderThan(long cutoffMillis) {
+        int removed = 0;
+        var it = boards.entrySet().iterator();
+        while (it.hasNext()) {
+            List<ArenaLeaderboardRecord> list = it.next().getValue();
+            int before = list.size();
+            list.removeIf(r -> r.getRecordedAt() < cutoffMillis);
+            removed += before - list.size();
+            if (list.isEmpty()) it.remove();
+        }
+        return removed;
+    }
+
     private static Comparator<ArenaLeaderboardRecord> comparatorFor(ArenaLeaderboardRecord.Board board) {
         if (board == ArenaLeaderboardRecord.Board.SOLO_FASTEST
                 || board == ArenaLeaderboardRecord.Board.PARTY_FASTEST) {

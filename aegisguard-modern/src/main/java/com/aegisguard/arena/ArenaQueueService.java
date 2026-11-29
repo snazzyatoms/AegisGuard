@@ -65,9 +65,24 @@ public final class ArenaQueueService {
             return fail("arena_queue_already");
         }
 
-        ArenaParty party = plugin.arena().getParty(player.getUniqueId());
+        // Single party model: the general PartyService roster is authoritative.
+        // An ArenaParty is only consulted when the player has no general party —
+        // it exists to group solo queuers, not to replace /ag party.
         List<UUID> members;
-        if (party != null && party.size() > 1) {
+        com.aegisguard.groups.PartyService parties = plugin.parties();
+        com.aegisguard.groups.Party serviceParty =
+                parties == null ? null : parties.partyOf(player.getUniqueId());
+        ArenaParty party = plugin.arena().getParty(player.getUniqueId());
+        if (serviceParty != null && serviceParty.getMembers().size() > 1) {
+            if (!player.getUniqueId().equals(serviceParty.getLeaderId())) {
+                return fail("arena_queue_leader_only");
+            }
+            members = new ArrayList<>();
+            members.add(serviceParty.getLeaderId());
+            for (UUID mid : serviceParty.getMembers()) {
+                if (!mid.equals(serviceParty.getLeaderId())) members.add(mid);
+            }
+        } else if (party != null && party.size() > 1) {
             if (!party.isLeader(player.getUniqueId())) {
                 return fail("arena_queue_leader_only");
             }

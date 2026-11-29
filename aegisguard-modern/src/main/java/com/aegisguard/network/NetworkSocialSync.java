@@ -151,7 +151,9 @@ public final class NetworkSocialSync {
     private void publish(String kind, String payload) {
         NetworkService n = net();
         if (n == null || n.store() == null) return;
-        n.store().publishEvent(n.serverName(), kind, payload);
+        // Protocol stamp — mixed-version backends skip shapes they can't parse.
+        n.store().publishEvent(n.serverName(), kind,
+                "v=" + com.aegisguard.network.NetworkStore.PROTOCOL_VERSION + "|" + payload);
     }
 
     // ------------------------------------------------------------------
@@ -263,6 +265,12 @@ public final class NetworkSocialSync {
     /** Handle an alliance/group event published by a peer backend. */
     public void handleRemoteChange(String kind, String payload) {
         if (!ready() || kind == null || payload == null) return;
+        // Strip the protocol stamp (v=N|...) before parsing the entity id.
+        if (payload.startsWith("v=")) {
+            int sep = payload.indexOf('|');
+            if (sep < 0) return;
+            payload = payload.substring(sep + 1);
+        }
         String[] parts = payload.split("\\|", 2);
         UUID id;
         try {

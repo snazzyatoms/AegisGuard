@@ -1064,11 +1064,26 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                                         "PLAYERS", String.valueOf(srv.onlinePlayers()),
                                         "VERSION", srv.pluginVersion() == null ? "?" : srv.pluginVersion(),
                                         "SELF", self ? ", you" : ""));
+                        String rules = srv.worldRules();
+                        if (rules != null && !rules.isBlank()) {
+                            sendLocalized(sender, "admin_network_server_rules",
+                                    "   &7World rules: &f{RULES}",
+                                    Vars.of("RULES", rules));
+                        }
                     }
                 }
                 sendLocalized(sender, "admin_network_arrivals",
                         "&7Pending arrivals: &f{COUNT}&7 — relayed chat channels: alliance/group/staff.",
                         Vars.of("COUNT", String.valueOf(arrivals)));
+                var chat = plugin.networkChat();
+                if (chat != null) {
+                    long lag = chat.busLag();
+                    if (lag > 0) {
+                        sendLocalized(sender, "admin_network_bus_lag",
+                                "&eEvent bus lag: &f{LAG} &7events behind — a rising value means this backend is losing ground.",
+                                Vars.of("LAG", String.valueOf(lag)));
+                    }
+                }
                 var store = net.store();
                 if (store != null && store.consecutiveFailures() > 0) {
                     sendLocalized(sender, "admin_network_store_degraded",

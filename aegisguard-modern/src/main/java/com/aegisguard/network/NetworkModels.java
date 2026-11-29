@@ -16,7 +16,8 @@ public final class NetworkModels {
             String displayName,
             String pluginVersion,
             int onlinePlayers,
-            long lastSeen) {
+            long lastSeen,
+            String worldRules) {
 
         public String label() {
             return displayName != null && !displayName.isBlank() ? displayName : serverName;

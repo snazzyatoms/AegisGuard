@@ -31,6 +31,32 @@ public final class NetworkChatService {
 
     /** Cap on a remote event payload — oversized rows never reach decode. */
     private static final int MAX_PAYLOAD_CHARS = 8192;
+    private int skippedVersions;
+    private long lastVersionWarnAt;
+
+    /**
+     * True when the payload's {@code v} field is absent (pre-versioning
+     * producers) or not newer than {@link NetworkStore#PROTOCOL_VERSION}.
+     * Handles both {@code k=v;...} chat payloads and {@code v=N|...} social
+     * payloads.
+     */
+    private boolean versionSupported(String payload) {
+        if (payload == null) return true;
+        String v = null;
+        if (payload.startsWith("v=")) {
+            int end = payload.indexOf('|');
+            if (end < 0) end = payload.indexOf(';');
+            v = end < 0 ? payload.substring(2) : payload.substring(2, end);
+        } else {
+            v = decode(payload).get("v");
+        }
+        if (v == null) return true;
+        try {
+            return Integer.parseInt(v) <= NetworkStore.PROTOCOL_VERSION;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
     /** Cap on relayed chat text — a chat line never needs more. */
     private static final int MAX_TEXT_CHARS = 512;
     /** Dedupe ids kept for recent events (oldest evicted past the bound). */
@@ -62,10 +88,13 @@ public final class NetworkChatService {
 
     public void start() {
         if (!ready()) return;
-        // Start at the table tail — replays on boot would re-deliver stale chat.
         plugin.scheduler().runAsync(() -> {
             try {
-                cursor.set(maxEventId());
+                NetworkService n = net();
+                // Resume where this backend stopped (#80.5). First-ever boot
+                // starts at the table tail — replays would re-deliver stale chat.
+                long saved = n == null ? -1L : n.store().loadEventCursor(n.serverName());
+                cursor.set(saved >= 0 ? saved : maxEventId());
             } catch (Throwable t) {
                 cursor.set(0L);
             }
@@ -96,6 +125,7 @@ public final class NetworkChatService {
         if (n == null) return;
 
         Map<String, String> fields = new HashMap<>();
+        fields.put("v", String.valueOf(NetworkStore.PROTOCOL_VERSION));
         fields.put("mid", UUID.randomUUID().toString());
         fields.put("channel", channel);
         fields.put("label", label == null ? "" : label);
@@ -125,6 +155,7 @@ public final class NetworkChatService {
         NetworkService n = net();
         if (n == null) return false;
         Map<String, String> fields = new HashMap<>();
+        fields.put("v", String.valueOf(NetworkStore.PROTOCOL_VERSION));
         fields.put("mid", UUID.randomUUID().toString());
         fields.put("sender", senderName == null ? "Network" : senderName);
         fields.put("text", message);
@@ -180,6 +211,9 @@ public final class NetworkChatService {
                 }
                 String origin = event.originServer();
                 if (origin != null && origin.equalsIgnoreCase(n.serverName())) continue;
+                // Protocol gate (#80.1): a payload stamped with a version newer
+                // than we understand is skipped and counted, never misread.
+                if (!versionSupported(event.payload())) { skippedVersions++; continue; }
                 switch (event.kind()) {
                     case "chat" -> { if (chatRelayOn()) deliver(event.payload()); }
                     case "broadcast" -> deliverBroadcast(event.payload());
@@ -193,6 +227,17 @@ public final class NetworkChatService {
                 }
             }
             cursor.set(max);
+            n.store().saveEventCursor(n.serverName(), max);
+            if (skippedVersions > 0) {
+                long now = System.currentTimeMillis();
+                if (now - lastVersionWarnAt >= 300_000L) {
+                    lastVersionWarnAt = now;
+                    plugin.getLogger().warning("[NetworkChat] Skipped " + skippedVersions
+                            + " bus events with a protocol version newer than v"
+                            + NetworkStore.PROTOCOL_VERSION + " — update this backend.");
+                    skippedVersions = 0;
+                }
+            }
             maybePrune();
         } catch (Throwable t) {
             plugin.getLogger().log(Level.FINE, "[NetworkChat] poll failed: " + t.getMessage());
@@ -281,6 +326,7 @@ public final class NetworkChatService {
         NetworkService n = net();
         if (n == null) return;
         Map<String, String> safe = new HashMap<>(fields);
+        safe.put("v", String.valueOf(NetworkStore.PROTOCOL_VERSION));
         safe.put("mid", UUID.randomUUID().toString());
         String payload = encode(safe);
         plugin.scheduler().runAsync(() -> n.store().publishEvent(n.serverName(), "party", payload));
@@ -333,6 +379,19 @@ public final class NetworkChatService {
     // ------------------------------------------------------------------
     // Cursor + pruning
     // ------------------------------------------------------------------
+
+    /**
+     * Events behind the bus cursor right now — a rising lag means this backend
+     * is losing ground on the shared bus (#80.6). Call off the main thread.
+     */
+    public long busLag() {
+        try {
+            long cur = cursor.get();
+            return cur < 0 ? -1L : Math.max(0L, maxEventId() - cur);
+        } catch (Throwable t) {
+            return -1L;
+        }
+    }
 
     private long maxEventId() throws Exception {
         try (var c = ((com.aegisguard.data.SQLDataStore) plugin.store()).getConnection();

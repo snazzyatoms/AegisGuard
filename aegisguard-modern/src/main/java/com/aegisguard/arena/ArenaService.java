@@ -44,6 +44,14 @@ import java.util.logging.Level;
 
 /**
  * Main Arena module facade: definitions, parties, runs, inventory, rewards, boards, crash recovery.
+ *
+ * <p><b>Scope (Phase 1):</b> arenas and dungeons run on this server's <b>main world</b>
+ * only — the world named by {@code arena.main_world}, or the first loaded world when
+ * that key is blank (the plugin's own dedicated arena world is also accepted when
+ * {@code arena.world.enabled} is set). Binding floors or spawns in any other world is
+ * refused. Cross-world, cross-server, and cross-state arenas/dungeons are not
+ * available yet — {@code network.arenas.publish} defaults off so nothing advertises
+ * or routes runs across servers by default.
  */
 public final class ArenaService {
 
@@ -83,6 +91,8 @@ public final class ArenaService {
     private final Object lobbyTickerLock = new Object();
     private volatile Object hudTicker;
     private final Object hudTickerLock = new Object();
+    private volatile Object storagePruneTicker;
+    private final Object storagePruneTickerLock = new Object();
 
     public ArenaService(AegisGuard plugin) {
         this.plugin = plugin;
@@ -244,6 +254,8 @@ public final class ArenaService {
         loadRewards();
         loadPendingRecoveries();
         loadActiveRunsJournal();
+        pruneStaleStorage();
+        ensureStoragePruneTicker();
         dirty = false;
         dirtyStats = false;
         dirtyRewards = false;
@@ -267,6 +279,82 @@ public final class ArenaService {
     }
 
     public void markDirty() { dirty = true; }
+
+    // ------------------------------------------------------------------
+    // Main-world scope (Phase 1 — see class Javadoc)
+    // ------------------------------------------------------------------
+
+    /**
+     * The server's main world: {@code arena.main_world}, or the first loaded
+     * world when the key is blank.
+     */
+    public String mainWorldName() {
+        String configured = plugin.getConfig().getString("arena.main_world", "");
+        if (configured != null && !configured.isBlank()) return configured.trim();
+        return Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0).getName();
+    }
+
+    /**
+     * Arenas may only bind floors/spawns on the main world (or the plugin's own
+     * dedicated arena world when {@code arena.world.enabled}). Everything else
+     * is refused — cross-world arenas are a later-version feature.
+     */
+    public boolean isArenaWorldAllowed(String worldName) {
+        if (worldName == null || worldName.isBlank()) return false;
+        String main = mainWorldName();
+        if (main != null && worldName.equalsIgnoreCase(main)) return true;
+        com.aegisguard.arena.ArenaWorldService ws = plugin.arenaWorld();
+        return ws != null && ws.isEnabled() && worldName.equalsIgnoreCase(ws.worldName());
+    }
+
+    public boolean isArenaWorldAllowed(Location loc) {
+        return loc != null && loc.getWorld() != null && isArenaWorldAllowed(loc.getWorld().getName());
+    }
+
+    // ------------------------------------------------------------------
+    // Storage pruning (arena.storage.*)
+    // ------------------------------------------------------------------
+
+    /**
+     * Bounded-growth sweep: pending-recovery rows expire after
+     * {@code arena.storage.retention_days} (players who never return no longer
+     * resurrect stale run state) and leaderboard history older than the same
+     * window is dropped. Runs once at startup via {@link #load()} and then
+     * daily through {@link #ensureStoragePruneTicker()}.
+     */
+    public synchronized void pruneStaleStorage() {
+        long days = Math.max(1L, plugin.getConfig().getLong("arena.storage.retention_days", 30L));
+        long cutoff = System.currentTimeMillis() - days * 86_400_000L;
+        int droppedRecoveries = 0;
+        var it = pendingRecoveries.entrySet().iterator();
+        while (it.hasNext()) {
+            ArenaPendingRecovery rec = it.next().getValue();
+            if (rec == null || rec.getCreatedAt() < cutoff
+                    || (rec.getStatus() == ArenaPendingRecovery.Status.COMPLETE
+                        && rec.getCreatedAt() < System.currentTimeMillis() - 86_400_000L)) {
+                it.remove();
+                droppedRecoveries++;
+            }
+        }
+        int droppedRecords = leaderboard.pruneOlderThan(cutoff);
+        if (droppedRecoveries > 0) dirtyPending = true;
+        if (droppedRecords > 0) dirtyStats = true;
+        if (droppedRecoveries > 0 || droppedRecords > 0) {
+            plugin.getLogger().info("[Arena] Storage prune: removed " + droppedRecoveries
+                    + " stale recoveries, " + droppedRecords + " leaderboard records"
+                    + " (retention " + days + "d).");
+        }
+    }
+
+    private void ensureStoragePruneTicker() {
+        if (storagePruneTicker != null) return;
+        synchronized (storagePruneTickerLock) {
+            if (storagePruneTicker == null) {
+                storagePruneTicker = scheduler.runGlobalRepeating(
+                        this::pruneStaleStorage, 72_000L, 72_000L); // hourly, cheap sweep
+            }
+        }
+    }
 
     private void loadDefinitions() {
         definitions.clear();
@@ -406,6 +494,7 @@ public final class ArenaService {
                 if (playerId == null || runId == null || path == null) continue;
                 ArenaSpawnPoint lobby = readSpawn(sec.getConfigurationSection("lobby"));
                 ArenaPendingRecovery rec = new ArenaPendingRecovery(playerId, runId, path, lobby);
+                rec.setCreatedAt(sec.getLong("createdAt", 0L));
                 rec.setOriginServer(sec.getString("origin"));
                 rec.setArenaId(sec.getString("arenaId"));
                 if ("COMPLETE".equalsIgnoreCase(sec.getString("status"))) {
@@ -428,6 +517,7 @@ public final class ArenaService {
                 out.set(base + ".runId", rec.getRunId().toString());
                 out.set(base + ".snapshotPath", rec.getSnapshotPath());
                 out.set(base + ".status", rec.getStatus().name());
+                out.set(base + ".createdAt", rec.getCreatedAt());
                 out.set(base + ".appliedToken", rec.getAppliedToken());
                 out.set(base + ".origin", rec.getOriginServer());
                 out.set(base + ".arenaId", rec.getArenaId());
@@ -1601,6 +1691,31 @@ public final class ArenaService {
         scheduler.runForEntityLater(player, () -> handleReconnectBody(player), 1L);
     }
 
+    /**
+     * Respawn routing for run participants: eliminated players (or anyone the
+     * run still tracks) land on the arena's exit/lobby spawn, never a bed or
+     * world spawn that would strand them mid-run or outside the seal.
+     */
+    public void handleRespawn(Player player) {
+        if (player == null) return;
+        ArenaRun run = getRunForPlayer(player.getUniqueId());
+        if (run == null) return;
+        ArenaParticipant part = run.getParticipant(player.getUniqueId());
+        if (part == null) return;
+        if (part.getState() != ParticipantState.ELIMINATED
+                && part.getState() != ParticipantState.DISCONNECTED) return;
+        ArenaDefinition def = getArena(run.getArenaId());
+        ArenaSpawnPoint dest = def == null ? null : def.getExitSpawn();
+        if (dest == null || !dest.hasWorldIdentity()) return;
+        scheduler.runForEntity(player, () -> {
+            World w = dest.worldId() != null ? Bukkit.getWorld(dest.worldId()) : null;
+            if (w == null && dest.worldName() != null) w = Bukkit.getWorld(dest.worldName());
+            if (w == null) return;
+            teleportAllow.add(player.getUniqueId());
+            player.teleportAsync(new Location(w, dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch()));
+        });
+    }
+
     private void handleReconnectBody(Player player) {
         if (player == null || !player.isOnline()) return;
         applyPendingRecovery(player);
@@ -2208,6 +2323,7 @@ public final class ArenaService {
         if (player == null) return fail("arena_invalid_player");
         ArenaDefinition def = getArena(arenaId);
         if (def == null) return fail("arena_unknown");
+        if (!isArenaWorldAllowed(player.getLocation())) return fail("arena_main_world_only");
         Plot plot = plugin.store() == null ? null : plugin.store().getPlotAt(player.getLocation());
         if (plot == null) return fail("arena_stand_in_plot");
         if (plot.getPlotId().equals(def.getArenaPlotId())
@@ -2242,6 +2358,7 @@ public final class ArenaService {
         if (player == null) return fail("arena_invalid_player");
         ArenaDefinition def = getArena(arenaId);
         if (def == null) return fail("arena_unknown");
+        if (!isArenaWorldAllowed(player.getLocation())) return fail("arena_main_world_only");
         Plot plot = plugin.store() == null ? null : plugin.store().getPlotAt(player.getLocation());
         if (plot == null) return fail("arena_stand_in_plot");
         if (lobby) def.setLobbyPlotId(plot.getPlotId());
@@ -2255,6 +2372,7 @@ public final class ArenaService {
         ArenaDefinition def = getArena(arenaId);
         if (def == null) return fail("arena_unknown");
         Location loc = player.getLocation();
+        if (!isArenaWorldAllowed(loc)) return fail("arena_main_world_only");
         ArenaSpawnPoint sp = new ArenaSpawnPoint(
                 loc.getWorld() == null ? null : loc.getWorld().getUID(),
                 loc.getWorld() == null ? null : loc.getWorld().getName(),

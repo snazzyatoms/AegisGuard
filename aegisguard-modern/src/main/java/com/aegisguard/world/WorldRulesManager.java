@@ -7,7 +7,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class WorldRulesManager {
@@ -166,6 +168,39 @@ public class WorldRulesManager {
             case "entry" -> set.entry;
             default -> true;
         };
+    }
+
+    /**
+     * Compact per-world rules digest published in the network registry
+     * heartbeat (#80.9) — e.g. {@code "world:claims,pvp;spawn:claims"} — so
+     * other backends can surface each server's rules in network listings.
+     * Worlds without explicit overrides are omitted; capped at 240 chars.
+     */
+    public String summaryString() {
+        StringBuilder sb = new StringBuilder();
+        rules.forEach((world, set) -> {
+            if (sb.length() >= 240) return;
+            if (sb.length() > 0) sb.append(';');
+            sb.append(world).append(':').append(flagList(set));
+        });
+        String s = sb.toString();
+        return s.length() > 240 ? s.substring(0, 240) : s;
+    }
+
+    private static String flagList(WorldRuleSet s) {
+        List<String> on = new ArrayList<>(11);
+        if (s.allowClaims) on.add("claims");
+        if (s.pvp) on.add("pvp");
+        if (s.mobs) on.add("mobs");
+        if (s.containers) on.add("containers");
+        if (s.pets) on.add("pets");
+        if (s.farms) on.add("farms");
+        if (s.animals) on.add("animals");
+        if (s.redstone) on.add("redstone");
+        if (s.vehicles) on.add("vehicles");
+        if (s.fly) on.add("fly");
+        if (s.entry) on.add("entry");
+        return String.join(",", on);
     }
 
     // --- Data Container ---

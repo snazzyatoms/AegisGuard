@@ -14,6 +14,7 @@ public final class ArenaPendingRecovery {
     private final UUID runId;
     private final String snapshotPath;
     private final ArenaSpawnPoint lobbyDestination;
+    private volatile long createdAt = System.currentTimeMillis();
     private volatile Status status = Status.PENDING;
     private volatile String appliedToken;
     /** Backend the player arrived from on a cross-server run (null for local). */
@@ -31,6 +32,10 @@ public final class ArenaPendingRecovery {
     public UUID getPlayerId() { return playerId; }
     public UUID getRunId() { return runId; }
     public String getSnapshotPath() { return snapshotPath; }
+    public long getCreatedAt() { return createdAt; }
+    public void setCreatedAt(long createdAt) {
+        if (createdAt > 0L) this.createdAt = createdAt;
+    }
     public ArenaSpawnPoint getLobbyDestination() { return lobbyDestination; }
     public Status getStatus() { return status; }
 

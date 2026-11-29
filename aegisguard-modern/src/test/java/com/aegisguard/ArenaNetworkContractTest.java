@@ -49,7 +49,8 @@ class ArenaNetworkContractTest {
         Map<String, Object> network = (Map<String, Object>) config.get("network");
         Map<String, Object> arenas = (Map<String, Object>) network.get("arenas");
         assertTrue(arenas != null, "network.arenas must be declared");
-        assertEquals(Boolean.TRUE, arenas.get("publish"));
+        assertEquals(Boolean.FALSE, arenas.get("publish"),
+                "cross-server arena publishing stays opt-in — nothing routes remotely by default");
         Map<String, Object> ret = (Map<String, Object>) network.get("arena_return");
         assertTrue(ret != null && ret.containsKey("fallback_server"),
                 "network.arena_return.fallback_server must exist for offline-origin returns");

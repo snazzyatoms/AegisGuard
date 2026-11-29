@@ -215,6 +215,15 @@ public final class PartyService implements Listener {
         if (party.isEmpty()) {
             parties.remove(party.getPartyId());
         }
+        // Arena bridge: a member who leaves, is kicked, or is disbanded mid-run
+        // must come out of the run too — same path as /ag arena leave.
+        if (plugin.arena() != null) {
+            com.aegisguard.arena.ArenaRun run = plugin.arena().getRunForPlayer(playerId);
+            Player online = Bukkit.getPlayer(playerId);
+            if (run != null && online != null && online.isOnline()) {
+                plugin.arena().eliminate(online, run, "leave");
+            }
+        }
         refreshSidebar();
         saveAsync();
         publishRoster(party);

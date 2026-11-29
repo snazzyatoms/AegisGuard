@@ -743,7 +743,8 @@ public class PlayerGUI {
                         placeholders = Vars.of();
                     }
                 }
-                Text.actionBar(player, plugin.gui().tr(player, key, fallback, placeholders));
+                // Center-screen popup — action bar renders behind an open inventory.
+                Text.title(player, plugin.gui().tr(player, key, fallback, placeholders), "", 0, 40, 10);
                 open(player, Page.EXPLORE);
                 return true;
             }

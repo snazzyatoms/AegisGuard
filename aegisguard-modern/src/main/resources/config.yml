@@ -679,7 +679,9 @@ network:
   arenas:
     # Advertise this backend's arena definitions in the shared registry so
     # other servers can list them and players can hop over to join a run.
-    publish: true
+    # Off by default: cross-server arena runs are not available yet (Phase 1
+    # is main-world only) — leave off until that lands in a later version.
+    publish: false
 
   arena_return:
     # Where an arena participant lands when their origin backend went offline
@@ -2727,6 +2729,12 @@ roles:
 arena:
   # Master switch for the cooperative dungeon module (modules.arena).
   enabled: true
+  # Phase 1 scope: arenas and dungeons run on this server's MAIN WORLD only.
+  # Cross-world, cross-server, and cross-state arena/dungeon support is
+  # planned for a later AegisGuard version and is not available yet.
+  # Which world counts as "main": the world name, or blank for the first
+  # loaded world (the server's primary world).
+  main_world: ""
   # Seconds a disconnected player's slot stays reserved in a live run.
   disconnect_grace_seconds: 60
   # Allow joining a run after it has already started.
@@ -2796,6 +2804,11 @@ arena:
     backup_count: 5
     # Days a closed run's record is kept before archival.
     archive_closed_runs_after_days: 14
+  storage:
+    # Days pending-recovery rows and leaderboard records are kept before the
+    # hourly prune deletes them. Keeps arena-pending-recovery.yml and
+    # arena-stats.yml bounded on long-running servers.
+    retention_days: 30
   inventory:
     # SAVE_AND_RESTORE returns player inventories after a PvE run.
     default_policy_pve: SAVE_AND_RESTORE

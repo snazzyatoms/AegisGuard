@@ -17,9 +17,12 @@ import org.bukkit.event.entity.EntityTeleportEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -85,6 +88,30 @@ public final class ArenaListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         if (!service.isEnabled()) return;
         service.handleDisconnect(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onKick(PlayerKickEvent event) {
+        if (!service.isEnabled()) return;
+        service.handleDisconnect(event.getPlayer());
+    }
+
+    /** Leaving the arena world mid-run counts as a withdrawal. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onChangedWorld(PlayerChangedWorldEvent event) {
+        if (!service.isEnabled()) return;
+        Player player = event.getPlayer();
+        ArenaRun run = service.getRunForPlayer(player.getUniqueId());
+        if (run == null || run.getState().isTerminal() || run.isCleanupDone()) return;
+        if (service.hasTeleportAllow(player.getUniqueId())) return;
+        service.eliminate(player, run, "leave");
+    }
+
+    /** Respawn on the run's exit point instead of the player's bed/spawn. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onRespawn(PlayerRespawnEvent event) {
+        if (!service.isEnabled()) return;
+        service.handleRespawn(event.getPlayer());
     }
 
     @EventHandler

@@ -97,6 +97,29 @@ After updating, verify:
 
 ---
 
+## Running a Multi-Server Network (BungeeCord / Velocity)
+
+AegisGuard's cross-server features (unified claims, relayed chat channels, network parties, plot discovery) work without any proxy plugin messages — the backends talk through a **shared SQL database**.
+
+### Prerequisites
+
+- **`storage.backend: mysql` or `mariadb`** — YML and SQLite are per-server and cannot network. Every backend points at the *same* database.
+- **A unique `network.server_name`** per backend (must match the proxy's registered server names for `/ag travel` hops).
+- **`network.enabled: true`** on every backend you want linked.
+
+### Proxy settings
+
+- **Velocity:** no special config needed — AegisGuard does not use plugin-message channels, so `bungee-plugin-message-channel` can stay at its default (`true` is still recommended for other plugins).
+- **BungeeCord:** nothing to enable; the shared database carries everything.
+
+### If the shared database goes down
+
+Backends keep running — claims, menus, and local features degrade gracefully. Network features (cross-server chat relay, roster sync, arrivals) pause, and `/agadmin network` shows a `Store degraded` line with the failure count. Events published while a backend is down are picked up when it reconnects — nothing is silently dropped. Check `/agadmin network` for the `Event bus lag` line: a rising value means that backend is falling behind on the shared event bus.
+
+### Mixed versions
+
+All backends should run the same AegisGuard build. If `/agadmin network` warns about a **protocol mismatch**, update the older backends — events from incompatible builds are dropped (with a log warning) instead of corrupting shared data.
+
 ## Fresh Install Checklist
 
 - [ ] Java 21+ is installed on the host

@@ -258,7 +258,7 @@ final class SocialCommands extends CommandBase {
                     sendKey(p, "group_amount_positive", "&cAmount must be greater than 0.");
                     return;
                 }
-                if (!plugin.eco().withdraw(p, amount, CurrencyType.VAULT)) {
+                if (!plugin.eco().withdraw(p, amount, CurrencyType.VAULT, false)) {
                     sendKey(p, "group_insufficient_funds", "&cYou do not have enough money for that deposit.");
                     return;
                 }

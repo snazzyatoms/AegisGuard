@@ -293,7 +293,7 @@ public class MyRentalsGUI {
 
     private void executePlotRenewLocked(Player player, Plot plot, TerritoryLifeService.RentalContract contract) {
         OfflinePlayer owner = Bukkit.getOfflinePlayer(contract.ownerId());
-        if (!plugin.eco().withdraw(player, contract.rent(), CurrencyType.VAULT)) {
+        if (!plugin.eco().withdraw(player, contract.rent(), CurrencyType.VAULT, false)) {
             plugin.effects().playError(player);
             send(player, "rental_contract_need_funds",
                     "&cYou need {AMOUNT} to renew."

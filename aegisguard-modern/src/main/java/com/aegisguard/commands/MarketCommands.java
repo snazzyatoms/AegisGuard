@@ -76,6 +76,85 @@ final class MarketCommands extends CommandBase {
         sendKey(p, "market-not-for-sale", "&e✔ Claim listing removed.");
     }
 
+    /**
+     * /ag auction            -> browse GUI
+     * /ag auction start <price> -> list the claim you're standing in
+     * /ag auction cancel     -> end your listing (escrowed bid is refunded)
+     */
+    void handleAuction(Player p, String[] args) {
+        if (plugin.auctions() == null || !plugin.auctions().isEnabled()) {
+            sendKey(p, "auction_disabled", "&cAuctions are disabled on this server.");
+            return;
+        }
+        if (args.length < 2) {
+            plugin.gui().auction().open(p, 0);
+            return;
+        }
+        String sub = args[1].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "start", "list", "create" -> handleAuctionStart(p, args);
+            case "cancel", "end", "stop" -> handleAuctionCancel(p);
+            default -> plugin.gui().auction().open(p, 0);
+        }
+    }
+
+    private void handleAuctionStart(Player p, String[] args) {
+        Plot plot = plugin.store().getPlotAt(p.getLocation());
+        if (plot == null || !plot.isOwner(p)) {
+            sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
+            return;
+        }
+        if (plot.isServerZone() || plot.isGroupPlot() || plot.isForSale() || plot.isForRent() || plot.hasActiveRental()
+                || plot.isForAuction()
+                || plot.getZones().stream().anyMatch(zone -> zone.isRented() || zone.isListedForRent())) {
+            sendKey(p, "market-listing-conflict", "&cThis plot cannot be listed while another ownership or market state is active.");
+            return;
+        }
+        if (args.length < 3) {
+            sendKey(p, "auction_start_usage", "&cUsage: /ag auction start <starting bid>");
+            return;
+        }
+        double startPrice;
+        try {
+            startPrice = Double.parseDouble(args[2]);
+            if (!Double.isFinite(startPrice) || startPrice <= 0) {
+                sendKey(p, "price_must_positive", "&cPrice must be positive.");
+                return;
+            }
+        } catch (NumberFormatException e) {
+            sendKey(p, "invalid_number", "&cInvalid number.");
+            return;
+        }
+        long endAt = System.currentTimeMillis() + plugin.auctions().durationMillis();
+        plot.setAuctionStartPrice(startPrice);
+        plot.setCurrentBid(0, null);
+        plot.setAuctionEndTime(endAt);
+        plot.setForAuction(true);
+        plugin.store().savePlot(plot);
+        plugin.store().setDirty(true);
+
+        String formatted = plugin.eco() != null && plugin.eco().isVaultEnabled()
+                ? plugin.eco().format(startPrice, CurrencyType.VAULT)
+                : String.valueOf(startPrice);
+        long days = Math.max(1L, (endAt - System.currentTimeMillis()) / 86_400_000L);
+        sendKey(p, "auction_listed", "&a✔ Claim listed on auction: opening bid &6{PRICE}&a, ends in &e{DAYS}&a day(s).",
+                Vars.of("PRICE", formatted, "DAYS", String.valueOf(days)));
+    }
+
+    private void handleAuctionCancel(Player p) {
+        Plot plot = plugin.store().getPlotAt(p.getLocation());
+        if (plot == null || !plot.isForAuction()) {
+            sendKey(p, "auction_not_listed", "&eThis claim is not on auction.");
+            return;
+        }
+        if (!plot.isOwner(p) && !plugin.isAdmin(p)) {
+            sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
+            return;
+        }
+        plugin.auctions().cancelAuction(plot);
+        sendKey(p, "auction_cancelled", "&e✔ Auction ended; the highest bid was refunded.");
+    }
+
     void openMarketMenu(Player p, String[] args) {
         Plot plot = plugin.store().getPlotAt(p.getLocation());
         boolean canUseLocal = plot != null

@@ -741,7 +741,7 @@ public class ExpansionRequestManager {
             return ExpansionChargeSource.TREASURY;
         }
         if (onlinePlayer != null) {
-            return plugin.eco().withdraw(onlinePlayer, amount, type) ? ExpansionChargeSource.PLAYER : ExpansionChargeSource.NONE;
+            return plugin.eco().withdraw(onlinePlayer, amount, type, false) ? ExpansionChargeSource.PLAYER : ExpansionChargeSource.NONE;
         }
         if (plugin.cfg().useVault() && plugin.vault() != null && plugin.vault().charge(requester, amount)) {
             return ExpansionChargeSource.PLAYER;

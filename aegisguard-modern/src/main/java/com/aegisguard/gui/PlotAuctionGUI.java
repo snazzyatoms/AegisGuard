@@ -272,6 +272,11 @@ public class PlotAuctionGUI {
             return;
         }
         try {
+            if (plugin.auctions() != null && plugin.auctions().isEnded(plot)) {
+                plugin.msg().send(bidder, "auction-ended");
+                plugin.effects().playError(bidder);
+                return;
+            }
             if (bidder.getUniqueId().equals(plot.getCurrentBidder())) {
                 plugin.msg().send(bidder, "auction-already-highest");
                 plugin.effects().playError(bidder);
@@ -283,9 +288,12 @@ public class PlotAuctionGUI {
             double currentBid = plot.getCurrentBid();
             java.util.UUID currentBidder = plot.getCurrentBidder();
             double minIncrease = plugin.cfg().raw().getDouble("auction.min_bid_increase", 100.0);
-            double newBid = (currentBid == 0) ? minIncrease : currentBid + minIncrease;
+            // First bid must clear the listing's start price, not just the raise.
+            double newBid = currentBidder == null
+                    ? Math.max(plot.getAuctionStartPrice(), minIncrease)
+                    : currentBid + minIncrease;
 
-            if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT)) {
+            if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT, false)) {
                 plugin.msg().send(bidder, "need_vault",
                         Vars.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
                 plugin.effects().playError(bidder);

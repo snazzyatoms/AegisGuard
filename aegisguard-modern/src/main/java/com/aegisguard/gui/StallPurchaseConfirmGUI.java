@@ -32,16 +32,23 @@ public class StallPurchaseConfirmGUI {
         private final Plot plot;
         private final String stallKey;
         private final int chestSlot;
+        private final MarketStall.StallListing expectedListing;
+        private final ItemStack expectedItem;
 
-        public StallBuyConfirmHolder(Plot plot, String stallKey, int chestSlot) {
+        public StallBuyConfirmHolder(Plot plot, String stallKey, int chestSlot,
+                                     MarketStall.StallListing expectedListing, ItemStack expectedItem) {
             this.plot = plot;
             this.stallKey = stallKey;
             this.chestSlot = chestSlot;
+            this.expectedListing = expectedListing;
+            this.expectedItem = expectedItem;
         }
 
         public Plot getPlot() { return plot; }
         public String getStallKey() { return stallKey; }
         public int getChestSlot() { return chestSlot; }
+        public MarketStall.StallListing getExpectedListing() { return expectedListing; }
+        public ItemStack getExpectedItem() { return expectedItem; }
 
         @Override
         public Inventory getInventory() { return null; }
@@ -55,8 +62,14 @@ public class StallPurchaseConfirmGUI {
         ItemStack stock = source == null || chestSlot < 0 || chestSlot >= source.getSize()
                 ? null : source.getItem(chestSlot);
 
+        // Snapshot the offer the buyer is confirming; the purchase re-checks these
+        // values at click time so the seller cannot bait-and-switch mid-confirm.
+        MarketStall.StallListing expectedListing = listing == null ? null
+                : new MarketStall.StallListing(listing.getPrice(), listing.getCurrency(), listing.getBundleAmount());
+        ItemStack expectedItem = stock == null || stock.getType().isAir() ? null : stock.clone();
+
         Inventory inv = Bukkit.createInventory(
-                new StallBuyConfirmHolder(plot, stall.getStorageKey(), chestSlot),
+                new StallBuyConfirmHolder(plot, stall.getStorageKey(), chestSlot, expectedListing, expectedItem),
                 27,
                 plugin.gui().title(player, "stall_buy_confirm_title", "&6Confirm Purchase")
         );
@@ -138,7 +151,9 @@ public class StallPurchaseConfirmGUI {
             return;
         }
 
-        TradeStallService.Result result = plugin.tradeStalls().purchase(player, plot, stall, holder.getChestSlot());
+        TradeStallService.Result result = plugin.tradeStalls().purchase(
+                player, plot, stall, holder.getChestSlot(),
+                holder.getExpectedListing(), holder.getExpectedItem());
         if (result.ok()) {
             plugin.effects().playConfirm(player);
             send(player, "market_stall_purchase_success", "&aPurchase complete.");
@@ -157,6 +172,7 @@ public class StallPurchaseConfirmGUI {
             case INSUFFICIENT_FUNDS -> "market_stall_insufficient_funds";
             case CURRENCY_UNAVAILABLE -> "market_stall_currency_unavailable";
             case STALL_INACTIVE -> "market_stall_inactive";
+            case LISTING_CHANGED -> "market_stall_listing_changed";
             case DISABLED -> "market_stall_disabled";
             case BUSY -> "market_stall_purchase_busy";
             default -> "market_stall_generic_error";

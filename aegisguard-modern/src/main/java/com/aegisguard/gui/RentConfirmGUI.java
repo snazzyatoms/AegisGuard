@@ -4,6 +4,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -217,7 +218,13 @@ public class RentConfirmGUI {
         }
 
         switch (holder.getAction()) {
-            case PLOT_RENT -> plugin.gui().market().executeRent(player, plot);
+            case PLOT_RENT -> {
+                if (!plotRentQuoteValid(holder, plot)) {
+                    rejectChangedQuote(player, holder);
+                    return;
+                }
+                plugin.gui().market().executeRent(player, plot);
+            }
             case PLOT_RENEW -> plugin.gui().myRentals().executePlotRenew(player, plot);
             case PLOT_CANCEL -> plugin.gui().myRentals().executePlotCancel(player, plot);
             case ZONE_LEAVE -> {
@@ -236,10 +243,44 @@ public class RentConfirmGUI {
                     send(player, "rent_confirm_missing", "&cThat listing is no longer available.");
                     return;
                 }
+                if (!zoneRentQuoteValid(holder, zone)) {
+                    rejectChangedQuote(player, holder);
+                    return;
+                }
                 boolean extend = holder.getAction() == Action.ZONE_EXTEND;
                 plugin.gui().zoneBrowse().executeRentOrExtend(player, plot, zone, extend);
             }
         }
+    }
+
+    /**
+     * The renter confirmed a quoted rent/deposit/term; an owner may edit the live
+     * listing while the screen is open. Re-check the exact values before any money
+     * moves so the charge can never differ from the quote.
+     */
+    private boolean plotRentQuoteValid(RentConfirmHolder holder, Plot plot) {
+        if (plot == null || !plot.isForRent() || plot.getRentPrice() != holder.getRent()) return false;
+        int defaultDays = Math.max(1, plugin.cfg().raw().getInt("full_plot_renting.duration_days", 7));
+        TerritoryLifeService.RentalOffer offer = plugin.territoryLife() == null ? null
+                : plugin.territoryLife().offer(plot.getPlotId());
+        if (offer != null) {
+            return offer.deposit() == holder.getDeposit()
+                    && offer.termDays() == holder.getDays();
+        }
+        return holder.getDeposit() <= 0.0D && holder.getDays() == defaultDays;
+    }
+
+    private boolean zoneRentQuoteValid(RentConfirmHolder holder, Zone zone) {
+        if (zone == null || zone.getRentPrice() != holder.getRent()) return false;
+        if (holder.getAction() == Action.ZONE_EXTEND) return true;
+        return resolveZoneDeposit(zone) == holder.getDeposit();
+    }
+
+    private void rejectChangedQuote(Player player, RentConfirmHolder holder) {
+        plugin.effects().playError(player);
+        send(player, "rent_confirm_price_changed",
+                "&cThe listing terms changed before you confirmed. Review the new offer and try again.");
+        goBack(player, holder);
     }
 
     private void goBack(Player player, RentConfirmHolder holder) {

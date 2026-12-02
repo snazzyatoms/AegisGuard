@@ -39,6 +39,7 @@ public class TradeStallService {
         INSUFFICIENT_FUNDS,
         CURRENCY_UNAVAILABLE,
         STALL_INACTIVE,
+        LISTING_CHANGED,
         BUSY,
         ERROR
     }
@@ -122,6 +123,16 @@ public class TradeStallService {
     }
 
     public Result purchase(@Nullable Player buyer, @Nullable Plot plot, @Nullable MarketStall stall, int chestSlot) {
+        return purchase(buyer, plot, stall, chestSlot, null, null);
+    }
+
+    /**
+     * Purchase that also verifies the live listing and slot contents still match the
+     * values the buyer confirmed. {@code expectedListing} is a snapshot copy (the live
+     * listing object is mutable); {@code expectedItem} is compared with {@link ItemStack#isSimilar}.
+     */
+    public Result purchase(@Nullable Player buyer, @Nullable Plot plot, @Nullable MarketStall stall, int chestSlot,
+                           @Nullable MarketStall.StallListing expectedListing, @Nullable ItemStack expectedItem) {
         if (buyer == null || plot == null || stall == null) {
             return new Result(ResultType.INVALID, "&cThis TradeStall could not be processed.");
         }
@@ -130,7 +141,7 @@ public class TradeStallService {
             return new Result(ResultType.BUSY, "&eThat listing is already being purchased. Try again.");
         }
         try {
-            return purchaseLocked(buyer, plot, stall, chestSlot);
+            return purchaseLocked(buyer, plot, stall, chestSlot, expectedListing, expectedItem);
         } finally {
             purchaseLocks.remove(lockKey);
         }
@@ -145,7 +156,9 @@ public class TradeStallService {
         return purchaseLocks.containsKey(lockKey(stall, chestSlot));
     }
 
-    private Result purchaseLocked(Player buyer, Plot plot, MarketStall stall, int chestSlot) {
+    private Result purchaseLocked(Player buyer, Plot plot, MarketStall stall, int chestSlot,
+                                  @Nullable MarketStall.StallListing expectedListing,
+                                  @Nullable ItemStack expectedItem) {
         if (!isEnabledFor(plot)) {
             return new Result(ResultType.DISABLED, "&cTradeStalls are disabled on this server.");
         }
@@ -184,6 +197,18 @@ public class TradeStallService {
         int bundleAmount = Math.max(1, listing.getBundleAmount());
         if (stack.getAmount() < bundleAmount) {
             return new Result(ResultType.OUT_OF_STOCK, "&cThat listing does not have enough stock right now.");
+        }
+
+        // Bait-and-switch guard: the seller may have edited the price, bundle, or
+        // slot contents while the buyer sat on the confirm screen.
+        if (expectedListing != null
+                && (listing.getPrice() != expectedListing.getPrice()
+                || listing.getCurrency() != expectedListing.getCurrency()
+                || listing.getBundleAmount() != expectedListing.getBundleAmount())) {
+            return new Result(ResultType.LISTING_CHANGED, "&cThat listing changed before you confirmed. Review the new offer and try again.");
+        }
+        if (expectedItem != null && !expectedItem.isSimilar(stack)) {
+            return new Result(ResultType.LISTING_CHANGED, "&cThat listing changed before you confirmed. Review the new offer and try again.");
         }
 
         if (!chargeBuyer(buyer, listing)) {

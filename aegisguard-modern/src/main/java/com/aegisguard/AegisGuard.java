@@ -126,6 +126,7 @@ public class AegisGuard extends JavaPlugin {
     private GroupManager groupManager;
     private MarketBridgeManager marketBridgeManager;
     private TradeStallService tradeStallService;
+    private com.aegisguard.market.PlotAuctionService plotAuctionService;
     private TerritoryLifeService territoryLifeService;
     private HorizonService horizonService;
     private LevelingListener levelingListener;
@@ -197,6 +198,7 @@ public class AegisGuard extends JavaPlugin {
     private Object mobBarrierTask;
     private Object claimBlockTask;
     private Object rentalExpiryTask;
+    private Object auctionSweepTask;
     private Object guestPassExpiryTask;
     private Object lockdownSweepTask;
     private Object scheduledSnapshotTask;
@@ -272,6 +274,8 @@ public class AegisGuard extends JavaPlugin {
     public TradeStallService tradeStalls() { return tradeStallService; }
     public TradeStallService getTradeStallService() { return tradeStallService; }
     public TerritoryLifeService territoryLife() { return territoryLifeService; }
+
+    public com.aegisguard.market.PlotAuctionService auctions() { return plotAuctionService; }
     public HorizonService horizons() { return horizonService; }
     public LevelingListener ascensionEffects() { return levelingListener; }
     public ConfigMigrationService configMigration() { return configMigration; }
@@ -507,6 +511,7 @@ public class AegisGuard extends JavaPlugin {
         vault = new VaultHook(this);
         ecoManager = new EconomyManager(this);
         territoryLifeService = new TerritoryLifeService(this);
+        plotAuctionService = new com.aegisguard.market.PlotAuctionService(this);
         horizonService = new HorizonService(this);
         api = new DefaultAegisGuardAPI(this);
 
@@ -596,6 +601,7 @@ public class AegisGuard extends JavaPlugin {
         }
         Bukkit.getPluginManager().registerEvents(guestPassService, this);
         Bukkit.getPluginManager().registerEvents(safeTravelService, this);
+        Bukkit.getPluginManager().registerEvents(territoryLifeService, this);
         Bukkit.getPluginManager().registerEvents(protection, this);
         registerSanctuaryExhaustionListener();
         registerPaperMobBoundaryListener();
@@ -637,6 +643,7 @@ public class AegisGuard extends JavaPlugin {
         startMobBarrierTask();
         startClaimBlockTask();
         startRentalExpiryTask();
+        startAuctionSweepTask();
         startGuestPassExpiryTask();
         startLockdownSweepTask();
         startScheduledSnapshotTask();
@@ -1420,6 +1427,7 @@ public class AegisGuard extends JavaPlugin {
         mobBarrierTask = null;
         claimBlockTask = null;
         rentalExpiryTask = null;
+        auctionSweepTask = null;
         guestPassExpiryTask = null;
         lockdownSweepTask = null;
         scheduledSnapshotTask = null;
@@ -1435,6 +1443,7 @@ public class AegisGuard extends JavaPlugin {
         startMobBarrierTask();
         startClaimBlockTask();
         startRentalExpiryTask();
+        startAuctionSweepTask();
         startGuestPassExpiryTask();
         startLockdownSweepTask();
         startScheduledSnapshotTask();
@@ -1501,6 +1510,17 @@ public class AegisGuard extends JavaPlugin {
                 }
             }
         }, 20L, 1_200L);
+    }
+
+    private void startAuctionSweepTask() {
+        auctionSweepTask = runGlobalRepeating(() -> {
+            if (plotAuctionService == null || !plotAuctionService.isEnabled()) return;
+            try {
+                plotAuctionService.settleExpired();
+            } catch (Throwable t) {
+                getLogger().warning("[Auctions] Settlement sweep failed: " + t.getMessage());
+            }
+        }, 100L, 1_200L);
     }
 
     private void startGuestPassExpiryTask() {
@@ -1621,7 +1641,8 @@ public class AegisGuard extends JavaPlugin {
         Object[] tasks = {
                 autoSaveTask, upkeepTask, wildernessRevertTask, mobBarrierTask, claimBlockTask,
                 rentalExpiryTask, guestPassExpiryTask, lockdownSweepTask, scheduledSnapshotTask,
-                automaticPlayerBackupTask, arenaTickTask, caravanTickTask, gatheringTickTask};
+                automaticPlayerBackupTask, arenaTickTask, caravanTickTask, gatheringTickTask,
+                auctionSweepTask};
         for (Object task : tasks) cancelTaskReflectively(task);
     }
 

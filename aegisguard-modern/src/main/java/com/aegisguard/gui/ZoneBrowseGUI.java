@@ -279,8 +279,12 @@ public class ZoneBrowseGUI {
             if (!tryCharge(player, zone.getRentPrice())) {
                 return;
             }
+            if (!payOwner(plot, zone.getRentPrice())) {
+                refundPlayer(player, zone.getRentPrice(), "Refund after failed zone-extend owner payment");
+                send(player, "market-payment-failed", "&cPayment to the owner failed — you were refunded.");
+                return;
+            }
             zone.extendRent(rentalDurationMillis());
-            payOwner(plot, zone.getRentPrice());
             save(plot);
             plugin.effects().playConfirm(player);
             send(player, "zone_extend_success",
@@ -300,10 +304,14 @@ public class ZoneBrowseGUI {
         if (!tryCharge(player, total)) {
             return;
         }
+        if (!payOwner(plot, zone.getRentPrice())) {
+            refundPlayer(player, total, "Refund after failed zone-rent owner payment");
+            send(player, "market-payment-failed", "&cPayment to the owner failed — you were refunded.");
+            return;
+        }
 
         zone.setDeposit(deposit);
         zone.rentTo(player.getUniqueId(), rentalDurationMillis(), deposit);
-        payOwner(plot, zone.getRentPrice());
         plugin.territoryLife().rememberZoneDeposit(plot.getPlotId(), zone.getName(), deposit, deposit);
         save(plot);
         plugin.effects().playConfirm(player);
@@ -350,7 +358,7 @@ public class ZoneBrowseGUI {
 
     private boolean tryCharge(Player player, double amount) {
         if (amount <= 0.0D) return true;
-        if (plugin.eco().withdraw(player, amount, CurrencyType.VAULT)) {
+        if (plugin.eco().withdraw(player, amount, CurrencyType.VAULT, false)) {
             return true;
         }
 
@@ -360,24 +368,37 @@ public class ZoneBrowseGUI {
         return false;
     }
 
-    private void payOwner(Plot plot, double amount) {
-        if (plot == null || amount <= 0.0D) return;
+    /**
+     * Pays the rent onward to the plot owner (or credits group treasuries).
+     * Returns false when the payout could not be completed so the caller can
+     * refund the renter — a rent that reaches nobody must never be collected.
+     */
+    private boolean payOwner(Plot plot, double amount) {
+        if (plot == null || amount <= 0.0D) return true;
 
         if (plot.isGroupPlot()) {
             plot.setTreasuryBalance(plot.getTreasuryBalance() + amount);
             PlotGroup group = plugin.groups() == null ? null : plugin.groups().getGroup(plot.getGroupId());
             if (group != null) {
-                group.setTreasuryBalance(plot.getTreasuryBalance());
+                // Additive: a plot's balance must never overwrite the group's treasury.
+                group.addTreasuryFunds(amount);
                 plugin.groups().setDirty(true);
             }
-            return;
+            return true;
         }
 
-        if (plugin.vault() != null) {
-            try {
-                plugin.vault().deposit(Bukkit.getOfflinePlayer(plot.getOwner()), amount);
-            } catch (Throwable ignored) {
-            }
+        if (plugin.vault() == null) return false;
+        try {
+            return plugin.vault().deposit(Bukkit.getOfflinePlayer(plot.getOwner()), amount);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void refundPlayer(Player player, double amount, String reason) {
+        boolean refunded = plugin.vault() != null && plugin.vault().deposit(player, amount);
+        if (!refunded && plugin.territoryLife() != null) {
+            plugin.territoryLife().addSettlement(player.getUniqueId(), amount, reason);
         }
     }
 

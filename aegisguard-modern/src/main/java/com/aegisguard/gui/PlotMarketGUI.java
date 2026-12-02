@@ -352,7 +352,7 @@ public class PlotMarketGUI {
         boolean buyerCharged = false;
         boolean sellerPaid = false;
         try {
-        if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT)) {
+        if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, false)) {
             plugin.msg().send(buyer, "need_vault", Vars.of(
                     "AMOUNT", plugin.eco().format(price, CurrencyType.VAULT)
             ));
@@ -478,7 +478,7 @@ public class PlotMarketGUI {
         boolean ownerPaid = false;
         try {
             if (!Double.isFinite(total) || total <= 0.0D
-                    || !plugin.eco().withdraw(renter, total, CurrencyType.VAULT)) {
+                    || !plugin.eco().withdraw(renter, total, CurrencyType.VAULT, false)) {
                 plugin.msg().send(renter, "need_vault", Vars.of("AMOUNT", plugin.eco().format(total, CurrencyType.VAULT)));
                 return;
             }

@@ -296,7 +296,7 @@ public final class LevelingGUI {
         double cost = payment == Payment.MONEY ? moneyCost(nextLevel) : blockCost(nextLevel);
         Bounds expanded = validateExpansion(player, plot);
         if (expanded == Bounds.INVALID) return;
-        if (!plugin.eco().withdraw(player, cost, type)) {
+        if (!plugin.eco().withdraw(player, cost, type, false)) {
             send(player, "level_up_fail_cost", "&cYou do not have enough currency to ascend.", Vars.of());
             plugin.effects().playError(player);
             return;

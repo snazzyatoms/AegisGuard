@@ -494,6 +494,7 @@ public class ConvertToServerGUI {
 
         plot.setForSale(false, 0);
         plot.setForRent(false, 0);
+        if (plugin.auctions() != null) plugin.auctions().refundEscrow(plot, "Auction ended by server-zone conversion");
         plot.setForAuction(false);
         plot.clearPlayerAccess();
         if (plot.getZones() != null) {

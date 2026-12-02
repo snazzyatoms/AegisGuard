@@ -242,7 +242,7 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
 
             case "activity" -> market.handleActivity(p);
 
-            case "auction" -> plugin.gui().auction().open(p, 0);
+            case "auction" -> market.handleAuction(p, args);
 
             case "level" -> openLevelMenu(p);
 

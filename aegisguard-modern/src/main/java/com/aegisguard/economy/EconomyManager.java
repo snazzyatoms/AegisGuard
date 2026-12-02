@@ -26,8 +26,18 @@ public class EconomyManager {
     }
 
     public boolean has(Player p, double amount, CurrencyType type) {
+        return has(p, amount, type, true);
+    }
+
+    /**
+     * @param allowBypass {@code false} for player-to-player transfers and
+     *        refundable charges — a bypassed charge followed by a real payout
+     *        or refund would mint money. Only true server sinks (fees,
+     *        cosmetics, upgrades with no refund) may keep the free bypass.
+     */
+    public boolean has(Player p, double amount, CurrencyType type, boolean allowBypass) {
         if (p == null) return false;
-        if (p.hasPermission("aegis.admin.bypass")) return true;
+        if (allowBypass && p.hasPermission("aegis.admin.bypass")) return true;
         if (amount <= 0) return true;
         if (type == null) return false;
 
@@ -52,12 +62,22 @@ public class EconomyManager {
     }
 
     public boolean withdraw(Player p, double amount, CurrencyType type) {
+        return withdraw(p, amount, type, true);
+    }
+
+    /**
+     * @param allowBypass {@code false} for player-to-player transfers and
+     *        refundable charges — a bypassed charge followed by a real payout
+     *        or refund would mint money. Only true server sinks (fees,
+     *        cosmetics, upgrades with no refund) may keep the free bypass.
+     */
+    public boolean withdraw(Player p, double amount, CurrencyType type, boolean allowBypass) {
         if (p == null) return false;
-        if (p.hasPermission("aegis.admin.bypass")) return true;
+        if (allowBypass && p.hasPermission("aegis.admin.bypass")) return true;
         if (amount <= 0) return true;
         if (type == null) return false;
 
-        if (!has(p, amount, type)) return false;
+        if (!has(p, amount, type, allowBypass)) return false;
 
         final int intCost = toIntCost(amount);
         final long longCost = toLongCost(amount);

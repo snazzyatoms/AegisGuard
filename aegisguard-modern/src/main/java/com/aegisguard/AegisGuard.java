@@ -514,6 +514,8 @@ public class AegisGuard extends JavaPlugin {
         plotAuctionService = new com.aegisguard.market.PlotAuctionService(this);
         horizonService = new HorizonService(this);
         api = new DefaultAegisGuardAPI(this);
+        getServer().getServicesManager().register(AegisGuardAPI.class, api, this,
+                org.bukkit.plugin.ServicePriority.Normal);
 
         // --- COMMANDS ---
         PluginCommand cmd = getCommand("aegis");
@@ -858,6 +860,10 @@ public class AegisGuard extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // Expose the API facade to other plugins until shutdown begins.
+        try {
+            getServer().getServicesManager().unregister(AegisGuardAPI.class, api);
+        } catch (Throwable ignored) { }
         // Cancel tasks safely
         cancelRecurringTasks();
         if (snapshotManager != null) snapshotManager.shutdownOperations();

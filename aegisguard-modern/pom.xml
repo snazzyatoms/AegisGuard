@@ -227,6 +227,12 @@
                                 <include>com/aegisguard/economy/CurrencyType.class</include>
                                 <include>com/aegisguard/selection/Selection.class</include>
                                 <include>com/aegisguard/flags/TriState.class</include>
+                                <include>com/aegisguard/guestpass/GuestPass.class</include>
+                                <include>com/aegisguard/guestpass/GuestPass$*.class</include>
+                                <include>com/aegisguard/guestpass/GuestPassMode.class</include>
+                                <include>com/aegisguard/guestpass/GuestPassPreset.class</include>
+                                <include>com/aegisguard/alliance/AllianceAccess.class</include>
+                                <include>com/aegisguard/alliance/AllianceAccess$*.class</include>
                             </includes>
                             <excludes>
                                 <exclude>com/aegisguard/api/internal/**</exclude>

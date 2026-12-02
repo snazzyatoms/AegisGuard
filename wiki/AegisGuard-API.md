@@ -56,6 +56,19 @@ if (AegisGuardProvider.isAvailable()) {
 }
 ```
 
+AegisGuard also registers the facade as a standard Bukkit service, so plugins that prefer the Services Manager can use it directly:
+
+```java
+RegisteredServiceProvider<AegisGuardAPI> provider =
+        Bukkit.getServicesManager().getRegistration(AegisGuardAPI.class);
+
+if (provider != null) {
+    AegisGuardAPI api = provider.getProvider();
+}
+```
+
+Both entry points return the same live instance. The registration is removed during `onDisable`, so re-check availability on reloads.
+
 ---
 
 ## API Services
@@ -197,7 +210,15 @@ Since 1.4.0, `hasPermission(...)` already accounts for:
 - Active **Guest Passes**
 - Opt-in **Alliance Access** grants for the plot
 
-Alliance Access never grants `MANAGE` or `MANAGE_MEMBERS`. Guest Passes never overwrite permanent roles.
+Alliance Access never grants `MANAGE`, `MANAGE_MEMBERS`, or `MANAGE_FLAGS`. Guest Passes never overwrite permanent roles.
+
+Since 1.4.5, management is split into narrower capabilities exposed on `Plot`:
+
+- `plot.canManageFlags(uuid, plugin)` — required to open the Flags menu and change protection toggles (backed by the `MANAGE_FLAGS` role token).
+- `plot.canDelete(uuid, plugin)` — only the plot owner or elevated staff may delete/unclaim a plot; co-owners and stewards cannot.
+- `plot.hasElevatedManagementAccess(uuid, plugin)` — staff-level bypass used by admin tooling.
+
+Integrations should reuse these helpers instead of re-deriving role logic. Note that ownership reassignment (`store.changePlotOwner` on the plugin internals) now clears the previous owner's roles, member access, guest passes, bans, and heir — do not preserve seller access by mutating plot data directly.
 
 ### Alliance Entry and Friendly PvP Helpers
 
@@ -349,6 +370,18 @@ if (api.economy().isVaultReady()
 }
 ```
 
+`withdraw(player, amount, type)` honors the staff `aegis.admin.bypass` permission — a bypassed admin is not charged. That is correct for pure sinks (fees that disappear). If your withdrawal funds a payout, refund, or transfer to another party, pass `allowBypass=false` explicitly so the payer is actually charged and the counterparty is not paid out of thin air:
+
+```java
+// Player-to-player flow: the seller must be paid from a real withdrawal.
+boolean charged = api.economy().withdraw(
+        buyer, price, CurrencyType.VAULT, /* allowBypass */ false);
+
+if (charged) {
+    api.economy().deposit(seller, price, CurrencyType.VAULT);
+}
+```
+
 ### Deposit and Format Currency
 
 ```java
@@ -465,6 +498,29 @@ All plot events expose common plot information through their shared event base c
 - **Use Cases:** Broadcast achievements, award external rewards, or unlock third-party features.
 - **Important:** Use `getNewLevel()` for the target level. The event is fired before the plot's stored level is updated.
 
+### PlotRoleChangeEvent
+
+`PlotRoleChangeEvent` is fired before a player's role on a plot changes through the live mutation path (trust commands, role GUIs, stewardship tools, group role sync).
+
+- **Cancellable:** Yes — cancelling prevents the role change.
+- **`getTarget()`** — the player whose role is changing; **`getOldRole()` / `getNewRole()`** may be `null` when a role is granted or removed; `isRemoval()` is true when `getNewRole()` is `null`.
+- **Not fired** during internal replays (role-history undo, datastore hydration, snapshot restores).
+
+### PlotFlagChangeEvent
+
+`PlotFlagChangeEvent` is fired before a plot flag changes through the live mutation path.
+
+- **Cancellable:** Yes — cancelling prevents the change; `setNewValue(boolean)` lets listeners override the applied value.
+- **`getFlag()`** returns the lower-cased flag key, `getOldValue()` / `getNewValue()` give the transition.
+- **Not fired** during initial flag seeding (claim defaults, hydration, snapshot deserialization).
+
+### GuestPassGrantEvent / GuestPassRevokeEvent
+
+`GuestPassGrantEvent` is fired before a `GuestPass` is added to a plot — cancelling blocks issuance. `GuestPassRevokeEvent` is fired after a pass is removed and is not cancellable.
+
+- **`getPass()`** returns the `com.aegisguard.guestpass.GuestPass` (shipped in the dev-api jar) with permissions, issuer, mode, and expiry.
+- **Use Cases:** Audit temporary access, veto guest passes on sensitive plots, mirror access into external systems.
+
 ---
 
 ## Example Event Listener
@@ -503,7 +559,8 @@ public final class MyAegisListener implements Listener {
 
 ## Developer Guidelines
 
-- Resolve AegisGuard through `AegisGuardProvider`; do not depend on internal manager classes.
+- Resolve AegisGuard through `AegisGuardProvider` or `Bukkit.getServicesManager().getRegistration(AegisGuardAPI.class)`; do not depend on internal manager classes.
+- When `api.economy().withdraw` funds a payout or transfer, pass `allowBypass=false` so bypass-permission payers are still charged.
 - Compile against `AegisGuard-1.4.5-api.jar`. Never ship the API jar as a server plugin.
 - Check for API availability before using AegisGuard services.
 - Use `api.plots()` for plot lookups and saves.

@@ -255,6 +255,11 @@ public final class DefaultAegisGuardAPI implements AegisGuardAPI {
         }
 
         @Override
+        public boolean withdraw(Player player, double amount, CurrencyType type, boolean allowBypass) {
+            return plugin.eco().withdraw(player, amount, type, allowBypass);
+        }
+
+        @Override
         public void deposit(Player player, double amount, CurrencyType type) {
             plugin.eco().deposit(player, amount, type);
         }

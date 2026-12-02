@@ -5166,3 +5166,8 @@ plot_backups_lore:
   - '&eKliknij, aby otworzyć.'
 plot_backups_locked_lore:
   - '&cStań na własnej działce, by zarządzać kopiami.'
+
+# --- 1.4.5 issue-fix keys ---
+market_stall_listing_changed: '&cTa oferta zmieniła się przed twoim potwierdzeniem. Sprawdź nową ofertę i spróbuj ponownie.'
+rent_confirm_price_changed: '&cWarunki najmu zmieniły się przed twoim potwierdzeniem. Sprawdź nową ofertę i spróbuj ponownie.'
+guest_pass_no_grant_permission: '&cTwoja rola nie może przyznawać przepustek gościa.'

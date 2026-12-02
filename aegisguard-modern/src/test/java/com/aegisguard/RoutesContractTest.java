@@ -77,8 +77,8 @@ class RoutesContractTest {
                 || migration.contains("CURRENT_SCHEMA = 1306")
                 || migration.contains("CURRENT_SCHEMA = 1307")
                 || migration.contains("CURRENT_SCHEMA = 1308")
-                || migration.contains("CURRENT_SCHEMA = 1318")
-                || migration.contains("CURRENT_SCHEMA = 1318"),
+                || migration.contains("CURRENT_SCHEMA = 1319")
+                || migration.contains("CURRENT_SCHEMA = 1319"),
                 "Routes schema bump (1277) must remain current or superseded");
     }
 

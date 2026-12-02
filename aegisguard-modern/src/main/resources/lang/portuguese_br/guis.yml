@@ -5164,3 +5164,8 @@ plot_backups_lore:
   - '&eClique para abrir.'
 plot_backups_locked_lore:
   - '&cFique numa parcela sua para gerenciar backups.'
+
+# --- 1.4.5 issue-fix keys ---
+market_stall_listing_changed: '&cEsta oferta mudou antes da sua confirmação. Verifique a nova oferta e tente novamente.'
+rent_confirm_price_changed: '&cAs condições do aluguel mudaram antes da sua confirmação. Verifique a nova oferta e tente novamente.'
+guest_pass_no_grant_permission: '&cSeu cargo não pode conceder passes de convidado.'

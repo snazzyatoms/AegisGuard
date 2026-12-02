@@ -5163,3 +5163,8 @@ plot_backups_lore:
   - '&eClic per aprire.'
 plot_backups_locked_lore:
   - '&cStai su un lotto di tua proprietà per gestire i backup.'
+
+# --- 1.4.5 issue-fix keys ---
+market_stall_listing_changed: '&cQuest''offerta è cambiata prima della tua conferma. Controlla la nuova offerta e riprova.'
+rent_confirm_price_changed: '&cLe condizioni dell''affitto sono cambiate prima della tua conferma. Controlla la nuova offerta e riprova.'
+guest_pass_no_grant_permission: '&cIl tuo ruolo non può concedere pass ospite.'

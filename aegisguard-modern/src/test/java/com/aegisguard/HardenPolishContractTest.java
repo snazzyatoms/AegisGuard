@@ -62,9 +62,11 @@ class HardenPolishContractTest {
     @Test
     void transferSettlesDepositsBeforeOwnershipChange() throws Exception {
         String transfer = Files.readString(JAVA_ROOT.resolve("gui/TransferConfirmGUI.java"));
+        String life = Files.readString(JAVA_ROOT.resolve("territory/TerritoryLifeService.java"));
         assertTrue(transfer.contains("settleBeforeTransfer"));
-        assertTrue(transfer.contains("refundDeposit"));
-        assertTrue(transfer.contains("takeHeldDeposit"));
+        assertTrue(transfer.contains("settleTenants"));
+        assertTrue(life.contains("refundDeposit"));
+        assertTrue(life.contains("takeHeldDeposit"));
         assertTrue(transfer.contains("button_back"));
         assertTrue(transfer.contains("button_exit"));
     }

@@ -5168,3 +5168,8 @@ plot_backups_lore:
   - '&eClique pour ouvrir.'
 plot_backups_locked_lore:
   - '&cTiens-toi sur une parcelle à toi pour gérer ses sauvegardes.'
+
+# --- 1.4.5 issue-fix keys ---
+market_stall_listing_changed: '&cCette offre a changé avant votre confirmation. Vérifiez la nouvelle offre et réessayez.'
+rent_confirm_price_changed: '&cLes conditions de la location ont changé avant votre confirmation. Vérifiez la nouvelle offre et réessayez.'
+guest_pass_no_grant_permission: '&cVotre rôle ne peut pas accorder de pass invité.'

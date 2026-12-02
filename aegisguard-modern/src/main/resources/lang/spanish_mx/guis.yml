@@ -4603,3 +4603,8 @@ plot_backups_lore:
   - '&eClic para abrir.'
 plot_backups_locked_lore:
   - '&cPárate en una parcela tuya para administrar backups.'
+
+# --- 1.4.5 issue-fix keys ---
+market_stall_listing_changed: '&cEsa oferta cambió antes de tu confirmación. Revisa la nueva oferta e intenta de nuevo.'
+rent_confirm_price_changed: '&cLas condiciones de la renta cambiaron antes de tu confirmación. Revisa la nueva oferta e intenta de nuevo.'
+guest_pass_no_grant_permission: '&cTu rol no puede otorgar pases de invitado.'

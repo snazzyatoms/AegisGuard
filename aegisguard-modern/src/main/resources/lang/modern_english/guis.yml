@@ -5162,3 +5162,8 @@ plot_backups_lore:
   - '&eClick to open.'
 plot_backups_locked_lore:
   - '&cStand on a plot you own to manage backups.'
+
+# --- 1.4.5 issue-fix keys ---
+market_stall_listing_changed: '&cThat listing changed before you confirmed. Review the new offer and try again.'
+rent_confirm_price_changed: '&cThe listing terms changed before you confirmed. Review the new offer and try again.'
+guest_pass_no_grant_permission: '&cYour role cannot grant guest passes.'

@@ -287,7 +287,9 @@ public class PlotAuctionGUI {
             // handler's checks ran.
             double currentBid = plot.getCurrentBid();
             java.util.UUID currentBidder = plot.getCurrentBidder();
-            double minIncrease = plugin.cfg().raw().getDouble("auction.min_bid_increase", 100.0);
+            double minIncrease = plugin.auctions() != null
+                    ? plugin.auctions().minBidIncrease()
+                    : plugin.cfg().raw().getDouble("auction.min_bid_increase", 50.0);
             // First bid must clear the listing's start price, not just the raise.
             double newBid = currentBidder == null
                     ? Math.max(plot.getAuctionStartPrice(), minIncrease)

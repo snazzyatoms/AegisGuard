@@ -69,6 +69,12 @@ public final class SelfRestoreService {
         if (player == null || plot == null || snapshot == null || snapshot.getSnapshotId() == null) {
             return new Attempt.Unavailable();
         }
+        // Self-restore is owner-only: co-owners and the moderator role manage a
+        // plot but must not rewind its state, and a seller must not touch a plot
+        // they no longer own.
+        if (!plot.isOwner(player.getUniqueId())) {
+            return new Attempt.Unavailable();
+        }
         if (staffMode()) {
             RestoreRequestService requests = plugin.restoreRequests();
             if (requests == null) return new Attempt.Unavailable();
@@ -139,6 +145,21 @@ public final class SelfRestoreService {
 
     /** Starts the restore through the durable pipeline and stamps the cooldown on success. */
     private CompletableFuture<SnapshotManager.RestoreResult> execute(UUID snapshotId, UUID playerId) {
+        // Re-verify ownership at execution time — an approved request may outlive
+        // a sale or transfer, and the snapshot must belong to the requester.
+        ClaimSnapshot snapshot = plugin.snapshots().getSnapshot(snapshotId);
+        com.aegisguard.data.Plot live = snapshot == null ? null
+                : plugin.store().getPlotById(snapshot.getPlotId());
+        if (snapshot == null || playerId == null
+                || !playerId.equals(snapshot.getOwner())
+                || (live != null && !live.isOwner(playerId))) {
+            plugin.getLogger().warning("[SelfRestore] Blocked a self-restore by a non-owner"
+                    + (playerId == null ? "" : " " + playerId) + " of snapshot " + snapshotId + ".");
+            return CompletableFuture.completedFuture(new SnapshotManager.RestoreResult(
+                    snapshotId, snapshot == null ? null : snapshot.getPlotId(),
+                    SnapshotManager.RestoreStatus.FAILED, null,
+                    "Not authorized: only the plot owner may self-restore"));
+        }
         return plugin.snapshots().restoreAsync(snapshotId, playerId,
                         RestoreScope.selfService(
                                 plugin.getConfig().getBoolean("self_backup.block_copies", false)))

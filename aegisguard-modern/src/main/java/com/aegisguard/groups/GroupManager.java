@@ -306,6 +306,7 @@ public class GroupManager {
         group.removeInvite(playerId);
         group.addMember(playerId, System.currentTimeMillis());
         playerToGroup.put(playerId, group.getId());
+        applyGroupPlotRole(group, playerId, true);
         dirty = true;
         return true;
     }
@@ -315,6 +316,7 @@ public class GroupManager {
         if (Objects.equals(group.getLeader(), playerId)) return false;
         group.removeMember(playerId);
         playerToGroup.remove(playerId);
+        applyGroupPlotRole(group, playerId, false);
         cleanupIfEmpty(group);
         dirty = true;
         return true;
@@ -324,9 +326,29 @@ public class GroupManager {
         if (group == null || target == null || !group.isMember(target) || Objects.equals(group.getLeader(), target)) return false;
         group.removeMember(target);
         playerToGroup.remove(target);
+        applyGroupPlotRole(group, target, false);
         cleanupIfEmpty(group);
         dirty = true;
         return true;
+    }
+
+    /**
+     * Keeps the role a member was auto-granted on group plots in step with their
+     * membership: joining grants "trusted" on every plot the group owns, leaving
+     * strips it again. Only the group-granted "trusted" role is removed — a
+     * deliberate elevation (co_owner, steward, ...) by the plot owner survives.
+     */
+    private void applyGroupPlotRole(PlotGroup group, UUID memberId, boolean grant) {
+        if (group == null || group.getId() == null || memberId == null || plugin.store() == null) return;
+        for (com.aegisguard.data.Plot plot : plugin.store().getAllPlots()) {
+            if (plot == null || !group.getId().equals(plot.getGroupId()) || plot.isOwner(memberId)) continue;
+            if (grant) {
+                if (plot.getRole(memberId) == null) plot.setRole(memberId, "trusted");
+            } else if ("trusted".equalsIgnoreCase(plot.getRole(memberId))) {
+                plot.removeRole(memberId, true);
+            }
+            plugin.store().savePlot(plot);
+        }
     }
 
     public void disbandGroup(PlotGroup group) {
@@ -334,6 +356,9 @@ public class GroupManager {
         groupsById.remove(group.getId());
         for (UUID member : new ArrayList<>(group.getMemberIds())) {
             playerToGroup.remove(member);
+            if (!Objects.equals(group.getLeader(), member)) {
+                applyGroupPlotRole(group, member, false);
+            }
         }
         try {
             if (plugin.networkSocial() != null) {
@@ -349,6 +374,9 @@ public class GroupManager {
         if (group == null) return;
         for (UUID member : new ArrayList<>(group.getMemberIds())) {
             playerToGroup.remove(member);
+            if (!Objects.equals(group.getLeader(), member)) {
+                applyGroupPlotRole(group, member, false);
+            }
         }
         dirty = true;
     }

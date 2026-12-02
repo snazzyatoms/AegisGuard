@@ -946,10 +946,11 @@ public class YMLDataStore implements IDataStore {
         // Transfer owner
         plot.internalSetOwner(newOwner, newOwnerName);
 
-        // Ensure old owner cannot retain permissions via a leftover role entry
-        if (oldOwner != null) {
-            try { plot.removeRole(oldOwner); } catch (Throwable ignored) {}
-        }
+        // A change of hands starts the new owner clean: the previous members,
+        // bans, guest passes and the old owner's named heir must not survive
+        // a sale or transfer (they would keep access — or reclaim the plot).
+        plot.clearPlayerAccess();
+        plot.setHeir(null);
 
         // Re-cache under new owner + re-index
         cachePlot(plot);

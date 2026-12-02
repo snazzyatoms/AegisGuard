@@ -96,6 +96,13 @@ public final class SuccessionService {
         PendingRollback row = pendingRollback(plot.getPlotId());
         if (row == null) return false;
         if (!actor.getUniqueId().equals(row.previousOwner()) && !plugin.isAdmin(actor)) return false;
+        // The rollback window only protects the immediate transfer — if the plot
+        // has already moved on to a third party (a resale), undoing now would
+        // claw it back from an uninvolved owner.
+        if (!row.newOwner().equals(plot.getOwner())) {
+            pending.remove(plot.getPlotId());
+            return false;
+        }
         plugin.store().changePlotOwner(plot, row.previousOwner(), row.previousOwnerName());
         plugin.store().savePlot(plot);
         pending.remove(plot.getPlotId());

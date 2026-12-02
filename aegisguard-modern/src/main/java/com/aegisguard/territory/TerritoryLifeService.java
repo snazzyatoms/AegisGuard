@@ -476,6 +476,50 @@ public final class TerritoryLifeService implements Listener {
         return removed;
     }
 
+    /**
+     * Refund full-plot and zone deposits, evict renters, and clear the rental
+     * offer before ownership changes hands. Shared by player transfers and the
+     * staff setowner tool so no path can orphan a tenant's money.
+     */
+    public void settleTenants(@org.jetbrains.annotations.Nullable com.aegisguard.data.Plot plot,
+                              @org.jetbrains.annotations.Nullable UUID actorId) {
+        if (plot == null) return;
+        String plotName = plot.getPlotName() == null || plot.getPlotName().isBlank()
+                ? "Plot" : plot.getPlotName();
+        RentalContract contract = contract(plot.getPlotId());
+        if (contract != null) {
+            refundDeposit(contract, "Plot transfer deposit refund");
+            removeContract(plot.getPlotId());
+            queueNoticeKey(contract.renterId(), "transfer_renter_cleared",
+                    "&eYour rental on &f{PLOT} &eended because ownership transferred.",
+                    Vars.of("PLOT", plotName));
+        }
+        if (plot.getZones() != null) {
+            for (com.aegisguard.data.Zone zone : plot.getZones()) {
+                if (zone == null || !zone.isRented()) continue;
+                UUID renter = zone.getRenter();
+                double held = zone.takeHeldDeposit();
+                if (renter != null && held > 0.0D) {
+                    if (plugin.vault() == null
+                            || !plugin.vault().deposit(Bukkit.getOfflinePlayer(renter), held)) {
+                        addSettlement(renter, held, "Zone deposit refund on plot transfer");
+                    }
+                }
+                zone.evict();
+                if (renter != null) {
+                    queueNoticeKey(renter, "transfer_zone_renter_cleared",
+                            "&eYour zone rental on &f{PLOT} &eended because ownership transferred.",
+                            Vars.of("PLOT", plotName));
+                }
+            }
+        }
+        plot.clearRenter();
+        clearOffer(plot.getPlotId());
+        logKey(plot.getPlotId(), actorId, "OWNERSHIP_TRANSFER_SETTLE",
+                "activity_detail_transfer_settle",
+                "Cleared rentals/deposits before ownership transfer.", Vars.of());
+    }
+
     public void refundDeposit(RentalContract contract, String reason) {
         if (contract == null || contract.deposit() <= 0.0D) return;
         OfflinePlayer renter = Bukkit.getOfflinePlayer(contract.renterId());
@@ -632,6 +676,34 @@ public final class TerritoryLifeService implements Listener {
     public void onPlotDelete(PlotDeleteEvent event) {
         RentalContract contract = removeContract(event.getPlotId());
         refundDeposit(contract, "Deposit after plot deletion");
+        if (contract != null) {
+            queueNoticeKey(contract.renterId(), "rental_ended_plot_deleted",
+                    "&eYour rental ended because the plot was deleted.",
+                    Vars.of());
+        }
+        // Zone tenants hold deposits on the deleted plot too — refund and clear
+        // them or the money disappears with the zones.
+        if (event.getPlot() != null && event.getPlot().getZones() != null) {
+            for (com.aegisguard.data.Zone zone : event.getPlot().getZones()) {
+                if (zone == null) continue;
+                UUID renter = zone.getRenter();
+                double held = zone.takeHeldDeposit();
+                if (renter != null && held > 0.0D) {
+                    OfflinePlayer renterOffline = Bukkit.getOfflinePlayer(renter);
+                    if (plugin.vault() != null && plugin.vault().deposit(renterOffline, held)) {
+                        queueNoticeKey(renter, "rental_deposit_refunded",
+                                "&aRental deposit refunded: &6{AMOUNT}&a.",
+                                Vars.of("AMOUNT", String.valueOf(held)));
+                    } else {
+                        addSettlement(renter, held, "Zone deposit after plot deletion");
+                    }
+                    queueNoticeKey(renter, "rental_ended_plot_deleted",
+                            "&eYour rental ended because the plot was deleted.",
+                            Vars.of());
+                }
+                clearZoneDeposit(event.getPlotId(), zone.getName());
+            }
+        }
         clearOffer(event.getPlotId());
         logKey(event.getPlotId(), null, "PLOT_DELETED",
                 "activity_detail_plot_deleted", "Territory removed.", Vars.of());

@@ -577,6 +577,21 @@ public class SelectionService implements Listener {
 
         if (rejectIfOutsideClaimLimits(p, ctx, maxRadius, maxArea)) return null;
 
+        // Group plots are owned by the leader, so the same per-player claim cap
+        // applies — otherwise a group becomes a way around max_claims_per_player.
+        if (!hasClaimLimitBypass(p) && group.getLeader() != null) {
+            int maxClaims = plugin.cfg().getWorldMaxClaims(ctx.world);
+            if (maxClaims > 0) {
+                int current = plugin.store().getPlots(group.getLeader()).size();
+                if (current >= maxClaims) {
+                    denyClaim(p, "max_claims_reached", Vars.of("AMOUNT", String.valueOf(maxClaims)),
+                            "claim_hint_max_claims",
+                            "&7Unclaim a plot you no longer need, or ask staff to raise your limit.");
+                    return null;
+                }
+            }
+        }
+
         for (Plot other : plugin.store().getPlotsInWorld(ctx.worldName)) {
             if (other == null) continue;
             int oMinX = Math.min(other.getX1(), other.getX2());
@@ -598,9 +613,21 @@ public class SelectionService implements Listener {
 
         boolean claimBlocksEnabled = plugin.cfg().raw().getBoolean("claim_blocks.enabled", true);
         if (claimBlocksEnabled && !p.hasPermission("aegis.admin.bypass-limits")) {
+            UUID payer = group.getLeader() != null ? group.getLeader() : p.getUniqueId();
+
+            // The leader's first-claim cap applies here too — a group must not be
+            // a way to claim a huge area before ever claiming a starter plot.
+            boolean starterEnabled = plugin.cfg().raw().getBoolean("claim_blocks.first_claim_limit.enabled", true);
+            int firstClaimLimit = plugin.cfg().raw().getInt("claim_blocks.first_claim_limit.max_area", 10000);
+            if (starterEnabled && ctx.area > firstClaimLimit && plugin.claimBlocks() != null
+                    && !plugin.claimBlocks().getOrCreate(payer).hasClaimedStarter()) {
+                denyClaim(p, "first_claim_too_large", null,
+                        "claim_hint_first_claim", "&7Try a smaller first claim, then expand it later.");
+                return null;
+            }
+
             boolean perBlock = plugin.cfg().raw().getBoolean("claim_blocks.require_per_block", true);
             int required = perBlock ? ctx.area : 1;
-            UUID payer = group.getLeader() != null ? group.getLeader() : p.getUniqueId();
             if (plugin.claimBlocks() == null || !plugin.claimBlocks().canAfford(payer, required)) {
                 plugin.msg().send(p, "claim_blocks_not_enough");
                 return null;
@@ -617,7 +644,9 @@ public class SelectionService implements Listener {
         );
         plugin.worldRules().applyDefaults(plot);
         plot.setGroupPlot(true);
-        plot.setTreasuryBalance(group.getTreasuryBalance());
+        // Start the plot treasury empty — seeding it with the group's balance
+        // double-counts the same funds once per group plot.
+        plot.setTreasuryBalance(0.0D);
         plot.setGroupId(group.getId());
         plot.setGroupName(group.getName());
         plot.setMaxMembers(Math.max(plot.getMaxMembers(), group.size()));
@@ -634,9 +663,26 @@ public class SelectionService implements Listener {
         if (event.isCancelled()) return null;
 
         plugin.store().addPlot(plot);
-        if (plugin.claimBlocks() != null) plugin.claimBlocks().invalidateOwnerCache(group.getLeader());
+        if (plugin.claimBlocks() != null) {
+            plugin.claimBlocks().invalidateOwnerCache(group.getLeader());
+            // Mark the leader's starter claim as used, same as a personal claim.
+            if (claimBlocksEnabled
+                    && plugin.cfg().raw().getBoolean("claim_blocks.first_claim_limit.enabled", true)) {
+                ClaimBlockData blocks = plugin.claimBlocks().getOrCreate(group.getLeader());
+                if (!blocks.hasClaimedStarter()) {
+                    blocks.setClaimedStarter(true);
+                    plugin.claimBlocks().saveAsync();
+                }
+            }
+        }
+
+        // Consume the wand exactly like a personal claim.
+        String wandType = getPlayerWand(p);
+        if (wandType != null) {
+            if (plugin.cfg().raw().getBoolean("claims.consume_wand_on_claim", true)) manualConsumeWand(p);
+            setPlayerWand(p, null);
+        }
         selections.remove(p.getUniqueId());
-        setPlayerWand(p, null);
 
         if (plugin.effects() != null) plugin.effects().playClaimSuccess(p);
 
@@ -656,7 +702,7 @@ public class SelectionService implements Listener {
             return;
         }
 
-        if (!plot.canManage(p, plugin)) {
+        if (!plot.canDelete(p, plugin)) {
             plugin.msg().send(p, "no_permission");
             return;
         }

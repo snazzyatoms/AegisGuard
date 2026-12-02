@@ -84,6 +84,7 @@ public class TransferConfirmGUI {
         settleBeforeTransfer(plot, player);
         plot.setForSale(false, 0);
         plot.setForRent(false, 0);
+        if (plugin.auctions() != null) plugin.auctions().refundEscrow(plot, "Auction ended by plot transfer");
         plot.setForAuction(false);
         plot.clearRenter();
         plugin.territoryLife().clearOffer(plot.getPlotId());
@@ -101,39 +102,7 @@ public class TransferConfirmGUI {
 
     /** Refund full-plot and zone deposits, then clear renters before ownership changes. */
     private void settleBeforeTransfer(Plot plot, Player actor) {
-        TerritoryLifeService life = plugin.territoryLife();
-        TerritoryLifeService.RentalContract contract = life.contract(plot.getPlotId());
-        if (contract != null) {
-            life.refundDeposit(contract, "Plot transfer deposit refund");
-            life.removeContract(plot.getPlotId());
-            life.queueNotice(contract.renterId(),
-                    tr(actor, "transfer_renter_cleared",
-                            "&eYour rental on &f{PLOT} &eended because ownership transferred.")
-                            .replace("{PLOT}", plotName(plot)));
-        }
-        if (plot.getZones() != null) {
-            for (Zone zone : plot.getZones()) {
-                if (zone == null || !zone.isRented()) continue;
-                UUID renter = zone.getRenter();
-                double held = zone.takeHeldDeposit();
-                if (renter != null && held > 0.0D) {
-                    if (plugin.vault() == null || !plugin.vault().deposit(Bukkit.getOfflinePlayer(renter), held)) {
-                        life.addSettlement(renter, held, "Zone deposit refund on plot transfer");
-                    }
-                }
-                zone.evict();
-                if (renter != null) {
-                    life.queueNotice(renter, tr(actor, "transfer_zone_renter_cleared",
-                            "&eYour zone rental on &f{PLOT} &eended because ownership transferred.")
-                            .replace("{PLOT}", plotName(plot)));
-                }
-            }
-        }
-        plot.clearRenter();
-        life.clearOffer(plot.getPlotId());
-        life.logKey(plot.getPlotId(), actor.getUniqueId(), "OWNERSHIP_TRANSFER_SETTLE",
-                "activity_detail_transfer_settle",
-                "Cleared rentals/deposits before ownership transfer.", Vars.of());
+        plugin.territoryLife().settleTenants(plot, actor == null ? null : actor.getUniqueId());
     }
 
     private boolean canTransfer(Player owner, Plot plot, UUID recipient) {

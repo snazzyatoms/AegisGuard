@@ -351,6 +351,19 @@ public class SnapshotManager {
                     RestoreStatus.SNAPSHOT_NOT_FOUND, null, "Snapshot not found"));
         }
         EnumSet<RestoreScope> scopes = RestoreScope.normalize(requestedScopes);
+        // Self-service restores must only ever come from the plot owner. Checking
+        // here (not only in SelfRestoreService) closes any caller that reaches the
+        // durable pipeline with SELF_SERVICE scopes directly.
+        if (actorId != null && scopes.contains(RestoreScope.SELF_SERVICE)) {
+            Plot live = plugin.store() == null ? null : plugin.store().getPlotById(snapshot.getPlotId());
+            if (!actorId.equals(snapshot.getOwner()) || (live != null && !live.isOwner(actorId))) {
+                plugin.getLogger().warning("[Snapshots] Blocked self-service restore by non-owner "
+                        + actorId + " on plot " + snapshot.getPlotId());
+                return CompletableFuture.completedFuture(result(snapshotId, snapshot.getPlotId(),
+                        RestoreStatus.FAILED, null,
+                        "Not authorized: only the plot owner may self-restore"));
+            }
+        }
         if (RestoreScope.includesData(scopes)) {
             try {
                 PlotSnapshotState.validate(snapshot.getExtendedStateBlob());

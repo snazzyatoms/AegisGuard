@@ -1569,10 +1569,11 @@ public class SQLDataStore implements IDataStore {
         // Update the plot itself
         plot.internalSetOwner(newOwner, newOwnerName);
 
-        // Safety: ensure old owner doesn't keep privileges via a leftover role mapping
-        if (oldOwner != null) {
-            try { plot.removeRole(oldOwner); } catch (Throwable ignored) {}
-        }
+        // A change of hands starts the new owner clean: the previous members,
+        // bans, guest passes and the old owner's named heir must not survive
+        // a sale or transfer (they would keep access — or reclaim the plot).
+        plot.clearPlayerAccess();
+        plot.setHeir(null);
 
         // Re-cache under the correct owner + re-index into chunks
         cachePlot(plot);

@@ -181,7 +181,8 @@ public class ClaimBlockManager {
         if (sender == null || recipient == null || recipient.equals(sender.getUniqueId())) {
             return new GiftResult(false, "invalid_recipient");
         }
-        if (!plugin.cfg().raw().getBoolean("claim_blocks.gift.enabled", true)) {
+        if (!plugin.cfg().raw().getBoolean("claim_blocks.enabled", true)
+                || !plugin.cfg().raw().getBoolean("claim_blocks.gift.enabled", true)) {
             return new GiftResult(false, "disabled");
         }
         String permission = plugin.cfg().raw().getString("claim_blocks.gift.permission", "aegis.claimblocks.gift");
@@ -200,7 +201,16 @@ public class ClaimBlockManager {
             if (dailyLimit > 0 && giftedToday + amount > dailyLimit) {
                 return new GiftResult(false, "daily_limit");
             }
-            setAvailableBlocks(sender.getUniqueId(), getAvailableBlocks(sender.getUniqueId()) - amount);
+            UUID senderId = sender.getUniqueId();
+            long targetAvailable = getAvailableBlocks(senderId) - amount;
+            long after = setAvailableBlocks(senderId, targetAvailable);
+            // Starter blocks are virtual (config amount, no stored lot), so
+            // setAvailableBlocks cannot drain them. Cover the remainder through
+            // the spent ledger, which subtracts from the starter-inclusive total.
+            long starterBacked = after - targetAvailable;
+            if (starterBacked > 0 && !spend(senderId, starterBacked)) {
+                return new GiftResult(false, "insufficient_blocks");
+            }
             addBonus(recipient, amount);
             if (data != null) data.set(path, giftedToday + amount);
         }

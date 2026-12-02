@@ -852,6 +852,33 @@ public class Plot {
     }
 
     /**
+     * Flag editing (protection toggles) is a higher trust than generic MANAGE:
+     * disabling "containers" or "entry" opens the whole plot to the public, so
+     * it needs the MANAGE_FLAGS token (owner/co_owner by default, never the
+     * moderator role). Elevated staff pass via {@link #hasPermission}.
+     */
+    public boolean canManageFlags(@Nullable Player player, @Nullable Plugin plugin) {
+        if (player == null) return false;
+        AegisGuard pl = (plugin instanceof AegisGuard aegis) ? aegis : AegisGuard.getInstance();
+        if (isRestoreMaintenanceLocked(pl)) return false;
+        return hasPermission(player.getUniqueId(), "MANAGE_FLAGS", pl);
+    }
+
+    /**
+     * Deletion is irreversible (no confirmation, no snapshot), so it is stricter
+     * than {@link #canManage}: only the plot owner or elevated staff may remove
+     * a plot. Co-owners, stewards and the moderator MANAGE role must not be able
+     * to wipe the owner's claim.
+     */
+    public boolean canDelete(@Nullable Player player, @Nullable Plugin plugin) {
+        if (player == null) return false;
+        AegisGuard pl = (plugin instanceof AegisGuard aegis) ? aegis : AegisGuard.getInstance();
+        if (isRestoreMaintenanceLocked(pl)) return false;
+        if (isOwner(player.getUniqueId())) return true;
+        return hasElevatedManagementAccess(player, pl);
+    }
+
+    /**
      * v1.2.6: Member modification guard.
      * - Owner/admin can modify.
      * - Otherwise requires MANAGE_MEMBERS on the plot role.
@@ -1858,7 +1885,7 @@ public class Plot {
     private boolean grantsAlliancePermission(UUID playerUUID, String permission, AegisGuard pl) {
         if (allianceId == null || playerUUID == null || permission == null || pl == null) return false;
         String needle = permission.trim().toUpperCase(Locale.ROOT);
-        if ("MANAGE".equals(needle) || "MANAGE_MEMBERS".equals(needle)) return false;
+        if ("MANAGE".equals(needle) || "MANAGE_MEMBERS".equals(needle) || "MANAGE_FLAGS".equals(needle)) return false;
         if (!allianceAccess.grantsPermission(needle)) return false;
         return pl.allianceService() != null && pl.allianceService().isAllianceMember(this, playerUUID);
     }

@@ -132,6 +132,8 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             case "discord" -> handleDiscord(player, args);
             case "plots" -> handleAdminPlots(player, args);
             case "inspect" -> handleAdminInspect(player, args);
+            case "setowner" -> handleAdminSetOwner(player, args);
+            case "heir" -> handleAdminHeir(player, args);
             case "network" -> handleNetwork(player, args);
             case "help" -> sendAdminHelp(player);
             default -> sendAdminHelp(player);
@@ -1179,6 +1181,8 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         sendLocalized(player, "admin_help_staffchat", "&e/agadmin staffchat &8- Toggle staff radio");
         sendLocalized(player, "admin_help_plots", "&e/agadmin plots <player> &8- Browse a player's plots");
         sendLocalized(player, "admin_help_inspect", "&e/agadmin inspect [player] &8- Inspect a claim in detail");
+        sendLocalized(player, "admin_help_setowner", "&e/agadmin setowner <player> &8- Reassign this claim (disputes)");
+        sendLocalized(player, "admin_help_heir", "&e/agadmin heir <player|clear> &8- Set/clear this claim's heir");
         sendLocalized(player, "admin_help_network", "&e/agadmin network [find <p>|broadcast <msg>] &8- Cross-server (BungeeCord)");
         sendLocalized(player, "admin_help_more", "&7Also: wand, claim, manage, convert, blocks, merge, discover, activity");
     }
@@ -1294,6 +1298,114 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
      * /agadmin inspect <player>  -> owner-resolved detail (single plot opens directly,
      *                             otherwise falls back to the filtered registry).
      */
+    /**
+     * /agadmin setowner <player> — dispute tool: reassign the claim the staff
+     * member is standing in to another player. Settles tenants and listings
+     * first so a rented/sold plot never changes hands mid-contract. Server
+     * zones cannot be reassigned this way.
+     */
+    private void handleAdminSetOwner(Player player, String[] args) {
+        if (!player.hasPermission("aegis.admin.manage")) {
+            plugin.msg().send(player, "no_perm");
+            return;
+        }
+        if (args.length < 2) {
+            sendLocalized(player, "admin_setowner_usage", "&eUsage: /agadmin setowner <new owner>");
+            return;
+        }
+        Plot plot = plugin.store().getPlotAt(player.getLocation());
+        if (plot == null) {
+            sendLocalized(player, "admin_inspect_none", "&cNot standing in a claim.");
+            return;
+        }
+        if (plot.isServerZone()) {
+            sendLocalized(player, "admin_setowner_server_zone",
+                    "&cServer zones have no owner to reassign.");
+            return;
+        }
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, player, args[1], target -> {
+            if (target == null) {
+                sendLocalized(player, "player_not_found", "&cPlayer not found.");
+                return;
+            }
+            if (target.getUniqueId().equals(plot.getOwner())) {
+                sendLocalized(player, "admin_setowner_same",
+                        "&eThat player already owns this plot.");
+                return;
+            }
+            UUID previous = plot.getOwner();
+            String previousName = plot.getOwnerName() == null
+                    ? String.valueOf(previous) : plot.getOwnerName();
+            String newName = target.getName() == null
+                    ? target.getUniqueId().toString() : target.getName();
+
+            plugin.territoryLife().settleTenants(plot, player.getUniqueId());
+            plot.setForSale(false, 0);
+            plot.setForRent(false, 0);
+            if (plugin.auctions() != null) plugin.auctions().refundEscrow(plot, "Auction ended by staff reassignment");
+            plot.setForAuction(false);
+            plot.clearRenter();
+            plugin.territoryLife().clearOffer(plot.getPlotId());
+            plugin.store().changePlotOwner(plot, target.getUniqueId(), newName);
+            plugin.store().savePlot(plot);
+            if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
+            audit(player, "reassigned plot " + plot.getPlotId() + " from " + previousName + " to " + newName);
+            sendLocalized(player, "admin_setowner_done",
+                    "&aReassigned plot ownership from &f{OLD}&a to &f{NEW}&a.",
+                    Vars.of("OLD", previousName, "NEW", newName));
+        });
+    }
+
+    /**
+     * /agadmin heir <player|clear> — dispute tool: set or clear the named heir
+     * on the claim the staff member is standing in.
+     */
+    private void handleAdminHeir(Player player, String[] args) {
+        if (!player.hasPermission("aegis.admin.manage")) {
+            plugin.msg().send(player, "no_perm");
+            return;
+        }
+        if (args.length < 2) {
+            sendLocalized(player, "admin_heir_usage", "&eUsage: /agadmin heir <player|clear>");
+            return;
+        }
+        Plot plot = plugin.store().getPlotAt(player.getLocation());
+        if (plot == null) {
+            sendLocalized(player, "admin_inspect_none", "&cNot standing in a claim.");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("clear") || args[1].equalsIgnoreCase("none")) {
+            if (plot.getHeir() == null) {
+                sendLocalized(player, "admin_heir_none_set",
+                        "&eThis plot has no heir to clear.");
+                return;
+            }
+            plot.setHeir(null);
+            plugin.store().savePlot(plot);
+            audit(player, "cleared the heir on plot " + plot.getPlotId());
+            sendLocalized(player, "admin_heir_cleared", "&aCleared the plot's heir.");
+            return;
+        }
+        com.aegisguard.util.OfflinePlayers.resolve(plugin, player, args[1], target -> {
+            if (target == null) {
+                sendLocalized(player, "player_not_found", "&cPlayer not found.");
+                return;
+            }
+            if (target.getUniqueId().equals(plot.getOwner())) {
+                sendLocalized(player, "admin_heir_owner",
+                        "&eThe plot owner cannot also be the heir.");
+                return;
+            }
+            plot.setHeir(target.getUniqueId());
+            plugin.store().savePlot(plot);
+            String heirName = target.getName() == null ? args[1] : target.getName();
+            audit(player, "set heir of plot " + plot.getPlotId() + " to " + heirName);
+            sendLocalized(player, "admin_heir_set",
+                    "&aSet the plot's heir to &f{PLAYER}&a.",
+                    Vars.of("PLAYER", heirName));
+        });
+    }
+
     private void handleAdminInspect(Player player, String[] args) {
         if (args.length < 2) {
             Plot plot = plugin.store().getPlotAt(player.getLocation());

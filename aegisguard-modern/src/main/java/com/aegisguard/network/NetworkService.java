@@ -1,7 +1,9 @@
 package com.aegisguard.network;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.beacon.BeaconCharges;
 import com.aegisguard.data.SQLDataStore;
+import com.aegisguard.network.NetworkModels.NetworkArrival;
 import com.aegisguard.network.NetworkModels.NetworkServer;
 import com.google.common.io.ByteArrayDataInput;
 import com.google.common.io.ByteArrayDataOutput;
@@ -224,6 +226,17 @@ public final class NetworkService implements PluginMessageListener {
             if (dbNow != null) dbOffsetMs = dbNow - System.currentTimeMillis();
             List<NetworkServer> fresh = store.servers();
             if (fresh != null) servers = new CopyOnWriteArrayList<>(fresh);
+            // Paid pad hops abandoned mid-flight (proxy drop, player logged off)
+            // would lose the departure fee when the row is pruned — refund first.
+            if (plugin.networkTravel() != null) {
+                for (NetworkArrival expired : store.expiredArrivals()) {
+                    BeaconCharges.TripCost fee =
+                            NetworkTravelService.decodePadFee(expired.payload());
+                    if (fee != null) {
+                        plugin.networkTravel().refundPadFeeOffline(expired.playerUuid(), fee);
+                    }
+                }
+            }
             store.pruneExpiredArrivals();
             store.pruneEvents(300_000L);
             publishArenaCatalog();

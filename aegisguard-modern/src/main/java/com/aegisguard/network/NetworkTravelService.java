@@ -2,6 +2,7 @@ package com.aegisguard.network;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.beacon.BeaconCharges;
 import com.aegisguard.beacon.BeaconService;
 import com.aegisguard.beacon.TeleportBeacon;
 import com.aegisguard.data.Plot;
@@ -290,6 +291,16 @@ public final class NetworkTravelService {
      * can land the player and re-check plot entry rules.
      */
     public boolean sendToPad(Player player, NetworkStore.RemoteBeacon pad) {
+        return sendToPad(player, pad, null);
+    }
+
+    /**
+     * Remote pad hop carrying the fee already charged at departure. The fee rides
+     * inside the arrival payload so the destination backend can settle it: pay the
+     * entitled (origin-plot) owner on success, refund the traveler on failure.
+     */
+    public boolean sendToPad(Player player, NetworkStore.RemoteBeacon pad,
+                             BeaconCharges.TripCost paid) {
         if (!ready() || player == null || pad == null
                 || pad.server() == null || pad.server().isBlank()) return false;
         if (!preHopGuard(player)) return false;
@@ -303,10 +314,46 @@ public final class NetworkTravelService {
                 player.getUniqueId(), pad.server(), ArrivalKind.BEACON_PAD,
                 pad.plotId(), pad.beaconId(), pad.world(),
                 pad.x(), pad.y() + 1.0, pad.z(), pad.yaw(), pad.pitch(),
-                now, now + ttl);
+                now, now + ttl, encodePadFee(paid));
         commitArrivalAndHop(player, arrival, pad.server(),
                 "network_sending_to_server", "&7Sending you to &b{SERVER}&7...");
         return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Cross-server fee settlement — the charged amount travels inside the
+    // BEACON_PAD arrival payload as "padfee:<vault>:<blocks>:<payeeUuid|->"
+    // ------------------------------------------------------------------
+
+    static String encodePadFee(BeaconCharges.TripCost cost) {
+        if (cost == null || cost.isFree()) return null;
+        return "padfee:" + cost.vault() + ":" + cost.claimBlocks() + ":"
+                + (cost.payOwner() == null ? "-" : cost.payOwner());
+    }
+
+    public static BeaconCharges.TripCost decodePadFee(String payload) {
+        if (payload == null || !payload.startsWith("padfee:")) return null;
+        try {
+            String[] parts = payload.substring("padfee:".length()).split(":");
+            double vault = Double.parseDouble(parts[0]);
+            long blocks = Long.parseLong(parts[1]);
+            UUID payee = parts.length > 2 && !"-".equals(parts[2]) ? UUID.fromString(parts[2]) : null;
+            if (vault <= 0.0D && blocks <= 0L) return null;
+            return new BeaconCharges.TripCost(vault, blocks, payee);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Refund a paid pad fee to an offline player (expired/abandoned arrivals). */
+    public void refundPadFeeOffline(UUID playerId, BeaconCharges.TripCost fee) {
+        if (playerId == null || fee == null || fee.isFree()) return;
+        if (fee.vault() > 0.0D && plugin.vault() != null) {
+            plugin.vault().deposit(org.bukkit.Bukkit.getOfflinePlayer(playerId), fee.vault());
+        }
+        if (fee.claimBlocks() > 0L && plugin.getClaimBlockManager() != null) {
+            plugin.getClaimBlockManager().refund(playerId, fee.claimBlocks());
+        }
     }
 
     // ------------------------------------------------------------------
@@ -322,7 +369,14 @@ public final class NetworkTravelService {
         UUID id = player.getUniqueId();
         plugin.scheduler().runAsync(() -> {
             NetworkArrival arrival = net().store().consumeArrival(id, net().serverName());
-            if (arrival == null || arrival.isExpiredAt(net().networkNow())) return;
+            if (arrival == null) return;
+            if (arrival.isExpiredAt(net().networkNow())) {
+                // A paid pad hop that outlived its TTL still owes the traveler
+                // the departure fee — the destination never delivered it.
+                BeaconCharges.TripCost expiredFee = decodePadFee(arrival.payload());
+                if (expiredFee != null) refundPadFeeOffline(id, expiredFee);
+                return;
+            }
             // A foreign-target arrival is left in the table for the correct
             // backend — nothing to do here.
             if (net().serverName() != null
@@ -487,6 +541,9 @@ public final class NetworkTravelService {
 
     private void landOnPad(Player player, NetworkArrival arrival) {
         BeaconService beacons = plugin.beacons();
+        // The departure backend already charged the origin pad's fee — it rides
+        // in the arrival payload and must never be charged a second time here.
+        BeaconCharges.TripCost paid = decodePadFee(arrival.payload());
         TeleportBeacon pad = beacons != null && arrival.beaconId() != null
                 ? beacons.store().get(arrival.beaconId()) : null;
         if (pad == null || !pad.isEnabled()) {
@@ -502,15 +559,17 @@ public final class NetworkTravelService {
                     return;
                 }
             }
+            if (paid != null) beacons.charges().refund(player, paid);
             send(player, "beacon_pad_gone", "&cThe destination pad is missing or broken.");
             return;
         }
         Plot plot = arrival.plotId() != null ? plugin.store().getPlotById(arrival.plotId()) : null;
         if (plot != null && plugin.protection() != null && !plugin.protection().canEnterPlot(player, plot)) {
+            if (paid != null) beacons.charges().refund(player, paid);
             send(player, "beacon_cannot_enter", "&cYou cannot enter that plot.");
             return;
         }
-        beacons.executeTrip(player, null, pad, true);
+        beacons.executeTrip(player, null, pad, true, paid);
     }
 
     // ------------------------------------------------------------------

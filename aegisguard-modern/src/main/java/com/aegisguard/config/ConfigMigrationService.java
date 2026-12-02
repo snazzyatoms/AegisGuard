@@ -22,7 +22,7 @@ import java.util.function.Supplier;
 
 public final class ConfigMigrationService {
 
-    public static final int CURRENT_SCHEMA = 1318;
+    public static final int CURRENT_SCHEMA = 1319;
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private final AegisGuard plugin;
     private final List<String> changes = new ArrayList<>();
@@ -79,6 +79,7 @@ public final class ConfigMigrationService {
             }
             migrateAliases(config);
             preserveLegacyModuleFlags(config);
+            migrateRolePermissions(config);
             mergeMissingDefaults(config, defaultsSupplier);
             mergeAvailableLanguages(config);
             syncModuleSwitchboard(config, previous);
@@ -129,6 +130,24 @@ public final class ConfigMigrationService {
                 changes.add("Migrated " + alias.getKey() + " to " + alias.getValue() + ".");
             }
         }
+    }
+
+    /**
+     * 1.4.5 introduced MANAGE_FLAGS for protection toggles. Existing servers keep
+     * their customised roles.<role>.permissions lists (defaults-merge never touches
+     * them), so grant the token to co_owner once — matching the new shipped
+     * default — while still leaving it off steward and moderator.
+     */
+    private void migrateRolePermissions(YamlConfiguration config) {
+        String path = "roles.co_owner.permissions";
+        if (!config.isList(path)) return;
+        List<String> permissions = new ArrayList<>(config.getStringList(path));
+        boolean present = permissions.stream().anyMatch(p ->
+                p != null && p.equalsIgnoreCase("MANAGE_FLAGS"));
+        if (present) return;
+        permissions.add("MANAGE_FLAGS");
+        config.set(path, permissions);
+        changes.add("Granted MANAGE_FLAGS to roles.co_owner so co-owners keep flag editing.");
     }
 
     private void mergeMissingDefaults(YamlConfiguration config, Supplier<InputStream> defaultsSupplier) {

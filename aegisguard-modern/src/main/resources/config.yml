@@ -26,7 +26,7 @@
 # ==============================================================================
 
 # config_schema is maintained automatically; do not lower it on an existing server.
-config_schema: 1318
+config_schema: 1319
 
 
 # ------------------------------------------------------------------------------
@@ -2657,7 +2657,10 @@ roles:
     name: "&6Co-Owner"
     icon: GOLDEN_HELMET
     priority: 90
-    permissions: ["MANAGE", "MANAGE_MEMBERS", "BLOCK_BREAK", "BLOCK_PLACE", "CONTAINERS", "INTERACT", "SHOP", "FARM", "REDSTONE", "ANIMALS"]
+    # MANAGE_FLAGS = may open the Flags menu and change protection toggles
+    # (entry, containers, pvp, ...). Held back from steward/moderator on purpose:
+    # switching a protection off exposes the whole plot to the public.
+    permissions: ["MANAGE", "MANAGE_MEMBERS", "MANAGE_FLAGS", "BLOCK_BREAK", "BLOCK_PLACE", "CONTAINERS", "INTERACT", "SHOP", "FARM", "REDSTONE", "ANIMALS"]
 
   steward:
     name: "&dSteward"

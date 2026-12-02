@@ -832,7 +832,10 @@ public final class BeaconService {
             }
             charged = true;
             var travel = plugin.networkTravel();
-            if (travel == null || !travel.sendToPad(player, dest)) {
+            // The departure fee rides inside the shared arrival — the destination
+            // backend settles it (payout to this pad's owner on success, refund on
+            // failure) instead of charging the destination pad's fee on top.
+            if (travel == null || !travel.sendToPad(player, dest, cost)) {
                 charges.refund(player, cost);
                 charged = false;
                 send(player, "beacon_travel_failed", "&cTeleport failed. You were not charged.");
@@ -850,6 +853,17 @@ public final class BeaconService {
     }
 
     public void executeTrip(Player player, @Nullable TeleportBeacon origin, TeleportBeacon dest, boolean listingArrival) {
+        executeTrip(player, origin, dest, listingArrival, null);
+    }
+
+    /**
+     * @param prepaid a fee already charged on another backend (cross-server hops).
+     *                When non-null the trip is not billed again; every failure path
+     *                refunds it and the success path pays {@code prepaid.payOwner()}
+     *                (the origin plot's owner) rather than this pad's owner.
+     */
+    public void executeTrip(Player player, @Nullable TeleportBeacon origin, TeleportBeacon dest,
+                            boolean listingArrival, @Nullable BeaconCharges.TripCost prepaid) {
         if (player == null || dest == null) return;
         if (recentlyTraveled(player) || !tripLocks.add(player.getUniqueId())) return;
         boolean holdUntilTeleport = false;
@@ -904,12 +918,17 @@ public final class BeaconService {
                     }
                 }
             }
-            TeleportBeacon billed = origin != null ? origin : dest;
-            BeaconCharges.TripCost cost = charges.resolve(player, billed);
-            if (!charges.charge(player, cost)) {
-                send(player, "beacon_cannot_pay", "&cYou cannot afford this beacon trip.");
-                if (plugin.effects() != null) plugin.effects().playError(player);
-                return;
+            BeaconCharges.TripCost cost;
+            if (prepaid != null) {
+                cost = prepaid;
+            } else {
+                TeleportBeacon billed = origin != null ? origin : dest;
+                cost = charges.resolve(player, billed);
+                if (!charges.charge(player, cost)) {
+                    send(player, "beacon_cannot_pay", "&cYou cannot afford this beacon trip.");
+                    if (plugin.effects() != null) plugin.effects().playError(player);
+                    return;
+                }
             }
 
             Location destLoc = dest.toStandLocation();

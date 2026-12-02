@@ -380,6 +380,23 @@ public final class NetworkStore {
         return 0;
     }
 
+    /** Expired arrival rows, read before pruning so callers can settle paid fees. */
+    public List<NetworkArrival> expiredArrivals() {
+        List<NetworkArrival> out = new ArrayList<>();
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "SELECT * FROM aegis_network_arrivals WHERE expires_at < UNIX_TIMESTAMP(NOW(3))*1000")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    NetworkArrival a = readArrival(rs);
+                    if (a != null) out.add(a);
+                }
+            }
+        } catch (SQLException e) {
+            log("expired arrivals", e);
+        }
+        return out;
+    }
+
     public void pruneExpiredArrivals() {
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
                 "DELETE FROM aegis_network_arrivals WHERE expires_at < UNIX_TIMESTAMP(NOW(3))*1000")) {

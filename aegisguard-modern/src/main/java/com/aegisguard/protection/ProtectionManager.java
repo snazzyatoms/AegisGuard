@@ -12,6 +12,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.entity.AbstractVillager;
+import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
@@ -21,9 +23,11 @@ import org.bukkit.entity.Monster;
 import org.bukkit.entity.Phantom;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Golem;
 import org.bukkit.entity.Slime;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.ThrownPotion;
+import org.bukkit.entity.WaterMob;
 import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -272,6 +276,18 @@ public class ProtectionManager implements Listener {
         return false;
     }
 
+    /**
+     * Entities the "animals" ward protects. This is broader than the Bukkit
+     * {@code Animals} interface: villagers/traders, golems, allays, and water
+     * mobs (fish, axolotls, squids, dolphins) do not implement it, so without
+     * this widened check visitors could kill them inside a protected claim.
+     */
+    private static boolean isProtectedAnimalTarget(Entity entity) {
+        return entity instanceof Animals || entity instanceof Tameable
+                || entity instanceof AbstractVillager || entity instanceof Golem
+                || entity instanceof Allay || entity instanceof WaterMob;
+    }
+
     public String diagnoseMobProtection(Plot plot, Entity entity) {
         if (plot == null) return "no_plot";
         if (!plugin.cfg().raw().getBoolean("mob_barrier.enabled", true)) return "barrier_disabled";
@@ -453,7 +469,7 @@ public class ProtectionManager implements Listener {
     public void onMobDamageAnimal(EntityDamageByEntityEvent e) {
         Entity target = e.getEntity();
 
-        if (!(target instanceof Animals) && !(target instanceof Tameable)) {
+        if (!isProtectedAnimalTarget(target)) {
             return;
         }
 
@@ -678,7 +694,7 @@ public class ProtectionManager implements Listener {
     public void onAnimalDamage(EntityDamageByEntityEvent e) {
         Entity target = e.getEntity();
 
-        if (!(target instanceof Animals) && !(target instanceof Tameable)) {
+        if (!isProtectedAnimalTarget(target)) {
             return;
         }
 
@@ -713,7 +729,7 @@ public class ProtectionManager implements Listener {
     public void onAnimalInteract(PlayerInteractEntityEvent e) {
         Entity clicked = e.getRightClicked();
 
-        if (!(clicked instanceof Animals) && !(clicked instanceof Tameable)) {
+        if (!isProtectedAnimalTarget(clicked)) {
             return;
         }
 
@@ -1327,7 +1343,7 @@ public class ProtectionManager implements Listener {
                 if (plugin.isAdmin(shooterPlayer) || plugin.isBypassing(shooterPlayer)) return false;
                 return !plot.canInteractAt(shooterPlayer, victim.getLocation(), plugin, "PVP");
             }
-            if (target instanceof Animals || target instanceof Tameable) {
+            if (isProtectedAnimalTarget(target)) {
                 if (!isProtectionActive(plot, "animals", true)) return false;
                 if (shooterPlayer == null) return true;
                 if (plugin.isAdmin(shooterPlayer) || plugin.isBypassing(shooterPlayer)) return false;

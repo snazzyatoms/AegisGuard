@@ -233,6 +233,35 @@ public class BlockProtectionListener implements Listener {
         }
     }
 
+    /**
+     * Chest minecarts, hopper minecarts, and chest boats are not container
+     * blocks, so right-clicking them bypassed the block-level containers check
+     * and let visitors empty them inside a claim.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void onStorageVehicleInteract(PlayerInteractEntityEvent e) {
+        Entity clicked = e.getRightClicked();
+        if (!(clicked instanceof org.bukkit.entity.minecart.StorageMinecart)
+                && !(clicked instanceof org.bukkit.entity.minecart.HopperMinecart)
+                && !(clicked instanceof org.bukkit.entity.ChestBoat)) return;
+
+        Player player = e.getPlayer();
+        Plot plot = plugin.store().getPlotAt(clicked.getLocation());
+        if (plot == null || plugin.isBypassing(player)) return;
+
+        if (plugin.protectionHooks() != null
+                && plugin.protectionHooks().shouldBypass(clicked.getLocation(), player, HookAction.CONTAINER_INTERACT)) {
+            return;
+        }
+
+        if (plugin.protection().isFlagEnabled(plot, "containers")
+                && !plot.canInteractAt(player, clicked.getLocation(), plugin, "CONTAINERS")) {
+            e.setCancelled(true);
+            DenialGuidance.send(plugin, player, plot, "CONTAINERS", "cannot_interact");
+            plugin.effects().playError(player);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onArmorStandManipulate(PlayerArmorStandManipulateEvent e) {
         Player player = e.getPlayer();

@@ -78,6 +78,17 @@ public class GuestPassService implements Listener {
         if (plot.isBanned(targetId)) return "guest_pass_target_banned";
         if (issuer != null && issuer.getUniqueId().equals(targetId)) return "guest_pass_target_self";
 
+        // A non-owner issuer may only hand out permissions they personally hold
+        // on this plot — otherwise a moderator (MANAGE, no build/container
+        // tokens) could mint access they do not themselves have.
+        if (issuer != null && !plot.isOwner(issuer.getUniqueId())) {
+            for (String token : preset.getPermissions()) {
+                if (token == null || !plot.hasPermission(issuer.getUniqueId(), token, plugin)) {
+                    return "guest_pass_no_grant_permission";
+                }
+            }
+        }
+
         boolean replacing = plot.getGuestPass(targetId) != null;
         if (!replacing && plot.getActiveGuestPasses().size() >= maxActivePerPlot()) {
             return "guest_pass_limit_reached";

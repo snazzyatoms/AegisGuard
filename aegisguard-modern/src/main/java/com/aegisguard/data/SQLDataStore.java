@@ -48,11 +48,7 @@ public class SQLDataStore implements IDataStore {
     private final AtomicLong membershipStamp = new AtomicLong();
     private volatile Collection<Plot> allPlotsCache = null;
     private volatile long allPlotsCacheStamp = -1L;
-    private final Map<String, Map<String, Set<Plot>>> plotsByChunk = new ConcurrentHashMap<>();
-    /** Bounds actually present in the chunk index per plot — survives in-place
-     *  mutation, so de-indexing always removes the OLD footprint. */
-    private record IndexedFootprint(String world, int x1, int z1, int x2, int z2) { }
-    private final Map<UUID, IndexedFootprint> indexedBounds = new ConcurrentHashMap<>();
+    private final PlotChunkIndex chunkIndex = new PlotChunkIndex();
 
     /**
      * Plots owned by other backends in a shared-DB network (network.server tag
@@ -554,8 +550,7 @@ public class SQLDataStore implements IDataStore {
     @Override
     public void load() {
         plotsByOwner.clear();
-        plotsByChunk.clear();
-        indexedBounds.clear();
+        chunkIndex.clear();
         remotePlots.clear();
         membershipStamp.incrementAndGet();
 
@@ -1326,48 +1321,11 @@ public class SQLDataStore implements IDataStore {
     }
 
     private void indexPlot(Plot plot) {
-        String w = plot.getWorld();
-        int minX = plot.getX1() >> 4;
-        int maxX = plot.getX2() >> 4;
-        int minZ = plot.getZ1() >> 4;
-        int maxZ = plot.getZ2() >> 4;
-
-        Map<String, Set<Plot>> worldChunks = plotsByChunk.computeIfAbsent(w, k -> new ConcurrentHashMap<>());
-        for (int cx = minX; cx <= maxX; cx++) {
-            for (int cz = minZ; cz <= maxZ; cz++) {
-                String key = cx + "," + cz;
-                worldChunks.computeIfAbsent(key, k -> ConcurrentHashMap.newKeySet()).add(plot);
-            }
-        }
-        indexedBounds.put(plot.getPlotId(),
-                new IndexedFootprint(w, plot.getX1(), plot.getZ1(), plot.getX2(), plot.getZ2()));
+        chunkIndex.index(plot);
     }
 
     private void deIndexPlot(Plot plot) {
-        if (plot == null) return;
-        // De-index the footprint that was actually indexed, not the plot's
-        // current bounds — in-place mutation must not leave stale entries.
-        IndexedFootprint fp = indexedBounds.remove(plot.getPlotId());
-        String w = fp != null ? fp.world() : plot.getWorld();
-        Map<String, Set<Plot>> worldChunks = plotsByChunk.get(w);
-        if (worldChunks == null) return;
-
-        int minX = (fp != null ? fp.x1() : plot.getX1()) >> 4;
-        int maxX = (fp != null ? fp.x2() : plot.getX2()) >> 4;
-        int minZ = (fp != null ? fp.z1() : plot.getZ1()) >> 4;
-        int maxZ = (fp != null ? fp.z2() : plot.getZ2()) >> 4;
-
-        for (int cx = minX; cx <= maxX; cx++) {
-            for (int cz = minZ; cz <= maxZ; cz++) {
-                String key = cx + "," + cz;
-                Set<Plot> set = worldChunks.get(key);
-                if (set != null) {
-                    set.remove(plot);
-                    if (set.isEmpty()) worldChunks.remove(key);
-                }
-            }
-        }
-        if (worldChunks.isEmpty()) plotsByChunk.remove(w);
+        chunkIndex.deindex(plot);
     }
 
     // --- IDataStore: Modifications ---
@@ -1591,37 +1549,9 @@ public class SQLDataStore implements IDataStore {
     public void updatePlotBounds(Plot plot, int x1, int z1, int x2, int z2) {
         if (plot == null) return;
         synchronized (pendingLock) {
-            IndexedFootprint oldFp = indexedBounds.get(plot.getPlotId());
-            String w = plot.getWorld();
-            Map<String, Set<Plot>> worldChunks =
-                    plotsByChunk.computeIfAbsent(w, k -> new ConcurrentHashMap<>());
-            int nx1 = x1 >> 4, nx2 = x2 >> 4, nz1 = z1 >> 4, nz2 = z2 >> 4;
-            for (int cx = nx1; cx <= nx2; cx++) {
-                for (int cz = nz1; cz <= nz2; cz++) {
-                    worldChunks.computeIfAbsent(cx + "," + cz, k -> ConcurrentHashMap.newKeySet()).add(plot);
-                }
-            }
+            chunkIndex.rebound(plot, x1, z1, x2, z2);
             plot.setBounds(x1, z1, x2, z2);
-            indexedBounds.put(plot.getPlotId(), new IndexedFootprint(w, x1, z1, x2, z2));
             membershipStamp.incrementAndGet();
-            if (oldFp != null) {
-                Map<String, Set<Plot>> oldMap = plotsByChunk.get(oldFp.world());
-                if (oldMap != null) {
-                    for (int cx = oldFp.x1() >> 4; cx <= oldFp.x2() >> 4; cx++) {
-                        for (int cz = oldFp.z1() >> 4; cz <= oldFp.z2() >> 4; cz++) {
-                            if (w.equals(oldFp.world())
-                                    && cx >= nx1 && cx <= nx2 && cz >= nz1 && cz <= nz2) continue;
-                            String key = cx + "," + cz;
-                            Set<Plot> set = oldMap.get(key);
-                            if (set != null) {
-                                set.remove(plot);
-                                if (set.isEmpty()) oldMap.remove(key);
-                            }
-                        }
-                    }
-                    if (oldMap.isEmpty()) plotsByChunk.remove(oldFp.world());
-                }
-            }
             savePlot(plot);
             isDirty = true;
         }
@@ -1847,12 +1777,7 @@ public class SQLDataStore implements IDataStore {
         if (loc == null || loc.getWorld() == null) return null;
 
         String worldName = loc.getWorld().getName();
-        String key = (loc.getBlockX() >> 4) + "," + (loc.getBlockZ() >> 4);
-
-        Map<String, Set<Plot>> worldChunks = plotsByChunk.get(worldName);
-        if (worldChunks == null) return null;
-
-        Set<Plot> chunkPlots = worldChunks.get(key);
+        Set<Plot> chunkPlots = chunkIndex.at(worldName, loc.getBlockX(), loc.getBlockZ());
         if (chunkPlots == null || chunkPlots.isEmpty()) return null;
 
         for (Plot p : chunkPlots) if (p != null && p.isInside(loc)) return p;
@@ -1863,7 +1788,7 @@ public class SQLDataStore implements IDataStore {
     public boolean isAreaOverlapping(Plot ignore, String world, int x1, int z1, int x2, int z2) {
         if (world == null || world.isEmpty()) return false;
 
-        Map<String, Set<Plot>> worldMap = plotsByChunk.get(world);
+        Map<String, Set<Plot>> worldMap = chunkIndex.worldMap(world);
         if (worldMap == null || worldMap.isEmpty()) return false;
 
         int minX = Math.min(x1, x2), maxX = Math.max(x1, x2);

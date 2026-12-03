@@ -43,11 +43,10 @@ public class YMLDataStore implements IDataStore {
     private final Object ioLock = new Object();
 
     private final Map<UUID, Set<Plot>> plotsByOwner = new ConcurrentHashMap<>();
-    private final Map<String, Map<String, Set<Plot>>> plotsByChunk = new ConcurrentHashMap<>();
+    private final PlotChunkIndex chunkIndex = new PlotChunkIndex();
     /** Bounds actually present in the chunk index per plot — survives in-place
      *  mutation, so de-indexing always removes the OLD footprint. */
-    private record IndexedFootprint(String world, int x1, int z1, int x2, int z2) { }
-    private final Map<UUID, IndexedFootprint> indexedBounds = new ConcurrentHashMap<>();
+
 
     private volatile boolean isDirty = false;
 
@@ -70,8 +69,7 @@ public class YMLDataStore implements IDataStore {
     public void load() {
         synchronized (ioLock) {
             plotsByOwner.clear();
-            plotsByChunk.clear();
-            indexedBounds.clear();
+            chunkIndex.clear();
             membershipStamp.incrementAndGet();
 
             if (!file.exists()) {
@@ -774,12 +772,7 @@ public class YMLDataStore implements IDataStore {
         if (loc == null || loc.getWorld() == null) return null;
 
         String world = loc.getWorld().getName();
-        String key = (loc.getBlockX() >> 4) + "," + (loc.getBlockZ() >> 4);
-
-        Map<String, Set<Plot>> worldMap = plotsByChunk.get(world);
-        if (worldMap == null) return null;
-
-        Set<Plot> candidates = worldMap.get(key);
+        Set<Plot> candidates = chunkIndex.at(world, loc.getBlockX(), loc.getBlockZ());
         if (candidates == null || candidates.isEmpty()) return null;
 
         for (Plot p : candidates) if (p != null && p.isInside(loc)) return p;
@@ -790,7 +783,7 @@ public class YMLDataStore implements IDataStore {
     public boolean isAreaOverlapping(Plot ignore, String world, int x1, int z1, int x2, int z2) {
         if (world == null || world.isEmpty()) return false;
 
-        Map<String, Set<Plot>> worldMap = plotsByChunk.get(world);
+        Map<String, Set<Plot>> worldMap = chunkIndex.worldMap(world);
         if (worldMap == null || worldMap.isEmpty()) return false;
 
         int minX = Math.min(x1, x2);
@@ -970,37 +963,9 @@ public class YMLDataStore implements IDataStore {
     public void updatePlotBounds(Plot plot, int x1, int z1, int x2, int z2) {
         if (plot == null) return;
         synchronized (ioLock) {
-            IndexedFootprint oldFp = indexedBounds.get(plot.getPlotId());
-            String w = plot.getWorld();
-            Map<String, Set<Plot>> worldMap =
-                    plotsByChunk.computeIfAbsent(w, k -> new ConcurrentHashMap<>());
-            int nx1 = x1 >> 4, nx2 = x2 >> 4, nz1 = z1 >> 4, nz2 = z2 >> 4;
-            for (int x = nx1; x <= nx2; x++) {
-                for (int z = nz1; z <= nz2; z++) {
-                    worldMap.computeIfAbsent(x + "," + z, k -> ConcurrentHashMap.newKeySet()).add(plot);
-                }
-            }
+            chunkIndex.rebound(plot, x1, z1, x2, z2);
             plot.setBounds(x1, z1, x2, z2);
-            indexedBounds.put(plot.getPlotId(), new IndexedFootprint(w, x1, z1, x2, z2));
             membershipStamp.incrementAndGet();
-            if (oldFp != null) {
-                Map<String, Set<Plot>> oldMap = plotsByChunk.get(oldFp.world());
-                if (oldMap != null) {
-                    for (int x = oldFp.x1() >> 4; x <= oldFp.x2() >> 4; x++) {
-                        for (int z = oldFp.z1() >> 4; z <= oldFp.z2() >> 4; z++) {
-                            if (w.equals(oldFp.world())
-                                    && x >= nx1 && x <= nx2 && z >= nz1 && z <= nz2) continue;
-                            String k = x + "," + z;
-                            Set<Plot> set = oldMap.get(k);
-                            if (set != null) {
-                                set.remove(plot);
-                                if (set.isEmpty()) oldMap.remove(k);
-                            }
-                        }
-                    }
-                    if (oldMap.isEmpty()) plotsByChunk.remove(oldFp.world());
-                }
-            }
             savePlot(plot);
         }
     }
@@ -1019,51 +984,11 @@ public class YMLDataStore implements IDataStore {
         Set<Plot> ownerSet = plotsByOwner.computeIfAbsent(plot.getOwner(), k -> ConcurrentHashMap.newKeySet());
         ownerSet.add(plot);
         membershipStamp.incrementAndGet();
-
-        String w = plot.getWorld();
-        int minX = plot.getX1() >> 4;
-        int maxX = plot.getX2() >> 4;
-        int minZ = plot.getZ1() >> 4;
-        int maxZ = plot.getZ2() >> 4;
-
-        Map<String, Set<Plot>> worldMap = plotsByChunk.computeIfAbsent(w, k -> new ConcurrentHashMap<>());
-
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                worldMap.computeIfAbsent(x + "," + z, k -> ConcurrentHashMap.newKeySet()).add(plot);
-            }
-        }
-        indexedBounds.put(plot.getPlotId(),
-                new IndexedFootprint(w, plot.getX1(), plot.getZ1(), plot.getX2(), plot.getZ2()));
+        chunkIndex.index(plot);
     }
 
     private void deIndexPlot(Plot plot) {
-        if (plot == null) return;
-
-        // De-index the footprint that was actually indexed, not the plot's
-        // current bounds — in-place mutation (restores, expansions) must not
-        // leave stale chunk entries behind.
-        IndexedFootprint fp = indexedBounds.remove(plot.getPlotId());
-        String w = fp != null ? fp.world() : plot.getWorld();
-        Map<String, Set<Plot>> worldMap = plotsByChunk.get(w);
-        if (worldMap == null) return;
-
-        int minX = (fp != null ? fp.x1() : plot.getX1()) >> 4;
-        int maxX = (fp != null ? fp.x2() : plot.getX2()) >> 4;
-        int minZ = (fp != null ? fp.z1() : plot.getZ1()) >> 4;
-        int maxZ = (fp != null ? fp.z2() : plot.getZ2()) >> 4;
-
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                String k = x + "," + z;
-                Set<Plot> set = worldMap.get(k);
-                if (set != null) {
-                    set.remove(plot);
-                    if (set.isEmpty()) worldMap.remove(k);
-                }
-            }
-        }
-        if (worldMap.isEmpty()) plotsByChunk.remove(w);
+        chunkIndex.deindex(plot);
     }
 
     private void removePlotByIdEverywhere(UUID plotId) {

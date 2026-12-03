@@ -594,6 +594,7 @@ public class GUIListener implements Listener {
         UUID playerId = event.getPlayer().getUniqueId();
         lastMenuClick.remove(playerId);
         com.aegisguard.hooks.BedrockClients.forget(playerId);
+        plugin.clearBypass(playerId);
         if (plugin.gui().exchange() != null) {
             plugin.gui().exchange().closeSession(playerId);
         }

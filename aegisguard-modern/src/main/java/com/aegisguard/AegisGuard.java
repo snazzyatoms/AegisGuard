@@ -1058,6 +1058,15 @@ public class AegisGuard extends JavaPlugin {
     }
 
     /**
+     * Drop runtime bypass state for a player. Master Key is a live-session
+     * safety tool — it must not survive a disconnect, so a staff member who
+     * forgets to turn it off can't leave it armed while they are away.
+     */
+    public void clearBypass(UUID playerId) {
+        if (playerId != null) bypassMode.remove(playerId);
+    }
+
+    /**
      * Check if sounds are enabled for a player.
      * Checks global config first, then player-specific preference.
      */

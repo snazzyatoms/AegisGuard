@@ -255,11 +255,10 @@ public class PlotAuctionGUI {
         }
     }
 
-    // Serializes bids per plot — the check-then-charge sequence below must not
-    // interleave across entity threads, or two bidders could both be charged
-    // while the second write silently erases the first bid's escrow.
-    private final java.util.Set<java.util.UUID> activeBids = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
+    // Bids serialize on PlotAuctionService's shared per-plot lock so the
+    // check-then-charge sequence below can never interleave with the
+    // settlement sweep, a cancel, or a transfer clearing auction state on
+    // another region thread (#104).
     private void bidOnPlot(Player bidder, Plot plot) {
         if (plot.getOwner().equals(bidder.getUniqueId())) {
             plugin.msg().send(bidder, "auction-bid-own");
@@ -267,12 +266,15 @@ public class PlotAuctionGUI {
             return;
         }
 
-        if (!activeBids.add(plot.getPlotId())) {
+        com.aegisguard.market.PlotAuctionService auctions = plugin.auctions();
+        if (auctions == null || !auctions.tryLockPlot(plot.getPlotId())) {
             plugin.msg().send(bidder, "market-transaction-busy");
             return;
         }
         try {
-            if (plugin.auctions() != null && plugin.auctions().isEnded(plot)) {
+            // Re-read inside the guard — a clear may have run since this
+            // handler's checks, and isEnded can flip on the sweep tick.
+            if (!plot.isForAuction() || auctions.isEnded(plot)) {
                 plugin.msg().send(bidder, "auction-ended");
                 plugin.effects().playError(bidder);
                 return;
@@ -283,13 +285,22 @@ public class PlotAuctionGUI {
                 return;
             }
 
+            // Same claim limit the market purchase enforces — an auction win
+            // must not hand over a plot the bidder could not have bought (#107).
+            int max = plugin.cfg().getWorldMaxClaims(bidder.getWorld());
+            if (max > 0 && !plugin.isAdmin(bidder)
+                    && plugin.store().getPlots(bidder.getUniqueId()).size() >= max) {
+                plugin.msg().send(bidder, "max_claims_reached",
+                        Vars.of("AMOUNT", String.valueOf(max)));
+                plugin.effects().playError(bidder);
+                return;
+            }
+
             // Re-read inside the guard — a bid may have landed since this
             // handler's checks ran.
             double currentBid = plot.getCurrentBid();
             java.util.UUID currentBidder = plot.getCurrentBidder();
-            double minIncrease = plugin.auctions() != null
-                    ? plugin.auctions().minBidIncrease()
-                    : plugin.cfg().raw().getDouble("auction.min_bid_increase", 50.0);
+            double minIncrease = auctions.minBidIncrease();
             // First bid must clear the listing's start price, not just the raise.
             double newBid = currentBidder == null
                     ? Math.max(plot.getAuctionStartPrice(), minIncrease)
@@ -327,7 +338,7 @@ public class PlotAuctionGUI {
                     Vars.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
             plugin.effects().playConfirm(bidder);
         } finally {
-            activeBids.remove(plot.getPlotId());
+            auctions.unlockPlot(plot.getPlotId());
         }
     }
 

@@ -4782,11 +4782,11 @@ beacon_vault_cost: '&6Manutenção Vault: &f{VAULT}'
 beacon_vault_cost_lore:
 - '&7Cobre uma taxa de manutenção dos viajantes.'
 - '&7Paga ao dono do terreno na chegada.'
-- '&7Shift +10, clique +1, clique direito para limpar.'
+- '&7Clique esquerdo +1, shift-clique esquerdo -1, clique direito ou largar para limpar.'
 beacon_cb_cost: '&aTaxa de ClaimBlocks: &f{BLOCKS}'
 beacon_cb_cost_lore:
 - '&7Taxa opcional de ClaimBlocks.'
-- '&7Shift +10, clique +1, clique direito para limpar.'
+- '&7Clique esquerdo +1, shift-clique esquerdo -1, clique direito ou largar para limpar.'
 beacon_vault_locked: '&7Taxas Vault estão desligadas.'
 beacon_cb_locked: '&7Taxas de ClaimBlocks estão desligadas.'
 beacon_icon_fee: '&6Taxa: &f{VAULT} &7/ &a{BLOCKS} CB'
@@ -4816,7 +4816,7 @@ beacon_advanced_lore:
 - '&7Opções extras de custo, confirmação e acesso.'
 beacon_cooldown: '&eCooldown extra: &f{SECONDS}s'
 beacon_cooldown_lore:
-- '&7Clique +5s, clique direito para limpar.'
+- '&7Clique +5s, shift-clique -5s, clique direito ou largar para limpar.'
 beacon_link_status_linked: '&7Ligada. Clique para mudar.'
 beacon_link_status_unlinked: '&cAinda não ligada.'
 beacon_confirm_cancel_lore:
@@ -4883,11 +4883,8 @@ admin_menu_lore:
 - '&7Acesso exclusivo da equipe'
 
 auction_item_lore:
-- '&7Lance atual: &e{BID}'
-- '&7Maior licitante: &b{BIDDER}'
-- '&7Tempo restante: &c{TIME}'
-- ' '
-- '&eClique para dar um lance'
+- '&eClique esquerdo: &7Teleportar para o terreno.'
+- '&cClique direito ou agachado: &7Dar um lance.'
 
 auction_item_name: '&6{PLOT}'
 

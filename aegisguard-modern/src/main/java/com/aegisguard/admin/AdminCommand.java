@@ -1342,8 +1342,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             plugin.territoryLife().settleTenants(plot, player.getUniqueId());
             plot.setForSale(false, 0);
             plot.setForRent(false, 0);
-            if (plugin.auctions() != null) plugin.auctions().refundEscrow(plot, "Auction ended by staff reassignment");
-            plot.setForAuction(false);
+            if (plugin.auctions() != null) plugin.auctions().clearAuction(plot, "Auction ended by staff reassignment");
             plot.clearRenter();
             plugin.territoryLife().clearOffer(plot.getPlotId());
             plugin.store().changePlotOwner(plot, target.getUniqueId(), newName);

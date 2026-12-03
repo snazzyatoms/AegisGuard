@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
+import com.aegisguard.gui.GuiClicks;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -504,14 +505,7 @@ public class SnapshotAdminGUI {
             return;
         }
 
-        if (e.getClick().isRightClick()) {
-            if (!shift) {
-                player.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                        plugin.gui().tr(player, "snapshot_delete_hint", "&cTip: &7Shift-Right-Click to delete this snapshot.")));
-                plugin.effects().playError(player);
-                return;
-            }
-
+        if (GuiClicks.destructive(e)) {
             plugin.effects().playMenuFlip(player);
             plugin.getSnapshotManager().deleteSnapshotDurableAsync(finalSnapshotId)
                     .whenComplete((ok, error) -> {
@@ -526,6 +520,10 @@ public class SnapshotAdminGUI {
                     open(player, finalPage, finalFilter);
                 });
             });
+        } else if (e.getClick().isRightClick()) {
+            player.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                    plugin.gui().tr(player, "snapshot_delete_hint", "&cTip: &7Shift-Right-Click or Drop (Q) to delete this snapshot.")));
+            plugin.effects().playError(player);
         }
     }
 
@@ -667,12 +665,7 @@ public class SnapshotAdminGUI {
             openOperations(player);
             return;
         }
-        if (!event.getClick().isShiftClick()) {
-            player.sendMessage(ChatColor.YELLOW + "Operation " + operation.operationId()
-                    + ": " + operation.detail());
-            return;
-        }
-        if (event.getClick().isLeftClick()) {
+        if (event.getClick().isLeftClick() && event.getClick().isShiftClick()) {
             player.closeInventory();
             plugin.getSnapshotManager().retryRestore(operationId, player.getUniqueId())
                     .whenComplete((restore, error) -> plugin.runMain(player, () -> {
@@ -684,7 +677,7 @@ public class SnapshotAdminGUI {
                         }
                         openOperations(player);
                     }));
-        } else if (event.getClick().isRightClick()) {
+        } else if (GuiClicks.destructive(event)) {
             plugin.getSnapshotManager().releaseRestoreLockAsync(operationId)
                     .whenComplete((released, error) -> plugin.runMain(player, () -> {
                         player.sendMessage(GUIManager.color(plugin.gui().tr(player,
@@ -694,6 +687,9 @@ public class SnapshotAdminGUI {
                                         : "&cThe maintenance lock could not be released.")));
                         openOperations(player);
                     }));
+        } else {
+            player.sendMessage(ChatColor.YELLOW + "Operation " + operation.operationId()
+                    + ": " + operation.detail());
         }
     }
 

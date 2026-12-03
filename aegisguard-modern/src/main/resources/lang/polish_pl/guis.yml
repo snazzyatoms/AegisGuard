@@ -3887,11 +3887,11 @@ beacon_vault_cost: '&6Utrzymanie Vault: &f{VAULT}'
 beacon_vault_cost_lore:
 - '&7Pobierz opłatę za utrzymanie od podróżnych.'
 - '&7Trafia do właściciela działki po przybyciu.'
-- '&7Shift +10, klik +1, PPM aby wyczyścić.'
+- '&7Lewy klik +1, shift-lewy -1, PPM lub wyrzucenie aby wyczyścić.'
 beacon_cb_cost: '&aOpłata ClaimBlocks: &f{BLOCKS}'
 beacon_cb_cost_lore:
 - '&7Opcjonalna opłata ClaimBlocks.'
-- '&7Shift +10, klik +1, PPM aby wyczyścić.'
+- '&7Lewy klik +1, shift-lewy -1, PPM lub wyrzucenie aby wyczyścić.'
 beacon_vault_locked: '&7Opłaty Vault są wyłączone.'
 beacon_cb_locked: '&7Opłaty ClaimBlocks są wyłączone.'
 beacon_icon_fee: '&6Opłata: &f{VAULT} &7/ &a{BLOCKS} CB'
@@ -3922,7 +3922,7 @@ beacon_advanced_lore:
 - '&7Dodatkowe opcje kosztu, potwierdzenia i dostępu.'
 beacon_cooldown: '&eDodatkowy cooldown: &f{SECONDS}s'
 beacon_cooldown_lore:
-- '&7Klik +5s, PPM aby wyczyścić.'
+- '&7Klik +5s, shift-klik -5s, PPM lub wyrzucenie aby wyczyścić.'
 beacon_link_status_linked: '&7Połączony. Kliknij, aby zmienić.'
 beacon_link_status_unlinked: '&cJeszcze nie połączony.'
 beacon_confirm_cancel_lore:
@@ -4069,11 +4069,8 @@ admin_menu_lore:
 - '&7Dostęp tylko dla ekipy'
 
 auction_item_lore:
-- '&7Aktualna oferta: &e{BID}'
-- '&7Najwyższy licytujący: &b{BIDDER}'
-- '&7Pozostały czas: &c{TIME}'
-- ' '
-- '&eKliknij, aby licytować'
+- '&eLewy klik: &7Teleportuj na działkę.'
+- '&cPrawy lub skradany klik: &7Zalicytuj.'
 
 auction_item_name: '&6{PLOT}'
 
@@ -5030,8 +5027,8 @@ moderation_guide_name: '&ePrzewodnik moderacji'
 my_tenants_empty_name: '&7Brak aktywnych najemców'
 my_tenants_plot_status: '&7Status najemcy jest aktywny.'
 snapshot_create_failed: '&cDanych migawki nie udało się zapisać. Nic nie zostało zakończone.'
-snapshot_delete_hint: '&cWskazówka: &7Shift + PPM, aby usunąć tę migawkę.'
-snapshot_rollback_hint: '&eWskazówka: &7Shift + LPM, aby przywrócić tę migawkę.'
+snapshot_delete_hint: '&cWskazówka: &7Shift + PPM lub upuszczenie (Q), aby usunąć tę migawkę.'
+snapshot_rollback_hint: '&eWskazówka: &7Shift + LPM (klik w skradaniu), aby przywrócić tę migawkę.'
 snapshot_rollback_partial: '&6Przywrócenie częściowe; działka pozostaje zablokowana do przeglądu przez ekipę.'
 zone_status_rented: '&cWynajęta'
 

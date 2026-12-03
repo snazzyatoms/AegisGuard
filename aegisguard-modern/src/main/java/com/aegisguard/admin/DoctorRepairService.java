@@ -129,16 +129,13 @@ public final class DoctorRepairService {
                     if (plot == null) break;
                     if (plot.hasActiveRental()) {
                         plot.setForSale(false, 0.0D);
-                        if (plugin.auctions() != null) plugin.auctions().refundEscrow(plot, "Auction ended by Doctor repair");
-                        plot.setForAuction(false);
+                        if (plugin.auctions() != null) plugin.auctions().clearAuction(plot, "Auction ended by Doctor repair");
                     } else if (plot.isForSale()) {
                         plot.setForRent(false, 0.0D);
                         plugin.territoryLife().clearOffer(plot.getPlotId());
-                        if (plugin.auctions() != null) plugin.auctions().refundEscrow(plot, "Auction ended by Doctor repair");
-                        plot.setForAuction(false);
+                        if (plugin.auctions() != null) plugin.auctions().clearAuction(plot, "Auction ended by Doctor repair");
                     } else if (plot.isForRent()) {
-                        if (plugin.auctions() != null) plugin.auctions().refundEscrow(plot, "Auction ended by Doctor repair");
-                        plot.setForAuction(false);
+                        if (plugin.auctions() != null) plugin.auctions().clearAuction(plot, "Auction ended by Doctor repair");
                     }
                     affected.add(plot.getPlotId());
                 }

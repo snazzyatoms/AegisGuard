@@ -547,8 +547,12 @@ public final class NetworkTravelService {
         TeleportBeacon pad = beacons != null && arrival.beaconId() != null
                 ? beacons.store().get(arrival.beaconId()) : null;
         if (pad == null || !pad.isEnabled()) {
-            // Pad gone between link and landing — fall back to the pad coords
-            // recorded in the arrival so the player still lands near it.
+            // Pad gone between link and landing — the pad trip can't settle, so
+            // the prepaid fee goes back to the traveler (refundPadFeeOffline
+            // also covers plugin.beacons() being null here — no NPE).
+            if (paid != null) refundPadFeeOffline(player.getUniqueId(), paid);
+            // Fall back to the pad coords recorded in the arrival so the
+            // player still lands near it rather than being stranded.
             if (arrival.world() != null) {
                 org.bukkit.World w = org.bukkit.Bukkit.getWorld(arrival.world());
                 if (w != null) {
@@ -559,13 +563,12 @@ public final class NetworkTravelService {
                     return;
                 }
             }
-            if (paid != null) beacons.charges().refund(player, paid);
             send(player, "beacon_pad_gone", "&cThe destination pad is missing or broken.");
             return;
         }
         Plot plot = arrival.plotId() != null ? plugin.store().getPlotById(arrival.plotId()) : null;
         if (plot != null && plugin.protection() != null && !plugin.protection().canEnterPlot(player, plot)) {
-            if (paid != null) beacons.charges().refund(player, paid);
+            if (paid != null && beacons != null) beacons.charges().refund(player, paid);
             send(player, "beacon_cannot_enter", "&cYou cannot enter that plot.");
             return;
         }

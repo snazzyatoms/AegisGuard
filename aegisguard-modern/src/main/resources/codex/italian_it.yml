@@ -4793,11 +4793,11 @@ beacon_vault_cost: '&6Manutenzione Vault: &f{VAULT}'
 beacon_vault_cost_lore:
 - '&7Fai pagare una tassa di manutenzione ai viaggiatori.'
 - '&7Versata al proprietario del plot all''arrivo.'
-- '&7Shift +10, clic +1, clic destro per azzerare.'
+- '&7Click sinistro +1, maiusc-click sinistro -1, click destro o drop per azzerare.'
 beacon_cb_cost: '&aTariffa ClaimBlocks: &f{BLOCKS}'
 beacon_cb_cost_lore:
 - '&7Tariffa ClaimBlocks opzionale.'
-- '&7Shift +10, clic +1, clic destro per azzerare.'
+- '&7Click sinistro +1, maiusc-click sinistro -1, click destro o drop per azzerare.'
 beacon_vault_locked: '&7Le tariffe Vault sono disattivate.'
 beacon_cb_locked: '&7Le tariffe ClaimBlocks sono disattivate.'
 beacon_icon_fee: '&6Tariffa: &f{VAULT} &7/ &a{BLOCKS} CB'
@@ -4827,7 +4827,7 @@ beacon_advanced_lore:
 - '&7Opzioni extra per costo, conferma e accesso.'
 beacon_cooldown: '&eCooldown extra: &f{SECONDS}s'
 beacon_cooldown_lore:
-- '&7Clic +5s, clic destro per azzerare.'
+- '&7Clic +5s, maiusc-clic -5s, clic destro o drop per azzerare.'
 beacon_link_status_linked: '&7Collegato. Clicca per cambiare.'
 beacon_link_status_unlinked: '&cNon ancora collegato.'
 beacon_confirm_cancel_lore:
@@ -4894,11 +4894,8 @@ admin_menu_lore:
 - '&7Accesso riservato allo staff'
 
 auction_item_lore:
-- '&7Offerta attuale: &e{BID}'
-- '&7Miglior offerente: &b{BIDDER}'
-- '&7Tempo rimanente: &c{TIME}'
-- ' '
-- '&eClicca per fare un''offerta'
+- '&eClick sinistro: &7Teletrasporto al lotto.'
+- '&cClick destro o furtivo: &7Fai un''offerta.'
 
 auction_item_name: '&6{PLOT}'
 

@@ -84,8 +84,7 @@ public class TransferConfirmGUI {
         settleBeforeTransfer(plot, player);
         plot.setForSale(false, 0);
         plot.setForRent(false, 0);
-        if (plugin.auctions() != null) plugin.auctions().refundEscrow(plot, "Auction ended by plot transfer");
-        plot.setForAuction(false);
+        if (plugin.auctions() != null) plugin.auctions().clearAuction(plot, "Auction ended by plot transfer");
         plot.clearRenter();
         plugin.territoryLife().clearOffer(plot.getPlotId());
         plugin.store().changePlotOwner(plot, recipient.getUniqueId(), name(recipient));

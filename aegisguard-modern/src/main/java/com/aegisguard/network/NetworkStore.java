@@ -359,9 +359,14 @@ public final class NetworkStore {
                     || found.targetServer().equalsIgnoreCase(localServer);
             if (!ours) return found;
             try (PreparedStatement del = c.prepareStatement(
-                    "DELETE FROM aegis_network_arrivals WHERE player_uuid = ?")) {
+                    "DELETE FROM aegis_network_arrivals WHERE player_uuid = ? AND expires_at = ?")) {
                 del.setString(1, playerUuid.toString());
-                del.executeUpdate();
+                del.setLong(2, found.expiresAt());
+                if (del.executeUpdate() == 0) {
+                    // Another backend claimed the row between our SELECT and
+                    // DELETE (e.g. the refund sweep) — it owns settlement now.
+                    return null;
+                }
             }
         } catch (SQLException e) {
             log("consume arrival", e);
@@ -397,9 +402,26 @@ public final class NetworkStore {
         return out;
     }
 
+    /**
+     * Atomically claim one expired arrival row for settlement. Exactly one
+     * caller across all backends wins the delete; only the winner may refund.
+     */
+    public boolean claimExpiredArrival(UUID playerUuid, long expiresAt) {
+        try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
+                "DELETE FROM aegis_network_arrivals WHERE player_uuid = ? AND expires_at = ?")) {
+            ps.setString(1, playerUuid.toString());
+            ps.setLong(2, expiresAt);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            log("claim arrival", e);
+            return false;
+        }
+    }
+
     public void pruneExpiredArrivals() {
         try (Connection c = conn(); PreparedStatement ps = c.prepareStatement(
-                "DELETE FROM aegis_network_arrivals WHERE expires_at < UNIX_TIMESTAMP(NOW(3))*1000")) {
+                "DELETE FROM aegis_network_arrivals WHERE expires_at < UNIX_TIMESTAMP(NOW(3))*1000"
+                        + " AND (payload IS NULL OR payload NOT LIKE 'padfee:%')")) {
             ps.executeUpdate();
         } catch (SQLException e) {
             log("prune arrivals", e);

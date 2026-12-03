@@ -3891,11 +3891,11 @@ beacon_vault_cost: '&6Vault-Wartung: &f{VAULT}'
 beacon_vault_cost_lore:
 - '&7Verlange eine Wartungsgebühr von Reisenden.'
 - '&7Geht bei Ankunft an den Grundstücksbesitzer.'
-- '&7Shift +10, Klick +1, Rechtsklick zum Leeren.'
+- '&7Linksklick +1, Shift-Linksklick -1, Rechtsklick oder Fallenlassen zum Leeren.'
 beacon_cb_cost: '&aClaimBlock-Gebühr: &f{BLOCKS}'
 beacon_cb_cost_lore:
 - '&7Optionale ClaimBlock-Wartungsgebühr.'
-- '&7Shift +10, Klick +1, Rechtsklick zum Leeren.'
+- '&7Linksklick +1, Shift-Linksklick -1, Rechtsklick oder Fallenlassen zum Leeren.'
 beacon_vault_locked: '&7Vault-Gebühren sind aus.'
 beacon_cb_locked: '&7ClaimBlock-Gebühren sind aus.'
 beacon_icon_fee: '&6Gebühr: &f{VAULT} &7/ &a{BLOCKS} CB'
@@ -3926,7 +3926,7 @@ beacon_advanced_lore:
 - '&7Zusätzliche Optionen für Kosten, Bestätigung und Zugang.'
 beacon_cooldown: '&eExtra-Abklingzeit: &f{SECONDS}s'
 beacon_cooldown_lore:
-- '&7Klick +5s, Rechtsklick zum Leeren.'
+- '&7Klick +5s, Shift-Klick -5s, Rechtsklick oder Fallenlassen zum Leeren.'
 beacon_link_status_linked: '&7Verknüpft. Klicken zum Ändern.'
 beacon_link_status_unlinked: '&cNoch nicht verknüpft.'
 beacon_confirm_cancel_lore:
@@ -4070,11 +4070,8 @@ admin_menu_lore:
 - '&7Nur für Team-Mitglieder'
 
 auction_item_lore:
-- '&7Aktuelles Gebot: &e{BID}'
-- '&7Höchstbietender: &b{BIDDER}'
-- '&7Verbleibende Zeit: &c{TIME}'
-- ' '
-- '&eKlicken zum Bieten'
+- '&eLinksklick: &7Zum Grundstück teleportieren.'
+- '&cRechts- oder Schleichklick: &7Bieten.'
 
 auction_item_name: '&6{PLOT}'
 
@@ -5031,8 +5028,8 @@ moderation_guide_name: '&eModerations-Leitfaden'
 my_tenants_empty_name: '&7Keine aktiven Mieter'
 my_tenants_plot_status: '&7Der Mieterstatus ist aktiv.'
 snapshot_create_failed: '&cSnapshot-Daten konnten nicht gespeichert werden. Nichts wurde als abgeschlossen bestätigt.'
-snapshot_delete_hint: '&cTipp: &7Shift-Rechtsklick, um diesen Snapshot zu löschen.'
-snapshot_rollback_hint: '&eTipp: &7Shift-Linksklick, um diesen Snapshot zurückzusetzen.'
+snapshot_delete_hint: '&cTipp: &7Shift-Rechtsklick oder Drop (Q), um diesen Snapshot zu löschen.'
+snapshot_rollback_hint: '&eTipp: &7Shift-Linksklick (Schleichklick), um diesen Snapshot zurückzusetzen.'
 snapshot_rollback_partial: '&6Wiederherstellung teilweise; das Grundstück bleibt zur Prüfung durch das Team gesperrt.'
 zone_status_rented: '&cVermietet'
 

@@ -227,16 +227,20 @@ public final class NetworkService implements PluginMessageListener {
             List<NetworkServer> fresh = store.servers();
             if (fresh != null) servers = new CopyOnWriteArrayList<>(fresh);
             // Paid pad hops abandoned mid-flight (proxy drop, player logged off)
-            // would lose the departure fee when the row is pruned — refund first.
+            // would lose the departure fee — refund them. The row is claimed
+            // atomically first so exactly one backend pays (#103).
             if (plugin.networkTravel() != null) {
                 for (NetworkArrival expired : store.expiredArrivals()) {
                     BeaconCharges.TripCost fee =
                             NetworkTravelService.decodePadFee(expired.payload());
-                    if (fee != null) {
+                    if (fee != null
+                            && store.claimExpiredArrival(expired.playerUuid(), expired.expiresAt())) {
                         plugin.networkTravel().refundPadFeeOffline(expired.playerUuid(), fee);
                     }
                 }
             }
+            // prune skips rows still carrying a fee — those are only removed
+            // by the atomic claim above, so no paid fee is ever dropped.
             store.pruneExpiredArrivals();
             store.pruneEvents(300_000L);
             publishArenaCatalog();

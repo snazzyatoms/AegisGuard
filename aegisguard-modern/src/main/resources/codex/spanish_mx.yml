@@ -657,11 +657,8 @@ market_your_listing_lore:
 auction_gui_title: '&c✦ Subastas'
 auction_item_name: '&6{PLOT}'
 auction_item_lore:
-- '&7Puja actual: &e{BID}'
-- '&7Mejor postor: &b{BIDDER}'
-- '&7Tiempo restante: &c{TIME}'
-- ' '
-- '&eClic para puja'
+- '&eClic izquierdo: &7Teletransporte al terreno.'
+- '&cClic derecho o agachado: &7Pujar.'
 auction_create_button: '&a➕ Crear Subasta'
 auction_create_lore:
 - '&7Subasta una de tus parcelas.'
@@ -4914,11 +4911,11 @@ beacon_vault_cost: '&6Mantenimiento Vault: &f{VAULT}'
 beacon_vault_cost_lore:
 - '&7Cobra una tarifa de mantenimiento a los viajeros.'
 - '&7Se paga al dueño del terreno al llegar.'
-- '&7Mayús +10, clic +1, clic derecho para borrar.'
+- '&7Clic izquierdo +1, mayús-clic izquierdo -1, clic derecho o soltar para borrar.'
 beacon_cb_cost: '&aTarifa ClaimBlocks: &f{BLOCKS}'
 beacon_cb_cost_lore:
 - '&7Tarifa opcional de ClaimBlocks.'
-- '&7Mayús +10, clic +1, clic derecho para borrar.'
+- '&7Clic izquierdo +1, mayús-clic izquierdo -1, clic derecho o soltar para borrar.'
 beacon_vault_locked: '&7Las tarifas Vault están apagadas.'
 beacon_cb_locked: '&7Las tarifas de ClaimBlocks están apagadas.'
 beacon_icon_fee: '&6Tarifa: &f{VAULT} &7/ &a{BLOCKS} CB'
@@ -4948,7 +4945,7 @@ beacon_advanced_lore:
 - '&7Toggles extra de costo, confirmación y acceso.'
 beacon_cooldown: '&eEnfriamiento extra: &f{SECONDS}s'
 beacon_cooldown_lore:
-- '&7Clic +5s, clic derecho para borrar.'
+- '&7Clic +5s, mayús-clic -5s, clic derecho o soltar para borrar.'
 beacon_link_status_linked: '&7Enlazada. Clic para cambiar.'
 beacon_link_status_unlinked: '&cAún no enlazada.'
 beacon_confirm_cancel_lore:

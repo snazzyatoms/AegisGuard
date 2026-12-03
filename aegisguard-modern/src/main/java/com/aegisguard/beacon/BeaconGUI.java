@@ -858,8 +858,10 @@ public final class BeaconGUI {
 
     private void applyEditToggle(Player player, InventoryClickEvent event, TeleportBeacon beacon, String action) {
         if (action == null) return;
-        boolean right = event.isRightClick();
-        boolean shift = event.isShiftClick();
+        // "Clear to zero" — Java right-click, plus Drop so Bedrock players get
+        // a one-click reset too (they'd otherwise step down one unit at a time).
+        boolean right = event.isRightClick() || GuiClicks.destructive(event);
+        boolean shift = event.isShiftClick() && !GuiClicks.destructive(event);
         switch (action) {
             case "owners" -> beacon.setOwners(!beacon.isOwners());
             case "members" -> beacon.setMembers(!beacon.isMembers());

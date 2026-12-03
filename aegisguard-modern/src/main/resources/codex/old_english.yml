@@ -4790,11 +4790,11 @@ beacon_vault_cost: '&6Vault maintenance: &f{VAULT}'
 beacon_vault_cost_lore:
 - '&7Charge travelers a maintenance fee.'
 - '&7Paid to the plot owner when they arrive.'
-- '&7Shift-click +10, click +1, right-click to clear.'
+- '&7Left-click +1, shift-left -1, right-click or drop to clear.'
 beacon_cb_cost: '&aClaimBlock fee: &f{BLOCKS}'
 beacon_cb_cost_lore:
 - '&7Optional ClaimBlock maintenance fee.'
-- '&7Shift-click +10, click +1, right-click to clear.'
+- '&7Left-click +1, shift-left -1, right-click or drop to clear.'
 beacon_vault_locked: '&7Vault fees are off on this server.'
 beacon_cb_locked: '&7ClaimBlock fees are off on this server.'
 beacon_icon_fee: '&6Fee: &f{VAULT} &7/ &a{BLOCKS} CB'
@@ -4824,7 +4824,7 @@ beacon_advanced_lore:
 - '&7Optional toggles for cost, confirm, and access.'
 beacon_cooldown: '&eExtra cooldown: &f{SECONDS}s'
 beacon_cooldown_lore:
-- '&7Click +5s, right-click to clear.'
+- '&7Click +5s, shift-click -5s, right-click or drop to clear.'
 beacon_link_status_linked: '&7Linked. Click to change.'
 beacon_link_status_unlinked: '&cNot linked yet.'
 beacon_confirm_cancel_lore:
@@ -4888,11 +4888,8 @@ plot_chat_button_lore:
 - '&7for members of this claim.'
 
 auction_item_lore:
-- '&7Current bid: &e{BID}'
-- '&7Top bidder: &b{BIDDER}'
-- '&7Time left: &c{TIME}'
-- ' '
-- '&eClick to bid'
+- '&eLeft-click: &7Teleport to the plot.'
+- '&cRight-click or sneak-click: &7Place a bid.'
 
 auction_item_name: '&6{PLOT}'
 

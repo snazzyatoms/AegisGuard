@@ -8,7 +8,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Plot auction lifecycle: listing, escrow protection, and end-of-auction
@@ -21,8 +23,43 @@ public final class PlotAuctionService {
 
     private final AegisGuard plugin;
 
+    /**
+     * Per-plot mutation guard shared by bidding, settlement, cancels, and every
+     * path that refunds escrow + clears auction state. On Folia each of those
+     * can run on a different region thread; the check-then-charge sequence in
+     * {@code bidOnPlot} must never interleave with a state clear, or an
+     * in-flight bid's escrow is written onto a plot that already sold (#104).
+     */
+    private final Set<UUID> plotLocks = ConcurrentHashMap.newKeySet();
+
     public PlotAuctionService(AegisGuard plugin) {
         this.plugin = plugin;
+    }
+
+    /** Non-blocking attempt to own the plot's auction state for a mutation. */
+    public boolean tryLockPlot(UUID plotId) {
+        return plotId != null && plotLocks.add(plotId);
+    }
+
+    public void unlockPlot(UUID plotId) {
+        if (plotId != null) plotLocks.remove(plotId);
+    }
+
+    /**
+     * Bounded wait for the plot lock — for must-proceed paths (transfers,
+     * conversions, staff deletes) that cannot simply skip a contested plot.
+     * A bid holds the lock for milliseconds; ~1s of spinning only happens
+     * when the economy plugin itself is stalling.
+     */
+    private void lockPlot(UUID plotId) {
+        for (int i = 0; i < 100 && !tryLockPlot(plotId); i++) {
+            try {
+                Thread.sleep(10L);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
     }
 
     public boolean isEnabled() {
@@ -54,9 +91,30 @@ public final class PlotAuctionService {
     }
 
     /**
-     * Refund the escrowed high bid to its bidder. Call this BEFORE any path that
-     * clears auction state ({@code setForAuction(false)} zeroes the fields) —
-     * transfers, convert-to-server, doctor repairs, and cancels.
+     * Atomically refund the escrowed high bid AND clear auction state under the
+     * per-plot lock — the only safe way to end an auction from outside the
+     * sweep (transfers, convert-to-server, doctor repairs, staff deletes).
+     * Refunding without the lock would let an in-flight bid re-write escrow
+     * onto the cleared plot.
+     */
+    public void clearAuction(@Nullable Plot plot, String reason) {
+        if (plot == null) return;
+        lockPlot(plot.getPlotId());
+        try {
+            if (!plot.isForAuction()) return;
+            refundEscrow(plot, reason);
+            plot.setForAuction(false);
+            plugin.store().savePlot(plot);
+            plugin.store().setDirty(true);
+        } finally {
+            unlockPlot(plot.getPlotId());
+        }
+    }
+
+    /**
+     * Refund the escrowed high bid to its bidder. Callers clearing auction
+     * state should use {@link #clearAuction} instead so the refund and the
+     * clear happen under the same lock.
      */
     public void refundEscrow(@Nullable Plot plot, String reason) {
         if (plot == null) return;
@@ -77,11 +135,7 @@ public final class PlotAuctionService {
 
     /** Owner/staff cancel: refund escrow, then clear auction state. */
     public void cancelAuction(@Nullable Plot plot) {
-        if (plot == null || !plot.isForAuction()) return;
-        refundEscrow(plot, "Auction cancelled");
-        plot.setForAuction(false);
-        plugin.store().savePlot(plot);
-        plugin.store().setDirty(true);
+        clearAuction(plot, "Auction cancelled");
     }
 
     /**
@@ -96,13 +150,19 @@ public final class PlotAuctionService {
             if (plot == null || !plot.isForAuction()) continue;
             long end = plot.getAuctionEndTime();
             if (end <= 0L || end > now) continue;
-            settlePlot(plot);
-            settled++;
+            // A locked plot has a bid in flight — leave it for the next pass
+            // rather than settling underneath the bidder (#104).
+            if (!tryLockPlot(plot.getPlotId())) continue;
+            try {
+                if (settlePlot(plot)) settled++;
+            } finally {
+                unlockPlot(plot.getPlotId());
+            }
         }
         return settled;
     }
 
-    private void settlePlot(Plot plot) {
+    private boolean settlePlot(Plot plot) {
         TerritoryLifeService life = plugin.territoryLife();
         UUID bidderId = plot.getCurrentBidder();
         double bid = plot.getCurrentBid();
@@ -116,7 +176,35 @@ public final class PlotAuctionService {
                 life.queueNoticeKey(sellerId, "auction_ended_no_bids",
                         "&eYour plot auction ended with no bids.", Vars.of());
             }
-            return;
+            return true;
+        }
+
+        // #107: the winner may have reached their claim limit since bidding —
+        // apply the same rule the market purchase enforces: refund the escrow
+        // and close the auction unsold rather than handing over the plot.
+        OfflinePlayer winnerPre = Bukkit.getOfflinePlayer(bidderId);
+        org.bukkit.entity.Player winnerOnline = winnerPre.getPlayer();
+        boolean winnerBypasses = winnerOnline != null && plugin.isAdmin(winnerOnline);
+        org.bukkit.World limitWorld = winnerOnline != null ? winnerOnline.getWorld()
+                : Bukkit.getWorld(plot.getWorld());
+        int claimMax = plugin.cfg().getWorldMaxClaims(limitWorld);
+        if (claimMax > 0 && !winnerBypasses
+                && plugin.store().getPlots(bidderId).size() >= claimMax) {
+            refundEscrow(plot, "Auction closed: winner over claim limit");
+            plot.setForAuction(false);
+            plugin.store().savePlot(plot);
+            plugin.store().setDirty(true);
+            if (life != null) {
+                life.queueNoticeKey(bidderId, "max_claims_reached",
+                        "&cYou have reached the maximum number of claims ({AMOUNT}).",
+                        Vars.of("AMOUNT", String.valueOf(claimMax)));
+                life.queueNoticeKey(sellerId, "auction_ended_no_bids",
+                        "&eYour plot auction ended with no sale.", Vars.of());
+                life.logKey(plot.getPlotId(), bidderId, "AUCTION_CLOSED_LIMIT",
+                        "activity_detail_auction_settled",
+                        "Auction closed: winner over the claim limit.", Vars.of());
+            }
+            return true;
         }
 
         double ownerPay = bid * (ownerCutPercent() / 100.0D);
@@ -154,5 +242,6 @@ public final class PlotAuctionService {
                     "activity_detail_auction_settled",
                     "Auction settled: bid " + bid + " won by " + winnerName + ".", Vars.of());
         }
+        return true;
     }
 }

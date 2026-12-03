@@ -61,9 +61,16 @@ public class BannedPlayerListener implements Listener {
                 List<Plot> toRemove = new ArrayList<>(plots);
                 int count = toRemove.size();
 
-                for (Plot plot : toRemove) {
-                    plugin.store().removePlot(plot.getOwner(), plot.getPlotId());
-                }
+                // removePlot fires the synchronous PlotDeleteEvent, which Paper
+                // and Folia reject off the tick thread — the removals must run
+                // on the global region, not this async task (#105). Without
+                // this, the plot vanishes in memory but stays in storage, and
+                // renters are never refunded via onPlotDelete.
+                plugin.runSync(() -> {
+                    for (Plot plot : toRemove) {
+                        plugin.store().removePlot(plot.getOwner(), plot.getPlotId());
+                    }
+                });
 
                 plugin.console().warning("log_banned_player_detected",
                         "Banned Player Detected: {PLAYER}",

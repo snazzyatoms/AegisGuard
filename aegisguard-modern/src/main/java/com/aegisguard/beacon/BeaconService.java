@@ -865,7 +865,14 @@ public final class BeaconService {
     public void executeTrip(Player player, @Nullable TeleportBeacon origin, TeleportBeacon dest,
                             boolean listingArrival, @Nullable BeaconCharges.TripCost prepaid) {
         if (player == null || dest == null) return;
-        if (recentlyTraveled(player) || !tripLocks.add(player.getUniqueId())) return;
+        // A prepaid fee was already collected on the departure backend; if this
+        // trip is denied on any path below it must be refunded, never dropped.
+        BeaconCharges.TripCost cost = prepaid;
+        boolean charged = prepaid != null;
+        if (recentlyTraveled(player) || !tripLocks.add(player.getUniqueId())) {
+            if (charged) charges.refund(player, cost);
+            return;
+        }
         boolean holdUntilTeleport = false;
         try {
             if (!dest.isEnabled() || !destinationReady(dest)) {
@@ -918,10 +925,7 @@ public final class BeaconService {
                     }
                 }
             }
-            BeaconCharges.TripCost cost;
-            if (prepaid != null) {
-                cost = prepaid;
-            } else {
+            if (cost == null) {
                 TeleportBeacon billed = origin != null ? origin : dest;
                 cost = charges.resolve(player, billed);
                 if (!charges.charge(player, cost)) {
@@ -929,16 +933,16 @@ public final class BeaconService {
                     if (plugin.effects() != null) plugin.effects().playError(player);
                     return;
                 }
+                charged = true;
             }
+            final BeaconCharges.TripCost settled = cost;
 
             Location destLoc = dest.toStandLocation();
             if (destLoc == null || destLoc.getWorld() == null) {
-                charges.refund(player, cost);
                 send(player, "beacon_dest_unloaded", "&cThe destination world is not loaded.");
                 return;
             }
             if (plugin.safeTravel() == null) {
-                charges.refund(player, cost);
                 send(player, "beacon_unavailable", "&cTeleport Beacons are unavailable.");
                 return;
             }
@@ -946,30 +950,30 @@ public final class BeaconService {
             player.closeInventory();
             SafeTravelResult result = plugin.safeTravel().travel(player, destLoc, SafeTravelService.Kind.BEACON);
             if (!result.isSuccess()) {
-                charges.refund(player, cost);
                 return;
             }
             pruneIfLarge(lastUseAt, 4000L);
             lastUseAt.put(player.getUniqueId(), System.currentTimeMillis());
             holdUntilTeleport = true;
+            charged = false; // the teleport future below owns settlement from here
             result.teleportFuture().whenComplete((ok, error) -> {
                 Runnable finish = () -> {
                     try {
                         if (error != null || !Boolean.TRUE.equals(ok)) {
-                            charges.refund(player, cost);
+                            charges.refund(player, settled);
                             send(player, "beacon_travel_failed", "&cTeleport failed. You were not charged.");
                             if (plugin.effects() != null) plugin.effects().playError(player);
                             return;
                         }
-                        charges.payoutOwner(cost);
+                        charges.payoutOwner(settled);
                         plugin.safeTravel().recordRecentDestination(player.getUniqueId(), destPlot.getPlotId());
                         flash(player, destLoc);
                         send(player, "beacon_arrived", "&aArrived at &f{NAME}&a.", Vars.of("NAME", dest.getName()));
-                        if (!cost.isFree() && cost.payOwner() != null) {
+                        if (!settled.isFree() && settled.payOwner() != null) {
                             send(player, "beacon_paid_owner",
                                     "&7Maintenance fee paid: &f{VAULT} &7/ &a{BLOCKS} ClaimBlocks.",
-                                    Vars.of("VAULT", charges.vaultLabel(cost.vault()),
-                                            "BLOCKS", String.valueOf(cost.claimBlocks())));
+                                    Vars.of("VAULT", charges.vaultLabel(settled.vault()),
+                                            "BLOCKS", String.valueOf(settled.claimBlocks())));
                         }
                         if (plugin.effects() != null) plugin.effects().playConfirm(player);
                     } finally {
@@ -984,6 +988,9 @@ public final class BeaconService {
             });
         } finally {
             if (!holdUntilTeleport) tripLocks.remove(player.getUniqueId());
+            // Any exit before the teleport future took over owes the traveler
+            // their money back — prepaid cross-server fees included (#102).
+            if (charged && cost != null) charges.refund(player, cost);
         }
     }
 

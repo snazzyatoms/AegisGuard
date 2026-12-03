@@ -3889,11 +3889,11 @@ beacon_vault_cost: '&6Entretien Vault : &f{VAULT}'
 beacon_vault_cost_lore:
 - '&7Facturez des frais d''entretien aux voyageurs.'
 - '&7Versés au propriétaire du terrain à l''arrivée.'
-- '&7Maj +10, clic +1, clic droit pour effacer.'
+- '&7Clic gauche +1, maj-clic gauche -1, clic droit ou jeter pour effacer.'
 beacon_cb_cost: '&aFrais ClaimBlocks : &f{BLOCKS}'
 beacon_cb_cost_lore:
 - '&7Frais ClaimBlocks optionnels.'
-- '&7Maj +10, clic +1, clic droit pour effacer.'
+- '&7Clic gauche +1, maj-clic gauche -1, clic droit ou jeter pour effacer.'
 beacon_vault_locked: '&7Les frais Vault sont désactivés.'
 beacon_cb_locked: '&7Les frais ClaimBlocks sont désactivés.'
 beacon_icon_fee: '&6Frais : &f{VAULT} &7/ &a{BLOCKS} CB'
@@ -3924,7 +3924,7 @@ beacon_advanced_lore:
 - '&7Options de coût, confirmation et accès.'
 beacon_cooldown: '&eTemps de recharge extra : &f{SECONDS}s'
 beacon_cooldown_lore:
-- '&7Clic +5s, clic droit pour effacer.'
+- '&7Clic +5s, maj-clic -5s, clic droit ou jeter pour effacer.'
 beacon_link_status_linked: '&7Liée. Cliquez pour changer.'
 beacon_link_status_unlinked: '&cPas encore liée.'
 beacon_confirm_cancel_lore:
@@ -4071,11 +4071,8 @@ admin_menu_lore:
 - '&7Accès réservé au staff'
 
 auction_item_lore:
-- '&7Enchère actuelle : &e{BID}'
-- '&7Meilleur enchérisseur : &b{BIDDER}'
-- '&7Temps restant : &c{TIME}'
-- ' '
-- '&eCliquez pour enchérir'
+- '&eClic gauche : &7Téléportation au claim.'
+- '&cClic droit ou furtif : &7Enchérir.'
 
 auction_item_name: '&6{PLOT}'
 
@@ -5030,8 +5027,8 @@ moderation_guide_name: '&eGuide de modération'
 my_tenants_empty_name: '&7Aucun locataire actif'
 my_tenants_plot_status: '&7Le statut du locataire est actif.'
 snapshot_create_failed: '&cLes données du snapshot n''ont pas pu être enregistrées. Rien n''a été validé.'
-snapshot_delete_hint: '&cAstuce : &7Maj + clic droit pour supprimer ce snapshot.'
-snapshot_rollback_hint: '&eAstuce : &7Maj + clic gauche pour restaurer ce snapshot.'
+snapshot_delete_hint: '&cAstuce : &7Maj + clic droit ou Jeter (Q) pour supprimer ce snapshot.'
+snapshot_rollback_hint: '&eAstuce : &7Maj + clic gauche (clic accroupi) pour restaurer ce snapshot.'
 snapshot_rollback_partial: '&6Restauration partielle ; la parcelle reste verrouillée pour examen par le staff.'
 zone_status_rented: '&cLouée'
 

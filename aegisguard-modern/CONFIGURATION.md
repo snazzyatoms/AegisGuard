@@ -204,7 +204,7 @@ Owners and authorized members use `/ag activity`. Staff use `/agadmin activity` 
 
 ### Configuration migration
 
-`config_schema` is maintained by AegisGuard (current schema `1317` on 1.4.5). Updating from 1.2.7, 1.3.x, or 1.4.0 is a jar swap and server start: missing keys are merged, live values are kept, and existing plots load as-is. When an older config is detected, AegisGuard creates a timestamped file under `plugins/AegisGuard/backups/`, validates critical bounds, and writes a report under `plugins/AegisGuard/reports/`. Migration is refused if the safety backup cannot be created. Staff can confirm with `/agadmin transition` (alias `/agadmin upgrade`). Doctor is optional (`/agadmin doctor scan`) and is not required to keep claims.
+`config_schema` is maintained by AegisGuard (current schema `1319` on 1.4.5). Updating from 1.2.7, 1.3.x, or 1.4.0 is a jar swap and server start: missing keys are merged, live values are kept, and existing plots load as-is. When an older config is detected, AegisGuard creates a timestamped file under `plugins/AegisGuard/backups/`, validates critical bounds, and writes a report under `plugins/AegisGuard/reports/`. Migration is refused if the safety backup cannot be created. Staff can confirm with `/agadmin transition` (alias `/agadmin upgrade`). Doctor is optional (`/agadmin doctor scan`) and is not required to keep claims.
 
 ### Doctor repair tools
 

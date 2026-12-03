@@ -152,7 +152,7 @@ Each plot manager chooses how their **public listings** (Visit, market jump, and
 - **classic** — Safe Travel to the plot spawn, even when pads exist (1.3.0 style).
 - **beacon** — visitors must land on a public arrival pad; if none exists the trip fails closed (`beacon_no_public_arrival`) instead of falling back to spawn.
 
-Set the mode with `/ag arrival <classic|beacon>`. Existing plots default to **classic**. A server-wide `teleport_beacons.force_public_arrival: true` requires pad arrival network-wide. `/ag beacon` opens the Atlas **My Beacons** tab. On upgrade, `config_schema` moves to the current value (`1317` on 1.4.5), with a backup.
+Set the mode with `/ag arrival <classic|beacon>`. Existing plots default to **classic**. A server-wide `teleport_beacons.force_public_arrival: true` requires pad arrival network-wide. `/ag beacon` opens the Atlas **My Beacons** tab. On upgrade, `config_schema` moves to the current value (`1319` on 1.4.5), with a backup.
 
 ---
 

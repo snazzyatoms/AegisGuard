@@ -38,7 +38,7 @@ Legacy Minecraft versions, including `1.8` through `1.12`, are not supported. Se
 
 **Yes.** Existing 1.2.7, 1.3.x, and 1.4.0 claims, configs, and plot data remain valid.
 
-Swap the JAR to `AegisGuard-1.4.5.jar`, start the server, and config plus language merge run on enable (current `config_schema` `1317`). Confirm with `/agadmin transition` (aliases `upgrade`, `v130`, `v140`). `/agadmin doctor` is optional — use it only if something looks wrong.
+Swap the JAR to `AegisGuard-1.4.5.jar`, start the server, and config plus language merge run on enable (current `config_schema` `1319`). Confirm with `/agadmin transition` (aliases `upgrade`, `v130`, `v140`). `/agadmin doctor` is optional — use it only if something looks wrong.
 
 Do **not** use Bukkit `/reload`. Use `/agadmin reload` for supported config and language reloads.
 

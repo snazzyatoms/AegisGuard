@@ -77,7 +77,7 @@ The full command and permission reference lives in [Permissions and Commands](Pe
 
 ## Updating from 1.2.7, 1.3.x, or 1.4.0
 
-Upgrading is a JAR swap: stop the server, drop in `AegisGuard-1.4.5.jar`, start. Config and language merge on enable (current `config_schema` `1317`, with a backup), existing plots load as-is, and `/agadmin transition` confirms the upgrade. Do **not** use Bukkit `/reload` — use `/agadmin reload`.
+Upgrading is a JAR swap: stop the server, drop in `AegisGuard-1.4.5.jar`, start. Config and language merge on enable (current `config_schema` `1319`, with a backup), existing plots load as-is, and `/agadmin transition` confirms the upgrade. Do **not** use Bukkit `/reload` — use `/agadmin reload`.
 
 Full steps and a post-upgrade checklist: [Installation → Updating](Installation#updating-from-127-13x-or-140-to-145).
 

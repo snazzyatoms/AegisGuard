@@ -76,11 +76,11 @@ Use this process when updating AegisGuard:
 
 A copy of `plugins/AegisGuard/` (and world data) is recommended. It is **not** required to keep claims. The plugin also writes its own config backup when schema migration runs.
 
-> **Your data is preserved.** Updating does not remove `config.yml`, language files, or existing plot data stored in YAML or a configured SQL database. 1.4.5 brings `config_schema` to `1317` (1.4.0 stopped at `1316`; older installs still migrate forward from `1294`), auto-merging new keys with a backup when migration runs.
+> **Your data is preserved.** Updating does not remove `config.yml`, language files, or existing plot data stored in YAML or a configured SQL database. 1.4.5 brings `config_schema` to `1319` (1.4.0 stopped at `1316`; older installs still migrate forward from `1294`), auto-merging new keys with a backup when migration runs.
 
 After updating, verify:
 
-- `/agadmin transition` reports that you are on the current schema (`1317`)
+- `/agadmin transition` reports that you are on the current schema (`1319`)
 - `/ag backup` and `/ag party` are available when `self_backup` and `party` are enabled
 - `/ag menu` opens normally
 - Existing claims still protect correctly (and remain on classic arrival)

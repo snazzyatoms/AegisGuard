@@ -6224,6 +6224,8 @@ auction_cancelled: '&e✔ Auction ended; the highest bid was refunded.'
 auction_listed: '&a✔ Claim listed on auction: opening bid &6{PRICE}&a, ends in &e{DAYS}&a day(s).'
 auction-ended: '&cThat auction has already ended.'
 auction_escrow_refunded: '&aYour auction bid of &6{AMOUNT}&a was refunded.'
+auction_escrow_queued: "&eYour auction bid of &6{AMOUNT}&e could not be returned right now; it was added to your Settlements inbox."
+auction_state_busy: "&eThat auction is busy right now; try again in a moment."
 auction_ended_no_bids: '&eYour plot auction ended with no bids.'
 activity_detail_auction_settled: 'Auction settled: the winning bidder now owns the plot.'
 first_claim_too_large: '&cYour first claim is too large for a starter claim.'

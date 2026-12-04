@@ -1246,6 +1246,7 @@ public class AegisGuard extends JavaPlugin {
     }
 
     private void startUpkeepTask() {
+        if (!modules().on(com.aegisguard.config.Modules.Id.UPKEEP)) return;
         if (!getConfig().getBoolean("upkeep.enabled", true)
                 && !getConfig().getBoolean("economy.upkeep.enabled", false)) {
             return;
@@ -1262,6 +1263,9 @@ public class AegisGuard extends JavaPlugin {
 
         upkeepTask = runGlobalRepeating(() -> {
             try {
+                // Re-checked every cycle so a reload that turns the upkeep
+                // module off stops collection immediately (#113).
+                if (!modules().on(com.aegisguard.config.Modules.Id.UPKEEP)) return;
                 if (ecoManager == null) return;
                 if (!ecoManager.isVaultEnabled()) return;
 
@@ -1282,7 +1286,15 @@ public class AegisGuard extends JavaPlugin {
                         if (plot.isServerZone()) continue;
 
                         long lastPaid = plot.getLastUpkeepPayment();
-                        if (lastPaid <= 0L) lastPaid = now; // legacy rows start their clock now
+                        if (lastPaid <= 0L) {
+                            // Legacy/restored rows have no payment clock —
+                            // persist the start time once or every scan would
+                            // reset it and the plot could never become due
+                            // (#114). No charge on this first check.
+                            plot.setLastUpkeepPayment(now);
+                            plotStore.savePlot(plot);
+                            continue;
+                        }
                         long overdueMs = now - lastPaid;
                         if (overdueMs < intervalMs) continue; // not due yet
 

@@ -151,7 +151,10 @@ final class MarketCommands extends CommandBase {
             sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
             return;
         }
-        plugin.auctions().cancelAuction(plot);
+        if (!plugin.auctions().cancelAuction(plot)) {
+            sendKey(p, "auction_state_busy", "&eThat auction is busy right now; try again in a moment.");
+            return;
+        }
         sendKey(p, "auction_cancelled", "&e✔ Auction ended; the highest bid was refunded.");
     }
 

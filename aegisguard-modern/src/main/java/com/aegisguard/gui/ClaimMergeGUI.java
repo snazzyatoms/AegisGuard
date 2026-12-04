@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claim.ClaimMergeMath;
 import com.aegisguard.claimblocks.ClaimBlockManager;
+import com.aegisguard.data.MarketStall;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
 import com.aegisguard.guestpass.GuestPass;
@@ -273,6 +274,7 @@ public class ClaimMergeGUI {
                     "Before player merge", player.getUniqueId());
         }
         List<Zone> zones = new ArrayList<>(other.getZones());
+        java.util.List<MarketStall> stalls = new ArrayList<>(other.getStalls());
         java.util.List<java.util.UUID> movedBeacons = java.util.List.of();
         try {
             other.getZones().clear();
@@ -289,6 +291,10 @@ public class ClaimMergeGUI {
             other.getPlayerRoles().clear();
             other.getRoleNicknames().clear();
             other.getGuestPasses().clear();
+            // TradeStalls are physical shops — they survive the merge on the
+            // surviving plot with listings and prices intact (#112).
+            for (MarketStall stall : stalls) base.addStall(stall);
+            other.getStalls().clear();
             if (plugin.beacons() != null) {
                 movedBeacons = plugin.beacons().reassignPlot(other.getPlotId(), base.getPlotId());
             }
@@ -312,6 +318,8 @@ public class ClaimMergeGUI {
         } catch (Throwable t) {
             base.getZones().removeAll(zones);
             other.getZones().addAll(zones);
+            base.getStalls().removeAll(stalls);
+            for (MarketStall stall : stalls) other.addStall(stall);
             if (plugin.beacons() != null && !movedBeacons.isEmpty()) {
                 plugin.beacons().moveBeacons(movedBeacons, other.getPlotId());
             }

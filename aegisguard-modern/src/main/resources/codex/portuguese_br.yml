@@ -6262,6 +6262,8 @@ auction_cancelled: '&e✔ Leilão encerrado; o maior lance foi reembolsado.'
 auction_listed: '&a✔ Terreno colocado em leilão: lance inicial &6{PRICE}&a, termina em &e{DAYS}&a dia(s).'
 auction-ended: '&cEsse leilão já terminou.'
 auction_escrow_refunded: '&aSeu lance de leilão de &6{AMOUNT}&a foi reembolsado.'
+auction_escrow_queued: "&eSeu lance de leilão de &6{AMOUNT}&e não pôde ser devolvido agora; foi adicionado à sua caixa de Liquidações."
+auction_state_busy: "&eEsse leilão está ocupado agora; tente novamente em instantes."
 auction_ended_no_bids: '&eSeu leilão do terreno terminou sem lances.'
 activity_detail_auction_settled: 'Leilão concluído: o maior licitante agora é dono do terreno.'
 first_claim_too_large: '&cSeu primeiro terreno é grande demais para um terreno inicial.'

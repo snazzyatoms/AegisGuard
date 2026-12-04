@@ -1635,6 +1635,8 @@ auction_cancelled: '&e✔ Subasta finalizada; la oferta más alta fue reembolsad
 auction_listed: '&a✔ Terreno puesto en subasta: oferta inicial &6{PRICE}&a, termina en &e{DAYS}&a día(s).'
 auction-ended: '&cEsa subasta ya terminó.'
 auction_escrow_refunded: '&aTu oferta de subasta de &6{AMOUNT}&a fue reembolsada.'
+auction_escrow_queued: "&eNo se pudo devolver tu oferta de &6{AMOUNT}&e ahora; se agregó a tu bandeja de Liquidaciones."
+auction_state_busy: "&eEsa subasta está ocupada ahora; inténtalo de nuevo en un momento."
 auction_ended_no_bids: '&eTu subasta del terreno terminó sin ofertas.'
 activity_detail_auction_settled: 'Subasta liquidada: el mejor postor ahora es dueño del terreno.'
 first_claim_too_large: '&cTu primer terreno es demasiado grande para un terreno inicial.'

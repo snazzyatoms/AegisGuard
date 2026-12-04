@@ -84,7 +84,13 @@ public class TransferConfirmGUI {
         settleBeforeTransfer(plot, player);
         plot.setForSale(false, 0);
         plot.setForRent(false, 0);
-        if (plugin.auctions() != null) plugin.auctions().clearAuction(plot, "Auction ended by plot transfer");
+        if (plugin.auctions() != null
+                && !plugin.auctions().clearAuction(plot, "Auction ended by plot transfer")) {
+            player.sendMessage(GUIManager.color(tr(player, "auction_state_busy",
+                    "&eThat auction is busy right now; try again in a moment.")));
+            plugin.effects().playError(player);
+            return;
+        }
         plot.clearRenter();
         plugin.territoryLife().clearOffer(plot.getPlotId());
         plugin.store().changePlotOwner(plot, recipient.getUniqueId(), name(recipient));

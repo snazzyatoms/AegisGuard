@@ -50,16 +50,25 @@ public final class PlotAuctionService {
      * conversions, staff deletes) that cannot simply skip a contested plot.
      * A bid holds the lock for milliseconds; ~1s of spinning only happens
      * when the economy plugin itself is stalling.
+     *
+     * @return {@code true} only when THIS thread owns the guard — callers
+     *         must not mutate or release it otherwise (#110).
      */
-    private void lockPlot(UUID plotId) {
-        for (int i = 0; i < 100 && !tryLockPlot(plotId); i++) {
+    private boolean lockPlot(UUID plotId) {
+        return lockPlot(plotId, 100);
+    }
+
+    private boolean lockPlot(UUID plotId, int maxAttempts) {
+        for (int i = 0; i < maxAttempts; i++) {
+            if (tryLockPlot(plotId)) return true;
             try {
                 Thread.sleep(10L);
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
-                return;
+                return false;
             }
         }
+        return false;
     }
 
     public boolean isEnabled() {
@@ -97,18 +106,47 @@ public final class PlotAuctionService {
      * Refunding without the lock would let an in-flight bid re-write escrow
      * onto the cleared plot.
      */
-    public void clearAuction(@Nullable Plot plot, String reason) {
-        if (plot == null) return;
-        lockPlot(plot.getPlotId());
+    /**
+     * @return {@code true} when the auction state is cleared (or there was
+     *         nothing to clear); {@code false} when the plot lock could not be
+     *         acquired — nothing was mutated or released, so the caller must
+     *         abort its own mutation and retry later (#110).
+     */
+    public boolean clearAuction(@Nullable Plot plot, String reason) {
+        if (plot == null) return true;
+        if (!lockPlot(plot.getPlotId())) return false;
         try {
-            if (!plot.isForAuction()) return;
+            if (!plot.isForAuction()) return true;
             refundEscrow(plot, reason);
             plot.setForAuction(false);
             plugin.store().savePlot(plot);
             plugin.store().setDirty(true);
+            return true;
         } finally {
             unlockPlot(plot.getPlotId());
         }
+    }
+
+    /**
+     * Refund the escrowed high bid because the plot itself is being deleted.
+     * Waits longer than {@link #clearAuction} — deletion is not latency
+     * critical — but if the lock never frees (a stalled economy provider)
+     * the refund still runs unlocked: a theoretical race is better than
+     * destroying escrow with certainty. Never saves the plot (#109).
+     */
+    public void refundEscrowForDeletion(@Nullable Plot plot, String reason) {
+        if (plot == null) return;
+        if (lockPlot(plot.getPlotId(), 500)) {
+            try {
+                refundEscrow(plot, reason);
+            } finally {
+                unlockPlot(plot.getPlotId());
+            }
+            return;
+        }
+        plugin.getLogger().warning("[Auctions] Plot " + plot.getPlotId()
+                + " deleted while its auction lock stayed held; refunding escrow without the lock.");
+        refundEscrow(plot, reason);
     }
 
     /**
@@ -118,24 +156,37 @@ public final class PlotAuctionService {
      */
     public void refundEscrow(@Nullable Plot plot, String reason) {
         if (plot == null) return;
-        UUID bidder = plot.getCurrentBidder();
-        double bid = plot.getCurrentBid();
-        if (bidder == null || bid <= 0.0D) return;
-        if (plugin.vault() == null || !plugin.vault().deposit(Bukkit.getOfflinePlayer(bidder), bid)) {
+        refundBidder(plot.getCurrentBidder(), plot.getCurrentBid(), reason);
+    }
+
+    /**
+     * Deposit a refund, falling back to the bidder's Settlements inbox when the
+     * economy provider rejects it — the money is never silently dropped (#111).
+     *
+     * @return {@code true} when the deposit succeeded immediately.
+     */
+    public boolean refundBidder(@Nullable UUID bidder, double amount, String reason) {
+        if (bidder == null || amount <= 0.0D) return true;
+        if (plugin.vault() != null && plugin.vault().deposit(Bukkit.getOfflinePlayer(bidder), amount)) {
             if (plugin.territoryLife() != null) {
-                plugin.territoryLife().addSettlement(bidder, bid, reason);
+                plugin.territoryLife().queueNoticeKey(bidder, "auction_escrow_refunded",
+                        "&aYour auction bid of &6{AMOUNT}&a was refunded.",
+                        Vars.of("AMOUNT", String.valueOf(amount)));
             }
+            return true;
         }
         if (plugin.territoryLife() != null) {
-            plugin.territoryLife().queueNoticeKey(bidder, "auction_escrow_refunded",
-                    "&aYour auction bid of &6{AMOUNT}&a was refunded.",
-                    Vars.of("AMOUNT", String.valueOf(bid)));
+            plugin.territoryLife().addSettlement(bidder, amount, reason);
+            plugin.territoryLife().queueNoticeKey(bidder, "auction_escrow_queued",
+                    "&eYour auction bid of &6{AMOUNT}&e could not be returned right now; it was added to your Settlements inbox.",
+                    Vars.of("AMOUNT", String.valueOf(amount)));
         }
+        return false;
     }
 
     /** Owner/staff cancel: refund escrow, then clear auction state. */
-    public void cancelAuction(@Nullable Plot plot) {
-        clearAuction(plot, "Auction cancelled");
+    public boolean cancelAuction(@Nullable Plot plot) {
+        return clearAuction(plot, "Auction cancelled");
     }
 
     /**

@@ -6264,6 +6264,8 @@ auction_cancelled: '&e✔ Aukcja zakończona; najwyższa oferta została zwróco
 auction_listed: '&a✔ Działka wystawiona na aukcję: oferta startowa &6{PRICE}&a, koniec za &e{DAYS}&a dni.'
 auction-ended: '&cTa aukcja już się zakończyła.'
 auction_escrow_refunded: '&aTwoja oferta aukcyjna w wysokości &6{AMOUNT}&a została zwrócona.'
+auction_escrow_queued: "&eTwojej oferty &6{AMOUNT}&e nie można było teraz zwrócić; dodano ją do skrzynki Rozliczeń."
+auction_state_busy: "&eTa aukcja jest teraz zajęta; spróbuj ponownie za chwilę."
 auction_ended_no_bids: '&eTwoja aukcja działki zakończyła się bez ofert.'
 activity_detail_auction_settled: 'Aukcja rozliczona: najwyższy licytujący jest teraz właścicielem działki.'
 first_claim_too_large: '&cTwoja pierwsza działka jest za duża jak na działkę startową.'

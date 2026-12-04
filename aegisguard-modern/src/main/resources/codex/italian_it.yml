@@ -6272,6 +6272,8 @@ auction_cancelled: '&e✔ Asta terminata; l''offerta più alta è stata rimborsa
 auction_listed: '&a✔ Lotto messo all''asta: offerta iniziale &6{PRICE}&a, termina tra &e{DAYS}&a giorno/i.'
 auction-ended: '&cQuest''asta è già terminata.'
 auction_escrow_refunded: '&aLa tua offerta d''asta di &6{AMOUNT}&a è stata rimborsata.'
+auction_escrow_queued: "&eLa tua offerta di &6{AMOUNT}&e non ha potuto essere restituita ora; è stata aggiunta alla tua casella Liquidazioni."
+auction_state_busy: "&eQuest'asta è occupata al momento; riprova tra un attimo."
 auction_ended_no_bids: '&eLa tua asta del lotto è terminata senza offerte.'
 activity_detail_auction_settled: 'Asta conclusa: il miglior offerente ora possiede il lotto.'
 first_claim_too_large: '&cIl tuo primo lotto è troppo grande per un lotto iniziale.'

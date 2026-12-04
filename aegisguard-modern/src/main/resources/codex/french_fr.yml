@@ -6275,6 +6275,8 @@ auction_cancelled: '&e✔ Enchère terminée ; l''offre la plus haute a été re
 auction_listed: '&a✔ Parcelle mise aux enchères : mise de départ &6{PRICE}&a, fin dans &e{DAYS}&a jour(s).'
 auction-ended: '&cCette enchère est déjà terminée.'
 auction_escrow_refunded: '&aVotre offre d''enchère de &6{AMOUNT}&a a été remboursée.'
+auction_escrow_queued: "&eVotre enchère de &6{AMOUNT}&e n'a pas pu être remboursée ; elle a été ajoutée à votre boîte de règlements."
+auction_state_busy: "&eCette enchère est occupée ; réessayez dans un instant."
 auction_ended_no_bids: '&eVotre enchère de parcelle s''est terminée sans offre.'
 activity_detail_auction_settled: 'Enchère réglée : le meilleur enchérisseur possède désormais la parcelle.'
 first_claim_too_large: '&cVotre première parcelle est trop grande pour un claim de départ.'

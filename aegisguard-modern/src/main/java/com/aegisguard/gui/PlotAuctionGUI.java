@@ -313,21 +313,17 @@ public class PlotAuctionGUI {
                 return;
             }
 
-            // Refund old bidder — Vault accepts OfflinePlayer deposits, so escrowed bids are
-            // never lost when the previous bidder is offline. Only the notice needs them online.
+            // Refund old bidder — checked deposit with a Settlements fallback so a
+            // rejected refund is queued for recovery, never dropped (#111).
             if (currentBidder != null && currentBid > 0) {
                 final double refund = currentBid;
+                auctions.refundBidder(currentBidder, refund, "Outbid refund");
                 OfflinePlayer oldBidder = Bukkit.getOfflinePlayer(currentBidder);
                 Player oldOnline = oldBidder.getPlayer();
                 if (oldOnline != null) {
-                    plugin.runMain(oldOnline, () -> {
-                        plugin.eco().deposit(oldOnline, refund, CurrencyType.VAULT);
-                        plugin.msg().send(oldOnline, "auction-outbid",
-                                Vars.of("PLAYER", bidder.getName()));
-                    });
-                } else {
-                    plugin.scheduler().runGlobal(() ->
-                            plugin.eco().deposit(oldBidder, refund, CurrencyType.VAULT));
+                    plugin.runMain(oldOnline, () ->
+                            plugin.msg().send(oldOnline, "auction-outbid",
+                                    Vars.of("PLAYER", bidder.getName())));
                 }
             }
 

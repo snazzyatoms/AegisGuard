@@ -64,10 +64,14 @@ class HardeningSweepContractTest {
     @Test
     void auctionOfflineRefundFixed() throws Exception {
         String src = Files.readString(JAVA.resolve("gui/PlotAuctionGUI.java"));
-        assertTrue(src.contains("plugin.eco().deposit(oldBidder, refund, CurrencyType.VAULT)"),
-                "outbid refunds must deposit to OfflinePlayer");
-        assertTrue(src.contains("runGlobal("),
-                "offline refunds must run on a thread legal under Folia");
+        assertTrue(src.contains("auctions.refundBidder(currentBidder, refund,"),
+                "outbid refunds must route through the checked service refund (#111)");
+
+        String svc = Files.readString(JAVA.resolve("market/PlotAuctionService.java"));
+        assertTrue(svc.contains("Bukkit.getOfflinePlayer(bidder)"),
+                "service refunds must deposit to OfflinePlayer");
+        assertTrue(svc.contains("addSettlement(bidder, amount, reason)"),
+                "a rejected deposit must be queued in Settlements, never dropped (#111)");
 
         String eco = Files.readString(JAVA.resolve("economy/EconomyManager.java"));
         assertTrue(eco.contains("deposit(OfflinePlayer p, double amount, CurrencyType type)"),

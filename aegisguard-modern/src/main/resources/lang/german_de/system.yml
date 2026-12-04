@@ -1651,6 +1651,8 @@ auction_cancelled: '&e✔ Auktion beendet; das höchste Gebot wurde erstattet.'
 auction_listed: '&a✔ Grundstück zur Auktion eingestellt: Startgebot &6{PRICE}&a, endet in &e{DAYS}&a Tag(en).'
 auction-ended: '&cDiese Auktion ist bereits beendet.'
 auction_escrow_refunded: '&aDein Auktionsgebot von &6{AMOUNT}&a wurde erstattet.'
+auction_escrow_queued: "&eDein Gebot von &6{AMOUNT}&e konnte nicht sofort zurückerstattet werden; es wurde deinem Abrechnungs-Posteingang hinzugefügt."
+auction_state_busy: "&eDiese Auktion ist gerade belegt; versuche es gleich erneut."
 auction_ended_no_bids: '&eDeine Grundstücksauktion ist ohne Gebote beendet.'
 activity_detail_auction_settled: 'Auktion abgeschlossen: Der Höchstbietende besitzt nun das Grundstück.'
 first_claim_too_large: '&cDein erstes Grundstück ist zu groß für ein Startergrundstück.'

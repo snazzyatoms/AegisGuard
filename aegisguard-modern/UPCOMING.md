@@ -1,6 +1,6 @@
 # 🔮 The Oracle: Roadmap to AegisGuard 2.0
 
-## AegisGuard 1.4.5 status — "The Hearthstone Update"
+## AegisGuard 1.4.5 status — "The Tempered Patch"
 
 1.4.5 is the **in-development** point release on the 1.4.0 line (current public release: 1.4.0). Theme: **recovery, polish, and completing the network's last room** — "1.4.0 connected the servers; 1.4.5 protects what makes them home."
 

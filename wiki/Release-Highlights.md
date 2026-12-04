@@ -6,7 +6,7 @@ What each public release added to AegisGuard, newest first. For the player-facin
 
 ---
 
-## 1.4.5 — The Hearthstone Update *(in development)*
+## 1.4.5 — The Tempered Patch *(in development)*
 
 The next point release is about recovery and polish — "1.4.0 connected the servers; 1.4.5 protects what makes them home." Not yet shipped; scope may change before release.
 

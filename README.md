@@ -28,27 +28,29 @@
 
 ## A Living Territory System
 
-**AegisGuard** is a Minecraft land-protection plugin that turns claims into a full territory experience. Players secure land, develop plots, manage roles and rentals, run local markets, host events, and pursue long-term progression. Staff get recovery snapshots, migration tools, diagnostics, world controls, and an audit trail for high-impact actions.
+**AegisGuard** is a Minecraft land-protection plugin that turns claims into a living territory. Players secure land, develop plots, manage roles and rentals, run local markets, host events, and pursue long-term progression — while the territory lifecycle underneath stays alive on its own: upkeep, rentals, auctions, settlements, and deposits collect, expire, and refund themselves in the background. Staff get recovery snapshots, migration tools, diagnostics, world controls, and an audit trail for high-impact actions. **For developers, AegisGuard is a first-class Bukkit service** — `AegisGuardAPI` registers with the `ServicesManager` on enable, ships a complete dev-api JAR, and fires documented events for role, flag, and guest-pass changes.
 
 It runs on **Paper, Purpur, Spigot, and Folia** with **Java 21+**. **1.4.0** is the current public release; this branch builds **1.4.5**. Existing `1.2.7` and `1.3.x` data and configuration remain valid through automatic schema migration.
 
 > Downloads live on the [1.4.0 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0) page. This README describes the in-development 1.4.5 line — see [`UPCOMING.md`](aegisguard-modern/UPCOMING.md) for the full roadmap.
 
-## Coming In 1.4.5 — The Hearthstone Update
+## Coming In 1.4.5 — The Tempered Patch
 
-1.4.0 connected the servers. 1.4.5 protects what makes them home. This point release is about recovery, community, and finishing the last room of the network.
+1.4.0 connected the servers. 1.4.5 hardened them. **The Tempered Patch** is a release-wide audit of everything that already shipped — every open issue on the tracker resolved, every previously-closed fix re-verified against the live code, and the follow-up defects that audit surfaced fixed the same week. **77 issues closed** in one pass.
 
-**Self-backups — your realm can always come home.** `/ag backup` gives plot owners their own restore points — name them (`/ag backup create before-the-redesign`) and they read like bookmarks instead of timestamps. A restore rewinds the community layer — roles, members, bans, boards, looks — and can rewind the build itself when enabled, through a built-in engine that needs no add-ons on any platform, Folia included (WorldEdit/FAWE stays supported when a server has it). Owners browse their history and roll back a bad change themselves — griefed at 2 AM, it's a fix, not a ticket — and the GUI spells out the stakes before anyone clicks.
+**Money can't leak anymore.** Cross-server beacon fees refund end-to-end on every denied path, expired paid arrivals are claimed atomically (no double-refunds between backends), auction escrow survives settlement races *and* plot deletion, outbid refunds fall back to the Settlements inbox when a provider rejects them, claim limits are enforced at bid time *and* settlement, and `modules.upkeep` actually gates the recurring collector.
 
-**Party up — your crew, on screen.** `/ag party` forms a group for a dungeon run, a build session, or just wandering — and it survives relogs and restarts. Every member rides a live sidebar roster: health, a star on the leader, offline friends greyed. A tracker HUD points toward crewmates in the open world, `/ag party ping` marks a spot for everyone, and `/ag party map` opens a radar map where members appear as their own head icons — with `/ag party hide` and `/ag party track` to opt out either way. Arena runs ride the same roster automatically.
+**Claims mean what they say.** Only owners — or elevated staff — can delete a plot. Roles cannot self-escalate, flag editing lives behind its own `MANAGE_FLAGS` permission, border rulings are scoped to the right plot, villagers/golems/allays/water mobs and chest-vehicles are protected, and ban auto-wipe runs on a legal thread on Paper and Folia.
 
-**Network-wide synchronization — the infrastructure story.** 1.4.0 built the network; 1.4.5 makes the community features span it. Parties persist and sync across backends with remote members labeled by server, and `/ag chat` plot frequencies relay to members on other servers — completing the cross-server radio set on BungeeCord/Velocity. Same rules, wider range — and everything fails closed on a single server.
+**Merges are lossless.** Claim merges carry TradeStalls — listings, prices, and stock — onto the surviving plot, with full rollback if the merge fails.
 
-**Arenas feel like events.** A live match HUD (wave counter, run timer, survivors), configurable per-preset rewards, parties that persist between runs, and a per-arena record board — fastest clears, most waves, top parties.
+**The network got protocol armor.** Atomic arrival handoffs, persistent event-bus cursors that resume exactly where a backend left off, protocol-versioned sync that degrades gracefully on mixed-version networks.
 
-**Caravans run both ways.** Return deliveries bring payment home, a shipment ledger tab lands in the caravan GUI, and owners set per-route pricing and cargo limits on their own beacon links.
+**Folia and Bedrock are first-class.** Auction operations that can't acquire their lock abort cleanly instead of mutating over a contested plot; every GUI action is reachable from a Bedrock client; and Master Key admin bypass now drops on disconnect — it can never survive into the next session.
 
-**For the admin reading this:** block copies are compressed and checksum-verified, with per-plot retention and a global disk cap — the oldest entries prune themselves rather than blocking anyone. Self-restores are dupe-proof by design — players structurally cannot roll back money, claim bounds, sale/rent state, or chest contents (chests keep live items during build restores). Brakes still ship on: a 10-minute restore cooldown, five points per plot, optional Vault cost, a staff-approval restore mode, and block copies off by default. To upgrade, drop in `AegisGuard-1.4.5.jar`, restart (config merges to schema `1318` automatically), and run `/agadmin transition`. Full story in [`UPCOMING.md`](aegisguard-modern/UPCOMING.md).
+**Accountability is airtight.** `/agadmin setowner` is a full dispute path — tenants settled, auctions refunded, ownership reassigned — and every privileged action persists to `audit-log.yml` across restarts.
+
+**For the admin reading this:** drop in `AegisGuard-1.4.5.jar`, restart — config merges to schema `1319` automatically with a timestamped backup — and run `/agadmin transition` to confirm. Self-backups (`/ag backup`), parties, network sync, arena HUDs, and bidirectional caravans still land in this release on top of the hardening; the full story is in [`UPCOMING.md`](aegisguard-modern/UPCOMING.md).
 
 1.4.5 builds on the 1.4.0 platform — the Travel Atlas, instanced Arena Dungeons on your own maps, trade caravans, Guardian Succession, plot and alliance radios, Hearth rooms, the ClaimBlocks exchange, sanctuary settings — and the flagship — one AegisGuard network spanning BungeeCord/Velocity proxies with shared discovery, rosters, beacons, and arenas. Full notes on the [1.4.0 release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0) and [Release Highlights](wiki/Release-Highlights.md) pages.
 
@@ -75,8 +77,8 @@ It runs on **Paper, Purpur, Spigot, and Folia** with **Java 21+**. **1.4.0** is 
 | Economy | Vault with a supported economy provider |
 | Networks | BungeeCord or Velocity for cross-server travel, remote arenas, and broadcasts |
 | Maps | Dynmap, BlueMap, and Pl3xMap integration paths |
-| Extensions | PlaceholderAPI, the public AegisGuard API, built-in plot build backups (WorldEdit/FAWE used when present), and an optional Simple Voice Chat hook for Hearth rooms |
-| Upgrade path | From AegisGuard `1.2.7` or `1.3.x` with automatic config schema migration (`config_schema` → `1318`) |
+| Extensions | PlaceholderAPI, the public `AegisGuardAPI` registered as a standard Bukkit service (`ServicesManager`) with a complete dev-api JAR, built-in plot build backups (WorldEdit/FAWE used when present), and an optional Simple Voice Chat hook for Hearth rooms |
+| Upgrade path | From AegisGuard `1.2.7` or `1.3.x` with automatic config schema migration (`config_schema` → `1319`) |
 
 Server implementations evolve independently. Test new Minecraft server releases in a staging environment before updating a public server.
 

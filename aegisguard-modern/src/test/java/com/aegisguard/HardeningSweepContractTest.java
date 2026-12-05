@@ -87,10 +87,10 @@ class HardeningSweepContractTest {
 
         assertTrue(selection.contains("public boolean confirmClaim(Player p, boolean isServerClaim)"),
                 "confirmClaim must report whether the plot was actually created");
-        assertTrue(command.contains("if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT))"),
-                "the Vault claim path must honor the withdraw result");
-        assertTrue(command.contains("if (!plugin.selection().confirmClaim(p)) {\n"
-                        + "                plugin.eco().deposit(p, cost, CurrencyType.VAULT);"),
+        assertTrue(command.contains("if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT, ChargeMode.REFUNDABLE))"),
+                "the Vault claim path must charge as refundable and honor the withdraw result");
+        assertTrue(command.contains("if (!confirmClaim.getAsBoolean()) {\n"
+                        + "            plugin.eco().deposit(p, cost, CurrencyType.VAULT);"),
                 "a rejected claim must refund the Vault charge");
     }
 

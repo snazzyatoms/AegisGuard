@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.groups.PlotGroup;
 import org.bukkit.Bukkit;
@@ -358,7 +359,7 @@ public class ZoneBrowseGUI {
 
     private boolean tryCharge(Player player, double amount) {
         if (amount <= 0.0D) return true;
-        if (plugin.eco().withdraw(player, amount, CurrencyType.VAULT, false)) {
+        if (plugin.eco().withdraw(player, amount, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
             return true;
         }
 

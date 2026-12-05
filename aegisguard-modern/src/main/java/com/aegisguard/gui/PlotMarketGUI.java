@@ -3,6 +3,7 @@ package com.aegisguard.gui;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.Bukkit;
@@ -352,7 +353,7 @@ public class PlotMarketGUI {
         boolean buyerCharged = false;
         boolean sellerPaid = false;
         try {
-        if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, false)) {
+        if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
             plugin.msg().send(buyer, "need_vault", Vars.of(
                     "AMOUNT", plugin.eco().format(price, CurrencyType.VAULT)
             ));
@@ -478,7 +479,7 @@ public class PlotMarketGUI {
         boolean ownerPaid = false;
         try {
             if (!Double.isFinite(total) || total <= 0.0D
-                    || !plugin.eco().withdraw(renter, total, CurrencyType.VAULT, false)) {
+                    || !plugin.eco().withdraw(renter, total, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
                 plugin.msg().send(renter, "need_vault", Vars.of("AMOUNT", plugin.eco().format(total, CurrencyType.VAULT)));
                 return;
             }

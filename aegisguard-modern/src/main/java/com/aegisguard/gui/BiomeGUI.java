@@ -3,6 +3,7 @@ package com.aegisguard.gui;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -153,7 +154,7 @@ public class BiomeGUI {
 
         double cost = plugin.biomes().costPerChange();
         if (cost > 0 && !plugin.isAdmin(player)) {
-            if (!plugin.eco().withdraw(player, cost, CurrencyType.VAULT)) {
+            if (!plugin.eco().withdraw(player, cost, CurrencyType.VAULT, ChargeMode.SINK)) {
                 plugin.msg().send(player, "need_vault",
                         Vars.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)));
                 plugin.effects().playError(player);

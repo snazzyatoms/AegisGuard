@@ -3,6 +3,7 @@ package com.aegisguard.expansions;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.snapshots.ClaimSnapshot;
 import com.aegisguard.snapshots.SnapshotManager;
@@ -715,7 +716,7 @@ public class ExpansionRequestManager {
             return true;
         }
         if (onlinePlayer != null) {
-            return plugin.eco().has(onlinePlayer, amount, type);
+            return plugin.eco().has(onlinePlayer, amount, type, ChargeMode.REFUNDABLE);
         }
         return plugin.cfg().useVault() && plugin.vault() != null && plugin.vault().has(requester, amount);
     }
@@ -741,7 +742,8 @@ public class ExpansionRequestManager {
             return ExpansionChargeSource.TREASURY;
         }
         if (onlinePlayer != null) {
-            return plugin.eco().withdraw(onlinePlayer, amount, type, false) ? ExpansionChargeSource.PLAYER : ExpansionChargeSource.NONE;
+            return plugin.eco().withdraw(onlinePlayer, amount, type, ChargeMode.REFUNDABLE)
+                    ? ExpansionChargeSource.PLAYER : ExpansionChargeSource.NONE;
         }
         if (plugin.cfg().useVault() && plugin.vault() != null && plugin.vault().charge(requester, amount)) {
             return ExpansionChargeSource.PLAYER;

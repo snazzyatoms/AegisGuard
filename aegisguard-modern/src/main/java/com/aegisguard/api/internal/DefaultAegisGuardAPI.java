@@ -8,6 +8,7 @@ import com.aegisguard.api.service.PlotAccess;
 import com.aegisguard.api.service.ProtectionAccess;
 import com.aegisguard.api.service.SelectionAccess;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.selection.Selection;
 import org.bukkit.Location;
@@ -246,17 +247,25 @@ public final class DefaultAegisGuardAPI implements AegisGuardAPI {
 
         @Override
         public boolean has(Player player, double amount, CurrencyType type) {
-            return plugin.eco().has(player, amount, type);
+            // Historical public-API default: bypass counts as able to pay (a sink check).
+            return plugin.eco().has(player, amount, type, ChargeMode.SINK);
         }
 
+        /**
+         * Sink charge. Staff bypass still applies, which is the historical
+         * public-API behavior for the no-flag withdraw. Refundable flows must
+         * call {@link #withdraw(Player, double, CurrencyType, boolean)} with
+         * {@code false} so the payer is actually charged.
+         */
         @Override
         public boolean withdraw(Player player, double amount, CurrencyType type) {
-            return plugin.eco().withdraw(player, amount, type);
+            return plugin.eco().withdraw(player, amount, type, ChargeMode.SINK);
         }
 
         @Override
         public boolean withdraw(Player player, double amount, CurrencyType type, boolean allowBypass) {
-            return plugin.eco().withdraw(player, amount, type, allowBypass);
+            return plugin.eco().withdraw(player, amount, type,
+                    allowBypass ? ChargeMode.SINK : ChargeMode.REFUNDABLE);
         }
 
         @Override

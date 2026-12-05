@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotLevelUpEvent;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.progression.AscensionFocus;
 import org.bukkit.Bukkit;
@@ -296,7 +297,7 @@ public final class LevelingGUI {
         double cost = payment == Payment.MONEY ? moneyCost(nextLevel) : blockCost(nextLevel);
         Bounds expanded = validateExpansion(player, plot);
         if (expanded == Bounds.INVALID) return;
-        if (!plugin.eco().withdraw(player, cost, type, false)) {
+        if (!plugin.eco().withdraw(player, cost, type, ChargeMode.REFUNDABLE)) {
             send(player, "level_up_fail_cost", "&cYou do not have enough currency to ascend.", Vars.of());
             plugin.effects().playError(player);
             return;

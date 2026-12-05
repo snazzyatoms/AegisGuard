@@ -13,14 +13,18 @@ public interface EconomyAccess {
 
     boolean isVaultReady();
 
+    /**
+     * Sink balance check. Staff with {@code aegis.admin.bypass} count as able to
+     * pay, matching {@link #withdraw(Player, double, CurrencyType)}.
+     */
     boolean has(Player player, double amount, CurrencyType type);
 
     /**
-     * Withdraws currency, honoring the staff admin-bypass (players with
-     * {@code aegis.admin.bypass} are not charged). Use this for pure sinks.
-     * For flows where a third party is paid from the withdrawal, use
-     * {@link #withdraw(Player, double, CurrencyType, boolean)} with
-     * {@code allowBypass=false} so the payer is actually charged.
+     * Withdraws currency as a sink: staff with {@code aegis.admin.bypass} are
+     * not charged. That is the historical no-flag behavior and is correct only
+     * when the money is consumed and never returned. Flows that may refund or
+     * pay another player must use {@link #withdraw(Player, double, CurrencyType, boolean)}
+     * with {@code allowBypass=false} so the payer is actually charged.
      */
     boolean withdraw(Player player, double amount, CurrencyType type);
 

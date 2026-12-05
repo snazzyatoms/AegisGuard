@@ -6,6 +6,7 @@ import com.aegisguard.api.events.PlotLeaveEvent;
 import com.aegisguard.data.Plot;
 import com.aegisguard.guidance.DenialGuidance;
 import com.aegisguard.hooks.protection.HookAction;
+import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.CompatParticle;
 import com.aegisguard.util.TeleportUtil;
 import org.bukkit.Bukkit;
@@ -28,6 +29,7 @@ import org.bukkit.entity.Golem;
 import org.bukkit.entity.Slime;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.ThrownPotion;
+import org.bukkit.entity.Vehicle;
 import org.bukkit.entity.WaterMob;
 import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.inventory.ItemStack;
@@ -70,11 +72,15 @@ import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.raid.RaidTriggerEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
+import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.event.weather.LightningStrikeEvent;
 import org.bukkit.inventory.Inventory;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -83,6 +89,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class ProtectionManager implements Listener {
     private static final Set<String> EXPLICIT_HOSTILE_TYPES = Set.of(
@@ -133,6 +140,12 @@ public class ProtectionManager implements Listener {
     private final Map<UUID, Long> messageCooldowns = new ConcurrentHashMap<>();
     private final Map<UUID, Long> mobCleanupCooldowns = new ConcurrentHashMap<>();
     private final Map<UUID, Long> pendingMobRemovals = new ConcurrentHashMap<>();
+    /**
+     * Entities mid corrective teleport. A vehicle move cannot be cancelled, so a
+     * denied crossing is undone by teleporting back — and that teleport must not
+     * be judged as a fresh entry into the claim the rider is already allowed to occupy.
+     */
+    private final Set<UUID> entryRewind = ConcurrentHashMap.newKeySet();
 
     /** Flags forced ON inside server zones / safe zones. Superset of DEFAULT_PROTECTED_FLAGS + "explosions". */
     private static final Set<String> SAFE_ZONE_FORCED_FLAGS = Set.of(
@@ -147,6 +160,12 @@ public class ProtectionManager implements Listener {
      */
     private static final String PVP_BLOCK_FROM_PROTECTED =
             "protection.pvp.block_attacks_from_protected_claims";
+
+    /**
+     * Passengers do not fire {@link org.bukkit.event.player.PlayerMoveEvent}.
+     * Missing key keeps vehicle entry enforcement on.
+     */
+    private static final String ENFORCE_VEHICLE_ENTRY = "protection.entry.enforce_vehicles";
 
     /** Flags that default to ON (protected) on regular plots when no explicit value exists. */
     private static final Set<String> DEFAULT_PROTECTED_FLAGS = Set.of(
@@ -233,20 +252,13 @@ public class ProtectionManager implements Listener {
     public boolean canEnterPlot(Player player, Plot plot) {
         if (player == null || plot == null) return true;
         if (plugin.isAdmin(player) || plugin.isBypassing(player)) return true;
-        if (plot.isBanned(player.getUniqueId())) return false;
 
         // Sealed run regions admit only their participants — beacons, network
         // travel, and plugin teleports all route through here.
         if (plugin.arena() != null && plugin.arena().isArenaEntryDenied(
                 player, null, plot.getCenter(plugin))) return false;
 
-        Boolean entryOverride = plot.resolveRoleFlagOverride(player.getUniqueId(), "entry");
-        if (entryOverride != null) return entryOverride;
-
-        // Mirror onPlayerMove: deny only when closed AND no INTERACT AND no alliance entry.
-        return plot.getFlag("entry", true)
-                || plot.hasPermission(player.getUniqueId(), "INTERACT", plugin)
-                || plot.allowsAllianceEntry(player.getUniqueId(), plugin);
+        return entryVerdict(plot, player) == EntryRules.Verdict.ALLOW;
     }
 
     public boolean isMobProtectionEnabled(Plot plot) {
@@ -581,35 +593,21 @@ public class ProtectionManager implements Listener {
         // leave; they just can't walk back in. Staff in bypass mode walk in
         // freely, same as the teleport path allows.
         if (crossing && !(plugin.isAdmin(p) || plugin.isBypassing(p))) {
-            if (to.isBanned(p.getUniqueId())) {
+            EntryRules.Verdict verdict = entryVerdict(to, p);
+            if (verdict != EntryRules.Verdict.ALLOW) {
                 e.setCancelled(true);
-                sendPlotMessage(p, tr(p, "plot_banned_entry",
-                        "&c⛔ You are banned from entering this claim."));
-                return;
-            }
-            if (isEntryDenied(to, p)) {
-                e.setCancelled(true);
-                sendPlotMessage(p, tr(p, "plot_entry_denied",
-                        "&c⛔ Entry denied. This claim is private."));
+                sendEntryDenial(p, verdict);
                 return;
             }
         }
 
-        if (from != null && !from.equals(to)) {
-            Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, p));
+        if (fireTransitionEvents(p, from, to)) {
+            e.setCancelled(true);
+            return;
         }
 
-        if (crossing) {
-            PlotEnterEvent enter = new PlotEnterEvent(to, p);
-            Bukkit.getPluginManager().callEvent(enter);
-            if (enter.isCancelled()) {
-                e.setCancelled(true);
-                return;
-            }
-
-            if (to.getEntryEffect() != null) {
-                plugin.effects().playCustomEffect(p, to.getEntryEffect(), to.getCenter(plugin));
-            }
+        if (crossing && to.getEntryEffect() != null) {
+            plugin.effects().playCustomEffect(p, to.getEntryEffect(), to.getCenter(plugin));
         }
 
         if (to != null && isMobProtectionEnabled(to)) {
@@ -622,17 +620,37 @@ public class ProtectionManager implements Listener {
      * Alliance Entry toggle is ON and the player is a member of the joined alliance.
      * Alliance Entry defaults OFF — membership alone never opens a private plot.
      * Role-flag ENTRY overrides (Allow/Deny) beat the plot entry flag for that role.
-     * Shared by walking, teleport, respawn, and join enforcement so every path
-     * applies identical rules.
+     * A ban denies entry as well. Shared by walking, teleport, respawn, join, and
+     * vehicle enforcement so every path applies identical rules.
      */
     private boolean isEntryDenied(Plot to, Player p) {
-        Boolean entryOverride = to.resolveRoleFlagOverride(p.getUniqueId(), "entry");
-        if (entryOverride != null) {
-            return !entryOverride;
+        return entryVerdict(to, p) != EntryRules.Verdict.ALLOW;
+    }
+
+    private EntryRules.Verdict entryVerdict(Plot to, Player p) {
+        return EntryRules.decide(
+                to.isBanned(p.getUniqueId()),
+                to.resolveRoleFlagOverride(p.getUniqueId(), "entry"),
+                to.getFlag("entry", true),
+                to.hasPermission(p.getUniqueId(), "INTERACT", plugin),
+                to.allowsAllianceEntry(p.getUniqueId(), plugin));
+    }
+
+    /**
+     * Leave then enter, in the walk-in order. Returns true when a listener
+     * cancelled the enter event; the caller stops the transition and skips
+     * the entry effect. Issue #125 revisits this order across adapters.
+     */
+    private boolean fireTransitionEvents(Player p, Plot from, Plot to) {
+        if (from != null && !from.equals(to)) {
+            Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, p));
         }
-        return !to.getFlag("entry", true)
-                && !to.hasPermission(p.getUniqueId(), "INTERACT", plugin)
-                && !to.allowsAllianceEntry(p.getUniqueId(), plugin);
+        if (to != null && !to.equals(from)) {
+            PlotEnterEvent enter = new PlotEnterEvent(to, p);
+            Bukkit.getPluginManager().callEvent(enter);
+            return enter.isCancelled();
+        }
+        return false;
     }
 
     /** Drops expired "deadline" entries (value <= now); expired == absent. */
@@ -827,6 +845,13 @@ public class ProtectionManager implements Listener {
             return true;
         }
         return plugin.cfg().raw().getBoolean(PVP_BLOCK_FROM_PROTECTED, true);
+    }
+
+    private boolean enforceVehicleEntry() {
+        if (plugin.cfg() == null || plugin.cfg().raw() == null) {
+            return true;
+        }
+        return plugin.cfg().raw().getBoolean(ENFORCE_VEHICLE_ENTRY, true);
     }
 
     // --------------------------------------------------
@@ -1030,6 +1055,7 @@ public class ProtectionManager implements Listener {
     public void onTeleportEntry(PlayerTeleportEvent e) {
         if (e.getTo() == null) return;
         Player p = e.getPlayer();
+        if (entryRewind.contains(p.getUniqueId())) return;
         if (plugin.isAdmin(p) || plugin.isBypassing(p)) return;
         if (plugin.arena() != null
                 && plugin.arena().isArenaEntryDenied(p, e.getFrom(), e.getTo())) {
@@ -1045,15 +1071,13 @@ public class ProtectionManager implements Listener {
 
         if (to.isBanned(p.getUniqueId())) {
             e.setCancelled(true);
-            sendPlotMessage(p, tr(p, "plot_banned_entry",
-                    "&c⛔ You are banned from entering this claim."));
+            sendEntryDenial(p, EntryRules.Verdict.DENY_BANNED);
             return;
         }
 
         if (isEntryDenied(to, p)) {
             e.setCancelled(true);
-            sendPlotMessage(p, tr(p, "plot_entry_denied",
-                    "&c⛔ Entry denied. This claim is private."));
+            sendEntryDenial(p, EntryRules.Verdict.DENY_PRIVATE);
             return;
         }
 
@@ -1088,7 +1112,7 @@ public class ProtectionManager implements Listener {
         Plot plot = plugin.store().getPlotAt(e.getRespawnLocation());
         if (plot == null) return;
 
-        if (plot.isBanned(p.getUniqueId()) || isEntryDenied(plot, p)) {
+        if (entryVerdict(plot, p) != EntryRules.Verdict.ALLOW) {
             e.setRespawnLocation(e.getRespawnLocation().getWorld().getSpawnLocation());
             sendPlotMessage(p, tr(p, "plot_entry_denied",
                     "&c⛔ Entry denied. This claim is private."));
@@ -1105,16 +1129,15 @@ public class ProtectionManager implements Listener {
         if (plugin.isAdmin(p) || plugin.isBypassing(p)) return;
 
         Plot plot = plugin.store().getPlotAt(p.getLocation());
-        if (plot == null || !plot.isBanned(p.getUniqueId())) return;
+        if (plot == null || entryVerdict(plot, p) != EntryRules.Verdict.DENY_BANNED) return;
 
         plugin.scheduler().runEntityLater(p, () -> {
             if (!p.isOnline()) return;
             Plot inside = plugin.store().getPlotAt(p.getLocation());
-            if (inside != null && inside.isBanned(p.getUniqueId())) {
+            if (inside != null && entryVerdict(inside, p) == EntryRules.Verdict.DENY_BANNED) {
                 // Cross-region on Folia — must be the async-capable path, not sync teleport.
                 com.aegisguard.util.TeleportUtil.safeTeleportToCurrentWorldSpawn(plugin, p);
-                sendPlotMessage(p, tr(p, "plot_banned_entry",
-                        "&c⛔ You are banned from entering this claim."));
+                sendEntryDenial(p, EntryRules.Verdict.DENY_BANNED);
             }
         }, null, 1L);
     }
@@ -1199,6 +1222,144 @@ public class ProtectionManager implements Listener {
     // VEHICLES
     // --------------------------------------------------
 
+    /**
+     * Passengers do not fire {@link PlayerMoveEvent}. A riding player who is
+     * banned, or who lacks entry on a private claim, is ejected and the vehicle
+     * is teleported back to where the crossing started. The event itself is not
+     * cancellable.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onVehicleMoveEntry(VehicleMoveEvent e) {
+        if (!enforceVehicleEntry()) return;
+        Vehicle vehicle = e.getVehicle();
+        if (vehicle == null || entryRewind.contains(vehicle.getUniqueId())) return;
+        if (vehicle.getPassengers().isEmpty()) return;
+
+        Location fromLoc = e.getFrom();
+        Location toLoc = e.getTo();
+        if (fromLoc == null || toLoc == null) return;
+        if (fromLoc.getBlockX() == toLoc.getBlockX()
+                && fromLoc.getBlockZ() == toLoc.getBlockZ()) {
+            return;
+        }
+
+        Plot from = plugin.store().getPlotAt(fromLoc);
+        Plot to = plugin.store().getPlotAt(toLoc);
+        if (to == null || to.equals(from)) return;
+
+        List<Player> riders = new ArrayList<>();
+        for (Entity passenger : vehicle.getPassengers()) {
+            if (passenger instanceof Player player) {
+                riders.add(player);
+            }
+        }
+        if (riders.isEmpty()) return;
+
+        List<Player> arenaBlocked = new ArrayList<>();
+        List<Player> claimRiders = new ArrayList<>();
+        Map<UUID, EntryRules.Verdict> verdicts = new HashMap<>();
+        for (Player rider : riders) {
+            if (plugin.arena() != null
+                    && plugin.arena().isArenaEntryDenied(rider, fromLoc, toLoc)) {
+                arenaBlocked.add(rider);
+                continue;
+            }
+            claimRiders.add(rider);
+            if (plugin.isAdmin(rider) || plugin.isBypassing(rider)) {
+                verdicts.put(rider.getUniqueId(), EntryRules.Verdict.ALLOW);
+            } else {
+                verdicts.put(rider.getUniqueId(), entryVerdict(to, rider));
+            }
+        }
+
+        List<UUID> ejectIds = VehicleEntryGuard.passengersToEject(
+                from,
+                to,
+                claimRiders.stream().map(Player::getUniqueId).toList(),
+                id -> verdicts.getOrDefault(id, EntryRules.Verdict.ALLOW));
+
+        if (arenaBlocked.isEmpty() && ejectIds.isEmpty()) {
+            for (Player rider : claimRiders) {
+                if (fireTransitionEvents(rider, from, to)) {
+                    rewindCrossing(vehicle, List.of(rider), fromLoc);
+                    return;
+                }
+                if (to.getEntryEffect() != null) {
+                    plugin.effects().playCustomEffect(rider, to.getEntryEffect(), to.getCenter(plugin));
+                }
+            }
+            return;
+        }
+
+        List<Player> ejected = new ArrayList<>(arenaBlocked.size() + ejectIds.size());
+        for (Player rider : arenaBlocked) {
+            sendPlotMessage(rider, tr(rider, "arena_run_sealed",
+                    "&cThat arena run is sealed — only its party may enter."));
+            ejected.add(rider);
+        }
+        for (Player rider : claimRiders) {
+            if (!ejectIds.contains(rider.getUniqueId())) continue;
+            sendEntryDenial(rider, verdicts.get(rider.getUniqueId()));
+            ejected.add(rider);
+        }
+        rewindCrossing(vehicle, ejected, fromLoc);
+    }
+
+    /**
+     * Eject denied riders and teleport the vehicle and those riders back on each
+     * entity's region thread. Marks every occupant so {@link #onTeleportEntry}
+     * does not cancel the return into a claim they are already allowed to occupy.
+     */
+    private void rewindCrossing(Vehicle vehicle, List<Player> ejected, Location back) {
+        Set<UUID> marks = new HashSet<>();
+        marks.add(vehicle.getUniqueId());
+        for (Entity passenger : vehicle.getPassengers()) {
+            if (passenger != null) {
+                marks.add(passenger.getUniqueId());
+            }
+        }
+        for (Player rider : ejected) {
+            if (rider != null) {
+                marks.add(rider.getUniqueId());
+            }
+        }
+        entryRewind.addAll(marks);
+
+        Location target = back.clone();
+        AtomicInteger pending = new AtomicInteger(ejected.size() + 1);
+        Runnable finished = () -> {
+            if (pending.decrementAndGet() != 0) return;
+            if (!plugin.scheduler().runEntityLater(
+                    vehicle,
+                    () -> entryRewind.removeAll(marks),
+                    () -> entryRewind.removeAll(marks),
+                    1L).accepted()) {
+                entryRewind.removeAll(marks);
+            }
+        };
+        for (Player rider : ejected) {
+            vehicle.removePassenger(rider);
+            scheduleRewind(rider, target, finished);
+        }
+        scheduleRewind(vehicle, target, finished);
+    }
+
+    private void scheduleRewind(Entity entity, Location target, Runnable finished) {
+        Runnable teleport = () -> {
+            try {
+                TeleportUtil.safeTeleport(plugin, entity, target).whenComplete((ok, err) -> finished.run());
+            } catch (Throwable error) {
+                finished.run();
+            }
+        };
+        // A retired entity runs {@code finished} inside runEntity. Calling it again
+        // would drop the rewind mark before the vehicle teleport is scheduled.
+        AegisScheduler.DispatchResult result = plugin.scheduler().runEntity(entity, teleport, finished);
+        if (result != AegisScheduler.DispatchResult.REJECTED_RETIRED_ENTITY && !result.accepted()) {
+            finished.run();
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onVehicleEnter(VehicleEnterEvent e) {
         if (!(e.getEntered() instanceof Player p)) {
@@ -1225,6 +1386,18 @@ public class ProtectionManager implements Listener {
     // --------------------------------------------------
     // UTIL
     // --------------------------------------------------
+
+    private void sendEntryDenial(Player p, EntryRules.Verdict verdict) {
+        if (verdict == EntryRules.Verdict.DENY_BANNED) {
+            sendPlotMessage(p, tr(p, "plot_banned_entry",
+                    "&c⛔ You are banned from entering this claim."));
+            return;
+        }
+        if (verdict == EntryRules.Verdict.DENY_PRIVATE) {
+            sendPlotMessage(p, tr(p, "plot_entry_denied",
+                    "&c⛔ Entry denied. This claim is private."));
+        }
+    }
 
     private void sendPlotMessage(Player p, String msg) {
         if (msg == null || msg.isEmpty()) return;

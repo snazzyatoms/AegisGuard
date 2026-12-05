@@ -279,7 +279,7 @@ public final class PartyCommands extends CommandBase {
      */
     void answerRally(Player p) {
         Location rally = plugin.parties().rallyPointFor(p.getUniqueId());
-        if (rally == null || rally.getWorld() == null) {
+        if (!rallyWorldLoaded(rally)) {
             sendKey(p, "party_rally_none", "&cNo active rally — ask the leader to run &f/ag party rally&c.");
             return;
         }
@@ -287,15 +287,46 @@ public final class PartyCommands extends CommandBase {
             if (!p.isOnline()) return;
             SafeTravelService st = plugin.safeTravel();
             if (st == null) {
-                TeleportUtil.safeTeleport(plugin, p, rally);
-                sendKey(p, "party_rally_going", "&aMoving to the rally point…");
+                TeleportUtil.safeTeleport(plugin, p, rally).whenComplete((ok, err) ->
+                        announceRally(p, err == null && Boolean.TRUE.equals(ok)));
                 return;
             }
             SafeTravelResult result = st.travel(p, rally, SafeTravelService.Kind.PARTY);
-            if (result.isSuccess()) {
+            // Cross-region trips report success before the destination region
+            // finishes the landing and confirmation checks. The message waits
+            // until that future actually moves the player.
+            if (!result.isSuccess()) return;
+            result.teleportFuture().whenComplete((ok, err) ->
+                    announceRally(p, err == null && Boolean.TRUE.equals(ok)));
+        }, () -> { });
+    }
+
+    private void announceRally(Player p, boolean moved) {
+        if (!moved || p == null) return;
+        plugin.scheduler().runEntity(p, () -> {
+            if (p.isOnline()) {
                 sendKey(p, "party_rally_going", "&aMoving to the rally point…");
             }
         }, () -> { });
+    }
+
+    /**
+     * Paper keeps a location's world in a weak reference. {@code getWorld()}
+     * throws once that world is gone, and {@code isWorldLoaded()} is false when
+     * the server has unloaded it. A missing server (unit tests) cannot answer
+     * {@code isWorldLoaded}, so a live world reference is enough there.
+     */
+    private static boolean rallyWorldLoaded(Location rally) {
+        if (rally == null) return false;
+        try {
+            return rally.isWorldLoaded();
+        } catch (NullPointerException noServer) {
+            try {
+                return rally.getWorld() != null;
+            } catch (IllegalArgumentException unloaded) {
+                return false;
+            }
+        }
     }
 
     private void showInfo(Player p, PartyService parties) {

@@ -24,6 +24,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -319,10 +320,11 @@ public final class TerritoryLifeService implements Listener {
     public void releaseEscrowForRestore(Plot plot, boolean economy, boolean zones) {
         if (plot == null) return;
         if (economy) {
-            RentalContract contract = contract(plot.getPlotId());
+            // Remove first. The rental-expiry task refunds the contract it removes;
+            // refunding a contract we merely read pays the deposit twice on Folia.
+            RentalContract contract = removeContract(plot.getPlotId());
             if (contract != null) {
                 refundDeposit(contract, "Rental deposit released by staff restore");
-                removeContract(plot.getPlotId());
             }
             plot.clearRenter();
         }
@@ -333,6 +335,11 @@ public final class TerritoryLifeService implements Listener {
             ZoneDepositState indexed = zoneDeposit(plot.getPlotId(), zone.getName());
             double indexedHeld = indexed == null ? 0.0D : indexed.heldDeposit();
             double held = Math.max(zone.getHeldDeposit(), indexedHeld);
+            if (held > 0.0D && renter == null) {
+                plugin.getLogger().warning("[Restore] Zone " + zone.getName() + " on plot " + plot.getPlotId()
+                        + " holds " + held + " with no renter; leaving the deposit in place.");
+                continue;
+            }
             zone.takeHeldDeposit();
             clearZoneDeposit(plot.getPlotId(), zone.getName());
             if (renter != null && held > 0.0D) {
@@ -371,22 +378,31 @@ public final class TerritoryLifeService implements Listener {
         }
         if (zones) {
             String prefix = plotId + ":";
-            for (Map.Entry<String, ZoneDepositState> entry : List.copyOf(zoneDeposits.entrySet())) {
-                if (entry.getKey() == null || !entry.getKey().startsWith(prefix)) continue;
-                double held = entry.getValue() == null ? 0.0D : entry.getValue().heldDeposit();
-                if (held > 0.0D) {
-                    plugin.getLogger().warning("[Restore] Zone deposit index " + entry.getKey()
-                            + " still holds " + held
-                            + "; live deposits must be refunded before a restore replaces them.");
-                }
-            }
-            zoneDeposits.keySet().removeIf(key -> key != null && key.startsWith(prefix));
+            Set<String> kept = new HashSet<>();
             for (com.aegisguard.data.Zone zone : plot.getZones()) {
                 if (zone == null) continue;
+                String key = zoneDepositKey(plotId, zone.getName());
+                ZoneDepositState indexed = key == null ? null : zoneDeposits.get(key);
+                double indexedHeld = indexed == null ? 0.0D : indexed.heldDeposit();
+                double held = Math.max(zone.getHeldDeposit(), indexedHeld);
+                // No payer means the deposit could not be refunded. Replacing the
+                // index with zero would destroy it.
+                if (held > 0.0D && zone.getStoredRenter() == null) {
+                    if (key != null) kept.add(key);
+                    plugin.getLogger().warning("[Restore] Zone deposit index " + key
+                            + " still holds " + held + " with no renter; leaving it in place.");
+                    continue;
+                }
                 zone.clearHeldDeposit();
                 if (zone.getStoredRenter() != null) zone.setRentState(null, 0L);
+                if (key != null) kept.add(key);
                 rememberZoneDeposit(plotId, zone.getName(), zone.getDeposit(), 0.0D);
             }
+            zoneDeposits.keySet().removeIf(key -> {
+                if (key == null || !key.startsWith(prefix) || kept.contains(key)) return false;
+                ZoneDepositState state = zoneDeposits.get(key);
+                return state == null || state.heldDeposit() <= 0.0D;
+            });
             dirty = true;
         }
     }

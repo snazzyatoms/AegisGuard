@@ -97,6 +97,11 @@ public class Zone {
     
     public boolean isRented() {
         if (renter == null) return false;
+        // Already ended. A held deposit keeps the payer so a refund can still find them.
+        if (rentExpiration <= 0L) {
+            if (heldDeposit <= 0.0D) renter = null;
+            return false;
+        }
         if (System.currentTimeMillis() > rentExpiration) {
             evict();
             return false;
@@ -146,11 +151,12 @@ public class Zone {
     }
     
     public void evict() {
-        this.renter = null;
-        this.rentExpiration = 0;
-        // heldDeposit is left for takeHeldDeposit() refund paths; do not silently drop it
+        this.rentExpiration = 0L;
         this.guestAccess.clear();
         this.spawnLocation = null;
+        // heldDeposit stays for takeHeldDeposit(). The payer stays with it;
+        // clearing the id here makes a later refund drop the money (#116).
+        if (heldDeposit <= 0.0D) this.renter = null;
     }
 
     public boolean isRentedBy(UUID playerId) {

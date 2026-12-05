@@ -3,6 +3,7 @@ package com.aegisguard.gui;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -306,7 +307,7 @@ public class PlotAuctionGUI {
                     ? Math.max(plot.getAuctionStartPrice(), minIncrease)
                     : currentBid + minIncrease;
 
-            if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT, false)) {
+            if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
                 plugin.msg().send(bidder, "need_vault",
                         Vars.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
                 plugin.effects().playError(bidder);

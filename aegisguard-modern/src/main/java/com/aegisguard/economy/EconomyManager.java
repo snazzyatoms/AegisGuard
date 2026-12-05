@@ -25,19 +25,15 @@ public class EconomyManager {
         this.plugin = plugin;
     }
 
-    public boolean has(Player p, double amount, CurrencyType type) {
-        return has(p, amount, type, true);
-    }
-
     /**
-     * @param allowBypass {@code false} for player-to-player transfers and
-     *        refundable charges — a bypassed charge followed by a real payout
-     *        or refund would mint money. Only true server sinks (fees,
-     *        cosmetics, upgrades with no refund) may keep the free bypass.
+     * @param mode {@link ChargeMode#SINK} lets staff with {@code aegis.admin.bypass}
+     *        skip the check. {@link ChargeMode#REFUNDABLE} never applies bypass,
+     *        because the caller may pay the amount back and a skipped charge
+     *        followed by that refund would mint money.
      */
-    public boolean has(Player p, double amount, CurrencyType type, boolean allowBypass) {
+    public boolean has(Player p, double amount, CurrencyType type, ChargeMode mode) {
         if (p == null) return false;
-        if (allowBypass && p.hasPermission("aegis.admin.bypass")) return true;
+        if (mode == ChargeMode.SINK && p.hasPermission("aegis.admin.bypass")) return true;
         if (amount <= 0) return true;
         if (type == null) return false;
 
@@ -61,23 +57,30 @@ public class EconomyManager {
         };
     }
 
-    public boolean withdraw(Player p, double amount, CurrencyType type) {
-        return withdraw(p, amount, type, true);
+    /**
+     * @param allowBypass {@code true} is {@link ChargeMode#SINK}; {@code false}
+     *        is {@link ChargeMode#REFUNDABLE}.
+     * @deprecated Call {@link #has(Player, double, CurrencyType, ChargeMode)}.
+     */
+    @Deprecated(since = "1.4.5")
+    public boolean has(Player p, double amount, CurrencyType type, boolean allowBypass) {
+        return has(p, amount, type, allowBypass ? ChargeMode.SINK : ChargeMode.REFUNDABLE);
     }
 
     /**
-     * @param allowBypass {@code false} for player-to-player transfers and
-     *        refundable charges — a bypassed charge followed by a real payout
-     *        or refund would mint money. Only true server sinks (fees,
-     *        cosmetics, upgrades with no refund) may keep the free bypass.
+     * @param mode {@link ChargeMode#SINK} lets staff with {@code aegis.admin.bypass}
+     *        skip the charge. Use it only when the money is consumed and never
+     *        returned. {@link ChargeMode#REFUNDABLE} never applies bypass: the
+     *        caller may refund, and a skipped charge followed by that refund
+     *        would mint money.
      */
-    public boolean withdraw(Player p, double amount, CurrencyType type, boolean allowBypass) {
+    public boolean withdraw(Player p, double amount, CurrencyType type, ChargeMode mode) {
         if (p == null) return false;
-        if (allowBypass && p.hasPermission("aegis.admin.bypass")) return true;
+        if (mode == ChargeMode.SINK && p.hasPermission("aegis.admin.bypass")) return true;
         if (amount <= 0) return true;
         if (type == null) return false;
 
-        if (!has(p, amount, type, allowBypass)) return false;
+        if (!has(p, amount, type, mode)) return false;
 
         final int intCost = toIntCost(amount);
         final long longCost = toLongCost(amount);
@@ -115,6 +118,16 @@ public class EconomyManager {
 
             default -> false;
         };
+    }
+
+    /**
+     * @param allowBypass {@code true} is {@link ChargeMode#SINK}; {@code false}
+     *        is {@link ChargeMode#REFUNDABLE}.
+     * @deprecated Call {@link #withdraw(Player, double, CurrencyType, ChargeMode)}.
+     */
+    @Deprecated(since = "1.4.5")
+    public boolean withdraw(Player p, double amount, CurrencyType type, boolean allowBypass) {
+        return withdraw(p, amount, type, allowBypass ? ChargeMode.SINK : ChargeMode.REFUNDABLE);
     }
 
     /**
@@ -249,8 +262,10 @@ public class EconomyManager {
     }
 
     /**
-     * Check if a player can afford a specific amount of a given currency type.
-     * This is a convenience method that wraps has() for callers expecting this signature.
+     * Check if a player can afford a sink charge. Staff with {@code aegis.admin.bypass}
+     * count as able to pay, matching the historical 3-argument {@code has}.
+     * Refundable flows must call {@link #has(Player, double, CurrencyType, ChargeMode)}
+     * with {@link ChargeMode#REFUNDABLE}.
      *
      * @param player       The player to check
      * @param amount       The amount required
@@ -258,7 +273,7 @@ public class EconomyManager {
      * @return true if the player can afford the amount
      */
     public boolean canAfford(Player player, double amount, CurrencyType currencyType) {
-        return has(player, amount, currencyType);
+        return has(player, amount, currencyType, ChargeMode.SINK);
     }
 
     public boolean hasVaultMoney(Player p, double amount) {

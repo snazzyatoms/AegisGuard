@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.Bukkit;
@@ -293,7 +294,7 @@ public class MyRentalsGUI {
 
     private void executePlotRenewLocked(Player player, Plot plot, TerritoryLifeService.RentalContract contract) {
         OfflinePlayer owner = Bukkit.getOfflinePlayer(contract.ownerId());
-        if (!plugin.eco().withdraw(player, contract.rent(), CurrencyType.VAULT, false)) {
+        if (!plugin.eco().withdraw(player, contract.rent(), CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
             plugin.effects().playError(player);
             send(player, "rental_contract_need_funds",
                     "&cYou need {AMOUNT} to renew."

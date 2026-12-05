@@ -4,12 +4,14 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockManager;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.ClaimPricingCalculator;  // ✅ NEW: Fair Pricing Calculator
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import java.lang.reflect.Method;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 final class ClaimsCommands extends CommandBase {
 
@@ -59,8 +61,8 @@ final class ClaimsCommands extends CommandBase {
                 cost = plugin.cfg().raw().getDouble("economy.claim_cost", 100.0);
             }
 
-            // Check if player can afford
-            if (!plugin.eco().canAfford(p, cost, CurrencyType.VAULT)) {
+            // Refundable check: bypass must not count as able to pay, or a later refund mints the cost.
+            if (!plugin.eco().has(p, cost, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
                 String formatted = plugin.eco().format(cost, CurrencyType.VAULT);
 
                 // Show breakdown if fair pricing is active
@@ -84,17 +86,10 @@ final class ClaimsCommands extends CommandBase {
                 return;
             }
 
-            // Withdraw money and confirm claim; refund if validation rejects the claim
+            // Withdraw money and confirm claim; refund if validation rejects the claim.
+            // REFUNDABLE: a bypass permission must not skip the charge and then collect the refund.
             String formatted = plugin.eco().format(cost, CurrencyType.VAULT);
-            if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT)) {
-                sendKey(p, "claim_cannot_afford",
-                        "&c❌ You need {COST} to claim this area.",
-                        Vars.of("COST", formatted));
-                plugin.effects().playError(p);
-                return;
-            }
-            if (!plugin.selection().confirmClaim(p)) {
-                plugin.eco().deposit(p, cost, CurrencyType.VAULT);
+            if (!chargeAndConfirmClaim(p, cost, () -> plugin.selection().confirmClaim(p))) {
                 return;
             }
 
@@ -175,6 +170,27 @@ final class ClaimsCommands extends CommandBase {
         // PATH C: No economy system (free claiming)
         // -------------------------------------------------------
         plugin.selection().confirmClaim(p);
+    }
+
+    /**
+     * Charges {@code cost} as a refundable Vault withdrawal, then runs {@code confirmClaim}.
+     * A rejected claim deposits exactly {@code cost} back. Returns true only when the claim
+     * is confirmed. Bypass is never applied: skipping the charge and then refunding it mints money.
+     */
+    boolean chargeAndConfirmClaim(Player p, double cost, BooleanSupplier confirmClaim) {
+        String formatted = plugin.eco().format(cost, CurrencyType.VAULT);
+        if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
+            sendKey(p, "claim_cannot_afford",
+                    "&c❌ You need {COST} to claim this area.",
+                    Vars.of("COST", formatted));
+            plugin.effects().playError(p);
+            return false;
+        }
+        if (!confirmClaim.getAsBoolean()) {
+            plugin.eco().deposit(p, cost, CurrencyType.VAULT);
+            return false;
+        }
+        return true;
     }
 
     public void runClaim(Player p) {

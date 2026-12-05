@@ -3,6 +3,7 @@ package com.aegisguard.gui;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.protection.ProtectionPreset;
 import org.bukkit.Bukkit;
@@ -663,7 +664,7 @@ public class PlotFlagsGUI {
         boolean enabled = plot.getFlag(flag, false);
 
         if (!enabled && cost > 0 && !plugin.isAdmin(p)) {
-            if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT)) {
+            if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT, ChargeMode.SINK)) {
                 plugin.msg().send(p, "need_vault",
                         Vars.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)));
                 plugin.effects().playError(p);

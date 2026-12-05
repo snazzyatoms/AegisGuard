@@ -439,18 +439,8 @@ public final class ArenaService {
             if (root == null) return;
             for (String id : root.getKeys(false)) {
                 ConfigurationSection sec = root.getConfigurationSection(id);
-                if (sec == null) continue;
-                UUID runId = parseUuid(sec.getString("runId"));
-                UUID playerId = parseUuid(sec.getString("playerId"));
-                String rewardKey = sec.getString("rewardKey", "default");
-                if (runId == null || playerId == null) continue;
-                ArenaRewardEntry entry = new ArenaRewardEntry(runId, playerId, rewardKey);
-                try {
-                    entry.setStatus(ArenaRewardStatus.valueOf(sec.getString("status", "PENDING")));
-                } catch (IllegalArgumentException ignored) {
-                    entry.setStatus(ArenaRewardStatus.NEEDS_REVIEW);
-                }
-                entry.setDetail(sec.getString("detail"));
+                ArenaRewardEntry entry = ArenaRewardEntry.readFrom(sec);
+                if (entry == null) continue;
                 rewardLedger.put(entry);
             }
             rewardLedger.sanitizeAfterLoad();
@@ -464,13 +454,8 @@ public final class ArenaService {
             YamlConfiguration out = new YamlConfiguration();
             for (ArenaRewardEntry e : rewardLedger.all()) {
                 String base = "entries." + e.getEntryId().replace(':', '_');
-                out.set(base + ".entryId", e.getEntryId());
-                out.set(base + ".runId", e.getRunId().toString());
-                out.set(base + ".playerId", e.getPlayerId().toString());
-                out.set(base + ".rewardKey", e.getRewardKey());
-                out.set(base + ".status", e.getStatus().name());
-                out.set(base + ".detail", e.getDetail());
-                out.set(base + ".updatedAt", e.getUpdatedAt());
+                ConfigurationSection sec = out.createSection(base);
+                e.writeTo(sec);
             }
             persistenceQueue.saveYamlAtomic(rewardsFile, out, null);
         } catch (Exception e) {
@@ -2139,6 +2124,9 @@ public final class ArenaService {
         }
         if (entry == null) return fail("arena_unknown_reward_entry");
         if (commit) {
+            if (!entry.hasRecordedAmounts()) {
+                return fail("arena_reward_no_amounts");
+            }
             if (!rewardLedger.beginProcessing(entry)) {
                 return fail("arena_reward_bad_status", "STATUS",
                         entry.getStatus() == null ? "" : entry.getStatus().name());
@@ -2153,7 +2141,7 @@ public final class ArenaService {
             ArenaRewardEntry target = entry;
             scheduler.runForEntity(online, () -> {
                 try {
-                    payoutEntry(online, target, 50.0D, 0, 0);
+                    payoutEntry(online, target);
                     rewardLedger.markCommitted(target);
                 } catch (Exception e) {
                     rewardLedger.markFailed(target, e.getMessage());
@@ -2187,12 +2175,11 @@ public final class ArenaService {
                 ? plugin.getConfig().getDouble("arena.rewards.clear_pot", 200.0D)
                 : plugin.getConfig().getDouble("arena.rewards.wipe_pot", 50.0D);
         milestonePot *= run.getLockedScale().rewardMultiplier;
-        double equalShare = milestonePot / eligible.size();
-        int totalScore = Math.max(1, run.getPartyScore());
-        double bonusShare = Math.max(0.0D,
-                plugin.getConfig().getDouble("arena.rewards.score_bonus_share", 0.25D));
-        int xp = (int) Math.max(0, plugin.getConfig().getDouble(
-                end == ArenaEndReason.CLEAR ? "arena.rewards.xp_clear" : "arena.rewards.xp_wipe", 0.0D));
+        double bonusShare = plugin.getConfig().getDouble("arena.rewards.score_bonus_share", 0.25D);
+        double configuredXp = plugin.getConfig().getDouble(
+                end == ArenaEndReason.CLEAR ? "arena.rewards.xp_clear" : "arena.rewards.xp_wipe", 0.0D);
+        int eligibleCount = eligible.size();
+        int partyScore = run.getPartyScore();
 
         for (ArenaParticipant part : eligible) {
             String rewardKey = end == ArenaEndReason.CLEAR ? "clear" : "wipe_wave_" + run.getDeepestWave();
@@ -2200,56 +2187,46 @@ public final class ArenaService {
             ArenaRewardEntry entry = rewardLedger.getOrCreate(run.getRunId(), part.getPlayerId(), rewardKey);
             if (!rewardLedger.beginProcessing(entry)) continue;
 
-            double scoreBonus = milestonePot * bonusShare * (part.getPersonalScore() / (double) totalScore);
-            double amount = equalShare + scoreBonus;
-            long blocks = (long) Math.max(0, amount / 10.0D);
+            ArenaRewardAmounts amounts = ArenaRewardAmounts.forPlayer(
+                    milestonePot, eligibleCount, bonusShare, partyScore,
+                    part.getPersonalScore(), configuredXp);
+            entry.setAmounts(amounts.money(), amounts.claimBlocks(), amounts.xp());
+            dirtyRewards = true;
+            persistenceQueue.enqueue(this::saveRewards);
+
             Player online = Bukkit.getPlayer(part.getPlayerId());
             if (online == null || !online.isOnline()) {
                 rewardLedger.markFailed(entry, "Player offline for money payout");
                 plugin.getLogger().warning("[Arena] Reward needs review (offline): " + part.getPlayerId());
+                persistenceQueue.enqueue(this::saveRewards);
                 continue;
             }
             scheduler.runForEntity(online, () -> {
                 try {
-                    payoutEntry(online, entry, amount, blocks, xp);
+                    payoutEntry(online, entry);
                     rewardLedger.markCommitted(entry);
                 } catch (Exception e) {
                     rewardLedger.markFailed(entry, e.getMessage());
                     plugin.getLogger().log(Level.WARNING, "[Arena] Reward failed for " + part.getPlayerId(), e);
                 }
+                dirtyRewards = true;
+                persistenceQueue.enqueue(this::saveRewards);
             });
         }
         dirtyRewards = true;
     }
 
-    private void payoutEntry(Player player, ArenaRewardEntry entry, double money, long claimBlocks, int xp) {
-        if (player == null) {
-            // Offline: leave for review if money was expected
-            if (money > 0) {
-                throw new IllegalStateException("Player offline for money payout");
-            }
-            return;
-        }
-        try {
-            if (plugin.eco() != null && money > 0) {
-                plugin.eco().deposit(player, money, CurrencyType.VAULT);
-            }
-        } catch (Throwable t) {
-            throw new IllegalStateException("Economy deposit failed: " + t.getMessage(), t);
-        }
-        try {
-            if (claimBlocks > 0 && plugin.getClaimBlockManager() != null) {
-                plugin.getClaimBlockManager().addEarned(player.getUniqueId(), claimBlocks);
-            }
-        } catch (Throwable t) {
-            plugin.getLogger().log(Level.FINE, "[Arena] Claim-block grant skipped", t);
-        }
-        try {
-            if (xp > 0) player.giveExp(xp);
-        } catch (Throwable t) {
-            plugin.getLogger().log(Level.FINE, "[Arena] XP grant skipped", t);
-        }
-        entry.setDetail(String.format(Locale.ROOT, "money=%.2f blocks=%d xp=%d", money, claimBlocks, xp));
+    private void payoutEntry(Player player, ArenaRewardEntry entry) {
+        new ArenaRewardPayer(
+                (p, amount) -> plugin.eco() != null
+                        && plugin.eco().depositChecked(p, amount, CurrencyType.VAULT),
+                (p, blocks) -> {
+                    if (plugin.getClaimBlockManager() != null) {
+                        plugin.getClaimBlockManager().addEarned(p.getUniqueId(), blocks);
+                    }
+                },
+                plugin.getLogger()
+        ).pay(player, entry);
     }
 
     private void updateLeaderboards(ArenaRun run, ArenaDefinition def) {

@@ -795,9 +795,13 @@ public final class TerritoryLifeService implements Listener {
         // Auction escrow survives the plot object being deleted unless it is
         // refunded here — every removal path (unclaim, staff delete, upkeep,
         // ban wipe, claim merge) fires this event, so this covers them all.
-        if (plugin.auctions() != null && event.getPlot() != null) {
-            plugin.auctions().refundEscrowForDeletion(event.getPlot(),
-                    "Auction escrow after plot deletion");
+        if (event.getPlot() != null) {
+            if (plugin.plotEscrow() != null) {
+                plugin.plotEscrow().refundAuctionAfterDeletion(event.getPlot());
+            } else if (plugin.auctions() != null) {
+                plugin.auctions().refundEscrowForDeletion(event.getPlot(),
+                        "Auction escrow after plot deletion");
+            }
         }
         logKey(event.getPlotId(), null, "PLOT_DELETED",
                 "activity_detail_plot_deleted", "Territory removed.", Vars.of());

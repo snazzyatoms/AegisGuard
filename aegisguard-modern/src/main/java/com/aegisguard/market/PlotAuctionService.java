@@ -1,8 +1,10 @@
 package com.aegisguard.market;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.data.IDataStore;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.Payouts;
+import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.territory.TerritoryLifeService;
 import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
@@ -12,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Plot auction lifecycle: listing, escrow protection, and end-of-auction
@@ -24,52 +27,60 @@ public final class PlotAuctionService {
 
     private final AegisGuard plugin;
 
+    /** How many non-blocking tries a deletion gets before it refunds anyway. */
+    private static final int DELETION_ATTEMPTS = 5;
+    /** Ticks between deletion retries. Never a sleep on the calling thread. */
+    private static final long DELETION_RETRY_TICKS = 2L;
+    /** How long a deleted plot stays marked so an in-flight bid can see it. */
+    private static final long DELETION_MARK_TICKS = DELETION_ATTEMPTS * DELETION_RETRY_TICKS + 10L;
+    private static final int MAX_DELETED_PLOTS = 256;
+
     /**
      * Per-plot mutation guard shared by bidding, settlement, cancels, and every
      * path that refunds escrow + clears auction state. On Folia each of those
      * can run on a different region thread; the check-then-charge sequence in
      * {@code bidOnPlot} must never interleave with a state clear, or an
      * in-flight bid's escrow is written onto a plot that already sold (#104).
+     * The lock is reentrant and {@link #tryLockPlot} never sleeps (#122).
      */
-    private final Set<UUID> plotLocks = ConcurrentHashMap.newKeySet();
+    private final ConcurrentHashMap<UUID, ReentrantLock> plotLocks = new ConcurrentHashMap<>();
+
+    /**
+     * Plots whose deletion refund is in progress. Bounded, and each id is
+     * dropped after the retry window. A bid that already charged the player
+     * checks this set before it writes escrow (#122).
+     */
+    private final Set<UUID> deletedPlots = ConcurrentHashMap.newKeySet();
 
     public PlotAuctionService(AegisGuard plugin) {
         this.plugin = plugin;
     }
 
-    /** Non-blocking attempt to own the plot's auction state for a mutation. */
-    public boolean tryLockPlot(UUID plotId) {
-        return plotId != null && plotLocks.add(plotId);
-    }
-
-    public void unlockPlot(UUID plotId) {
-        if (plotId != null) plotLocks.remove(plotId);
-    }
-
     /**
-     * Bounded wait for the plot lock — for must-proceed paths (transfers,
-     * conversions, staff deletes) that cannot simply skip a contested plot.
-     * A bid holds the lock for milliseconds; ~1s of spinning only happens
-     * when the economy plugin itself is stalling.
-     *
-     * @return {@code true} only when THIS thread owns the guard — callers
-     *         must not mutate or release it otherwise (#110).
+     * Non-blocking attempt to own the plot's auction state for a mutation.
+     * Reentrant for the thread that already holds it.
      */
-    private boolean lockPlot(UUID plotId) {
-        return lockPlot(plotId, 100);
-    }
-
-    private boolean lockPlot(UUID plotId, int maxAttempts) {
-        for (int i = 0; i < maxAttempts; i++) {
-            if (tryLockPlot(plotId)) return true;
-            try {
-                Thread.sleep(10L);
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
+    public boolean tryLockPlot(UUID plotId) {
+        if (plotId == null) return false;
+        // A lock can be removed from the map just after we fetch it. Drop that
+        // hold and try the current mapping instead of sharing a detached lock.
+        for (int attempt = 0; attempt < 4; attempt++) {
+            ReentrantLock lock = plotLocks.computeIfAbsent(plotId, id -> new ReentrantLock());
+            if (!lock.tryLock()) return false;
+            if (plotLocks.get(plotId) == lock) return true;
+            lock.unlock();
         }
         return false;
+    }
+
+    /** Releases one hold. A thread that does not own the lock changes nothing (#110). */
+    public void unlockPlot(UUID plotId) {
+        if (plotId == null) return;
+        ReentrantLock lock = plotLocks.get(plotId);
+        if (lock == null || !lock.isHeldByCurrentThread()) return;
+        boolean drop = lock.getHoldCount() == 1 && !lock.hasQueuedThreads();
+        lock.unlock();
+        if (drop) plotLocks.remove(plotId, lock);
     }
 
     public boolean isEnabled() {
@@ -115,7 +126,7 @@ public final class PlotAuctionService {
      */
     public boolean clearAuction(@Nullable Plot plot, String reason) {
         if (plot == null) return true;
-        if (!lockPlot(plot.getPlotId())) return false;
+        if (!tryLockPlot(plot.getPlotId())) return false;
         try {
             clearAuctionUnderLock(plot, reason);
             return true;
@@ -125,10 +136,11 @@ public final class PlotAuctionService {
     }
 
     /**
-     * Refund the escrowed bid and clear auction state. The caller already owns
-     * the plot lock from {@link #tryLockPlot} and unlocks it afterwards.
-     * {@link #clearAuction} cannot be used while that lock is held: it would
-     * fail to acquire the lock again and leave the bid in place (#116).
+     * Refund the escrowed bid and clear auction state. Callers that already
+     * hold the plot lock and must keep holding it (a staff restore rewrites
+     * plot fields next) use this instead of {@link #clearAuction}, which
+     * releases one hold. The lock is reentrant, so {@link #clearAuction} is
+     * safe to call while the same thread still holds a remaining hold (#116).
      */
     public void clearAuctionUnderLock(@Nullable Plot plot, String reason) {
         if (plot == null || !plot.isForAuction()) return;
@@ -142,24 +154,96 @@ public final class PlotAuctionService {
 
     /**
      * Refund the escrowed high bid because the plot itself is being deleted.
-     * Waits longer than {@link #clearAuction} — deletion is not latency
-     * critical — but if the lock never frees (a stalled economy provider)
-     * the refund still runs unlocked: a theoretical race is better than
-     * destroying escrow with certainty. Never saves the plot (#109).
+     * Tries the plot lock without sleeping. A busy lock is retried on the
+     * global scheduler, up to {@link #DELETION_ATTEMPTS}. The last attempt
+     * refunds without the lock: a theoretical race is better than destroying
+     * escrow with certainty. Never saves the plot (#109, #122).
      */
     public void refundEscrowForDeletion(@Nullable Plot plot, String reason) {
-        if (plot == null) return;
-        if (lockPlot(plot.getPlotId(), 500)) {
+        refundEscrowForDeletion(plot, reason, 1);
+    }
+
+    private void refundEscrowForDeletion(@Nullable Plot plot, String reason, int attempt) {
+        if (plot == null || plot.getPlotId() == null) return;
+        UUID plotId = plot.getPlotId();
+        markDeleted(plotId);
+        if (tryLockPlot(plotId)) {
             try {
-                refundEscrow(plot, reason);
+                payLiveDeletionEscrow(plot, reason);
             } finally {
-                unlockPlot(plot.getPlotId());
+                unlockPlot(plotId);
+                forgetDeletedLater(plotId);
             }
             return;
         }
-        plugin.getLogger().warning("[Auctions] Plot " + plot.getPlotId()
+        if (attempt >= DELETION_ATTEMPTS || !schedule(retryDeletion(plot, reason, attempt + 1), DELETION_RETRY_TICKS)) {
+            warnUnlockedDeletion(plotId);
+            payLiveDeletionEscrow(plot, reason);
+            forgetDeletedLater(plotId);
+        }
+    }
+
+    private Runnable retryDeletion(Plot plot, String reason, int nextAttempt) {
+        return () -> refundEscrowForDeletion(plot, reason, nextAttempt);
+    }
+
+    /**
+     * Clears the live escrow before paying so a retry of the same deletion
+     * cannot pay the bidder twice. A bid that changed the escrow under the
+     * lock is the one that gets paid; a stale snapshot is not paid as well.
+     */
+    private void payLiveDeletionEscrow(Plot plot, String reason) {
+        UUID bidder = plot.getCurrentBidder();
+        double amount = plot.getCurrentBid();
+        if (bidder == null || amount <= 0.0D) return;
+        plot.setCurrentBid(0.0D, null);
+        refundBidder(bidder, amount, reason);
+    }
+
+    /**
+     * Call after the bidder has been charged, while this thread holds the plot
+     * lock. When a deletion won the race, the charge is returned and the bid
+     * must not be written.
+     *
+     * @return {@code true} when the bid was aborted and the charge refunded or queued
+     */
+    public boolean abortBidIfPlotDeleted(@Nullable Plot plot, @Nullable UUID bidder, double amount) {
+        if (plot == null || plot.getPlotId() == null) return false;
+        UUID plotId = plot.getPlotId();
+        IDataStore store = plugin.store();
+        boolean missing = store != null && store.getPlotById(plotId) == null;
+        if (!deletedPlots.contains(plotId) && !missing) return false;
+        refundBidder(bidder, amount, "Auction bid refunded: plot deleted");
+        return true;
+    }
+
+    private void markDeleted(UUID plotId) {
+        deletedPlots.add(plotId);
+        if (deletedPlots.size() <= MAX_DELETED_PLOTS) return;
+        for (UUID extra : deletedPlots) {
+            if (deletedPlots.size() <= MAX_DELETED_PLOTS) return;
+            if (!plotId.equals(extra)) deletedPlots.remove(extra);
+        }
+    }
+
+    private void forgetDeletedLater(UUID plotId) {
+        if (!schedule(() -> deletedPlots.remove(plotId), DELETION_MARK_TICKS)
+                && deletedPlots.size() > MAX_DELETED_PLOTS) {
+            deletedPlots.remove(plotId);
+        }
+    }
+
+    private boolean schedule(Runnable task, long delayTicks) {
+        AegisScheduler scheduler = plugin.scheduler();
+        if (scheduler == null || task == null) return false;
+        AegisScheduler.DispatchResult result = scheduler.runGlobalLater(task, delayTicks);
+        return result != null && result.accepted();
+    }
+
+    private void warnUnlockedDeletion(UUID plotId) {
+        if (plugin.getLogger() == null) return;
+        plugin.getLogger().warning("[Auctions] Plot " + plotId
                 + " deleted while its auction lock stayed held; refunding escrow without the lock.");
-        refundEscrow(plot, reason);
     }
 
     /**

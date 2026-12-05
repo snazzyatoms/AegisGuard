@@ -314,6 +314,14 @@ public class PlotAuctionGUI {
                 return;
             }
 
+            // A delete can win the race after the charge. Return the money and
+            // do not write the bid onto a plot that is going away (#122).
+            if (auctions.abortBidIfPlotDeleted(plot, bidder.getUniqueId(), newBid)) {
+                plugin.msg().send(bidder, "auction-ended");
+                plugin.effects().playError(bidder);
+                return;
+            }
+
             // Refund old bidder — checked deposit with a Settlements fallback so a
             // rejected refund is queued for recovery, never dropped (#111).
             if (currentBidder != null && currentBid > 0) {

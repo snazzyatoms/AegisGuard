@@ -492,14 +492,16 @@ public class ConvertToServerGUI {
                             + " (" + resolved.name() + ")", actor.getUniqueId());
         }
 
-        plot.setForSale(false, 0);
-        plot.setForRent(false, 0);
-        if (plugin.auctions() != null
-                && !plugin.auctions().clearAuction(plot, "Auction ended by server-zone conversion")) {
+        com.aegisguard.territory.PlotEscrow escrow = plugin.plotEscrow();
+        if (escrow == null || escrow.settleBeforeOwnershipChange(plot, actor.getUniqueId(),
+                "Auction ended by server-zone conversion")
+                == com.aegisguard.territory.PlotEscrow.Result.BUSY) {
             plugin.msg().send(actor, "auction_state_busy");
             plugin.effects().playError(actor);
             return false;
         }
+        plot.setForSale(false, 0);
+        plot.setForRent(false, 0);
         plot.clearPlayerAccess();
         if (plot.getZones() != null) {
             plot.getZones().forEach(zone -> {

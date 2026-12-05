@@ -128,6 +128,7 @@ public class AegisGuard extends JavaPlugin {
     private MarketBridgeManager marketBridgeManager;
     private TradeStallService tradeStallService;
     private com.aegisguard.market.PlotAuctionService plotAuctionService;
+    private com.aegisguard.territory.PlotEscrow plotEscrow;
     private TerritoryLifeService territoryLifeService;
     private HorizonService horizonService;
     private LevelingListener levelingListener;
@@ -277,6 +278,7 @@ public class AegisGuard extends JavaPlugin {
     public TerritoryLifeService territoryLife() { return territoryLifeService; }
 
     public com.aegisguard.market.PlotAuctionService auctions() { return plotAuctionService; }
+    public com.aegisguard.territory.PlotEscrow plotEscrow() { return plotEscrow; }
     public HorizonService horizons() { return horizonService; }
     public LevelingListener ascensionEffects() { return levelingListener; }
     public ConfigMigrationService configMigration() { return configMigration; }
@@ -513,6 +515,7 @@ public class AegisGuard extends JavaPlugin {
         ecoManager = new EconomyManager(this);
         territoryLifeService = new TerritoryLifeService(this);
         plotAuctionService = new com.aegisguard.market.PlotAuctionService(this);
+        plotEscrow = new com.aegisguard.territory.PlotEscrow(this);
         horizonService = new HorizonService(this);
         api = new DefaultAegisGuardAPI(this);
         getServer().getServicesManager().register(AegisGuardAPI.class, api, this,

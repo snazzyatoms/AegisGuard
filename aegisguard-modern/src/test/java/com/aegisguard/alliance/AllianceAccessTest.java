@@ -1,6 +1,7 @@
 package com.aegisguard.alliance;
 
 import com.aegisguard.data.Plot;
+import com.aegisguard.protection.PvpRules;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -186,17 +187,24 @@ class AllianceAccessTest {
 
     @Test
     void openPlotPvpDecisionUsesAllianceFriendlyPvp() {
-        // Mirrors ProtectionManager.onEntityDamage after plot-wide PvP protection is inactive:
-        // friendly-ally damage is cancelled only when areAllianceAllies is true.
-        assertFalse(shouldCancelFriendlyAlliancePvp(false), "Default OFF leaves open-plot PvP alone");
-        assertTrue(shouldCancelFriendlyAlliancePvp(true), "Friendly PvP ON cancels ally-vs-ally damage");
+        // ProtectionManager folds friendly-fire into the victim side (protectedHere)
+        // only after the plot pvp flag is off, then asks PvpRules. Two copies of that
+        // cancel rule used to live here.
+        UUID allyA = UUID.randomUUID();
+        UUID allyB = UUID.randomUUID();
+        UUID plotId = UUID.randomUUID();
+        PvpRules.Side open = new PvpRules.Side(plotId, false);
+        PvpRules.Side friendly = new PvpRules.Side(plotId, true);
+
+        assertEquals(PvpRules.Verdict.ALLOW,
+                PvpRules.decide(allyA, allyB, open, open, true),
+                "Default OFF leaves open-plot PvP alone");
+        assertEquals(PvpRules.Verdict.DENY_VICTIM_PROTECTED,
+                PvpRules.decide(allyA, allyB, open, friendly, true),
+                "Friendly PvP ON cancels ally-vs-ally damage");
     }
 
     private static boolean shouldDenyPrivateEntry(boolean entryOpen, boolean hasInteract, boolean allianceEntry) {
         return !entryOpen && !hasInteract && !allianceEntry;
-    }
-
-    private static boolean shouldCancelFriendlyAlliancePvp(boolean areAllianceAllies) {
-        return areAllianceAllies;
     }
 }

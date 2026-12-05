@@ -16,6 +16,7 @@ import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.AreaEffectCloud;
+import org.bukkit.entity.EnderCrystal;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -44,9 +45,12 @@ import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityBreedEvent;
+import org.bukkit.event.entity.EntityCombustByBlockEvent;
+import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
+import org.bukkit.event.entity.LingeringPotionSplashEvent;
 import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -68,6 +72,8 @@ import org.bukkit.event.raid.RaidTriggerEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.weather.LightningStrikeEvent;
 import org.bukkit.inventory.Inventory;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
@@ -134,6 +140,13 @@ public class ProtectionManager implements Listener {
             "doors", "vehicles", "tnt-damage", "fire-spread", "explosions",
             "hopper-pipe", "liquid-flow", "teleport-ward", "storm-ward", "decor",
             "mob-griefing", "interactables");
+
+    /**
+     * Players standing in a claim with PvP protection cannot hurt players outside it.
+     * Missing key keeps that behavior; servers set this false to restore the old one-sided check.
+     */
+    private static final String PVP_BLOCK_FROM_PROTECTED =
+            "protection.pvp.block_attacks_from_protected_claims";
 
     /** Flags that default to ON (protected) on regular plots when no explicit value exists. */
     private static final Set<String> DEFAULT_PROTECTED_FLAGS = Set.of(
@@ -638,52 +651,182 @@ public class ProtectionManager implements Listener {
             return;
         }
 
-        Plot plot = plugin.store().getPlotAt(victim.getLocation());
-        if (plot == null) {
+        DamageSources.Attribution attribution = DamageSources.resolve(e.getDamager());
+        if (attribution == null) {
+            // End crystals and block blasts (respawn anchors, beds) have no player
+            // on this API. A creeper is an entity explosion and is left alone.
+            if (isUnattributedPlayerBlast(e) && protectedClaim(victim.getLocation())) {
+                e.setCancelled(true);
+            }
             return;
         }
 
-        Player attacker = resolveAttacker(e.getDamager());
-        if (attacker == null) {
+        if (!pvpDenied(attribution, victim, victim.getLocation())) {
             return;
         }
-        if (plugin.isAdmin(attacker)) {
-            return;
+        e.setCancelled(true);
+        Player attacker = attribution.online();
+        if (attacker != null) {
+            plugin.effects().playEffect("pvp", "deny", attacker, victim.getLocation());
         }
+    }
 
-        if (shouldYieldToExternalProtection(victim.getLocation(), attacker, HookAction.PVP)) {
+    /**
+     * Beds and respawn anchors damage through a plain {@link EntityDamageEvent}
+     * with cause {@code BLOCK_EXPLOSION} and no entity damager. Entity events are
+     * handled by {@link #onEntityDamage}.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBlockExplosionDamage(EntityDamageEvent e) {
+        if (e instanceof EntityDamageByEntityEvent) {
             return;
         }
+        if (e.getCause() != EntityDamageEvent.DamageCause.BLOCK_EXPLOSION) {
+            return;
+        }
+        if (!(e.getEntity() instanceof Player victim)) {
+            return;
+        }
+        if (protectedClaim(victim.getLocation())) {
+            e.setCancelled(true);
+        }
+    }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCombust(EntityCombustByEntityEvent e) {
+        if (!(e.getEntity() instanceof Player victim)) {
+            return;
+        }
+        DamageSources.Attribution attribution = DamageSources.resolve(e.getCombuster());
+        if (attribution == null) {
+            return;
+        }
+        if (pvpDenied(attribution, victim, victim.getLocation())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /**
+     * Lava, campfires, and magma have no player attacker on api-version 1.20.
+     * Player-caused fire (Flame, Fire Aspect) is {@link #onCombust}.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCombustByBlock(EntityCombustByBlockEvent e) {
+        if (!(e.getEntity() instanceof Player) || e.getCombuster() == null) {
+            return;
+        }
+    }
+
+    /**
+     * True when this hit must be cancelled. Admin, external-plugin yield, and arena
+     * PvP runs are exemptions and match the previous {@code onEntityDamage} order.
+     * Alliance friendly-fire is folded into the victim side only when the plot flag
+     * itself would allow the hit, which is where that check used to run.
+     */
+    private boolean pvpDenied(DamageSources.Attribution attribution, Player victim, @Nullable Location victimLoc) {
+        if (attribution == null || victim == null) {
+            return false;
+        }
+        Player attacker = attribution.online();
+        if (attacker != null && plugin.isAdmin(attacker)) {
+            return false;
+        }
+        if (attacker != null && victimLoc != null
+                && shouldYieldToExternalProtection(victimLoc, attacker, HookAction.PVP)) {
+            return false;
+        }
         // Arena PVP runs: fighters in the same active PVP-mode run may hit
         // each other regardless of the floor plot's pvp flag.
         try {
-            if (plugin.arena() != null && plugin.arena().isArenaPvpAllowed(attacker, victim)) {
-                return;
+            if (attacker != null && plugin.arena() != null && plugin.arena().isArenaPvpAllowed(attacker, victim)) {
+                return false;
             }
         } catch (Throwable ignored) {}
 
-        Boolean pvpOverride = plot.resolveRoleFlagOverride(attacker.getUniqueId(), "pvp");
-        if (pvpOverride != null) {
-            if (!pvpOverride) {
-                e.setCancelled(true);
-                plugin.effects().playEffect("pvp", "deny", attacker, victim.getLocation());
+        Plot victimPlot = plotAt(victimLoc);
+        Plot attackerPlot = plotAt(attribution.origin());
+        boolean samePlot = victimPlot != null && attackerPlot != null
+                && victimPlot.getPlotId() != null
+                && victimPlot.getPlotId().equals(attackerPlot.getPlotId());
+        PvpRules.Verdict verdict = PvpRules.decide(
+                attribution.playerId(),
+                victim.getUniqueId(),
+                pvpSide(attacker, attribution.origin(), attribution.playerId(), null, samePlot),
+                pvpSide(attacker, victimLoc, attribution.playerId(), victim.getUniqueId(), true),
+                blockAttacksFromProtectedClaims());
+        return verdict != PvpRules.Verdict.ALLOW;
+    }
+
+    /**
+     * Whether {@code actorId} is warded at {@code loc}. Null plot means not protected.
+     * An admin actor is not warded. A role-flag override is final when it denies, and
+     * when it allows only if {@code allowOverrideApplies}: an ALLOW override lets that
+     * player fight people standing in the claim, and does not let them attack out of
+     * it. Owners resolve as ALLOW, so treating ALLOW as "this claim is safe to shoot
+     * from" would leave the safe-zone camp open for the claim owner and would also
+     * stop owners fighting inside their own claim if the outward check ignored the
+     * override entirely.
+     *
+     * <p>Alliance friendly-fire is applied only when {@code otherId} is set and the
+     * flag itself is off, matching the old victim-plot order (override returns first).
+     */
+    private PvpRules.Side pvpSide(@Nullable Player actor, @Nullable Location loc,
+                                  @Nullable UUID actorId, @Nullable UUID otherId,
+                                  boolean allowOverrideApplies) {
+        Plot plot = plotAt(loc);
+        if (plot == null) {
+            return new PvpRules.Side(null, false);
+        }
+        UUID plotId = plot.getPlotId();
+        if (actor != null && plugin.isAdmin(actor)) {
+            return new PvpRules.Side(plotId, false);
+        }
+        UUID actorKey = actorId != null ? actorId : (actor == null ? null : actor.getUniqueId());
+        if (actorKey != null) {
+            Boolean override = plot.resolveRoleFlagOverride(actorKey, "pvp");
+            if (override != null) {
+                if (!override) {
+                    return new PvpRules.Side(plotId, true);
+                }
+                if (allowOverrideApplies) {
+                    return new PvpRules.Side(plotId, false);
+                }
             }
-            return;
         }
-
         if (isProtectionActive(plot, "pvp", true)) {
-            e.setCancelled(true);
-            plugin.effects().playEffect("pvp", "deny", attacker, victim.getLocation());
-            return;
+            return new PvpRules.Side(plotId, true);
         }
+        if (actorKey != null && otherId != null && plot.areAllianceAllies(actorKey, otherId, plugin)) {
+            return new PvpRules.Side(plotId, true);
+        }
+        return new PvpRules.Side(plotId, false);
+    }
 
-        // Milestone 7: when plot PvP is open, Alliance Friendly PvP (default OFF) can still
-        // cancel damage between members of the alliance this plot has joined.
-        if (plot.areAllianceAllies(attacker.getUniqueId(), victim.getUniqueId(), plugin)) {
-            e.setCancelled(true);
-            plugin.effects().playEffect("pvp", "deny", attacker, victim.getLocation());
+    private boolean isUnattributedPlayerBlast(EntityDamageByEntityEvent e) {
+        EntityDamageEvent.DamageCause cause = e.getCause();
+        if (cause == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION) {
+            return true;
         }
+        return cause == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
+                && e.getDamager() instanceof EnderCrystal;
+    }
+
+    private boolean protectedClaim(@Nullable Location loc) {
+        return isProtectionActive(plotAt(loc), "pvp", true);
+    }
+
+    private @Nullable Plot plotAt(@Nullable Location loc) {
+        if (loc == null || plugin.store() == null) {
+            return null;
+        }
+        return plugin.store().getPlotAt(loc);
+    }
+
+    private boolean blockAttacksFromProtectedClaims() {
+        if (plugin.cfg() == null || plugin.cfg().raw() == null) {
+            return true;
+        }
+        return plugin.cfg().raw().getBoolean(PVP_BLOCK_FROM_PROTECTED, true);
     }
 
     // --------------------------------------------------
@@ -1094,9 +1237,8 @@ public class ProtectionManager implements Listener {
     }
 
     private Player resolveAttacker(Entity damager) {
-        if (damager instanceof Player p) return p;
-        if (damager instanceof Projectile proj && proj.getShooter() instanceof Player p) return p;
-        return null;
+        DamageSources.Attribution attribution = DamageSources.resolve(damager);
+        return attribution == null ? null : attribution.online();
     }
 
     public boolean isHostileMob(Entity entity) {
@@ -1283,6 +1425,21 @@ public class ProtectionManager implements Listener {
         filterSplashVictims(e.getAffectedEntities(), e.getPotion().getShooter());
     }
 
+    /**
+     * Paper 1.20.4's lingering splash extends {@code ProjectileHitEvent} and has no
+     * affected-entity list. Victims are filtered when the cloud applies
+     * ({@link #onLingeringCloudApply}) through {@link PvpRules}. This handler only
+     * makes sure the cloud remembers the thrower so that filter can attribute them.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLingeringSplash(LingeringPotionSplashEvent e) {
+        if (!(e.getEntity() instanceof ThrownPotion potion) || !isHarmfulPotion(potion)) return;
+        AreaEffectCloud cloud = e.getAreaEffectCloud();
+        if (cloud != null && cloud.getSource() == null && potion.getShooter() != null) {
+            cloud.setSource(potion.getShooter());
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLingeringCloudApply(AreaEffectCloudApplyEvent e) {
         if (!isHarmfulPotion(e.getEntity())) return;
@@ -1334,15 +1491,19 @@ public class ProtectionManager implements Listener {
             if (shooterPlayer != null && target.getUniqueId().equals(shooterPlayer.getUniqueId())) {
                 return false; // a player's own splash may still hit them
             }
+            if (target instanceof Player victim) {
+                // Staff bypass is a splash exemption. Melee still uses isAdmin only.
+                if (shooterPlayer != null && plugin.isBypassing(shooterPlayer)) return false;
+                DamageSources.Attribution attribution = shooter instanceof Entity entity
+                        ? DamageSources.resolve(entity) : null;
+                if (attribution == null) {
+                    return protectedClaim(victim.getLocation());
+                }
+                return pvpDenied(attribution, victim, victim.getLocation());
+            }
+
             Plot plot = plugin.store().getPlotAt(target.getLocation());
             if (plot == null) return false;
-
-            if (target instanceof Player victim) {
-                if (!isProtectionActive(plot, "pvp", true)) return false;
-                if (shooterPlayer == null) return true;
-                if (plugin.isAdmin(shooterPlayer) || plugin.isBypassing(shooterPlayer)) return false;
-                return !plot.canInteractAt(shooterPlayer, victim.getLocation(), plugin, "PVP");
-            }
             if (isProtectedAnimalTarget(target)) {
                 if (!isProtectionActive(plot, "animals", true)) return false;
                 if (shooterPlayer == null) return true;

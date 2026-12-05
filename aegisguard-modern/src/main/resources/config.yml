@@ -2217,6 +2217,16 @@ wilderness_revert:
 
 
 # ==============================================================================
+# PvP ward
+# ==============================================================================
+# The claim flag "pvp" is on when players cannot hurt each other inside the claim.
+protection:
+  pvp:
+    # Players standing in a claim with PvP protection cannot hurt players outside it.
+    block_attacks_from_protected_claims: true
+
+
+# ==============================================================================
 # Default claim protections and flags
 # ==============================================================================
 # These are the defaults applied to newly created plots unless changed later.

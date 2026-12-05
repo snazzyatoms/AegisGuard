@@ -7,6 +7,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.ClaimPricingCalculator;  // ✅ NEW: Fair Pricing Calculator
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
+import com.aegisguard.economy.Payouts;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import java.lang.reflect.Method;
@@ -187,7 +188,7 @@ final class ClaimsCommands extends CommandBase {
             return false;
         }
         if (!confirmClaim.getAsBoolean()) {
-            plugin.eco().deposit(p, cost, CurrencyType.VAULT);
+            Payouts.payOrQueue(plugin, p.getUniqueId(), cost, "Rejected claim refund");
             return false;
         }
         return true;

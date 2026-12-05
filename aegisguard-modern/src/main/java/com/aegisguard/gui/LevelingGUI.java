@@ -6,6 +6,7 @@ import com.aegisguard.api.events.PlotLevelUpEvent;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.progression.AscensionFocus;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -329,7 +330,11 @@ public final class LevelingGUI {
                 }
             }
             plugin.store().savePlot(plot);
-            plugin.eco().deposit(player, cost, type);
+            if (type == CurrencyType.VAULT) {
+                Payouts.payOrQueue(plugin, player.getUniqueId(), cost, "Ascension rollback");
+            } else {
+                plugin.eco().deposit(player, cost, type);
+            }
             plugin.getLogger().severe("Ascension transaction rolled back for " + player.getName() + ": " + error.getMessage());
             send(player, "ascension_transaction_rollback", "&cAscension could not complete. Your payment was returned.", Vars.of());
             plugin.effects().playError(player);

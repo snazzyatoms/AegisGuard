@@ -3,6 +3,7 @@ package com.aegisguard.caravans;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.beacon.TeleportBeacon;
 import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
@@ -515,12 +516,16 @@ public final class CaravanService {
     }
 
     private void refund(UUID playerId, double amount) {
-        if (playerId == null || amount <= 0.0D || plugin.vault() == null || !plugin.vault().isEnabled()) return;
-        plugin.vault().deposit(Bukkit.getOfflinePlayer(playerId), amount);
+        pay(playerId, amount, "Caravan refund");
     }
 
     private void payout(UUID playerId, double amount) {
-        refund(playerId, amount);
+        pay(playerId, amount, "Caravan payout");
+    }
+
+    private void pay(UUID playerId, double amount, String reason) {
+        if (playerId == null || !(amount > 0.0D) || !Double.isFinite(amount)) return;
+        Payouts.payOrQueue(plugin, playerId, amount, reason);
     }
 
     private void announce(Caravan caravan) {

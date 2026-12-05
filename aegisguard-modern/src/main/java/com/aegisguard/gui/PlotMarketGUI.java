@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -362,7 +363,7 @@ public class PlotMarketGUI {
         buyerCharged = true;
 
         if (plugin.vault() == null || !plugin.vault().deposit(seller, price)) {
-            if (plugin.vault() != null) plugin.vault().deposit(buyer, price);
+            Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale refund");
             buyerCharged = false;
             plugin.msg().send(buyer, "market-payment-failed");
             plugin.console().warning("log_plot_sale_offline_seller",
@@ -423,7 +424,7 @@ public class PlotMarketGUI {
                         "Could not reverse seller payment for failed plot sale {ID}.",
                         "ID", String.valueOf(transactionId));
             }
-            if (buyerCharged && plugin.vault() != null) plugin.vault().deposit(buyer, price);
+            if (buyerCharged) Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale rollback");
             if (plot.getOwner().equals(buyer.getUniqueId())) {
                 plugin.store().changePlotOwner(plot, sellerId, sellerName);
             }

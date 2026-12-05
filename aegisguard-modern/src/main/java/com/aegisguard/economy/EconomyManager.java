@@ -131,56 +131,39 @@ public class EconomyManager {
     }
 
     /**
-     * Offline-capable deposit — Vault accepts OfflinePlayer deposits, so escrow
-     * refunds (auction outbids, listing returns) reach players who are offline.
-     * Non-Vault currencies require an online player and are skipped when offline.
+     * Pays {@code amount} of {@code type} and reports whether it landed.
+     * Vault returns the provider result ({@code vault != null && vault.deposit}).
+     * Other currencies need an online player and return {@code false} when that
+     * player is offline or the currency cannot be applied.
      */
-    public void deposit(OfflinePlayer p, double amount, CurrencyType type) {
-        if (p == null || amount <= 0 || type == null) return;
+    public boolean depositChecked(OfflinePlayer p, double amount, CurrencyType type) {
+        if (!payable(p, amount, type)) return false;
         if (type == CurrencyType.VAULT) {
-            if (plugin.vault() != null) plugin.vault().give(p, amount);
-            return;
+            return plugin.vault() != null && plugin.vault().deposit(p, amount);
         }
         Player online = p.getPlayer();
-        if (online != null) deposit(online, amount, type);
+        if (online == null) return false;
+        return applyNonVault(online, amount, type);
+    }
+
+    /**
+     * Offline-capable deposit. Vault reaches players who are offline. A rejected
+     * payout is logged; callers that must keep the money use {@link Payouts#payOrQueue}.
+     */
+    public void deposit(OfflinePlayer p, double amount, CurrencyType type) {
+        if (!payable(p, amount, type)) return;
+        if (!depositChecked(p, amount, type)) warnFailedDeposit(p, amount, type);
     }
 
     public void deposit(Player p, double amount, CurrencyType type) {
-        if (p == null) return;
-        if (amount <= 0) return;
-        if (type == null) return;
-
-        final int intAmt = toIntAmount(amount);
-        final long longAmt = toLongAmount(amount);
-
-        switch (type) {
-            case VAULT -> {
-                if (plugin.vault() != null) plugin.vault().give(p, amount);
-            }
-            case EXP -> {
-                if (intAmt > 0) p.giveExp(intAmt);
-            }
-            case LEVEL -> {
-                if (intAmt > 0) p.giveExpLevels(intAmt);
-            }
-            case ITEM -> {
-                Material mat = (plugin.cfg() != null) ? plugin.cfg().getWorldItemCostType(p.getWorld()) : Material.DIAMOND;
-                int stackAmt = Math.max(1, (int) Math.min(Integer.MAX_VALUE, longAmt));
-                HashMap<Integer, ItemStack> left = p.getInventory().addItem(new ItemStack(mat, stackAmt));
-                for (ItemStack drop : left.values()) {
-                    p.getWorld().dropItemNaturally(p.getLocation(), drop);
-                }
-            }
-            case CLAIM_BLOCKS -> {
-                // NOTE: Existing behavior preserved: this is used as "refund spent blocks" (upgrades).
-                if (plugin.getClaimBlockManager() != null) {
-                    plugin.getClaimBlockManager().refund(p.getUniqueId(), longAmt);
-                }
-            }
-            default -> {
-                // no-op
-            }
-        }
+        if (!payable(p, amount, type)) return;
+        // Non-Vault currencies apply to this player. depositChecked uses
+        // getPlayer(), which is null for an offline player, so an XP or item
+        // refund held by the caller would otherwise be skipped.
+        boolean paid = type == CurrencyType.VAULT
+                ? depositChecked(p, amount, type)
+                : applyNonVault(p, amount, type);
+        if (!paid) warnFailedDeposit(p, amount, type);
     }
 
     /**
@@ -289,10 +272,10 @@ public class EconomyManager {
     }
 
     public void depositVaultMoney(Player p, double amount) {
-        if (p == null) return;
-        if (amount <= 0) return;
-        if (!isVaultReady()) return;
-        plugin.vault().give(p, amount);
+        if (!payable(p, amount, CurrencyType.VAULT)) return;
+        if (!isVaultReady() || !depositChecked(p, amount, CurrencyType.VAULT)) {
+            warnFailedDeposit(p, amount, CurrencyType.VAULT);
+        }
     }
 
     /**
@@ -327,6 +310,49 @@ public class EconomyManager {
     // ----------------------------
     // Internals
     // ----------------------------
+
+    private static boolean payable(OfflinePlayer p, double amount, CurrencyType type) {
+        return p != null && type != null && amount > 0.0D && Double.isFinite(amount);
+    }
+
+    /** Non-Vault currencies. {@code false} only when the payout cannot be applied. */
+    private boolean applyNonVault(Player p, double amount, CurrencyType type) {
+        final int intAmt = toIntAmount(amount);
+        final long longAmt = toLongAmount(amount);
+        return switch (type) {
+            case EXP -> {
+                if (intAmt > 0) p.giveExp(intAmt);
+                yield true;
+            }
+            case LEVEL -> {
+                if (intAmt > 0) p.giveExpLevels(intAmt);
+                yield true;
+            }
+            case ITEM -> {
+                Material mat = (plugin.cfg() != null) ? plugin.cfg().getWorldItemCostType(p.getWorld()) : Material.DIAMOND;
+                int stackAmt = Math.max(1, (int) Math.min(Integer.MAX_VALUE, longAmt));
+                HashMap<Integer, ItemStack> left = p.getInventory().addItem(new ItemStack(mat, stackAmt));
+                for (ItemStack drop : left.values()) {
+                    p.getWorld().dropItemNaturally(p.getLocation(), drop);
+                }
+                yield true;
+            }
+            case CLAIM_BLOCKS -> {
+                // Existing behavior: this refunds spent blocks (upgrades).
+                if (plugin.getClaimBlockManager() == null) yield false;
+                plugin.getClaimBlockManager().refund(p.getUniqueId(), longAmt);
+                yield true;
+            }
+            case VAULT -> false;
+        };
+    }
+
+    private void warnFailedDeposit(OfflinePlayer p, double amount, CurrencyType type) {
+        if (plugin.getLogger() == null) return;
+        String who = p == null || p.getUniqueId() == null ? "unknown" : p.getUniqueId().toString();
+        plugin.getLogger().warning("[Economy] Deposit failed: " + amount + " " + type
+                + " to " + who + " was rejected by the provider and was not delivered.");
+    }
 
     /** Costs should never be fractional; round UP to prevent paying 0 for 0.1, etc. */
     private int toIntCost(double amount) {

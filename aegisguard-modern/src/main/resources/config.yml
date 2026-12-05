@@ -2224,6 +2224,11 @@ protection:
   pvp:
     # Players standing in a claim with PvP protection cannot hurt players outside it.
     block_attacks_from_protected_claims: true
+  # Riding a boat, horse, or minecart does not fire PlayerMoveEvent.
+  # When true, bans and private entry apply to those passengers.
+  # Set false to leave vehicle crossings unchecked.
+  entry:
+    enforce_vehicles: true
 
 
 # ==============================================================================

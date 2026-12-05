@@ -309,7 +309,53 @@ public final class TerritoryLifeService implements Listener {
         }
     }
 
-    /** Reconcile auxiliary rental/deposit indexes after a versioned plot snapshot restore. */
+    /**
+     * Refund escrow a staff restore is about to overwrite, then clear it.
+     * Auction bids are released separately under the auction lock. This covers
+     * the full-plot rental deposit and zone deposits, including a zone whose
+     * term has expired but whose deposit is still held. Listing offers stay so
+     * the restore can rewrite them (#116).
+     */
+    public void releaseEscrowForRestore(Plot plot, boolean economy, boolean zones) {
+        if (plot == null) return;
+        if (economy) {
+            RentalContract contract = contract(plot.getPlotId());
+            if (contract != null) {
+                refundDeposit(contract, "Rental deposit released by staff restore");
+                removeContract(plot.getPlotId());
+            }
+            plot.clearRenter();
+        }
+        if (!zones || plot.getZones() == null) return;
+        for (com.aegisguard.data.Zone zone : plot.getZones()) {
+            if (zone == null) continue;
+            UUID renter = zone.getStoredRenter();
+            ZoneDepositState indexed = zoneDeposit(plot.getPlotId(), zone.getName());
+            double indexedHeld = indexed == null ? 0.0D : indexed.heldDeposit();
+            double held = Math.max(zone.getHeldDeposit(), indexedHeld);
+            zone.takeHeldDeposit();
+            clearZoneDeposit(plot.getPlotId(), zone.getName());
+            if (renter != null && held > 0.0D) {
+                OfflinePlayer player = Bukkit.getOfflinePlayer(renter);
+                if (plugin.vault() != null && plugin.vault().deposit(player, held)) {
+                    queueNoticeKey(renter, "rental_deposit_refunded",
+                            "&aRental deposit refunded: &6{AMOUNT}&a.",
+                            Vars.of("AMOUNT", String.valueOf(held)));
+                } else {
+                    addSettlement(renter, held, "Zone deposit released by staff restore");
+                }
+            }
+            zone.evict();
+        }
+    }
+
+    /**
+     * Reconcile auxiliary rental and deposit indexes after a snapshot restore.
+     * Listings (offer price, zone listing deposit) may be rewritten. The contract,
+     * renter, and held deposit are escrow and are never rebuilt from the snapshot.
+     * Callers that overwrite economy or zones refund that escrow first via
+     * {@link #releaseEscrowForRestore} (#116).
+     */
     public void synchronizeRestoredPlot(Plot plot, boolean economy, boolean zones) {
         if (plot == null) return;
         UUID plotId = plot.getPlotId();
@@ -320,19 +366,26 @@ public final class TerritoryLifeService implements Listener {
             } else {
                 clearOffer(plotId);
             }
-            if (plot.getCurrentRenter() != null && plot.getRentExpires() > 0L) {
-                RentalOffer offer = getOffer(plotId, Math.max(0.01D, plot.getRentPrice()), 7);
-                activateContract(plotId, plot.getOwner(), plot.getCurrentRenter(), offer, plot.getRentExpires());
-            } else {
-                removeContract(plotId);
-            }
+            if (plot.getCurrentRenter() != null) plot.clearRenter();
+            removeContract(plotId);
         }
         if (zones) {
             String prefix = plotId + ":";
+            for (Map.Entry<String, ZoneDepositState> entry : List.copyOf(zoneDeposits.entrySet())) {
+                if (entry.getKey() == null || !entry.getKey().startsWith(prefix)) continue;
+                double held = entry.getValue() == null ? 0.0D : entry.getValue().heldDeposit();
+                if (held > 0.0D) {
+                    plugin.getLogger().warning("[Restore] Zone deposit index " + entry.getKey()
+                            + " still holds " + held
+                            + "; live deposits must be refunded before a restore replaces them.");
+                }
+            }
             zoneDeposits.keySet().removeIf(key -> key != null && key.startsWith(prefix));
             for (com.aegisguard.data.Zone zone : plot.getZones()) {
-                if (zone != null) rememberZoneDeposit(plotId, zone.getName(),
-                        zone.getDeposit(), zone.getHeldDeposit());
+                if (zone == null) continue;
+                zone.clearHeldDeposit();
+                if (zone.getStoredRenter() != null) zone.setRentState(null, 0L);
+                rememberZoneDeposit(plotId, zone.getName(), zone.getDeposit(), 0.0D);
             }
             dirty = true;
         }

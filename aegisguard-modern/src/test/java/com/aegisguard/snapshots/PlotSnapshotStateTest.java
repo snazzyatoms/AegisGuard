@@ -1,11 +1,15 @@
 package com.aegisguard.snapshots;
 
 import com.aegisguard.data.Plot;
+import com.aegisguard.data.Zone;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumSet;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -46,6 +50,67 @@ class PlotSnapshotStateTest {
         assertFalse(PlotSnapshotState.spawnInsideBounds(plot, ""));
         assertFalse(PlotSnapshotState.spawnInsideBounds(plot, null));
         assertFalse(PlotSnapshotState.spawnInsideBounds(null, "world,10,70,10"));
+    }
+
+    @Test
+    void economyRestoreKeepsListingsAfterTheAuctionAndRentalEnded() {
+        UUID renter = UUID.randomUUID();
+        UUID bidder = UUID.randomUUID();
+        Plot source = plot();
+        source.setForSale(true, 80D);
+        source.setForRent(true, 12D);
+        source.setRenter(renter, 999L);
+        source.setForAuction(true);
+        source.setAuctionStartPrice(40D);
+        source.setCurrentBid(90D, bidder);
+        source.setAuctionEndTime(12_345L);
+        String encoded = PlotSnapshotState.capture(source);
+
+        Plot live = plot();
+        live.setForSale(false);
+        live.setForRent(false);
+        live.setForAuction(false);
+        PlotSnapshotState.restore(live, encoded, EnumSet.of(RestoreScope.ECONOMY));
+
+        assertTrue(live.isForSale());
+        assertEquals(80D, live.getSalePrice());
+        assertTrue(live.isForRent());
+        assertEquals(12D, live.getRentPrice());
+        assertNull(live.getCurrentRenter());
+        assertEquals(0L, live.getRentExpires());
+        assertTrue(live.isForAuction());
+        assertEquals(40D, live.getAuctionStartPrice());
+        assertEquals(12_345L, live.getAuctionEndTime());
+        assertEquals(0D, live.getCurrentBid());
+        assertNull(live.getCurrentBidder());
+    }
+
+    @Test
+    void zoneRestoreKeepsTheRoomButNotTheHeldDepositOrRenter() {
+        UUID renter = UUID.randomUUID();
+        UUID guest = UUID.randomUUID();
+        Plot source = plot();
+        Zone zone = new Zone(source, "Loft", 1, 2, 3, 4, 5, 6);
+        zone.setRentPrice(9D);
+        zone.setDeposit(14D);
+        zone.setHeldDeposit(14D);
+        zone.setRentState(renter, 55_000L);
+        zone.addGuest(guest);
+        source.addZone(zone);
+        String encoded = PlotSnapshotState.capture(source);
+
+        Plot live = plot();
+        PlotSnapshotState.restore(live, encoded, EnumSet.of(RestoreScope.ZONES_AND_STALLS));
+
+        assertEquals(1, live.getZones().size());
+        Zone restored = live.getZones().get(0);
+        assertEquals("Loft", restored.getName());
+        assertEquals(9D, restored.getRentPrice());
+        assertEquals(14D, restored.getDeposit());
+        assertEquals(0D, restored.getHeldDeposit());
+        assertNull(restored.getStoredRenter());
+        assertEquals(0L, restored.getRentExpiration());
+        assertTrue(restored.hasGuest(guest));
     }
 
     @Test

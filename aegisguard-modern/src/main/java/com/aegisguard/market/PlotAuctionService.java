@@ -116,14 +116,26 @@ public final class PlotAuctionService {
         if (plot == null) return true;
         if (!lockPlot(plot.getPlotId())) return false;
         try {
-            if (!plot.isForAuction()) return true;
-            refundEscrow(plot, reason);
-            plot.setForAuction(false);
-            plugin.store().savePlot(plot);
-            plugin.store().setDirty(true);
+            clearAuctionUnderLock(plot, reason);
             return true;
         } finally {
             unlockPlot(plot.getPlotId());
+        }
+    }
+
+    /**
+     * Refund the escrowed bid and clear auction state. The caller already owns
+     * the plot lock from {@link #tryLockPlot} and unlocks it afterwards.
+     * {@link #clearAuction} cannot be used while that lock is held: it would
+     * fail to acquire the lock again and leave the bid in place (#116).
+     */
+    public void clearAuctionUnderLock(@Nullable Plot plot, String reason) {
+        if (plot == null || !plot.isForAuction()) return;
+        refundEscrow(plot, reason);
+        plot.setForAuction(false);
+        if (plugin.store() != null) {
+            plugin.store().savePlot(plot);
+            plugin.store().setDirty(true);
         }
     }
 

@@ -549,12 +549,15 @@ public final class PartyService implements Listener {
         if (hud != null) com.aegisguard.util.Text.actionBar(member, hud);
     }
 
-    private String trackerHud(Party party, Player viewer) {
+    String trackerHud(Party party, Player viewer) {
         org.bukkit.Location from = viewer.getLocation();
         record Entry(double distance, String text) { }
         List<Entry> entries = new ArrayList<>();
         for (UUID otherId : party.getMembers()) {
             if (otherId.equals(viewer.getUniqueId()) || isHidden(otherId)) continue;
+            // A cached logout spot is not a live teammate. Other backends never
+            // have a local player either, so their position is not shown here.
+            if (Bukkit.getPlayer(otherId) == null) continue;
             org.bukkit.Location target = lastPositions.get(otherId);
             String name = memberNames.get(otherId);
             if (target == null || name == null) continue;
@@ -648,6 +651,10 @@ public final class PartyService implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         // Membership persists through relog — the sidebar shows them offline.
+        // Position and health do not, or the tracker keeps pointing at the logout spot.
+        UUID id = e.getPlayer().getUniqueId();
+        forgetLiveState(id);
+        if (sidebar != null) sidebar.onQuit(id);
         refreshSidebar();
     }
 

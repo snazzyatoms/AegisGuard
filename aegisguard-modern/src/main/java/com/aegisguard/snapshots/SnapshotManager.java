@@ -678,12 +678,17 @@ public class SnapshotManager {
                             return;
                         }
                         auctionLocked = true;
-                        if (economy) {
+                    }
+                    com.aegisguard.territory.PlotEscrow escrow = plugin.plotEscrow();
+                    if (escrow != null) {
+                        escrow.releaseUnderHeldLock(plot, economy, zones);
+                    } else {
+                        if (economy && auctions != null) {
                             auctions.clearAuctionUnderLock(plot, "Auction ended by staff restore");
                         }
-                    }
-                    if (plugin.territoryLife() != null) {
-                        plugin.territoryLife().releaseEscrowForRestore(plot, economy, zones);
+                        if (plugin.territoryLife() != null) {
+                            plugin.territoryLife().releaseEscrowForRestore(plot, economy, zones);
+                        }
                     }
                 }
                 restorePlotState(plot, snapshot, operation.scopes(), shouldOverwriteRoles());

@@ -4,7 +4,6 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
-import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -81,16 +80,14 @@ public class TransferConfirmGUI {
         }
         UUID previous = plot.getOwner();
         String previousName = plot.getOwnerName();
-        settleBeforeTransfer(plot, player);
-        plot.setForSale(false, 0);
-        plot.setForRent(false, 0);
-        if (plugin.auctions() != null
-                && !plugin.auctions().clearAuction(plot, "Auction ended by plot transfer")) {
+        if (!settleBeforeTransfer(plot, player)) {
             player.sendMessage(GUIManager.color(tr(player, "auction_state_busy",
                     "&eThat auction is busy right now; try again in a moment.")));
             plugin.effects().playError(player);
             return;
         }
+        plot.setForSale(false, 0);
+        plot.setForRent(false, 0);
         plot.clearRenter();
         plugin.territoryLife().clearOffer(plot.getPlotId());
         plugin.store().changePlotOwner(plot, recipient.getUniqueId(), name(recipient));
@@ -105,9 +102,18 @@ public class TransferConfirmGUI {
         plugin.gui().openMain(player);
     }
 
-    /** Refund full-plot and zone deposits, then clear renters before ownership changes. */
-    private void settleBeforeTransfer(Plot plot, Player actor) {
-        plugin.territoryLife().settleTenants(plot, actor == null ? null : actor.getUniqueId());
+    /**
+     * Refund the auction bid, the rental deposit, and zone deposits before
+     * ownership changes. Returns false when the plot lock is busy; nothing
+     * was mutated and the caller must tell the player to retry.
+     */
+    private boolean settleBeforeTransfer(Plot plot, Player actor) {
+        com.aegisguard.territory.PlotEscrow escrow = plugin.plotEscrow();
+        if (escrow == null) return false;
+        return escrow.settleBeforeOwnershipChange(plot,
+                actor == null ? null : actor.getUniqueId(),
+                "Auction ended by plot transfer")
+                != com.aegisguard.territory.PlotEscrow.Result.BUSY;
     }
 
     private boolean canTransfer(Player owner, Plot plot, UUID recipient) {

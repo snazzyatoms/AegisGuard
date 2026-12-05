@@ -106,6 +106,16 @@ public final class PartySidebarService {
         return plugin.getConfig().getBoolean("party.sidebar.show_offline", true);
     }
 
+    /**
+     * Drop this viewer's scoreboards. Hide and compact preferences stay, the
+     * same way tracker preferences survive a relog for the rest of the uptime.
+     */
+    void onQuit(UUID playerId) {
+        if (playerId == null) return;
+        ourBoards.remove(playerId);
+        previousBoards.remove(playerId);
+    }
+
     /** Schedule a refresh. Safe from a command thread: it does not read other players. */
     public void requestRefresh() { refresh(); }
 

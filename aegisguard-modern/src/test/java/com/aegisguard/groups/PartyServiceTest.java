@@ -11,7 +11,11 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.map.MapCanvas;
+import org.bukkit.map.MapView;
 import org.bukkit.profile.PlayerTextures;
+import org.bukkit.scoreboard.Scoreboard;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
@@ -23,6 +27,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -36,14 +41,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
  * Behavioral coverage for party membership: remote mirrors, the size cap,
- * offline roster changes, and per-member cache cleanup.
+ * offline roster changes, tracker HUD, and per-member cache cleanup.
  */
 class PartyServiceTest {
 
@@ -334,6 +341,164 @@ class PartyServiceTest {
         assertArrayEquals(EMPTY_CACHES, stop.service.cacheSizes());
     }
 
+    @Test
+    void offlineMemberProducesNoTrackerEntry() {
+        Fixture fixture = new Fixture(temp.resolve("hud-off"));
+        Player ada = player(UUID.randomUUID(), "Ada");
+        UUID beaId = UUID.randomUUID();
+        Player bea = player(beaId, "Bea");
+        Party party = grouped(fixture, ada, bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        captureAt(fixture.service, bea, world, 0, 64, 120);
+        assertNotNull(fixture.service.positionOf(beaId));
+
+        fixture.service.onQuit(quitEvent(bea));
+
+        assertNull(fixture.service.positionOf(beaId));
+        assertNull(fixture.service.healthOf(beaId));
+        assertTrue(party.isMember(beaId));
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada);
+            assertNull(fixture.service.trackerHud(party, ada));
+        }
+    }
+
+    @Test
+    void onlineMemberStillShowsInTracker() {
+        Fixture fixture = new Fixture(temp.resolve("hud-on"));
+        Player ada = player(UUID.randomUUID(), "Ada");
+        Player bea = player(UUID.randomUUID(), "Bea");
+        Party party = grouped(fixture, ada, bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        captureAt(fixture.service, bea, world, 0, 64, 120);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada, bea);
+            String hud = fixture.service.trackerHud(party, ada);
+            assertNotNull(hud);
+            assertTrue(hud.contains("Bea"), hud);
+            assertFalse(hud.contains("Ada"), hud);
+        }
+    }
+
+    @Test
+    void quitKeepsNameButDropsPosition() throws Exception {
+        Fixture fixture = new Fixture(temp.resolve("hud-name"));
+        Player ada = player(UUID.randomUUID(), "Ada");
+        UUID beaId = UUID.randomUUID();
+        Player bea = player(beaId, "Bea");
+        Party party = grouped(fixture, ada, bea);
+        stubSkin(bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, bea, world, 3, 70, 9);
+        put(fixture.service, "lastInviteAt", beaId, 10L);
+        put(fixture.service, "lastPingAt", beaId, 20L);
+        assertEquals("Bea", fixture.service.displayName(beaId));
+        assertArrayEquals(new int[] {1, 1, 1, 1, 1, 1}, fixture.service.cacheSizes());
+
+        fixture.service.onQuit(quitEvent(bea));
+
+        assertEquals("Bea", fixture.service.displayName(beaId));
+        assertEquals("Bea", fixture.service.nameOf(beaId));
+        assertNotNull(fixture.service.skinUrlOf(beaId));
+        assertNull(fixture.service.positionOf(beaId));
+        assertNull(fixture.service.healthOf(beaId));
+        assertArrayEquals(new int[] {1, 1, 0, 0, 1, 0}, fixture.service.cacheSizes());
+        assertTrue(party.isMember(beaId));
+        assertSame(party, fixture.service.partyOf(beaId));
+    }
+
+    @Test
+    void offlineMemberWithStalePositionProducesNoTrackerEntry() {
+        Fixture fixture = new Fixture(temp.resolve("hud-stale"));
+        Player ada = player(UUID.randomUUID(), "Ada");
+        UUID beaId = UUID.randomUUID();
+        Player bea = player(beaId, "Bea");
+        Party party = grouped(fixture, ada, bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        captureAt(fixture.service, bea, world, 10, 64, 10);
+        assertNotNull(fixture.service.positionOf(beaId));
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada);
+            assertNull(fixture.service.trackerHud(party, ada));
+        }
+        assertNotNull(fixture.service.positionOf(beaId));
+    }
+
+    @Test
+    void offlineMemberIsNotDrawnOnThePartyMap() {
+        Fixture fixture = new Fixture(temp.resolve("map-off"));
+        when(fixture.plugin.getLogger()).thenReturn(java.util.logging.Logger.getLogger("party-map-test"));
+        Player ada = player(UUID.randomUUID(), "Ada");
+        UUID beaId = UUID.randomUUID();
+        Player bea = player(beaId, "Bea");
+        grouped(fixture, ada, bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        captureAt(fixture.service, bea, world, 40, 64, 40);
+        MapView view = mock(MapView.class);
+        when(view.getScale()).thenReturn(MapView.Scale.NORMAL);
+        when(view.getCenterX()).thenReturn(0);
+        when(view.getCenterZ()).thenReturn(0);
+        MapCanvas canvas = mock(MapCanvas.class);
+        PartyMapRenderer renderer = new PartyMapRenderer(fixture.plugin, fixture.service);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada);
+            renderer.render(view, canvas, ada);
+        } finally {
+            renderer.close();
+        }
+        verify(canvas, times(1)).drawImage(anyInt(), anyInt(), any());
+    }
+
+    @Test
+    void quitDropsPerViewerSessionMaps() throws Exception {
+        Fixture fixture = new Fixture(temp.resolve("session"));
+        fixture.config.set("party.sidebar.enabled", false);
+        when(fixture.plugin.getName()).thenReturn("aegisguard");
+        Player ada = player(UUID.randomUUID(), "Ada");
+        UUID beaId = UUID.randomUUID();
+        Player bea = player(beaId, "Bea");
+        grouped(fixture, ada, bea);
+        PartySidebarService sidebar = new PartySidebarService(fixture.plugin, fixture.service);
+        fixture.service.setSidebar(sidebar);
+        @SuppressWarnings("unchecked")
+        Map<UUID, Scoreboard> boards = (Map<UUID, Scoreboard>) field(sidebar, "ourBoards");
+        @SuppressWarnings("unchecked")
+        Map<UUID, Scoreboard> previous = (Map<UUID, Scoreboard>) field(sidebar, "previousBoards");
+        @SuppressWarnings("unchecked")
+        Set<UUID> hidden = (Set<UUID>) field(sidebar, "hidden");
+        boards.put(beaId, mock(Scoreboard.class));
+        previous.put(beaId, mock(Scoreboard.class));
+        hidden.add(beaId);
+
+        PartyMapService maps = new PartyMapService(fixture.plugin, fixture.service);
+        try {
+            @SuppressWarnings("unchecked")
+            Map<UUID, Integer> mapIds = (Map<UUID, Integer>) field(maps, "mapIds");
+            @SuppressWarnings("unchecked")
+            Map<UUID, Long> lastMapAt = (Map<UUID, Long>) field(maps, "lastMapAt");
+            mapIds.put(beaId, 7);
+            lastMapAt.put(beaId, 11L);
+
+            PlayerQuitEvent quit = quitEvent(bea);
+            fixture.service.onQuit(quit);
+            maps.onQuit(quit);
+
+            assertFalse(boards.containsKey(beaId));
+            assertFalse(previous.containsKey(beaId));
+            assertTrue(hidden.contains(beaId));
+            assertFalse(mapIds.containsKey(beaId));
+            assertFalse(lastMapAt.containsKey(beaId));
+        } finally {
+            maps.shutdown();
+        }
+    }
+
     private static void seedCaches(PartyService service, Player member) throws Exception {
         World world = mock(World.class);
         when(member.getLocation()).thenReturn(new Location(world, 4, 70, 4));
@@ -379,6 +544,53 @@ class PartyServiceTest {
         when(player.getUniqueId()).thenReturn(id);
         when(player.getName()).thenReturn(name);
         return player;
+    }
+
+    private static Party grouped(Fixture fixture, Player leader, Player... members) {
+        Party party = fixture.service.createParty(leader, "Crew");
+        long expiry = System.currentTimeMillis() + 60_000L;
+        for (Player member : members) {
+            party.invite(member.getUniqueId(), expiry);
+            assertEquals(PartyService.JoinResult.JOINED, fixture.service.join(member));
+        }
+        return party;
+    }
+
+    private static void captureAt(PartyService service, Player member, World world,
+                                  double x, double y, double z) {
+        when(member.getLocation()).thenReturn(new Location(world, x, y, z));
+        when(member.getHealth()).thenReturn(18.0);
+        service.captureMember(member);
+    }
+
+    private static void stubSkin(Player member) throws Exception {
+        PlayerProfile profile = mock(PlayerProfile.class);
+        PlayerTextures textures = mock(PlayerTextures.class);
+        when(member.getPlayerProfile()).thenReturn(profile);
+        when(profile.getTextures()).thenReturn(textures);
+        when(textures.getSkin()).thenReturn(URI.create("https://textures.example/bea.png").toURL());
+    }
+
+    private static void playersOnline(MockedStatic<Bukkit> bukkit, Player... online) {
+        bukkit.when(() -> Bukkit.getPlayer(any(UUID.class))).thenAnswer(invocation -> {
+            UUID id = invocation.getArgument(0);
+            for (Player player : online) {
+                if (id.equals(player.getUniqueId())) return player;
+            }
+            return null;
+        });
+    }
+
+    private static PlayerQuitEvent quitEvent(Player player) {
+        PlayerQuitEvent event = mock(PlayerQuitEvent.class);
+        when(event.getPlayer()).thenReturn(player);
+        return event;
+    }
+
+    private static Object field(Object target, String name) throws Exception {
+        Field declared = target.getClass().getDeclaredField(name);
+        declared.setAccessible(true);
+        return declared.get(target);
     }
 
     private static final class Fixture {

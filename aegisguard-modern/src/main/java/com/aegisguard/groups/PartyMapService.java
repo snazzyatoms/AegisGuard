@@ -98,7 +98,9 @@ public final class PartyMapService implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        lastMapAt.remove(event.getPlayer().getUniqueId());
+        UUID id = event.getPlayer().getUniqueId();
+        lastMapAt.remove(id);
+        mapIds.remove(id);
     }
 
     /** Detach the shared renderer, drop cooldown entries, and close its HTTP client. */

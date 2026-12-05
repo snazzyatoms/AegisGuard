@@ -100,6 +100,7 @@ public final class PartyMapRenderer extends MapRenderer {
 
         for (UUID memberId : party.getMembers()) {
             if (memberId.equals(viewer.getUniqueId()) || parties.isHidden(memberId)) continue;
+            if (Bukkit.getPlayer(memberId) == null) continue;
             Location target = parties.positionOf(memberId);
             if (target == null || target.getWorld() == null
                     || !target.getWorld().equals(from.getWorld())) continue;

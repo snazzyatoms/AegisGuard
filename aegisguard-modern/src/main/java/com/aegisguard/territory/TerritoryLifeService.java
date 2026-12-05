@@ -22,6 +22,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -414,10 +415,23 @@ public final class TerritoryLifeService implements Listener {
     public List<RentalContract> contracts() { return List.copyOf(contracts.values()); }
 
     public void renew(UUID plotId) {
-        RentalContract contract = contracts.get(plotId);
+        if (plotId == null) return;
+        Plot plot = plugin.store() == null ? null : plugin.store().getPlotById(plotId);
+        commitRenewal(plotId, plot, System.currentTimeMillis());
+    }
+
+    /** Manual renew. Extends the contract and the plot end time together, then persists the plot. */
+    public void renew(Plot plot) {
+        if (plot == null) return;
+        commitRenewal(plot.getPlotId(), plot, System.currentTimeMillis());
+    }
+
+    private void commitRenewal(UUID plotId, Plot plot, long now) {
+        RentalContract contract = plotId == null ? null : contracts.get(plotId);
         if (contract == null) return;
-        contract.extendFrom(System.currentTimeMillis());
+        RentalRenewal.apply(contract, plot, now);
         dirty = true;
+        if (plot != null && plugin.store() != null) plugin.store().savePlot(plot);
     }
 
     /** Mark dirty so the next save persists in-memory mutations (e.g. auto-renew toggle). */
@@ -435,39 +449,45 @@ public final class TerritoryLifeService implements Listener {
      * Returns the number of contracts successfully renewed.
      */
     public int processAutoRenewals() {
+        return processAutoRenewals(System.currentTimeMillis());
+    }
+
+    /**
+     * Auto-renew using {@code now} so the extension and the expiry pass in the same tick
+     * compare against one clock. A paid renewal updates the plot end time before it returns.
+     */
+    public int processAutoRenewals(long now) {
         if (!plugin.getConfig().getBoolean("full_plot_renting.auto_renew.enabled", true)) return 0;
         if (plugin.vault() == null) return 0;
-        int renewed = 0;
-        long now = System.currentTimeMillis();
-        for (RentalContract contract : List.copyOf(contracts.values())) {
-            if (contract == null || !contract.autoRenew() || contract.expiresAt() > now) continue;
-            OfflinePlayer renter = Bukkit.getOfflinePlayer(contract.renterId());
-            OfflinePlayer owner = Bukkit.getOfflinePlayer(contract.ownerId());
-            if (!plugin.vault().has(renter, contract.rent())
-                    || !plugin.vault().charge(renter, contract.rent())) {
-                queueNoticeKey(contract.renterId(), "rental_auto_renew_insufficient",
-                        "&cAuto-renew failed: insufficient funds. Your rental expires soon.", Vars.of());
-                continue;
-            }
-            if (!plugin.vault().deposit(owner, contract.rent())) {
-                if (!plugin.vault().deposit(renter, contract.rent())) {
-                    addSettlement(contract.renterId(), contract.rent(), "Failed auto-renew refund");
-                }
-                queueNoticeKey(contract.renterId(), "rental_auto_renew_payment_failed",
-                        "&cAuto-renew payment failed. No time was added.", Vars.of());
-                continue;
-            }
-            contract.extendFrom(now);
-            dirty = true;
-            renewed++;
-            queueNoticeKey(contract.renterId(), "rental_auto_renewed_renter",
-                    "&aRental auto-renewed for &e{DAYS} day(s)&a.",
-                    Vars.of("DAYS", String.valueOf(contract.termDays())));
-            queueNoticeKey(contract.ownerId(), "rental_auto_renewed_owner",
-                    "&aA rental contract auto-renewed for &e{DAYS} day(s)&a.",
-                    Vars.of("DAYS", String.valueOf(contract.termDays())));
+        Collection<Plot> plots = plugin.store() == null ? List.of() : plugin.store().getAllPlots();
+        RentalRenewal.Result result = RentalRenewal.autoRenew(
+                contracts.values(), plots, vaultLedger(), now, this::saveRenewedPlot);
+        if (result.renewed() > 0) dirty = true;
+        for (RentalRenewal.Notice notice : result.notices()) {
+            queueNoticeKey(notice.playerId(), notice.key(), notice.fallback(), notice.placeholders());
         }
-        return renewed;
+        for (RentalRenewal.QueuedSettlement settlement : result.settlements()) {
+            addSettlement(settlement.playerId(), settlement.amount(), settlement.reason());
+        }
+        return result.renewed();
+    }
+
+    private void saveRenewedPlot(Plot plot) {
+        if (plot != null && plugin.store() != null) plugin.store().savePlot(plot);
+    }
+
+    private RentalRenewal.Ledger vaultLedger() {
+        return new RentalRenewal.Ledger() {
+            @Override public boolean has(UUID playerId, double amount) {
+                return plugin.vault().has(Bukkit.getOfflinePlayer(playerId), amount);
+            }
+            @Override public boolean charge(UUID playerId, double amount) {
+                return plugin.vault().charge(Bukkit.getOfflinePlayer(playerId), amount);
+            }
+            @Override public boolean deposit(UUID playerId, double amount) {
+                return plugin.vault().deposit(Bukkit.getOfflinePlayer(playerId), amount);
+            }
+        };
     }
 
     public RentalContract removeContract(UUID plotId) {

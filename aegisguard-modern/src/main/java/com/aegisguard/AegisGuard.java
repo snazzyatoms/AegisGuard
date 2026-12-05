@@ -46,6 +46,7 @@ import com.aegisguard.selection.SelectionService;
 import com.aegisguard.listeners.WandSafetyListener;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.snapshots.SnapshotManager;
+import com.aegisguard.territory.RentalRenewal;
 import com.aegisguard.territory.TerritoryLifeService;
 import com.aegisguard.util.ConsoleMessages;
 import com.aegisguard.util.EffectUtil;
@@ -1496,7 +1497,8 @@ public class AegisGuard extends JavaPlugin {
         rentalExpiryTask = runGlobalRepeating(() -> {
             long now = System.currentTimeMillis();
             if (territoryLifeService != null) territoryLifeService.retrySettlements();
-            if (territoryLifeService != null) territoryLifeService.processAutoRenewals();
+            // Auto-renew must move the plot end time before this loop. Eviction reads that field.
+            if (territoryLifeService != null) territoryLifeService.processAutoRenewals(now);
             for (Plot plot : plotStore.getAllPlots()) {
                 if (plot == null || plot.getCurrentRenter() == null) continue;
 
@@ -1513,7 +1515,7 @@ public class AegisGuard extends JavaPlugin {
                             Vars.of("PLOT", String.valueOf(plot.getPlotId())));
                     territoryLifeService.markReminderSent(plot.getPlotId());
                 }
-                if (plot.getRentEndTime() > now) continue;
+                if (RentalRenewal.stillWithinTerm(plot, now)) continue;
 
                 UUID renterId = plot.getCurrentRenter();
                 UUID ownerId = plot.getOwner();

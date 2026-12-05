@@ -1,9 +1,13 @@
 package com.aegisguard.groups;
 
+import com.aegisguard.util.TeleportUtil;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.commands.CommandBase;
+import com.aegisguard.travel.SafeTravelResult;
+import com.aegisguard.travel.SafeTravelService;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -152,16 +156,7 @@ public final class PartyCommands extends CommandBase {
                                 Vars.of("PLAYER", p.getName()));
                     }
                 } else {
-                    // Member answers the call — self-consenting teleport.
-                    org.bukkit.Location rally = parties.rallyPointFor(p.getUniqueId());
-                    if (rally == null) {
-                        sendKey(p, "party_rally_none", "&cNo active rally — ask the leader to run &f/ag party rally&c.");
-                        return;
-                    }
-                    sendKey(p, "party_rally_going", "&aMoving to the rally point…");
-                    plugin.scheduler().runEntity(p, () -> {
-                        if (p.isOnline()) p.teleportAsync(rally);
-                    }, () -> { });
+                    answerRally(p);
                 }
             }
             case "track" -> {
@@ -274,6 +269,33 @@ public final class PartyCommands extends CommandBase {
             default -> sendKey(p, "party_usage",
                     "&e/ag party &7— create, invite, accept, leave, kick, promote, rally, ping, map, track, hide, hud");
         }
+    }
+
+    /**
+     * Member answers {@code /ag party rally}. The trip uses the same combat,
+     * cooldown, and safe-landing gate as other player travel. Claim entry on
+     * the landing spot stays with {@code ProtectionManager.onTeleportEntry},
+     * which calls {@code EntryRules} when the teleport fires.
+     */
+    void answerRally(Player p) {
+        Location rally = plugin.parties().rallyPointFor(p.getUniqueId());
+        if (rally == null || rally.getWorld() == null) {
+            sendKey(p, "party_rally_none", "&cNo active rally — ask the leader to run &f/ag party rally&c.");
+            return;
+        }
+        plugin.scheduler().runEntity(p, () -> {
+            if (!p.isOnline()) return;
+            SafeTravelService st = plugin.safeTravel();
+            if (st == null) {
+                TeleportUtil.safeTeleport(plugin, p, rally);
+                sendKey(p, "party_rally_going", "&aMoving to the rally point…");
+                return;
+            }
+            SafeTravelResult result = st.travel(p, rally, SafeTravelService.Kind.PARTY);
+            if (result.isSuccess()) {
+                sendKey(p, "party_rally_going", "&aMoving to the rally point…");
+            }
+        }, () -> { });
     }
 
     private void showInfo(Player p, PartyService parties) {

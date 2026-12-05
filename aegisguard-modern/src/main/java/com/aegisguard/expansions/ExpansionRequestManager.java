@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.snapshots.ClaimSnapshot;
 import com.aegisguard.snapshots.SnapshotManager;
 import org.bukkit.Bukkit;
@@ -695,15 +696,22 @@ public class ExpansionRequestManager {
     }
 
     private void refund(OfflinePlayer requester, Player onlinePlayer, double amount, CurrencyType type) {
-        if (amount <= 0) return;
+        if (amount <= 0 || type == null) return;
 
-        if (onlinePlayer != null) {
-            plugin.eco().deposit(onlinePlayer, amount, type);
+        // Offline non-Vault refunds historically paid Vault when Vault was enabled.
+        boolean vaultRefund = type == CurrencyType.VAULT
+                || (onlinePlayer == null && plugin.cfg() != null && plugin.cfg().useVault());
+        if (vaultRefund) {
+            UUID id = onlinePlayer != null ? onlinePlayer.getUniqueId()
+                    : requester == null ? null : requester.getUniqueId();
+            if (id != null) {
+                Payouts.payOrQueue(plugin, id, amount, "Expansion request refund");
+            }
             return;
         }
 
-        if (plugin.cfg().useVault()) {
-            plugin.vault().give(requester, amount);
+        if (onlinePlayer != null) {
+            plugin.eco().deposit(onlinePlayer, amount, type);
         }
     }
 

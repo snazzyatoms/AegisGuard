@@ -2,6 +2,7 @@ package com.aegisguard.territory;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.data.Plot;
@@ -611,14 +612,11 @@ public final class TerritoryLifeService implements Listener {
 
     public void refundDeposit(RentalContract contract, String reason) {
         if (contract == null || contract.deposit() <= 0.0D) return;
-        OfflinePlayer renter = Bukkit.getOfflinePlayer(contract.renterId());
-        if (plugin.vault() != null && plugin.vault().deposit(renter, contract.deposit())) {
+        if (Payouts.payOrQueue(plugin, contract.renterId(), contract.deposit(), reason)) {
             queueNoticeKey(contract.renterId(), "rental_deposit_refunded",
                     "&aRental deposit refunded: &6{AMOUNT}&a.",
                     Vars.of("AMOUNT", String.valueOf(contract.deposit())));
-            return;
         }
-        addSettlement(contract.renterId(), contract.deposit(), reason);
     }
 
     public void addSettlement(UUID playerId, double amount, String reason) {

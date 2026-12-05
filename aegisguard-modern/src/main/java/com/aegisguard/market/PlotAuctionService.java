@@ -2,6 +2,7 @@ package com.aegisguard.market;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.territory.TerritoryLifeService;
 import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
@@ -179,21 +180,19 @@ public final class PlotAuctionService {
      */
     public boolean refundBidder(@Nullable UUID bidder, double amount, String reason) {
         if (bidder == null || amount <= 0.0D) return true;
-        if (plugin.vault() != null && plugin.vault().deposit(Bukkit.getOfflinePlayer(bidder), amount)) {
-            if (plugin.territoryLife() != null) {
+        boolean paid = Payouts.payOrQueue(plugin, bidder, amount, reason);
+        if (plugin.territoryLife() != null) {
+            if (paid) {
                 plugin.territoryLife().queueNoticeKey(bidder, "auction_escrow_refunded",
                         "&aYour auction bid of &6{AMOUNT}&a was refunded.",
                         Vars.of("AMOUNT", String.valueOf(amount)));
+            } else {
+                plugin.territoryLife().queueNoticeKey(bidder, "auction_escrow_queued",
+                        "&eYour auction bid of &6{AMOUNT}&e could not be returned right now; it was added to your Settlements inbox.",
+                        Vars.of("AMOUNT", String.valueOf(amount)));
             }
-            return true;
         }
-        if (plugin.territoryLife() != null) {
-            plugin.territoryLife().addSettlement(bidder, amount, reason);
-            plugin.territoryLife().queueNoticeKey(bidder, "auction_escrow_queued",
-                    "&eYour auction bid of &6{AMOUNT}&e could not be returned right now; it was added to your Settlements inbox.",
-                    Vars.of("AMOUNT", String.valueOf(amount)));
-        }
-        return false;
+        return paid;
     }
 
     /** Owner/staff cancel: refund escrow, then clear auction state. */

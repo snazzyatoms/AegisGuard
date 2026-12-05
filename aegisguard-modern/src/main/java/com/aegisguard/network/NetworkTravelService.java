@@ -6,6 +6,7 @@ import com.aegisguard.beacon.BeaconCharges;
 import com.aegisguard.beacon.BeaconService;
 import com.aegisguard.beacon.TeleportBeacon;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.network.NetworkModels.NetworkArrival;
 import com.aegisguard.network.NetworkModels.NetworkArrival.ArrivalKind;
 import com.aegisguard.travel.SafeTravelResult;
@@ -348,8 +349,8 @@ public final class NetworkTravelService {
     /** Refund a paid pad fee to an offline player (expired/abandoned arrivals). */
     public void refundPadFeeOffline(UUID playerId, BeaconCharges.TripCost fee) {
         if (playerId == null || fee == null || fee.isFree()) return;
-        if (fee.vault() > 0.0D && plugin.vault() != null) {
-            plugin.vault().deposit(org.bukkit.Bukkit.getOfflinePlayer(playerId), fee.vault());
+        if (fee.vault() > 0.0D) {
+            Payouts.payOrQueue(plugin, playerId, fee.vault(), "Expired network pad fee refund");
         }
         if (fee.claimBlocks() > 0L && plugin.getClaimBlockManager() != null) {
             plugin.getClaimBlockManager().refund(playerId, fee.claimBlocks());

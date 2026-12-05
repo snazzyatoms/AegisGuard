@@ -9,8 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Guards the hardening sweep: teleport/respawn/join entry enforcement (the last border
- * bypass — entry was walk-only), role-priority hierarchy enforcement, and the auction
- * offline-refund fix.
+ * bypass — entry was walk-only) and role-priority hierarchy enforcement.
+ * Auction offline refunds are covered by {@code PlotAuctionServiceTest}.
  */
 class HardeningSweepContractTest {
 
@@ -62,25 +62,6 @@ class HardeningSweepContractTest {
     }
 
     @Test
-    void auctionOfflineRefundFixed() throws Exception {
-        String src = Files.readString(JAVA.resolve("gui/PlotAuctionGUI.java"));
-        assertTrue(src.contains("auctions.refundBidder(currentBidder, refund,"),
-                "outbid refunds must route through the checked service refund (#111)");
-
-        String svc = Files.readString(JAVA.resolve("market/PlotAuctionService.java"));
-        assertTrue(svc.contains("Bukkit.getOfflinePlayer(bidder)"),
-                "service refunds must deposit to OfflinePlayer");
-        assertTrue(svc.contains("addSettlement(bidder, amount, reason)"),
-                "a rejected deposit must be queued in Settlements, never dropped (#111)");
-
-        String eco = Files.readString(JAVA.resolve("economy/EconomyManager.java"));
-        assertTrue(eco.contains("deposit(OfflinePlayer p, double amount, CurrencyType type)"),
-                "EconomyManager must offer an OfflinePlayer deposit overload");
-        assertTrue(eco.contains("plugin.vault().give(p, amount)"),
-                "offline Vault deposits must route through the Vault hook");
-    }
-
-    @Test
     void vaultClaimRefundsWhenValidationRejectsTheClaim() throws Exception {
         String selection = Files.readString(JAVA.resolve("selection/SelectionService.java"));
         String command = TestSources.commandsPackage();
@@ -90,8 +71,8 @@ class HardeningSweepContractTest {
         assertTrue(command.contains("if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT, ChargeMode.REFUNDABLE))"),
                 "the Vault claim path must charge as refundable and honor the withdraw result");
         assertTrue(command.contains("if (!confirmClaim.getAsBoolean()) {\n"
-                        + "            plugin.eco().deposit(p, cost, CurrencyType.VAULT);"),
-                "a rejected claim must refund the Vault charge");
+                        + "            Payouts.payOrQueue(plugin, p.getUniqueId(), cost, \"Rejected claim refund\");"),
+                "a rejected claim must refund through the checked payout, queueing a settlement when the provider rejects it");
     }
 
     @Test

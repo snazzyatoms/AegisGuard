@@ -30,7 +30,7 @@ public final class CaravanService {
 
     private final AegisGuard plugin;
     private final CaravanStore store;
-    private final Map<UUID, Long> lastDispatchAt = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastDispatchAt = new com.aegisguard.util.CooldownMap<>();
     private final Set<UUID> dispatchLocks = ConcurrentHashMap.newKeySet();
 
     public CaravanService(AegisGuard plugin) {
@@ -195,9 +195,7 @@ public final class CaravanService {
             send(player, "caravan_need_vault", "&cCaravans require Vault economy on this server.");
             return null;
         }
-        long wait = CaravanRules.remainingCooldownMs(
-                lastDispatchAt.getOrDefault(player.getUniqueId(), 0L),
-                System.currentTimeMillis(), dispatchCooldownMs());
+        long wait = lastDispatchAt.remaining(player.getUniqueId(), dispatchCooldownMs());
         if (wait > 0L) {
             send(player, "caravan_cooldown",
                     "&eYou can dispatch another caravan in &f{SECONDS}&e second(s).",
@@ -277,11 +275,7 @@ public final class CaravanService {
         caravan.setEtaAt(now + route.travelMs());
         store.put(caravan);
         store.saveAsync();
-        if (lastDispatchAt.size() > 256) {
-            long cutoff = now - Math.max(dispatchCooldownMs(), 60_000L);
-            lastDispatchAt.values().removeIf(ts -> ts == null || ts < cutoff);
-        }
-        lastDispatchAt.put(player.getUniqueId(), now);
+        lastDispatchAt.mark(player.getUniqueId());
         if (plugin.audit() != null) {
             plugin.audit().record(AuditCategory.CARAVAN, player, caravan.routeLabel(),
                     "Dispatched cargo " + cargo);

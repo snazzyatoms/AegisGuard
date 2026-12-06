@@ -47,7 +47,7 @@ public final class PartyMapRenderer extends MapRenderer {
 
     private final Map<UUID, BufferedImage> faces = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> faceLoading = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> faceRetryAt = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> faceRetryAt = new com.aegisguard.util.CooldownMap<>();
     private final Map<UUID, BufferedImage> fallbacks = new ConcurrentHashMap<>();
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5)).build();
@@ -160,8 +160,7 @@ public final class PartyMapRenderer extends MapRenderer {
             faces.clear();
             faceRetryAt.clear();
         }
-        Long retryAt = faceRetryAt.get(memberId);
-        if (retryAt != null && retryAt > System.currentTimeMillis()) return;
+        if (faceRetryAt.isCooling(memberId)) return;
         if (faceLoading.putIfAbsent(memberId, Boolean.TRUE) != null) return;
         plugin.scheduler().runAsync(() -> {
             try {
@@ -169,12 +168,12 @@ public final class PartyMapRenderer extends MapRenderer {
                 BufferedImage face = fetchFace(memberId);
                 if (face != null) {
                     faces.put(memberId, face);
-                    faceRetryAt.remove(memberId);
+                    faceRetryAt.clear(memberId);
                 } else {
-                    faceRetryAt.put(memberId, System.currentTimeMillis() + FACE_RETRY_MS);
+                    faceRetryAt.stamp(memberId, FACE_RETRY_MS);
                 }
             } catch (Throwable ignored) {
-                faceRetryAt.put(memberId, System.currentTimeMillis() + FACE_RETRY_MS);
+                faceRetryAt.stamp(memberId, FACE_RETRY_MS);
             } finally {
                 faceLoading.remove(memberId);
             }

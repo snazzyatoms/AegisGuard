@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,14 +56,21 @@ class PartyServiceCacheContractTest {
         World world = mock(World.class);
         Party party = new Party(sentinel, "Cache");
         for (Field field : PartyService.class.getDeclaredFields()) {
-            if (!Map.class.isAssignableFrom(field.getType())) continue;
             if (!uuidKeyed(field)) continue;
             if (PREFERENCE_MAPS.contains(field.getName())) continue;
             field.setAccessible(true);
-            @SuppressWarnings("unchecked")
-            Map<Object, Object> map = (Map<Object, Object>) field.get(service);
             Object key = "parties".equals(field.getName()) ? party.getPartyId() : sentinel;
-            map.put(key, valueFor(field.getName(), party, world));
+            Object holder = field.get(service);
+            if (holder instanceof Map<?, ?> map) {
+                @SuppressWarnings("unchecked")
+                Map<Object, Object> writable = (Map<Object, Object>) map;
+                writable.put(key, valueFor(field.getName(), party, world));
+            } else if (holder instanceof com.aegisguard.util.CooldownMap<?> cooldowns) {
+                @SuppressWarnings("unchecked")
+                com.aegisguard.util.CooldownMap<Object> writable =
+                        (com.aegisguard.util.CooldownMap<Object>) cooldowns;
+                writable.entries().put(key, 5L);
+            }
         }
         assertNotEmpty(service, "memberNames");
 
@@ -77,12 +85,15 @@ class PartyServiceCacheContractTest {
         service.shutdown();
 
         for (Field field : PartyService.class.getDeclaredFields()) {
-            if (!Map.class.isAssignableFrom(field.getType())) continue;
             if (!uuidKeyed(field)) continue;
             if (PREFERENCE_MAPS.contains(field.getName())) continue;
             field.setAccessible(true);
-            Map<?, ?> map = (Map<?, ?>) field.get(service);
-            assertTrue(map.isEmpty(), field.getName() + " survived forgetMember and shutdown");
+            Object holder = field.get(service);
+            if (holder instanceof Map<?, ?> map) {
+                assertTrue(map.isEmpty(), field.getName() + " survived forgetMember and shutdown");
+            } else if (holder instanceof com.aegisguard.util.CooldownMap<?> cooldowns) {
+                assertEquals(0, cooldowns.size(), field.getName() + " survived forgetMember and shutdown");
+            }
         }
         assertNotNull(world);
     }
@@ -108,15 +119,21 @@ class PartyServiceCacheContractTest {
     private static boolean contains(PartyService service, String name, UUID id) throws Exception {
         Field field = PartyService.class.getDeclaredField(name);
         field.setAccessible(true);
-        Map<?, ?> map = (Map<?, ?>) field.get(service);
-        return map.containsKey(id);
+        Object holder = field.get(service);
+        if (holder instanceof Map<?, ?> map) return map.containsKey(id);
+        if (holder instanceof com.aegisguard.util.CooldownMap<?> cooldowns) return cooldowns.entries().containsKey(id);
+        return false;
     }
 
     private static void assertNotEmpty(PartyService service, String name) throws Exception {
         Field field = PartyService.class.getDeclaredField(name);
         field.setAccessible(true);
-        Map<?, ?> map = (Map<?, ?>) field.get(service);
-        assertFalse(map.isEmpty(), name);
+        Object holder = field.get(service);
+        if (holder instanceof Map<?, ?> map) {
+            assertFalse(map.isEmpty(), name);
+        } else if (holder instanceof com.aegisguard.util.CooldownMap<?> cooldowns) {
+            assertFalse(cooldowns.size() == 0, name);
+        }
     }
 
 }

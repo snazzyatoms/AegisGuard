@@ -196,7 +196,7 @@ public class AegisGuard extends JavaPlugin {
     private Object upkeepTask;
     // Throttles "upkeep due" notices to once per interval per plot — a failed
     // charge is retried every check but the owner is not spammed each time.
-    private final java.util.Map<java.util.UUID, Long> lastUpkeepNoticeAt = new java.util.concurrent.ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<java.util.UUID> lastUpkeepNoticeAt = new com.aegisguard.util.CooldownMap<>();
     private Object wildernessRevertTask;
     private Object mobBarrierTask;
     private Object claimBlockTask;
@@ -1338,9 +1338,8 @@ public class AegisGuard extends JavaPlugin {
                         // Failed charge — warn the owner, but only enforce the
                         // penalty once payments have been missed longer than the
                         // grace window (missed time counts from the due date).
-                        Long lastNotice = lastUpkeepNoticeAt.get(plot.getId());
-                        if (lastNotice == null || now - lastNotice >= intervalMs) {
-                            lastUpkeepNoticeAt.put(plot.getId(), now);
+                        if (!lastUpkeepNoticeAt.isCooling(plot.getId(), intervalMs)) {
+                            lastUpkeepNoticeAt.mark(plot.getId());
                             notifyUpkeepDue(plot, upkeep);
                         }
 

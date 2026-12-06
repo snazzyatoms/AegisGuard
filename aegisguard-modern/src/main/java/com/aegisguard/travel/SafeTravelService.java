@@ -52,8 +52,8 @@ public final class SafeTravelService implements Listener {
     private final AegisGuard plugin;
     private volatile SafeTravelSettings settings = SafeTravelSettings.defaults();
 
-    private final Map<UUID, Long> lastTravelAt = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> combatUntil = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastTravelAt = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
+    private final com.aegisguard.util.CooldownMap<UUID> combatUntil = new com.aegisguard.util.CooldownMap<>(256, 0L);
     private final Map<UUID, PendingConfirm> pendingConfirm = new ConcurrentHashMap<>();
     private final Map<UUID, Deque<UUID>> recentPlotIds = new ConcurrentHashMap<>();
     private static final int MAX_RECENT = 12;
@@ -193,17 +193,9 @@ public final class SafeTravelService implements Listener {
         pendingConfirm.remove(player.getUniqueId());
         CompletableFuture<Boolean> future = TeleportUtil.safeTeleport(plugin, player, safe);
         if (enforcePlayerGuards && !staffBypass && settings.getCooldownSeconds() > 0) {
-            pruneIfLarge(lastTravelAt, settings.getCooldownSeconds() * 1000L);
-            lastTravelAt.put(player.getUniqueId(), System.currentTimeMillis());
+            lastTravelAt.mark(player.getUniqueId());
         }
         return SafeTravelResult.success(safe, future);
-    }
-
-    /** Bounds last-event cooldown maps: expired timestamps are indistinguishable from absent. */
-    private static void pruneIfLarge(Map<UUID, Long> map, long horizonMs) {
-        if (map.size() <= 256) return;
-        long cutoff = System.currentTimeMillis() - Math.max(horizonMs, 60_000L);
-        map.values().removeIf(ts -> ts == null || ts < cutoff);
     }
 
     @org.bukkit.event.EventHandler
@@ -260,41 +252,26 @@ public final class SafeTravelService implements Listener {
     /** Stamp the travel cooldown after a network hop is actually sent. */
     public void recordNetworkHop(Player player) {
         if (player == null || settings.getCooldownSeconds() <= 0) return;
-        pruneIfLarge(lastTravelAt, settings.getCooldownSeconds() * 1000L);
-        lastTravelAt.put(player.getUniqueId(), System.currentTimeMillis());
+        lastTravelAt.mark(player.getUniqueId());
     }
 
     public void markCombat(Player player) {
         if (player == null || !settings.isBlockWhileInCombat()) return;
-        long now = System.currentTimeMillis();
-        long until = now + (settings.getCombatSeconds() * 1000L);
-        if (combatUntil.size() > 256) combatUntil.values().removeIf(v -> v == null || v <= now);
-        combatUntil.put(player.getUniqueId(), until);
+        combatUntil.stamp(player.getUniqueId(), settings.getCombatSeconds() * 1000L);
     }
 
     public boolean isInCombat(UUID playerId) {
         if (playerId == null || !settings.isBlockWhileInCombat()) return false;
-        Long until = combatUntil.get(playerId);
-        if (until == null) return false;
-        if (until <= System.currentTimeMillis()) {
-            combatUntil.remove(playerId);
-            return false;
-        }
-        return true;
+        return combatUntil.remaining(playerId) > 0L;
     }
 
     public long combatRemainingMillis(UUID playerId) {
-        Long until = combatUntil.get(playerId);
-        if (until == null) return 0L;
-        return Math.max(0L, until - System.currentTimeMillis());
+        return combatUntil.remaining(playerId);
     }
 
     public long cooldownRemainingMillis(UUID playerId) {
         if (playerId == null || settings.getCooldownSeconds() <= 0) return 0L;
-        Long last = lastTravelAt.get(playerId);
-        if (last == null) return 0L;
-        long readyAt = last + (settings.getCooldownSeconds() * 1000L);
-        return Math.max(0L, readyAt - System.currentTimeMillis());
+        return lastTravelAt.remaining(playerId, settings.getCooldownSeconds() * 1000L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

@@ -30,13 +30,13 @@ public final class BeaconService {
     private final AegisGuard plugin;
     private final BeaconStore store;
     private final BeaconCharges charges;
-    private final Map<UUID, Long> lastPromptAt = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastUseAt = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastPromptAt = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
+    private final com.aegisguard.util.CooldownMap<UUID> lastUseAt = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
     private final Map<UUID, PendingRename> pendingRename = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastPadGiveAt = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastCreateAt = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastSparkleAt = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastBindHintAt = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastPadGiveAt = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
+    private final com.aegisguard.util.CooldownMap<UUID> lastCreateAt = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
+    private final com.aegisguard.util.CooldownMap<UUID> lastSparkleAt = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
+    private final com.aegisguard.util.CooldownMap<UUID> lastBindHintAt = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
     private final Set<UUID> tripLocks = ConcurrentHashMap.newKeySet();
 
     public BeaconService(AegisGuard plugin) {
@@ -113,9 +113,8 @@ public final class BeaconService {
         }
         int cooldown = Math.max(0, plugin.getConfig().getInt("teleport_beacons.give_cooldown_seconds", 120));
         if (cooldown > 0) {
-            Long last = lastPadGiveAt.get(player.getUniqueId());
-            if (last != null) {
-                long wait = (cooldown * 1000L) - (System.currentTimeMillis() - last);
+            long wait = lastPadGiveAt.remaining(player.getUniqueId(), cooldown * 1000L);
+            {
                 if (wait > 0) {
                     send(player, "beacon_give_cooldown",
                             "&eYou can request more pads in &f{SECONDS}&e second(s).",
@@ -151,8 +150,7 @@ public final class BeaconService {
         }
         var leftover = player.getInventory().addItem(stack);
         leftover.values().forEach(drop -> player.getWorld().dropItemNaturally(player.getLocation(), drop));
-        pruneIfLarge(lastPadGiveAt, cooldown * 1000L);
-        lastPadGiveAt.put(player.getUniqueId(), System.currentTimeMillis());
+        lastPadGiveAt.mark(player.getUniqueId());
         send(player, "beacon_give_ok",
                 "&aReceived &f{COUNT}&a pad(s). Place them, then sneak-right-click to bind. Any allowed pad block also works.",
                 Vars.of("COUNT", String.valueOf(amount)));
@@ -194,8 +192,7 @@ public final class BeaconService {
         beacon.setName(player.getName() + " Beacon");
         beacon.applyPreset(TeleportBeacon.Preset.PRIVATE);
         store.put(beacon);
-        pruneIfLarge(lastCreateAt, createCooldownSeconds() * 1000L);
-        lastCreateAt.put(player.getUniqueId(), System.currentTimeMillis());
+        lastCreateAt.mark(player.getUniqueId());
         return beacon;
     }
 
@@ -321,12 +318,7 @@ public final class BeaconService {
     /** Throttled bind-hint gate for right-clicking an unbound pad (pairs with shouldPrompt). */
     public boolean shouldShowBindHint(Player player) {
         if (player == null) return false;
-        long now = System.currentTimeMillis();
-        Long last = lastBindHintAt.get(player.getUniqueId());
-        if (last != null && now - last < 4000L) return false;
-        pruneIfLarge(lastBindHintAt, 4000L);
-        lastBindHintAt.put(player.getUniqueId(), now);
-        return true;
+        return lastBindHintAt.tryAcquire(player.getUniqueId(), 4000L);
     }
 
     /** Localized actionbar text for the unbound-pad hint (null-safe for Codex absence). */
@@ -388,8 +380,7 @@ public final class BeaconService {
     /** Suppresses stand-to-travel prompts right after a successful hop. */
     public boolean recentlyTraveled(Player player) {
         if (player == null) return false;
-        Long last = lastUseAt.get(player.getUniqueId());
-        return last != null && System.currentTimeMillis() - last < 4000L;
+        return lastUseAt.remaining(player.getUniqueId(), 4000L) > 0L;
     }
 
     public boolean canManage(Player player, TeleportBeacon beacon) {
@@ -459,12 +450,7 @@ public final class BeaconService {
 
     public boolean shouldPrompt(Player player) {
         if (player == null) return false;
-        long now = System.currentTimeMillis();
-        Long last = lastPromptAt.get(player.getUniqueId());
-        if (last != null && now - last < promptCooldownMillis()) return false;
-        pruneIfLarge(lastPromptAt, promptCooldownMillis());
-        lastPromptAt.put(player.getUniqueId(), now);
-        return true;
+        return lastPromptAt.tryAcquire(player.getUniqueId(), promptCooldownMillis());
     }
 
     // --------------------------------------------------
@@ -484,9 +470,7 @@ public final class BeaconService {
         if (player == null) return 0L;
         int cd = createCooldownSeconds();
         if (cd <= 0) return 0L;
-        Long last = lastCreateAt.get(player.getUniqueId());
-        if (last == null) return 0L;
-        long wait = (cd * 1000L) - (System.currentTimeMillis() - last);
+        long wait = lastCreateAt.remaining(player.getUniqueId(), cd * 1000L);
         return wait > 0 ? Math.max(1L, wait / 1000L) : 0L;
     }
 
@@ -813,9 +797,8 @@ public final class BeaconService {
             }
             int extra = origin.getExtraCooldownSeconds();
             if (extra > 0) {
-                Long last = lastUseAt.get(player.getUniqueId());
-                if (last != null) {
-                    long wait = (extra * 1000L) - (System.currentTimeMillis() - last);
+                {
+                    long wait = lastUseAt.remaining(player.getUniqueId(), extra * 1000L);
                     if (wait > 0) {
                         send(player, "travel_fail_cooldown",
                                 "&cTravel is cooling down. Try again in &e{SECONDS}&c second(s).",
@@ -842,8 +825,7 @@ public final class BeaconService {
                 if (plugin.effects() != null) plugin.effects().playError(player);
                 return;
             }
-            pruneIfLarge(lastUseAt, 4000L);
-            lastUseAt.put(player.getUniqueId(), System.currentTimeMillis());
+            lastUseAt.mark(player.getUniqueId());
             player.closeInventory();
         } finally {
             if (!charged) tripLocks.remove(player.getUniqueId());
@@ -914,9 +896,8 @@ public final class BeaconService {
             }
             int extra = origin != null ? origin.getExtraCooldownSeconds() : dest.getExtraCooldownSeconds();
             if (extra > 0) {
-                Long last = lastUseAt.get(player.getUniqueId());
-                if (last != null) {
-                    long wait = (extra * 1000L) - (System.currentTimeMillis() - last);
+                {
+                    long wait = lastUseAt.remaining(player.getUniqueId(), extra * 1000L);
                     if (wait > 0) {
                         send(player, "travel_fail_cooldown",
                                 "&cTravel is cooling down. Try again in &e{SECONDS}&c second(s).",
@@ -952,8 +933,7 @@ public final class BeaconService {
             if (!result.isSuccess()) {
                 return;
             }
-            pruneIfLarge(lastUseAt, 4000L);
-            lastUseAt.put(player.getUniqueId(), System.currentTimeMillis());
+            lastUseAt.mark(player.getUniqueId());
             holdUntilTeleport = true;
             charged = false; // the teleport future below owns settlement from here
             result.teleportFuture().whenComplete((ok, error) -> {
@@ -1001,28 +981,13 @@ public final class BeaconService {
     }
 
     /**
-     * Bounds cooldown maps without touching live entries: an expired timestamp is
-     * semantically identical to absent, so pruning is free of behavior changes and
-     * cannot be bypassed by relogging.
-     */
-    private static void pruneIfLarge(Map<UUID, Long> map, long horizonMs) {
-        if (map.size() <= 256) return;
-        long cutoff = System.currentTimeMillis() - Math.max(horizonMs, 60_000L);
-        map.values().removeIf(ts -> ts == null || ts < cutoff);
-    }
-
-    /**
      * Soft, throttled end-rod sparkle on a linked pad the player may use, shown while they
      * linger inside the stand radius before the confirm opens. Folia-safe (region scheduler),
      * no chat spam. Stops naturally once they confirm or walk away (the listener stops calling).
      */
     public void sparkleForArrival(Player player, TeleportBeacon pad) {
         if (player == null || pad == null) return;
-        long now = System.currentTimeMillis();
-        Long last = lastSparkleAt.get(player.getUniqueId());
-        if (last != null && now - last < 600L) return;
-        pruneIfLarge(lastSparkleAt, 600L);
-        lastSparkleAt.put(player.getUniqueId(), now);
+        if (!lastSparkleAt.tryAcquire(player.getUniqueId(), 600L)) return;
         Location center = pad.toStandLocation();
         if (center == null || center.getWorld() == null) return;
         Runnable fx = () -> {

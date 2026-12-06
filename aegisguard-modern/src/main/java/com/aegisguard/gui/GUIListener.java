@@ -141,7 +141,8 @@ public class GUIListener implements Listener {
 
     private final AegisGuard plugin;
     private final NamespacedKey actionKey;
-    private final Map<UUID, Long> lastMenuClick = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastMenuClick =
+            new com.aegisguard.util.CooldownMap<>(256, 60_000L, System::nanoTime);
     private static final long CLICK_GUARD_NANOS = 150_000_000L;
 
     public GUIListener(AegisGuard plugin) {
@@ -280,9 +281,8 @@ public class GUIListener implements Listener {
             default -> { /* continue; DROP / SWAP_OFFHAND are used by Bedrock-friendly menus */ }
         }
 
-        long now = System.nanoTime();
-        Long previous = lastMenuClick.put(player.getUniqueId(), now);
-        if (previous != null && now - previous < CLICK_GUARD_NANOS) return;
+        if (lastMenuClick.isCooling(player.getUniqueId(), CLICK_GUARD_NANOS)) return;
+        lastMenuClick.mark(player.getUniqueId());
 
         // 1.2.6: PDC-first reload detection (with legacy fallback)
         ReloadIntent intent = detectReloadIntent(clicked);
@@ -592,7 +592,7 @@ public class GUIListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
-        lastMenuClick.remove(playerId);
+        lastMenuClick.clear(playerId);
         com.aegisguard.hooks.BedrockClients.forget(playerId);
         plugin.clearBypass(playerId);
         if (plugin.gui().exchange() != null) {

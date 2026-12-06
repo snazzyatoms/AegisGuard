@@ -67,7 +67,7 @@ class PartyMapReuseContractTest {
         assertTrue(renderer.contains("awaitTermination"),
                 "disable waits briefly instead of HttpClient.close()'s day-long wait");
         assertTrue(service.contains("renderer.close()"));
-        assertTrue(service.contains("lastMapAt.remove"), "quit drops the hand-out cooldown");
+        assertTrue(service.contains("lastMapAt.clear("), "quit drops the hand-out cooldown");
         assertTrue(service.contains("lastMapAt.clear()"), "disable drops every hand-out cooldown");
         assertTrue(service.contains("removeRenderer"), "disable detaches the shared renderer");
         assertTrue(plugin.contains("partyMapService.shutdown()"));

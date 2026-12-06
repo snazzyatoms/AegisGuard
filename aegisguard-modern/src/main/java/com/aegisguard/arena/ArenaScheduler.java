@@ -1,6 +1,7 @@
 package com.aegisguard.arena;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.scheduler.AegisScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -40,51 +41,63 @@ public final class ArenaScheduler {
     /** Entity-owned work (inventory, health, teleport, equipment, remove). */
     public void runForEntity(Entity entity, Runnable task) {
         if (task == null) return;
-        if (entity == null) {
+        AegisScheduler scheduler = scheduler();
+        if (entity == null || scheduler == null) {
             runGlobal(task);
             return;
         }
-        plugin.runEntity(entity, task);
+        scheduler.runEntity(entity, task, null);
     }
 
     public void runForEntityLater(Entity entity, Runnable task, long delayTicks) {
         if (task == null) return;
-        if (entity == null) {
+        AegisScheduler scheduler = scheduler();
+        if (entity == null || scheduler == null) {
             runGlobalLater(task, delayTicks);
             return;
         }
-        plugin.runEntityLater(entity, task, Math.max(1L, delayTicks));
+        scheduler.runEntityLater(entity, task, null, Math.max(1L, delayTicks));
     }
 
     /** Location/region-owned work (spawns at a point, chunk/location ops). */
     public void runAtLocation(Location location, Runnable task) {
         if (task == null) return;
-        if (location == null || location.getWorld() == null) {
+        AegisScheduler scheduler = scheduler();
+        if (location == null || location.getWorld() == null || scheduler == null) {
             runGlobal(task);
             return;
         }
-        plugin.runAt(location, task);
+        scheduler.runAt(location, task);
     }
 
     /** Non-region coordination only (maps, bookkeeping, orchestration). */
     public void runGlobal(Runnable task) {
         if (task == null) return;
-        plugin.runSync(task);
+        AegisScheduler scheduler = scheduler();
+        if (scheduler != null) scheduler.runGlobal(task);
     }
 
     public void runGlobalLater(Runnable task, long delayTicks) {
         if (task == null) return;
-        plugin.runSyncLater(task, Math.max(1L, delayTicks));
+        AegisScheduler scheduler = scheduler();
+        if (scheduler != null) scheduler.runGlobalLater(task, Math.max(1L, delayTicks));
     }
 
     public Object runGlobalRepeating(Runnable task, long initialDelayTicks, long periodTicks) {
-        return plugin.runGlobalRepeating(task, initialDelayTicks, periodTicks);
+        AegisScheduler scheduler = scheduler();
+        return scheduler == null ? null
+                : scheduler.runGlobalRepeating(task, initialDelayTicks, periodTicks);
     }
 
     /** Persistence / pure computation. Never touch Bukkit entities from async. */
     public void runAsync(Runnable task) {
         if (task == null) return;
-        plugin.runGlobalAsync(task);
+        AegisScheduler scheduler = scheduler();
+        if (scheduler != null) scheduler.runAsync(task);
+    }
+
+    private AegisScheduler scheduler() {
+        return plugin == null ? null : plugin.scheduler();
     }
 
     private static boolean probeCapabilities(boolean folia) {

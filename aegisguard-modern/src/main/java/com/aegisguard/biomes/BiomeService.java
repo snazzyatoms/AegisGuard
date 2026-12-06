@@ -68,7 +68,7 @@ public class BiomeService {
         try {
             NamespacedKey key = NamespacedKey.minecraft(normalized.toLowerCase(Locale.ROOT));
             return Registry.BIOME.get(key);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }

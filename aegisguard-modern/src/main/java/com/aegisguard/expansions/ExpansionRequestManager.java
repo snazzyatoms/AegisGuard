@@ -889,7 +889,7 @@ public class ExpansionRequestManager {
         }
         try {
             return ApprovalMode.valueOf(s);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -1136,7 +1136,7 @@ public class ExpansionRequestManager {
                     ExpansionRequest.Status status;
                     try {
                         status = ExpansionRequest.Status.valueOf(statusStr.toUpperCase(Locale.ROOT));
-                    } catch (Throwable ignored) {
+                    } catch (Exception ignored) {
                         status = ExpansionRequest.Status.PENDING;
                     }
 
@@ -1186,7 +1186,7 @@ public class ExpansionRequestManager {
                     ExpansionRequest.Status status;
                     try {
                         status = ExpansionRequest.Status.valueOf(statusStr.toUpperCase(Locale.ROOT));
-                    } catch (Throwable ignored) {
+                    } catch (Exception ignored) {
                         status = ExpansionRequest.Status.PENDING;
                     }
 
@@ -1194,14 +1194,14 @@ public class ExpansionRequestManager {
                     ActorType actorType;
                     try {
                         actorType = ActorType.valueOf(actorTypeStr.toUpperCase(Locale.ROOT));
-                    } catch (Throwable ignored) {
+                    } catch (Exception ignored) {
                         actorType = ActorType.UNKNOWN;
                     }
 
                     UUID actor = null;
                     String actorStr = data.getString(path + ".actor", "");
                     if (actorStr != null && !actorStr.isBlank()) {
-                        try { actor = UUID.fromString(actorStr); } catch (Throwable ignored) { }
+                        try { actor = UUID.fromString(actorStr); } catch (Exception ignored) { }
                     }
 
                     String note = data.getString(path + ".note", "");

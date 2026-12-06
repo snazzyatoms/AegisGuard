@@ -63,7 +63,7 @@ public final class CoreProtectHook implements BlockChangeLogger {
                     "log_coreprotect_log_failed",
                     "CoreProtect log call failed: {ERROR}",
                     "ERROR", detail == null ? "" : detail));
-        } catch (Throwable ignored) {
+        } catch (Exception | LinkageError ignored) {
             return BlockChangeLogger.inactive();
         }
     }
@@ -85,7 +85,7 @@ public final class CoreProtectHook implements BlockChangeLogger {
             Method placement = findLogMethod(api.getClass(), "logPlacement");
             if (removal == null || placement == null) return BlockChangeLogger.inactive();
             return new CoreProtectHook(api, removal, placement, sanitizeUser(configuredUser), warn);
-        } catch (Throwable ignored) {
+        } catch (Exception | LinkageError ignored) {
             return BlockChangeLogger.inactive();
         }
     }
@@ -102,7 +102,7 @@ public final class CoreProtectHook implements BlockChangeLogger {
         try {
             if (before != null) invoke(logRemoval, removalDataIsString, location, before);
             if (after != null) invoke(logPlacement, placementDataIsString, location, after);
-        } catch (Throwable error) {
+        } catch (Exception | LinkageError error) {
             if (warned.compareAndSet(false, true)) {
                 // Logging must never fail a restore or a wilderness revert.
                 String detail = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
@@ -123,7 +123,7 @@ public final class CoreProtectHook implements BlockChangeLogger {
             return result instanceof Boolean enabled && enabled;
         } catch (NoSuchMethodException ignored) {
             return true;
-        } catch (Throwable ignored) {
+        } catch (Exception | LinkageError ignored) {
             return false;
         }
     }
@@ -136,7 +136,7 @@ public final class CoreProtectHook implements BlockChangeLogger {
             return true;
         } catch (NoSuchMethodException ignored) {
             return true;
-        } catch (Throwable ignored) {
+        } catch (Exception | LinkageError ignored) {
             return false;
         }
     }

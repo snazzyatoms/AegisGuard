@@ -192,7 +192,7 @@ public class ProtectionManager implements Listener {
             if (plugin.protectionHooks() != null) {
                 return plugin.protectionHooks().shouldBypass(loc, actor, action);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
         return false;
     }
@@ -209,7 +209,7 @@ public class ProtectionManager implements Listener {
                     return value;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
         return fallback;
     }
@@ -811,7 +811,7 @@ public class ProtectionManager implements Listener {
             if (attacker != null && plugin.arena() != null && plugin.arena().isArenaPvpAllowed(attacker, victim)) {
                 return false;
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         Plot victimPlot = plotAt(victimLoc);
         Plot attackerPlot = plotAt(attribution.origin());
@@ -1302,7 +1302,7 @@ public class ProtectionManager implements Listener {
         try {
             Location loc = inventory.getLocation();
             if (loc != null) return loc;
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         org.bukkit.inventory.InventoryHolder holder = inventory.getHolder();
         if (holder instanceof org.bukkit.block.Container container) {
             return container.getLocation();
@@ -1458,7 +1458,7 @@ public class ProtectionManager implements Listener {
         Runnable teleport = () -> {
             try {
                 TeleportUtil.safeTeleport(plugin, entity, target).whenComplete((ok, err) -> finished.run());
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 finished.run();
             }
         };
@@ -1548,7 +1548,7 @@ public class ProtectionManager implements Listener {
                 }
             }
             entity.remove();
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
     }
 

@@ -68,7 +68,7 @@ public final class Log {
             if (plugin.console() != null) {
                 rendered = plugin.console().plain(key, fallback, kv);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             rendered = null;
         }
         if (rendered == null || rendered.isBlank()) {

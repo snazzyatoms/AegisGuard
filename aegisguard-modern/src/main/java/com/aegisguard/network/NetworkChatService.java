@@ -97,7 +97,7 @@ public final class NetworkChatService {
                 // starts at the table tail — replays would re-deliver stale chat.
                 long saved = n == null ? -1L : n.store().loadEventCursor(n.serverName());
                 cursor.set(saved >= 0 ? saved : maxEventId());
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 cursor.set(0L);
             }
         });
@@ -106,7 +106,7 @@ public final class NetworkChatService {
 
     public void stop() {
         if (pollTask != null) {
-            try { plugin.scheduler().cancel(pollTask); } catch (Throwable ignored) { }
+            try { plugin.scheduler().cancel(pollTask); } catch (Exception ignored) { }
             pollTask = null;
         }
         delivered.clear();
@@ -238,7 +238,7 @@ public final class NetworkChatService {
                 }
             }
             maybePrune();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_netchat_poll_failed", "poll failed: {ERROR}", t);
         }
     }
@@ -387,7 +387,7 @@ public final class NetworkChatService {
         try {
             long cur = cursor.get();
             return cur < 0 ? -1L : Math.max(0L, maxEventId() - cur);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return -1L;
         }
     }
@@ -404,7 +404,7 @@ public final class NetworkChatService {
         long now = System.currentTimeMillis();
         if (now - lastPrune < 60_000L) return;
         lastPrune = now;
-        try { net().store().pruneEvents(300_000L); } catch (Throwable ignored) { }
+        try { net().store().pruneEvents(300_000L); } catch (Exception ignored) { }
     }
 
     // ------------------------------------------------------------------

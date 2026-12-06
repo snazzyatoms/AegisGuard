@@ -180,7 +180,7 @@ public class GroupManager {
                         plugin.networkSocial().pushGroup(group);
                     }
                 }
-            } catch (Throwable ignored) { }
+            } catch (Exception ignored) { }
 
             try {
                 data.save(file);
@@ -362,7 +362,7 @@ public class GroupManager {
             if (plugin.networkSocial() != null) {
                 plugin.networkSocial().deleteGroup(group.getId());
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         dirty = true;
     }
 

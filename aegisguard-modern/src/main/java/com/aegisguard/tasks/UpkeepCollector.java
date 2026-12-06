@@ -104,7 +104,7 @@ public final class UpkeepCollector {
                     ports.warnUnclaim(plot);
                     ports.unclaim(plot);
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 ports.warnPlotError(plot, t);
             }
         }

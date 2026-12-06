@@ -280,7 +280,7 @@ public final class BeaconStore {
             if (!plugin.getConfig().getBoolean("network.enabled", false)) return null;
             String name = plugin.getConfig().getString("network.server_name", "");
             return (name == null || name.isBlank()) ? null : name.trim();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return null;
         }
     }

@@ -293,7 +293,7 @@ public class AuditAdminGUI {
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     private String getAction(ItemStack item) {
@@ -303,7 +303,7 @@ public class AuditAdminGUI {
             if (meta == null) return null;
             String value = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return value == null ? null : value.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -315,7 +315,7 @@ public class AuditAdminGUI {
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyEntryId, PersistentDataType.STRING, id.toString());
             item.setItemMeta(meta);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     private UUID getEntryId(ItemStack item) {
@@ -326,7 +326,7 @@ public class AuditAdminGUI {
             String value = meta.getPersistentDataContainer().get(keyEntryId, PersistentDataType.STRING);
             if (value == null || value.isBlank()) return null;
             return UUID.fromString(value);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }

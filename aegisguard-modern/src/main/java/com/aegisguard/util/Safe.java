@@ -15,7 +15,7 @@ import java.util.logging.Logger;
  * re-throws with the interrupt flag restored. Each failure logs once per
  * context string at {@code FINE}; when {@code debug: true} is set the first
  * occurrence logs at {@code WARNING} with the stack trace. Replaces the
- * silent {@code catch (Throwable ignored)} pattern (#132).
+ * silent {@code catch (Exception ignored)} pattern (#132).
  */
 public final class Safe {
 

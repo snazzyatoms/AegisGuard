@@ -583,7 +583,7 @@ public final class NetworkTravelService {
     private Location safeCenter(Plot plot) {
         try {
             return plot.getCenter(plugin);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return null;
         }
     }
@@ -603,7 +603,7 @@ public final class NetworkTravelService {
                     ? plugin.gui().tr(player, key, fallback, vars)
                     : fallback;
             player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
-        } catch (Throwable t) {
+        } catch (Exception t) {
             player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', fallback));
         }
     }

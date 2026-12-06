@@ -182,7 +182,7 @@ public class RouteService {
             try {
                 moneyHandled = deliverRouteMoney(player.getUniqueId(), route.getRewardMoney(), route.getName());
                 if (moneyHandled) any = true;
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 moneyHandled = false;
                 log.severe("log_route_money_reward_failed",
                         "Failed to grant the money reward for route {ROUTE} to player {PLAYER}.",
@@ -194,7 +194,7 @@ public class RouteService {
             try {
                 plugin.getClaimBlockManager().addEarned(player.getUniqueId(), (long) route.getRewardClaimBlocks());
                 any = true;
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 log.severe("log_route_block_reward_failed",
                         "Failed to grant the claim-block reward for route {ROUTE} to player {PLAYER}.",
                         error, "ROUTE", String.valueOf(route.getId()),

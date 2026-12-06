@@ -48,7 +48,7 @@ public final class ArenaPersistenceQueue implements AutoCloseable {
             synchronized (lock) {
                 try {
                     task.run();
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     logger.log(Level.WARNING, "Arena persistence task failed", t);
                 }
             }

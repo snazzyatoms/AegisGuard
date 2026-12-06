@@ -52,7 +52,7 @@ public final class PartySidebarService {
     private boolean scoreboardsSupported() {
         try {
             return plugin == null || !plugin.isFolia();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return true;
         }
     }
@@ -70,7 +70,7 @@ public final class PartySidebarService {
                     plugin.msg().send(player, "party_sidebar_unavailable");
                     return true;
                 }
-            } catch (Throwable ignored) { }
+            } catch (Exception ignored) { }
             player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&',
                     "&7The party sidebar is not available on this server — try &f/ag party info&7."));
             return true;
@@ -129,7 +129,7 @@ public final class PartySidebarService {
     /** Stop the loop and clear every board we set (plugin disable). */
     public void shutdown() {
         if (ticker != null) {
-            try { plugin.scheduler().cancel(ticker); } catch (Throwable ignored) { }
+            try { plugin.scheduler().cancel(ticker); } catch (Exception ignored) { }
             ticker = null;
         }
         for (Player p : Bukkit.getOnlinePlayers()) clearBoard(p);
@@ -240,7 +240,7 @@ public final class PartySidebarService {
             int dist = (int) Math.round(from.distance(target));
             return " " + tr(viewer, "party_sidebar_distance", "&8{DIST}m",
                     Vars.of("DIST", String.valueOf(dist)));
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return "";
         }
     }
@@ -253,7 +253,7 @@ public final class PartySidebarService {
     private String tr(Player viewer, String key, String fallback, Map<String, String> placeholders) {
         try {
             if (plugin.gui() != null) return plugin.gui().tr(viewer, key, fallback, placeholders);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         return fallback;
     }
 

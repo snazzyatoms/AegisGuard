@@ -52,7 +52,7 @@ public final class ArenaRewardPayer {
             boolean paid;
             try {
                 paid = money != null && money.deposit(player, amount);
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 throw new IllegalStateException("Economy deposit failed: " + t.getMessage(), t);
             }
             if (!paid) {
@@ -63,12 +63,12 @@ public final class ArenaRewardPayer {
             if (claimBlocks > 0L && blocks != null) {
                 blocks.grant(player, claimBlocks);
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             if (logger != null) logger.log(Level.FINE, "[Arena] Claim-block grant skipped", t);
         }
         try {
             if (xp > 0) player.giveExp(xp);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             if (logger != null) logger.log(Level.FINE, "[Arena] XP grant skipped", t);
         }
         entry.setDetail(String.format(Locale.ROOT, "money=%.2f blocks=%d xp=%d", amount, claimBlocks, xp));

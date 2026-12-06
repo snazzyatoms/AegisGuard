@@ -85,7 +85,7 @@ public final class ArenaSchematicService {
             return plugin.getSnapshotManager() != null
                     && plugin.getSnapshotManager().buildBackup() != null
                     && plugin.getSnapshotManager().buildBackup().integrationInfo().compatible();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return false;
         }
     }
@@ -153,7 +153,7 @@ public final class ArenaSchematicService {
                     }
                     result.complete(written);
                 });
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_arena_schematic_capture_failed", "Schematic capture failed: {NAME}", t, "NAME", dest.getName());
                 result.complete(false);
             }
@@ -188,7 +188,7 @@ public final class ArenaSchematicService {
             Clipboard clipboard;
             try {
                 clipboard = readClipboard(file);
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_arena_schematic_read_failed", "Could not read schematic {NAME}", t, "NAME", file.getName());
                 releaseSlot(run.getRunId());
                 future.complete(false);
@@ -263,7 +263,7 @@ public final class ArenaSchematicService {
                         session.setBlocks(wipe, BlockTypes.AIR.getDefaultState());
                     }
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_arena_instance_wipe_failed", "Instance wipe failed at {ORIGIN}", t, "ORIGIN", String.valueOf(origin));
             } finally {
                 usedSlots.remove(slot);
@@ -288,7 +288,7 @@ public final class ArenaSchematicService {
                 BlockVector3 dim = clip.getRegion().getMaximumPoint()
                         .subtract(clip.getRegion().getMinimumPoint()).add(1, 1, 1);
                 result.complete(new int[] { dim.getX(), dim.getY(), dim.getZ() });
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 result.complete(null);
             }
         });
@@ -360,7 +360,7 @@ public final class ArenaSchematicService {
             java.nio.file.Files.move(temp.toPath(), dest.toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             return true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_arena_schematic_write_failed", "Could not write schematic {NAME}", t, "NAME", dest.getName());
             try { java.nio.file.Files.deleteIfExists(temp.toPath()); } catch (Exception ignored) {}
             return false;
@@ -393,7 +393,7 @@ public final class ArenaSchematicService {
                 Operations.complete(paste);
             }
             return true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_arena_instance_paste_failed", "Instance paste failed", t);
             return false;
         }

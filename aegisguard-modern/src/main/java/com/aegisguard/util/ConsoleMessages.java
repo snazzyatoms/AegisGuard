@@ -123,7 +123,7 @@ public final class ConsoleMessages {
                     resolved = null;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             resolved = null;
         }
         if (resolved != null) return resolved;

@@ -56,7 +56,7 @@ public final class BedrockClients {
                     floodgatePrefix = apiClass.getMethod("getPlayerPrefix");
                 } catch (NoSuchMethodException ignored) {}
                 floodgatePresent = floodgateApi != null && floodgateIsPlayer != null;
-            } catch (Throwable ignored) {
+            } catch (Exception | LinkageError ignored) {
                 floodgatePresent = false;
             }
         }
@@ -74,7 +74,7 @@ public final class BedrockClients {
                     geyserIsBedrock = null;
                 }
                 geyserPresent = geyserApi != null;
-            } catch (Throwable ignored) {
+            } catch (Exception | LinkageError ignored) {
                 geyserPresent = false;
             }
         }
@@ -121,13 +121,13 @@ public final class BedrockClients {
             try {
                 Object result = floodgateIsPlayer.invoke(floodgateApi, id);
                 if (Boolean.TRUE.equals(result)) return true;
-            } catch (Throwable ignored) {}
+            } catch (Exception | LinkageError ignored) {}
         }
         if (geyserApi != null && geyserIsBedrock != null) {
             try {
                 Object result = geyserIsBedrock.invoke(geyserApi, id);
                 if (Boolean.TRUE.equals(result)) return true;
-            } catch (Throwable ignored) {}
+            } catch (Exception | LinkageError ignored) {}
         }
         if (floodgatePresent && floodgatePrefix != null) {
             try {
@@ -136,7 +136,7 @@ public final class BedrockClients {
                     String name = player.getName();
                     if (name != null && name.startsWith(pfx)) return true;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception | LinkageError ignored) {}
         }
         return false;
     }

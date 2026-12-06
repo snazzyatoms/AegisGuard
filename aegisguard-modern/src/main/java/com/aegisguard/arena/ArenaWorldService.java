@@ -97,7 +97,7 @@ public final class ArenaWorldService {
                         "NAME", name, "GEN", String.valueOf(gen));
             }
             return world;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             createFailed = true;
             log.warn("log_arena_world_create_failed", "Could not create arena world '{NAME}': {ERROR}", t, "NAME", name);
             return null;
@@ -108,7 +108,7 @@ public final class ArenaWorldService {
         try {
             world.setKeepSpawnInMemory(
                     plugin.getConfig().getBoolean("arena.world.keep_spawn_loaded", false));
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     /**
@@ -149,7 +149,7 @@ public final class ArenaWorldService {
             try {
                 plugin.selection().confirmClaim(player, true);
                 return findZonePlot(wname, minX, minZ, maxX, maxZ);
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_arena_selection_zone_failed", "Selection zone failed: {ERROR}", t);
                 return null;
             }
@@ -161,7 +161,7 @@ public final class ArenaWorldService {
             plugin.selection().setSelectionAround(player, radius);
             plugin.selection().confirmClaim(player, true); // server claim — no charge, zone flags
             return plugin.store().getPlotAt(player.getLocation());
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_arena_auto_zone_failed", "Auto-zone failed: {ERROR}", t);
             return null;
         }
@@ -234,7 +234,7 @@ public final class ArenaWorldService {
                     try {
                         if (!world.isChunkLoaded(cx, cz)) continue;
                         chunk = world.getChunkAt(cx, cz);
-                    } catch (Throwable t) {
+                    } catch (Exception t) {
                         continue; // not owned by this region — skip
                     }
                     for (Entity e : chunk.getEntities()) {

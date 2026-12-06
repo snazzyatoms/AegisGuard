@@ -151,7 +151,7 @@ public final class StaffHealthCheck {
                                 if (plugin.safeTravel().findSafeDestination(spawn) == null) {
                                     unsafeDestinations.incrementAndGet();
                                 }
-                            } catch (Throwable checkError) {
+                            } catch (Exception checkError) {
                                 unsafeDestinations.incrementAndGet();
                             } finally {
                                 checked.complete(null);
@@ -177,7 +177,7 @@ public final class StaffHealthCheck {
                             appendRecoveryFindings(plugin, base, storage, error);
                             result.complete(List.copyOf(base));
                         });
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.completeExceptionally(error);
             }
         });
@@ -288,7 +288,7 @@ public final class StaffHealthCheck {
             try {
                 String value = plugin.codex().tr(key, ph);
                 if (value != null && !value.isBlank() && !value.equals(key)) return value;
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
         }
         String out = fallback == null ? "" : fallback;
         for (Map.Entry<String, String> entry : ph.entrySet()) {

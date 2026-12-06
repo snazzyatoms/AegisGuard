@@ -336,7 +336,7 @@ public class RoutesGUI {
             var ench = org.bukkit.enchantments.Enchantment.getByName("UNBREAKING");
             if (ench == null) ench = org.bukkit.enchantments.Enchantment.getByName("DURABILITY");
             if (ench != null) meta.addEnchant(ench, 1, true);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
         item.setItemMeta(meta);
     }

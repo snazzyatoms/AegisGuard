@@ -48,15 +48,15 @@ public class PlotBackendMigrator {
             for (Plot plot : sourcePlots) if (plot != null) target.addPlot(plot);
             target.saveSync();
             return "Migrated " + sourcePlots.size() + " plot(s). Backup created before migration.";
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return "Migration failed: " + safe(error.getMessage());
         } finally {
             if (ownsSource) {
-                try { source.shutdown(); } catch (Throwable t) {
+                try { source.shutdown(); } catch (Exception t) {
                     log.warn("log_storage_migration_source_shutdown", "Failed to shut down migration source store: {ERROR}", t);
                 }
             }
-            try { target.shutdown(); } catch (Throwable t) {
+            try { target.shutdown(); } catch (Exception t) {
                 log.warn("log_storage_migration_target_shutdown", "Failed to shut down migration target store: {ERROR}", t);
             }
         }

@@ -44,7 +44,7 @@ public final class CaravanService {
         try {
             return plugin.modules().on(Modules.Id.CARAVANS)
                     && plugin.getConfig().getBoolean("caravans.enabled", true);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return plugin.getConfig().getBoolean("caravans.enabled", true);
         }
     }
@@ -550,12 +550,12 @@ public final class CaravanService {
         Runnable fx = () -> {
             try {
                 loc.getWorld().spawnParticle(Particle.HEART, loc, 8, 0.4D, 0.3D, 0.4D, 0.01D);
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
         };
         try {
             if (plugin.scheduler() != null) plugin.scheduler().runAt(loc, fx);
             else fx.run();
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private String gateMessage(String key) {
@@ -581,7 +581,7 @@ public final class CaravanService {
                     msg = translated;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         for (var entry : vars.entrySet()) {
             msg = msg.replace("{" + entry.getKey() + "}", entry.getValue());
         }

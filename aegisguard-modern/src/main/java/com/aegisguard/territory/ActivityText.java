@@ -87,7 +87,7 @@ public final class ActivityText {
                 return plugin.codex().tr(player, key, ph);
             }
             return plugin.codex().tr(key, ph);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }

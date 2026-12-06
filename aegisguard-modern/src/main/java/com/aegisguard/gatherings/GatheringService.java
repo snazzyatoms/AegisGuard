@@ -41,7 +41,7 @@ public final class GatheringService {
         try {
             return plugin.modules().on(Modules.Id.GATHERINGS)
                     && plugin.getConfig().getBoolean("gatherings.enabled", true);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return plugin.getConfig().getBoolean("gatherings.enabled", true);
         }
     }
@@ -255,7 +255,7 @@ public final class GatheringService {
                             .replace("{MINUTES}", String.valueOf(minutes));
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (host != null && online.getUniqueId().equals(host.getUniqueId())) continue;

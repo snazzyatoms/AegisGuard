@@ -311,7 +311,7 @@ public final class PartyService implements Listener {
             if (rawLeader != null && !rawLeader.isBlank()) {
                 leaderId = UUID.fromString(rawLeader);
             }
-        } catch (Throwable t) { return; }
+        } catch (Exception t) { return; }
         String title = fields.get("title");
         String origin = fields.get("origin");
 
@@ -327,7 +327,7 @@ public final class PartyService implements Listener {
                     boolean on = parts.length > 2 && "1".equals(parts[2]);
                     memberIds.add(id);
                     remotePresence.put(id, new RemoteMember(name, origin, on, System.currentTimeMillis()));
-                } catch (Throwable ignored) { }
+                } catch (Exception ignored) { }
             }
         }
         if (memberIds.isEmpty()) {
@@ -425,7 +425,7 @@ public final class PartyService implements Listener {
         try {
             String name = Bukkit.getOfflinePlayer(id).getName();
             return name == null || name.isBlank() ? "?" : name;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return "?";
         }
     }
@@ -536,7 +536,7 @@ public final class PartyService implements Listener {
         try {
             java.net.URL skin = member.getPlayerProfile().getTextures().getSkin();
             if (skin != null) memberSkins.put(member.getUniqueId(), skin.toString());
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         if (!isHidden(member.getUniqueId())) {
             lastPositions.put(member.getUniqueId(), member.getLocation().clone());
         }
@@ -591,7 +591,7 @@ public final class PartyService implements Listener {
     private String hudKey(Player viewer, String key, String fallback) {
         try {
             if (plugin.gui() != null) return plugin.gui().tr(viewer, key, fallback);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         return fallback;
     }
 
@@ -633,7 +633,7 @@ public final class PartyService implements Listener {
         try {
             point.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, point, 30,
                     0.25, 4.5, 0.25, 0.005);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     /** All online member UUIDs of the player's party (for notifications). */
@@ -680,11 +680,11 @@ public final class PartyService implements Listener {
     /** Persists once, then clears all parties (plugin disable / module off). */
     public void shutdown() {
         if (syncTicker != null) {
-            try { plugin.scheduler().cancel(syncTicker); } catch (Throwable ignored) { }
+            try { plugin.scheduler().cancel(syncTicker); } catch (Exception ignored) { }
             syncTicker = null;
         }
         if (trackerTicker != null) {
-            try { plugin.scheduler().cancel(trackerTicker); } catch (Throwable ignored) { }
+            try { plugin.scheduler().cancel(trackerTicker); } catch (Exception ignored) { }
             trackerTicker = null;
         }
         synchronized (this) {

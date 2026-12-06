@@ -82,7 +82,7 @@ public final class Threads {
     private static boolean isTickThread() {
         try {
             return Bukkit.isPrimaryThread();
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return false;
         }
     }

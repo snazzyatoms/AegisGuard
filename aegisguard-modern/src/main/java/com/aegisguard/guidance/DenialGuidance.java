@@ -138,7 +138,7 @@ public final class DenialGuidance {
             if (plugin.getNotificationManager() != null) {
                 repeatEnabled = plugin.getNotificationManager().getSettings(player.getUniqueId()).isRepeatNotificationsEnabled();
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         if (repeatEnabled) return false;
 
         long now = System.currentTimeMillis();
@@ -177,7 +177,7 @@ public final class DenialGuidance {
                 String tr = plugin.codex().tr(player, key);
                 if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) return tr;
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         return fallback;
     }
 }

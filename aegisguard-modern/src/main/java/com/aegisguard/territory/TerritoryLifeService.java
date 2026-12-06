@@ -778,7 +778,7 @@ public final class TerritoryLifeService implements Listener {
                 } else {
                     message = plugin.codex().tr(key, ph);
                 }
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
                 message = null;
             }
         }

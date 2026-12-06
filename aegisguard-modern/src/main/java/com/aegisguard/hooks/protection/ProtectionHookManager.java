@@ -120,7 +120,7 @@ public class ProtectionHookManager {
                 ProtectionHook h = c.newInstance(plugin);
                 return new PrioritizedHook(h, priority);
             }
-        } catch (Throwable t) {
+        } catch (Exception | LinkageError t) {
             return null;
         }
     }
@@ -138,7 +138,7 @@ public class ProtectionHookManager {
             } else {
                 log.warn("log_hook_init_failed", "{HOOK} detected, but hook failed to initialize.", "HOOK", hook.id());
             }
-        } catch (Throwable error) {
+        } catch (Exception | LinkageError error) {
             log.warn("log_hook_init_threw", "{HOOK} detected, but hook threw during initialization: {ERROR}", error, "HOOK", hook.id());
         }
     }
@@ -152,7 +152,7 @@ public class ProtectionHookManager {
         for (ProtectionHook h : hooks) {
             try {
                 if (h != null && h.isActive()) ids.add(h.id());
-            } catch (Throwable ignored) {}
+            } catch (Exception | LinkageError ignored) {}
         }
         return ids;
     }
@@ -173,7 +173,7 @@ public class ProtectionHookManager {
                     }
                     return hook.id();
                 }
-            } catch (Throwable error) {
+            } catch (Exception | LinkageError error) {
                 // Fine-level: an active hook throwing on every check would spam the
                 // console at warning level, but it should still be diagnosable.
                 log.fine("log_hook_check_threw", "Protection hook {HOOK} threw during isProtectedElsewhere: {ERROR}", error, "HOOK", hook.id());

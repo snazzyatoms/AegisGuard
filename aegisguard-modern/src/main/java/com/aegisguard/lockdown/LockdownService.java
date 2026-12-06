@@ -66,7 +66,7 @@ public class LockdownService {
             try {
                 plugin.getSnapshotManager().createSnapshot(plot, SnapshotType.PRE_LOCKDOWN,
                         "Before Emergency Lockdown by " + actorName, actorId);
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
         }
 
         plot.setLockdown(true, actorId, actorName, expiresAt, resolvedMode);
@@ -97,7 +97,7 @@ public class LockdownService {
                             Vars.of("PLOT", plotLabel(plot)));
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         return null;
     }
 

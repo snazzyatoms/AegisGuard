@@ -25,7 +25,7 @@ public class WorldGuardHook implements ProtectionHook {
         try {
             Class.forName("com.sk89q.worldguard.WorldGuard");
             active = true;
-        } catch (Throwable t) {
+        } catch (Exception | LinkageError t) {
             active = false;
         }
     }
@@ -65,7 +65,7 @@ public class WorldGuardHook implements ProtectionHook {
 
                 return true; // any non-global region
             }
-        } catch (Throwable t) {
+        } catch (Exception | LinkageError t) {
             return false; // fail-open
         }
 

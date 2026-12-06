@@ -105,7 +105,7 @@ public final class AutomaticPlayerBackupService {
                         result.completeExceptionally(error);
                     } else result.complete(batch);
                 });
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 batchRunning.set(false);
                 result.completeExceptionally(error);
             }
@@ -232,12 +232,12 @@ public final class AutomaticPlayerBackupService {
                     return;
                 }
                 scheduleCommit(plot, candidate, fingerprint, captureBuild, target, result);
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     fail(plotId, result, error);
                 }
             });
             if (!hashDispatch.accepted()) finish(plotId, result, Evaluation.FAILED);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 fail(plotId, result, error);
             }
         });
@@ -281,7 +281,7 @@ public final class AutomaticPlayerBackupService {
                                 saved.buildResult().name());
                         finish(plotId, result, Evaluation.SAVED);
                     });
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 fail(plot.getPlotId(), result, error);
             }
         });

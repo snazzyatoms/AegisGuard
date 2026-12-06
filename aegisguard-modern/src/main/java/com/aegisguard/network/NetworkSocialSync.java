@@ -207,7 +207,7 @@ public final class NetworkSocialSync {
                         pushAlliance(alliance);
                     }
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.fine("log_netsocial_alliance_pull_failed", "alliance pull failed: {ERROR}", t);
             }
         });
@@ -254,7 +254,7 @@ public final class NetworkSocialSync {
                         pushGroup(group);
                     }
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.fine("log_netsocial_group_pull_failed", "group pull failed: {ERROR}", t);
             }
         });

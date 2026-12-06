@@ -57,7 +57,7 @@ public class StarterKitListener implements Listener {
         dropped.remove();
         try {
             plugin.effects().playToggle(event.getPlayer());
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private void giveStarterItems(Player player) {
@@ -177,7 +177,7 @@ public class StarterKitListener implements Listener {
     private String tr(Player player, String key, String fallback) {
         try {
             return plugin.gui().tr(player, key, fallback);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return fallback;
         }
     }
@@ -185,7 +185,7 @@ public class StarterKitListener implements Listener {
     private List<String> trList(Player player, String key, List<String> fallback) {
         try {
             return plugin.gui().trList(player, key, fallback);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return fallback;
         }
     }

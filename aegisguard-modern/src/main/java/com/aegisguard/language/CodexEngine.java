@@ -556,14 +556,14 @@ public class CodexEngine {
             if (plugin.networkPlayerData() != null) {
                 plugin.networkPlayerData().set(id, "pref.style", style);
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
 
         try {
             // Bukkit's live YamlConfiguration is not safe to serialize while
             // another thread may be reading or mutating it. Keep config saves
             // on the server/global thread (Paper/Folia compatible).
             plugin.requestConfigSave();
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         return true;
     }
@@ -762,7 +762,7 @@ public class CodexEngine {
             String rep;
             try {
                 rep = net.md_5.bungee.api.ChatColor.of("#" + hex).toString();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 rep = ""; // if hex unsupported, just strip the token
             }
             m.appendReplacement(sb, Matcher.quoteReplacement(rep));
@@ -850,7 +850,7 @@ public class CodexEngine {
 
         try {
             plugin.saveResource(resourcePath, false);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private YamlConfiguration loadYamlIfExists(File f) {

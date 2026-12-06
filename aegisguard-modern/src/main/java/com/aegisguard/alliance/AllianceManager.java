@@ -263,7 +263,7 @@ public class AllianceManager {
             if (plugin.networkSocial() != null) {
                 plugin.networkSocial().deleteAlliance(alliance.getId());
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         dirty = true;
         saveAsync();
         return null;
@@ -390,7 +390,7 @@ public class AllianceManager {
                         plugin.networkSocial().pushAlliance(alliance);
                     }
                 }
-            } catch (Throwable ignored) { }
+            } catch (Exception ignored) { }
             try {
                 out.save(file);
                 dirty = false;

@@ -122,7 +122,7 @@ public final class ProtocolLibBorderRenderer implements BorderRenderer {
                 for (BlockPosition pos : batch) {
                     try {
                         restoreRealBlock(player, world, pos);
-                    } catch (Throwable t) {
+                    } catch (Exception t) {
                         log.fine("log_visual_border_restore_failed", "Could not restore border block at {POS}: {ERROR}",
                         t, "POS", String.valueOf(pos));
                     }

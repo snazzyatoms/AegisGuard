@@ -228,7 +228,7 @@ public class SQLDataStore implements IDataStore {
 
         // During shutdown, run inline so nothing gets dropped.
         if (stopping.get()) {
-            try { job.run(); } catch (Throwable t) { logDbFailure("shutdown-inline", t); }
+            try { job.run(); } catch (Exception t) { logDbFailure("shutdown-inline", t); }
             return;
         }
 
@@ -237,7 +237,7 @@ public class SQLDataStore implements IDataStore {
             dbExecutor.execute(() -> {
                 try {
                     job.run();
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     logDbFailure("queued", t);
                 } finally {
                     int left = pendingTasks.decrementAndGet();
@@ -248,7 +248,7 @@ public class SQLDataStore implements IDataStore {
             });
         } catch (RejectedExecutionException rex) {
             // Executor is shutting down unexpectedly: run inline and fix the counter.
-            try { job.run(); } catch (Throwable t) { logDbFailure("rejected-inline", t); }
+            try { job.run(); } catch (Exception t) { logDbFailure("rejected-inline", t); }
             int left = pendingTasks.decrementAndGet();
             synchronized (pendingLock) {
                 if (left <= 0) pendingLock.notifyAll();
@@ -508,7 +508,7 @@ public class SQLDataStore implements IDataStore {
             if (!plugin.getConfig().getBoolean("network.enabled", false)) return null;
             String name = plugin.getConfig().getString("network.server_name", "");
             return (name == null || name.isBlank()) ? null : name.trim();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return null;
         }
     }
@@ -1587,7 +1587,7 @@ public class SQLDataStore implements IDataStore {
             for (org.bukkit.OfflinePlayer player : Bukkit.getBannedPlayers()) {
                 if (player != null && player.getUniqueId() != null) banned.add(player.getUniqueId());
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return;
         }
         // PlotDeleteEvent is fired by removeAllPlots on the calling thread.
@@ -1616,7 +1616,7 @@ public class SQLDataStore implements IDataStore {
     private boolean onTickThread() {
         try {
             return Bukkit.isPrimaryThread();
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return true;
         }
     }
@@ -1755,7 +1755,7 @@ public class SQLDataStore implements IDataStore {
                     plugin.blockChanges().logChange(location, before, block.getBlockData());
                 }
                 acknowledgeWildernessRevert(row.id());
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 wildernessRevertsInFlight.remove(row.id());
                 log.warn("log_storage_wild_restore_failed", "Wilderness restoration failed at "
                         + "{WORLD} {X},{Y},{Z}: {ERROR}", error,
@@ -1936,7 +1936,7 @@ public class SQLDataStore implements IDataStore {
             flushPending(5000L);
 
             // Final sync save-all (belt + suspenders)
-            try { saveSync(); } catch (Throwable t) {
+            try { saveSync(); } catch (Exception t) {
                 log.severe("log_storage_final_save_failed", "Final SQL save during shutdown failed: {ERROR}",
                     t, "ERROR", String.valueOf(t));
             }
@@ -1947,12 +1947,12 @@ public class SQLDataStore implements IDataStore {
                 Thread.currentThread().interrupt();
             }
 
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.severe("log_storage_shutdown_failed", "SQL data store shutdown failed: {ERROR}",
                 t, "ERROR", String.valueOf(t));
         } finally {
             if (hikari != null && !hikari.isClosed()) {
-                try { hikari.close(); } catch (Throwable t) {
+                try { hikari.close(); } catch (Exception t) {
                     log.warn("log_storage_pool_close_failed", "Failed to close connection pool: {ERROR}", t);
                 }
             }
@@ -1963,7 +1963,7 @@ public class SQLDataStore implements IDataStore {
         try {
             log.warn("log_storage_db_job_failed", "Background DB job failed ({PHASE}): {ERROR}",
                 t, "PHASE", phase, "ERROR", String.valueOf(t));
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             // Logger unavailable; nothing else we can do.
         }
     }

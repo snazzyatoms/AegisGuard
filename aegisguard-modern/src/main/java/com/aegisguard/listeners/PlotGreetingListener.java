@@ -118,7 +118,7 @@ public class PlotGreetingListener implements Listener {
                 PlayerNotificationSettings s = plugin.getNotificationManager().getSettings(uuid);
                 if (s != null) return s;
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         // Fallback: read config directly (keeps compatibility)
         String base = "player_notifications.players." + uuid;

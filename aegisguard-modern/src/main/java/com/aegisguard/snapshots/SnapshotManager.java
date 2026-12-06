@@ -78,7 +78,7 @@ public class SnapshotManager {
         try {
             Class.forName("com.sk89q.worldedit.WorldEdit", false, plugin.getClass().getClassLoader());
             worldEditPresent = true;
-        } catch (Throwable unavailable) {
+        } catch (Exception | LinkageError unavailable) {
             worldEditPresent = false;
         }
         if ("native".equals(engine)) {
@@ -474,7 +474,7 @@ public class SnapshotManager {
                             current != null && liveWorld != null && buildWorld != null, safe,
                             destinationSafe, detail));
                 });
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.completeExceptionally(error);
             }
         });
@@ -504,7 +504,7 @@ public class SnapshotManager {
                 if (!region.accepted()) finishBeforeMutation(operation, future,
                         RestoreStatus.SCHEDULER_REJECTED,
                         "Region scheduler rejected rescue capture: " + region);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 finishBeforeMutation(operation, future, RestoreStatus.FAILED,
                         "Rescue dispatch failed: " + message(error));
             }
@@ -584,7 +584,7 @@ public class SnapshotManager {
                     }
                 });
             });
-        } catch (Throwable error) {
+        } catch (Exception error) {
             finishBeforeMutation(operation, future, RestoreStatus.FAILED, message(error));
         }
     }
@@ -609,7 +609,7 @@ public class SnapshotManager {
                 if (!region.accepted()) finishBeforeMutation(operation, future,
                         RestoreStatus.SCHEDULER_REJECTED,
                         "Region scheduler rejected data restore: " + region);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 finishBeforeMutation(operation, future, RestoreStatus.FAILED,
                         "Data dispatch failed: " + message(error));
             }
@@ -710,7 +710,7 @@ public class SnapshotManager {
                 }
                 prepareTrackedBuildRestore(snapshot, operation, future);
                     });
-        } catch (Throwable error) {
+        } catch (Exception error) {
             finishAfterMutation(operation, future, null, message(error));
         } finally {
             if (auctionLocked && auctions != null) auctions.unlockPlot(plotId);
@@ -1013,7 +1013,7 @@ public class SnapshotManager {
             try {
                 operationStore.save(restoreOperations.values());
                 future.complete(null);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 future.completeExceptionally(error);
             }
         });
@@ -1028,7 +1028,7 @@ public class SnapshotManager {
             try {
                 save();
                 future.complete(null);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 future.completeExceptionally(error);
             }
         });
@@ -1044,7 +1044,7 @@ public class SnapshotManager {
             try {
                 plugin.store().savePlotSync(plot);
                 future.complete(null);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 future.completeExceptionally(error);
             }
         });
@@ -1064,7 +1064,7 @@ public class SnapshotManager {
             try {
                 plugin.territoryLife().save();
                 future.complete(null);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 future.completeExceptionally(error);
             }
         });
@@ -1415,7 +1415,7 @@ public class SnapshotManager {
                     UUID triggeredBy = null;
                     String actorStr = data.getString(path + ".triggeredBy", "");
                     if (!actorStr.isEmpty()) {
-                        try { triggeredBy = UUID.fromString(actorStr); } catch (Throwable ignored) {}
+                        try { triggeredBy = UUID.fromString(actorStr); } catch (Exception ignored) {}
                     }
                     
                     Map<String, Boolean> flags = new HashMap<>();
@@ -1688,7 +1688,7 @@ public class SnapshotManager {
     private boolean shouldOverwriteRoles() {
         try {
             return plugin.cfg() != null && !plugin.cfg().raw().getBoolean("snapshots.restore.protect_roles", true);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return false;
         }
     }

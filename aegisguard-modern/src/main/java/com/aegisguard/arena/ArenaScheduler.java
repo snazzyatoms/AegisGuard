@@ -106,7 +106,7 @@ public final class ArenaScheduler {
             return Bukkit.getGlobalRegionScheduler() != null
                     && Bukkit.getRegionScheduler() != null
                     && Bukkit.getAsyncScheduler() != null;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return false;
         }
     }

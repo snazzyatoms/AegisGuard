@@ -1099,7 +1099,7 @@ public final class ArenaService {
                             && !part.isSnapshotRestored()) {
                         inventoryService.restoreFromFile(player, part.getSnapshotPath());
                     }
-                } catch (Throwable ignored) {}
+                } catch (Exception ignored) {}
                 run.getParticipants().remove(playerId);
                 playerToRun.remove(playerId, runId);
             }
@@ -1158,7 +1158,7 @@ public final class ArenaService {
         if (!any && hudTicker != null) {
             synchronized (hudTickerLock) {
                 if (hudTicker != null) {
-                    try { plugin.scheduler().cancel(hudTicker); } catch (Throwable ignored) { }
+                    try { plugin.scheduler().cancel(hudTicker); } catch (Exception ignored) { }
                     hudTicker = null;
                 }
             }
@@ -1203,7 +1203,7 @@ public final class ArenaService {
         if (!any && lobbyTicker != null) {
             synchronized (lobbyTickerLock) {
                 if (lobbyTicker != null) {
-                    try { plugin.scheduler().cancel(lobbyTicker); } catch (Throwable ignored) { }
+                    try { plugin.scheduler().cancel(lobbyTicker); } catch (Exception ignored) { }
                     lobbyTicker = null;
                 }
             }
@@ -1483,7 +1483,7 @@ public final class ArenaService {
                     }
                     applyHealthScale(living, healthMult);
                     run.getActiveMobIds().add(living.getUniqueId());
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     log.warn("log_arena_mob_spawn_failed", "Failed to spawn wave mob #{INDEX} for run {RUN}",
                             t, "INDEX", String.valueOf(index), "RUN", String.valueOf(run.getRunId()));
                 }
@@ -1531,7 +1531,7 @@ public final class ArenaService {
             double next = Math.max(1.0D, max.getBaseValue() * mult);
             max.setBaseValue(next);
             living.setHealth(Math.min(next, max.getValue()));
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             // Attribute API variance across versions
         }
     }
@@ -1850,14 +1850,14 @@ public final class ArenaService {
         // Dedicated arena world: sweep stray entities/items off the floor plot.
         try {
             if (plugin.arenaWorld() != null) plugin.arenaWorld().cleanupFloor(run, def);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_arena_floor_cleanup_skipped", "floor cleanup skipped: {ERROR}", t);
         }
 
         // Instanced floor: wipe the pasted region + free the slot.
         try {
             if (plugin.arenaSchematics() != null) plugin.arenaSchematics().releaseInstance(run);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_arena_instance_release_skipped", "instance release skipped: {ERROR}", t);
         }
 
@@ -2425,7 +2425,7 @@ public final class ArenaService {
             AttributeInstance max = player.getAttribute(Attribute.GENERIC_MAX_HEALTH);
             double maxHp = max == null ? 20.0D : max.getValue();
             player.setHealth(Math.min(maxHp, Math.max(1.0D, player.getHealth())));
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             // Paper version variance
         }
         if (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE) {

@@ -1200,7 +1200,7 @@ public final class BeaconGUI {
             Enchantment ench = Enchantment.getByName("UNBREAKING");
             if (ench == null) ench = Enchantment.getByName("DURABILITY");
             if (ench != null) meta.addEnchant(ench, 1, true);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         item.setItemMeta(meta);
     }

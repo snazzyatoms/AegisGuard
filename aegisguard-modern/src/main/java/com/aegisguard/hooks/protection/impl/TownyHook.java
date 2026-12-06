@@ -54,7 +54,7 @@ public class TownyHook implements ProtectionHook {
 
             isWilderness = apiClass.getMethod("isWilderness", Location.class);
             active = true;
-        } catch (Throwable t) {
+        } catch (Exception | LinkageError t) {
             active = false;
         }
     }
@@ -67,7 +67,7 @@ public class TownyHook implements ProtectionHook {
             boolean wilderness = (boolean) isWilderness.invoke(api, location);
             // If NOT wilderness, Towny considers it managed by Town/Plot rules.
             return !wilderness;
-        } catch (Throwable t) {
+        } catch (Exception | LinkageError t) {
             return false;
         }
     }

@@ -331,11 +331,7 @@ public final class LevelingGUI {
                 }
             }
             plugin.store().savePlot(plot);
-            if (type == CurrencyType.VAULT) {
-                Payouts.payOrQueue(plugin, player.getUniqueId(), cost, "Ascension rollback");
-            } else {
-                plugin.eco().deposit(player, cost, type);
-            }
+            Payouts.payOrQueue(plugin, player.getUniqueId(), cost, type, "Ascension rollback");
             plugin.getLogger().severe("Ascension transaction rolled back for " + player.getName() + ": " + error.getMessage());
             send(player, "ascension_transaction_rollback", "&cAscension could not complete. Your payment was returned.", Vars.of());
             plugin.effects().playError(player);

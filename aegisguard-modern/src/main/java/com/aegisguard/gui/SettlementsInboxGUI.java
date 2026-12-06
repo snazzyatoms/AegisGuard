@@ -1,7 +1,6 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.AegisGuard;
-import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -66,7 +65,7 @@ public class SettlementsInboxGUI {
                         .replace("{PLAYER}", name == null ? s.playerId().toString() : name)));
             }
             inv.setItem(i, GUIManager.createItem(Material.GOLD_INGOT,
-                    "&6" + plugin.eco().format(s.amount(), CurrencyType.VAULT), lore));
+                    "&6" + plugin.eco().format(s.amount(), s.type()), lore));
         }
         inv.setItem(45, GUIManager.createItem(Material.EMERALD,
                 tr(player, adminView ? "settlements_retry_all_name" : "settlements_retry_name",

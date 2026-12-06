@@ -1580,7 +1580,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             int z2 = Math.max(current.getZ2(), adjacent.getZ2());
             adjacent.getZones().clear();
             current.getZones().addAll(transferredZones);
-            plugin.store().removePlot(adjacent.getOwner(), adjacent.getPlotId());
+            com.aegisguard.territory.PlotDeletionService.Result removed = plugin.plotDeletion()
+                    .delete(adjacent, com.aegisguard.territory.PlotDeletionService.DeletionReason.MERGE,
+                            player.getUniqueId());
+            if (!removed.removed()) throw new IllegalStateException("removePlot failed", removed.error());
             plugin.store().updatePlotBounds(current, x1, z1, x2, z2);
             if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
             plugin.territoryLife().logKey(current.getPlotId(), player.getUniqueId(), "SERVER_ZONE_MERGE",

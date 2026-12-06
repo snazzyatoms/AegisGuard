@@ -3,6 +3,7 @@ package com.aegisguard.listeners;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.hooks.DiscordWebhook;
 import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.territory.PlotDeletionService;
 import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -79,7 +80,7 @@ public class BannedPlayerListener implements Listener {
         } catch (Throwable ignored) {
             return;
         }
-        int count = BannedPlotSweeper.sweep(ids, plugin.store(), this::onGlobalRegion);
+        int count = BannedPlotSweeper.sweep(ids, plugin.store(), this::deletePlot, this::onGlobalRegion);
         if (count <= 0 || plugin.console() == null) return;
         plugin.console().info("log_banned_plots_removed",
                 "Auto-removed {COUNT} plots belonging to {PLAYER}",
@@ -94,7 +95,7 @@ public class BannedPlayerListener implements Listener {
     private void processBanWipe(UUID uuid, String name) {
         if (!wipeEnabled() || uuid == null || plugin.store() == null) return;
 
-        int count = BannedPlotSweeper.sweep(List.of(uuid), plugin.store(), this::onGlobalRegion);
+        int count = BannedPlotSweeper.sweep(List.of(uuid), plugin.store(), this::deletePlot, this::onGlobalRegion);
         if (count <= 0) return;
 
         Runnable notify = () -> notifyBanWipe(name, count);
@@ -105,6 +106,18 @@ public class BannedPlayerListener implements Listener {
 
     private boolean wipeEnabled() {
         return plugin.cfg() != null && plugin.cfg().autoRemoveBannedPlots();
+    }
+
+    /** Every ban-wipe removal goes through the deletion service (#127). */
+    private void deletePlot(com.aegisguard.data.Plot plot) {
+        if (plot == null) return;
+        PlotDeletionService deletion = plugin.plotDeletion();
+        if (deletion != null) {
+            deletion.delete(plot, PlotDeletionService.DeletionReason.BAN_WIPE, plot.getOwner());
+        } else if (plugin.getLogger() != null) {
+            plugin.getLogger().warning("[AegisGuard] Ban wipe could not delete plot " + plot.getPlotId()
+                    + ": deletion service unavailable");
+        }
     }
 
     /**

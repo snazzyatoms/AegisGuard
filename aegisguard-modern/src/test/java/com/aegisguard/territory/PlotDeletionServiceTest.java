@@ -1,0 +1,168 @@
+package com.aegisguard.territory;
+
+import com.aegisguard.AegisGuard;
+import com.aegisguard.claimblocks.ClaimBlockManager;
+import com.aegisguard.config.AGConfig;
+import com.aegisguard.data.IDataStore;
+import com.aegisguard.data.Plot;
+import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.territory.PlotDeletionService.DeletionReason;
+import com.aegisguard.territory.PlotDeletionService.Result;
+import com.aegisguard.util.ConsoleMessages;
+import org.bukkit.Bukkit;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * #127 — every deletion path routes through {@link PlotDeletionService}: one
+ * call into the store, contained failures, and the reason table deciding
+ * post-steps.
+ */
+class PlotDeletionServiceTest {
+
+    private AegisGuard plugin;
+    private IDataStore store;
+    private AegisScheduler scheduler;
+    private ConsoleMessages console;
+    private ClaimBlockManager claimBlocks;
+    private YamlConfiguration config;
+    private PlotDeletionService service;
+
+    private UUID owner;
+    private Plot plot;
+
+    @BeforeEach
+    void setUp() {
+        plugin = mock(AegisGuard.class);
+        store = mock(IDataStore.class);
+        scheduler = mock(AegisScheduler.class);
+        console = mock(ConsoleMessages.class);
+        claimBlocks = mock(ClaimBlockManager.class);
+        AGConfig cfg = mock(AGConfig.class);
+        config = new YamlConfiguration();
+        config.set("claim_blocks.enabled", true);
+        when(cfg.raw()).thenReturn(config);
+        when(plugin.store()).thenReturn(store);
+        when(plugin.scheduler()).thenReturn(scheduler);
+        when(plugin.console()).thenReturn(console);
+        when(plugin.cfg()).thenReturn(cfg);
+        when(plugin.claimBlocks()).thenReturn(claimBlocks);
+        service = new PlotDeletionService(plugin);
+
+        owner = UUID.randomUUID();
+        plot = new Plot(UUID.randomUUID(), owner, "Owner", "world", 0, 0, 16, 16);
+    }
+
+    @Test
+    void deleteCallsStoreRemoveOnceWithOwnerAndIdForEveryReason() {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            for (DeletionReason reason : DeletionReason.values()) {
+                reset(store);
+                Result result = service.delete(plot, reason, owner);
+                assertTrue(result.removed(), reason + " should remove");
+                verify(store, times(1)).removePlot(owner, plot.getPlotId());
+            }
+        }
+    }
+
+    @Test
+    void storeExceptionIsContainedAndReported() {
+        RuntimeException boom = new RuntimeException("yml write failed");
+        doThrow(boom).when(store).removePlot(any(), any());
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            Result result = service.delete(plot, DeletionReason.STAFF, owner);
+            assertFalse(result.removed());
+            assertSame(boom, result.error());
+        }
+        verify(console, times(1)).warning(eq("log_plot_delete_failed"), anyString(),
+                any(String[].class));
+    }
+
+    @Test
+    void unclaimInvalidatesOwnerClaimBlocksAndOtherReasonsDoNot() {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            service.delete(plot, DeletionReason.UNCLAIM, owner);
+            verify(claimBlocks, times(1)).invalidateOwnerCache(owner);
+            reset(claimBlocks);
+            for (DeletionReason reason : DeletionReason.values()) {
+                if (reason == DeletionReason.UNCLAIM) continue;
+                service.delete(plot, reason, owner);
+            }
+            verify(claimBlocks, never()).invalidateOwnerCache(any());
+        }
+    }
+
+    @Test
+    void serverZoneUnclaimNeverInvalidatesClaimBlocks() {
+        Plot zone = new Plot(UUID.randomUUID(), Plot.SERVER_OWNER_UUID, "Server", "world", 0, 0, 16, 16);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            service.delete(zone, DeletionReason.UNCLAIM, owner);
+            verify(claimBlocks, never()).invalidateOwnerCache(any());
+        }
+    }
+
+    @Test
+    void offTickThreadHopsToGlobalRegion() {
+        List<Runnable> hopped = new ArrayList<>();
+        when(scheduler.isAccepting()).thenReturn(true);
+        when(scheduler.isFolia()).thenReturn(false);
+        when(scheduler.runGlobal(any())).thenAnswer(inv -> {
+            hopped.add(inv.getArgument(0));
+            return null;
+        });
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(false);
+            Result result = service.delete(plot, DeletionReason.UPKEEP, null);
+            assertTrue(result.removed(), "hop reports optimistically");
+            assertNull(result.error());
+            assertEquals(1, hopped.size(), "delete must hop to the global region");
+            verify(store, never()).removePlot(any(), any());
+            hopped.get(0).run();
+            verify(store, times(1)).removePlot(owner, plot.getPlotId());
+        }
+    }
+
+    @Test
+    void deleteAllOwnedByRemovesEveryPlotOfTheOwnerAndNoOthers() {
+        UUID stranger = UUID.randomUUID();
+        Plot mine1 = new Plot(UUID.randomUUID(), owner, "Owner", "world", 0, 0, 16, 16);
+        Plot mine2 = new Plot(UUID.randomUUID(), owner, "Owner", "world", 32, 32, 48, 48);
+        Plot theirs = new Plot(UUID.randomUUID(), stranger, "Other", "world", 64, 64, 80, 80);
+        when(store.getAllPlots()).thenReturn(List.of(mine1, mine2, theirs));
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            int removed = service.deleteAllOwnedBy(owner, DeletionReason.BAN_WIPE, null);
+            assertEquals(2, removed);
+            verify(store).removePlot(owner, mine1.getPlotId());
+            verify(store).removePlot(owner, mine2.getPlotId());
+            verify(store, never()).removePlot(eq(stranger), any());
+        }
+    }
+}

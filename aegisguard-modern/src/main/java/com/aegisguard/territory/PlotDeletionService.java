@@ -1,0 +1,138 @@
+package com.aegisguard.territory;
+
+import com.aegisguard.AegisGuard;
+import com.aegisguard.data.Plot;
+import com.aegisguard.scheduler.AegisScheduler;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * The only entry point allowed to delete a plot. Escrow, renters, beacons,
+ * caravans, expansions and the audit log all hang off {@code PlotDeleteEvent},
+ * so every deletion comes through here: the right thread, one logged failure
+ * path, and the per-reason post-steps in one table (#127).
+ */
+public final class PlotDeletionService {
+
+    /**
+     * Why a plot is being deleted. The single place a reason opts into extra
+     * work — today only {@link #UNCLAIM} recalculates the owner's claim blocks,
+     * matching the post-step {@code SelectionService} used to carry inline.
+     */
+    public enum DeletionReason {
+        UNCLAIM(true),
+        STAFF(false),
+        UPKEEP(false),
+        BAN_WIPE(false),
+        MERGE(false),
+        ARENA_STAGING(false);
+
+        private final boolean invalidateOwnerClaimBlocks;
+
+        DeletionReason(boolean invalidateOwnerClaimBlocks) {
+            this.invalidateOwnerClaimBlocks = invalidateOwnerClaimBlocks;
+        }
+
+        public boolean invalidateOwnerClaimBlocks() {
+            return invalidateOwnerClaimBlocks;
+        }
+    }
+
+    /** Outcome of a delete attempt; {@code error} carries the store failure when {@code removed} is false. */
+    public record Result(boolean removed, @Nullable Throwable error) {
+        static final Result OK = new Result(true, null);
+        static final Result SKIPPED = new Result(false, null);
+    }
+
+    private final AegisGuard plugin;
+
+    public PlotDeletionService(AegisGuard plugin) {
+        this.plugin = plugin;
+    }
+
+    /**
+     * Deletes {@code plot} for {@code reason}. Callers already on a legal tick
+     * thread (every current call site) run inline; anything else hops to the
+     * global region because {@code removePlot} fires {@code PlotDeleteEvent}
+     * synchronously, and the hop reports {@link Result#OK} optimistically —
+     * its failure is logged where it runs.
+     *
+     * @param actor who initiated the deletion, for future audit wiring; may be null
+     */
+    public Result delete(@Nullable Plot plot, @Nullable DeletionReason reason, @Nullable UUID actor) {
+        if (plot == null || reason == null) return Result.SKIPPED;
+        if (!onLegalThread(plot)) {
+            AegisScheduler scheduler = plugin.scheduler();
+            if (scheduler != null && scheduler.isAccepting()) {
+                scheduler.runGlobal(() -> deleteNow(plot, reason));
+                return Result.OK;
+            }
+            // No scheduler to hop with (shutdown, unit tests) — attempt inline
+            // exactly as the old call sites did.
+        }
+        return deleteNow(plot, reason);
+    }
+
+    /** Deletes every plot owned by {@code owner} (ban wipe). Returns the count removed. */
+    public int deleteAllOwnedBy(@Nullable UUID owner, DeletionReason reason, @Nullable UUID actor) {
+        if (owner == null || plugin.store() == null) return 0;
+        int removed = 0;
+        for (Plot plot : List.copyOf(plugin.store().getAllPlots())) {
+            if (plot != null && owner.equals(plot.getOwner()) && delete(plot, reason, actor).removed()) {
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    private Result deleteNow(Plot plot, DeletionReason reason) {
+        if (plugin.store() == null) return Result.SKIPPED;
+        try {
+            plugin.store().removePlot(plot.getOwner(), plot.getPlotId());
+        } catch (Throwable t) {
+            String error = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
+            if (plugin.console() != null) {
+                plugin.console().warning("log_plot_delete_failed",
+                        "[AegisGuard] Plot deletion failed for {PLOT} ({REASON}): {ERROR}",
+                        "PLOT", String.valueOf(plot.getPlotId()),
+                        "REASON", reason.name(),
+                        "ERROR", error);
+            } else if (plugin.getLogger() != null) {
+                plugin.getLogger().warning("[AegisGuard] Plot deletion failed for "
+                        + plot.getPlotId() + " (" + reason + "): " + error);
+            }
+            return new Result(false, t);
+        }
+        if (reason.invalidateOwnerClaimBlocks()
+                && !plot.isServerZone()
+                && plugin.cfg() != null
+                && plugin.cfg().raw().getBoolean("claim_blocks.enabled", true)
+                && plugin.claimBlocks() != null) {
+            plugin.claimBlocks().invalidateOwnerCache(plot.getOwner());
+        }
+        return Result.OK;
+    }
+
+    private boolean onLegalThread(Plot plot) {
+        try {
+            if (Bukkit.isPrimaryThread()) return true;
+        } catch (Throwable ignored) {
+            // No server registered (unit tests) — treat as off the tick thread.
+        }
+        AegisScheduler scheduler = plugin.scheduler();
+        if (scheduler == null || !scheduler.isFolia()) return false;
+        World world;
+        try {
+            world = plot.getWorldName() == null ? null : Bukkit.getWorld(plot.getWorldName());
+        } catch (Throwable ignored) {
+            return false;
+        }
+        if (world == null) return false;
+        return scheduler.owns(new Location(world, plot.getX1(), 64, plot.getZ1()));
+    }
+}

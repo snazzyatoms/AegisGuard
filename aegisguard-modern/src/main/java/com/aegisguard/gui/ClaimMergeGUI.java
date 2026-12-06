@@ -298,7 +298,10 @@ public class ClaimMergeGUI {
             if (plugin.beacons() != null) {
                 movedBeacons = plugin.beacons().reassignPlot(other.getPlotId(), base.getPlotId());
             }
-            plugin.store().removePlot(other.getOwner(), other.getPlotId());
+            com.aegisguard.territory.PlotDeletionService.Result removed = plugin.plotDeletion()
+                    .delete(other, com.aegisguard.territory.PlotDeletionService.DeletionReason.MERGE,
+                            player.getUniqueId());
+            if (!removed.removed()) throw new IllegalStateException("removePlot failed", removed.error());
             plugin.store().updatePlotBounds(base, check.bounds().x1(), check.bounds().z1(),
                     check.bounds().x2(), check.bounds().z2());
             if (plugin.beacons() != null) {

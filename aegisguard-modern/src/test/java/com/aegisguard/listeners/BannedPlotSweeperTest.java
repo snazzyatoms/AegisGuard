@@ -61,7 +61,7 @@ class BannedPlotSweeperTest {
 
     @Test
     void bannedOwnersAreRemovedOnlyInsideTheGlobalRegionTask() {
-        int scheduled = BannedPlotSweeper.sweep(List.of(banned), store, globalRegion::add);
+        int scheduled = BannedPlotSweeper.sweep(List.of(banned), store, p -> store.removePlot(p.getOwner(), p.getPlotId()), globalRegion::add);
 
         assertEquals(1, scheduled);
         assertEquals(1, globalRegion.size());
@@ -78,12 +78,12 @@ class BannedPlotSweeperTest {
 
     @Test
     void secondSweepAfterTheTaskRunsRemovesNothing() {
-        BannedPlotSweeper.sweep(List.of(banned), store, globalRegion::add);
+        BannedPlotSweeper.sweep(List.of(banned), store, p -> store.removePlot(p.getOwner(), p.getPlotId()), globalRegion::add);
         assertEquals(1, globalRegion.size());
         globalRegion.get(0).run();
 
         globalRegion.clear();
-        int again = BannedPlotSweeper.sweep(List.of(banned), store, globalRegion::add);
+        int again = BannedPlotSweeper.sweep(List.of(banned), store, p -> store.removePlot(p.getOwner(), p.getPlotId()), globalRegion::add);
 
         assertEquals(0, again);
         assertTrue(globalRegion.isEmpty());
@@ -93,7 +93,7 @@ class BannedPlotSweeperTest {
 
     @Test
     void emptyBanListDoesNothing() {
-        int scheduled = BannedPlotSweeper.sweep(List.of(), store, globalRegion::add);
+        int scheduled = BannedPlotSweeper.sweep(List.of(), store, p -> store.removePlot(p.getOwner(), p.getPlotId()), globalRegion::add);
 
         assertEquals(0, scheduled);
         assertTrue(globalRegion.isEmpty());

@@ -56,6 +56,7 @@ class BannedPlayerListenerTest {
         when(plugin.cfg()).thenReturn(config);
         when(plugin.store()).thenReturn(store);
         when(plugin.scheduler()).thenReturn(scheduler);
+        when(plugin.plotDeletion()).thenReturn(new com.aegisguard.territory.PlotDeletionService(plugin));
         when(config.autoRemoveBannedPlots()).thenReturn(true);
         when(store.getPlots(any())).thenReturn(List.of());
         when(store.getPlots(playerId)).thenReturn(List.of(plot));

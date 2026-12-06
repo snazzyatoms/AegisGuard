@@ -316,11 +316,9 @@ public class AdminPlotListGUI {
 
         if (GuiClicks.destructive(e)) {
             plugin.runMain(player, () -> {
-                try {
-                    plugin.store().removePlot(plot.getOwner(), plot.getPlotId());
-                } catch (Throwable t) {
-                    plugin.getLogger().warning("[AdminPlotListGUI] removePlot failed: " + t.getMessage());
-                }
+                plugin.plotDeletion().delete(plot,
+                        com.aegisguard.territory.PlotDeletionService.DeletionReason.STAFF,
+                        player.getUniqueId());
                 plugin.msg().send(player, "admin_plot_deleted", Vars.of("PLAYER", plot.getOwnerName()));
                 plugin.effects().playUnclaim(player);
                 openFiltered(player, holder.getOwnerFilter(), holder.getOwnerName(), currentPage);

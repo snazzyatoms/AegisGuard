@@ -36,6 +36,8 @@ When a change touches Guest Pass expiry and revocation, Emergency Lockdown, Audi
 - Preserve existing plot ownership, roles, rentals, markets, and progression unless a change is explicitly documented as a migration.
 - Keep new gameplay behaviour opt-in or non-disruptive by default.
 - Add or update tests for every behaviour change.
+- Every bug fix ships with a behavioral regression test named after the issue (`issueNNNShortName`) that fails before the fix and passes after it.
+- Write tests that exercise the code's behavior — `src/test` sources named `*ContractTest` that grep class source for strings are only for resource/config linting (lang parity, key coverage). Prefer pure JUnit against pure-rule classes; when Bukkit objects are unavoidable, mock them via Mockito and the `com.aegisguard.testkit` doubles (`TestPlugin.create()`, `FakeDataStore`, `ImmediateScheduler`, `FakeEconomy`) rather than pinning source text.
 - Keep all language packs and GUI navigation in parity.
 - Recurring `start*Task` methods on `AegisGuard` only wire and schedule classes in `com.aegisguard.tasks` — put collection, eviction, charging, and notification logic in the task class (or a service), never inline in the scheduled lambda. `ArchitectureRulesTest` enforces this.
 - Use clear, focused commits and describe player-facing changes in the pull request.

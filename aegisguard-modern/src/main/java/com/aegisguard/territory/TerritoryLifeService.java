@@ -2,6 +2,7 @@ package com.aegisguard.territory;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.economy.Payouts;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.api.events.PlotDeleteEvent;
@@ -94,7 +95,11 @@ public final class TerritoryLifeService implements Listener {
         public void markReminderSent() { reminderSent = true; }
     }
 
-    public record PendingSettlement(UUID playerId, double amount, String reason, long createdAt) {}
+    public record PendingSettlement(UUID playerId, double amount, String reason, long createdAt, CurrencyType type) {
+        public PendingSettlement(UUID playerId, double amount, String reason, long createdAt) {
+            this(playerId, amount, reason, createdAt, CurrencyType.VAULT);
+        }
+    }
 
     public static final class DiscoveryMeta {
         private String category = "other";
@@ -225,7 +230,8 @@ public final class TerritoryLifeService implements Listener {
                 UUID playerId = uuid(string(raw.get("player")));
                 double amount = decimal(raw.get("amount"));
                 if (playerId == null || !Double.isFinite(amount) || amount <= 0.0D) continue;
-                settlements.add(new PendingSettlement(playerId, amount, string(raw.get("reason")), number(raw.get("time"))));
+                settlements.add(new PendingSettlement(playerId, amount, string(raw.get("reason")),
+                        number(raw.get("time")), currencyType(raw.get("type"))));
             }
 
             ConfigurationSection zoneDepositSection = yaml.getConfigurationSection("zone-deposits");
@@ -296,6 +302,7 @@ public final class TerritoryLifeService implements Listener {
                 row.put("amount", settlement.amount());
                 row.put("reason", settlement.reason());
                 row.put("time", settlement.createdAt());
+                row.put("type", settlement.type().name());
                 settlementRows.add(row);
             }
             yaml.set("pending-settlements", settlementRows);
@@ -620,9 +627,14 @@ public final class TerritoryLifeService implements Listener {
     }
 
     public void addSettlement(UUID playerId, double amount, String reason) {
+        addSettlement(playerId, amount, reason, CurrencyType.VAULT);
+    }
+
+    public void addSettlement(UUID playerId, double amount, String reason, CurrencyType type) {
         if (playerId == null || !Double.isFinite(amount) || amount <= 0.0D) return;
         synchronized (ioLock) {
-            settlements.add(new PendingSettlement(playerId, amount, safe(reason), System.currentTimeMillis()));
+            settlements.add(new PendingSettlement(playerId, amount, safe(reason), System.currentTimeMillis(),
+                    type == null ? CurrencyType.VAULT : type));
             dirty = true;
         }
         plugin.console().warning("log_settlement_queued",
@@ -646,22 +658,51 @@ public final class TerritoryLifeService implements Listener {
     }
 
     private int retrySettlements(UUID playerId) {
-        if (plugin.vault() == null) return 0;
         int settled = 0;
+        List<Runnable> deliveries = new ArrayList<>();
         synchronized (ioLock) {
             var iterator = settlements.iterator();
             while (iterator.hasNext()) {
                 PendingSettlement settlement = iterator.next();
                 if (playerId != null && !playerId.equals(settlement.playerId())) continue;
-                if (plugin.vault().deposit(Bukkit.getOfflinePlayer(settlement.playerId()), settlement.amount())) {
-                    iterator.remove();
-                    settled++;
-                    queueNotice(settlement.playerId(), settlementDeliveredNotice(settlement));
-                    dirty = true;
+                if (settlement.type() == CurrencyType.VAULT) {
+                    if (plugin.vault() != null && plugin.vault().deposit(
+                            Bukkit.getOfflinePlayer(settlement.playerId()), settlement.amount())) {
+                        iterator.remove();
+                        settled++;
+                        queueNotice(settlement.playerId(), settlementDeliveredNotice(settlement));
+                        dirty = true;
+                    }
+                    continue;
                 }
+                // Non-Vault currencies mutate the player (XP, items) and must
+                // run on the recipient's region thread; on Folia this retry can
+                // arrive from a global task. The entry is claimed here and
+                // re-queued if the entity-thread deposit fails, so concurrent
+                // retries cannot pay it twice.
+                Player online = Bukkit.getPlayer(settlement.playerId());
+                if (online == null || plugin.eco() == null) continue;
+                iterator.remove();
+                settled++;
+                dirty = true;
+                deliveries.add(() -> deliverOnEntityThread(online, settlement));
             }
         }
+        for (Runnable delivery : deliveries) delivery.run();
         return settled;
+    }
+
+    private void deliverOnEntityThread(Player player, PendingSettlement settlement) {
+        plugin.runEntity(player, () -> {
+            boolean paid = plugin.eco() != null
+                    && plugin.eco().depositChecked(player, settlement.amount(), settlement.type());
+            if (paid) {
+                queueNotice(settlement.playerId(), settlementDeliveredNotice(settlement));
+                synchronized (ioLock) { dirty = true; }
+            } else {
+                synchronized (ioLock) { settlements.add(settlement); dirty = true; }
+            }
+        });
     }
 
     public List<PendingSettlement> settlements() {
@@ -669,7 +710,10 @@ public final class TerritoryLifeService implements Listener {
     }
 
     private String settlementDeliveredNotice(PendingSettlement settlement) {
-        String fallback = "&aA pending payment of &6" + settlement.amount() + " &ahas been delivered.";
+        String formatted = plugin.eco() != null
+                ? plugin.eco().format(settlement.amount(), settlement.type())
+                : String.valueOf(settlement.amount());
+        String fallback = "&aA pending payment of &6" + formatted + " &ahas been delivered.";
         Player online = Bukkit.getPlayer(settlement.playerId());
         if (online == null || plugin.codex() == null) return fallback;
         String localized = plugin.codex().tr(online, "settlement_delivered",
@@ -744,6 +788,8 @@ public final class TerritoryLifeService implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
+        // Non-Vault settlements can only deliver while the player is online.
+        retrySettlements(event.getPlayer().getUniqueId());
         List<String> pending = notices.remove(event.getPlayer().getUniqueId());
         if (pending == null || pending.isEmpty()) return;
         dirty = true;
@@ -907,6 +953,15 @@ public final class TerritoryLifeService implements Listener {
     private static long number(Object value) { return value instanceof Number number ? number.longValue() : 0L; }
     private static double decimal(Object value) { return value instanceof Number number ? number.doubleValue() : 0.0D; }
     private static String safe(String value) { return value == null || value.isBlank() ? "unknown" : value; }
+
+    private static CurrencyType currencyType(Object value) {
+        if (value == null) return CurrencyType.VAULT;
+        try {
+            return CurrencyType.valueOf(String.valueOf(value).trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return CurrencyType.VAULT;
+        }
+    }
     private static String normalizeCategory(String value) {
         String normalized = safe(value).toLowerCase(Locale.ROOT).replace(' ', '_');
         return normalized.matches("[a-z0-9_-]{1,24}") ? normalized : "other";

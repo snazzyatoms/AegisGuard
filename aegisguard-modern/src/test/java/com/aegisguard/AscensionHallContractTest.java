@@ -37,7 +37,7 @@ class AscensionHallContractTest {
         String source = Files.readString(JAVA_ROOT.resolve("gui/LevelingGUI.java"));
         assertTrue(source.contains("int oldX1 = plot.getX1()"));
         assertTrue(source.contains("updatePlotBounds(plot, oldX1, oldZ1, oldX2, oldZ2)"));
-        assertTrue(source.contains("plugin.eco().deposit(player, cost, type)"));
+        assertTrue(source.contains("Payouts.payOrQueue(plugin, player.getUniqueId(), cost, type, \"Ascension rollback\")"));
         assertTrue(source.contains("ascension_transaction_rollback"));
     }
 

@@ -710,8 +710,12 @@ public class ExpansionRequestManager {
             return;
         }
 
-        if (onlinePlayer != null) {
-            plugin.eco().deposit(onlinePlayer, amount, type);
+        // Offline non-Vault refunds queue as settlements; they deliver on the
+        // next retry once the player is online again.
+        UUID id = onlinePlayer != null ? onlinePlayer.getUniqueId()
+                : requester == null ? null : requester.getUniqueId();
+        if (id != null) {
+            Payouts.payOrQueue(plugin, id, amount, type, "Expansion request refund");
         }
     }
 

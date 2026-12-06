@@ -1,5 +1,6 @@
 package com.aegisguard.hooks;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -9,7 +10,6 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * Foundation for Discord account linking.
@@ -22,6 +22,7 @@ import java.util.logging.Level;
 public final class DiscordLinkManager {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final boolean enabled;
     private final String storageMode;
     private final Map<UUID, String> uuidToDiscord = new ConcurrentHashMap<>();
@@ -30,6 +31,7 @@ public final class DiscordLinkManager {
 
     public DiscordLinkManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Discord");
         this.enabled = plugin.getConfig().getBoolean("hooks.discord.linking.enabled", false);
         this.storageMode = plugin.getConfig().getString("hooks.discord.linking.storage", "playerdata");
         this.dataFile = new File(plugin.getDataFolder(), "discord_links.yml");
@@ -104,7 +106,7 @@ public final class DiscordLinkManager {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "Failed to load Discord links", e);
+            log.warn("log_discord_load_failed", "Failed to load Discord links: {ERROR}", e);
         }
     }
 
@@ -121,7 +123,7 @@ public final class DiscordLinkManager {
             }
             data.save(dataFile);
         } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Failed to save Discord links", e);
+            log.warn("log_discord_save_failed", "Failed to save Discord links: {ERROR}", e);
         }
     }
 }

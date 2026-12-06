@@ -1,5 +1,6 @@
 package com.aegisguard.hooks.protection;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.hooks.protection.impl.GriefDefenderHook;
 import com.aegisguard.hooks.protection.impl.GriefPreventionHook;
@@ -37,10 +38,12 @@ public class ProtectionHookManager {
     }
 
     private final AegisGuard plugin;
+    private final Log log;
     private final List<ProtectionHook> hooks = new ArrayList<>();
 
     public ProtectionHookManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Hooks");
     }
 
     public boolean isEnabled() {
@@ -74,7 +77,7 @@ public class ProtectionHookManager {
         hooks.clear();
 
         if (!isEnabled()) {
-            plugin.getLogger().info("Protection compatibility is disabled in config.");
+            log.info("log_hook_protection_disabled", "Protection compatibility is disabled in config.");
             return;
         }
 
@@ -99,7 +102,7 @@ public class ProtectionHookManager {
 
         hooks.sort(Comparator.comparingInt(ProtectionHook::priority).reversed());
 
-        plugin.getLogger().info("Protection compatibility hooks loaded: " + getActiveHookIds());
+        log.info("log_hook_protection_loaded", "Protection compatibility hooks loaded: {HOOKS}", "HOOKS", String.valueOf(getActiveHookIds()));
     }
 
     private ProtectionHook newHook(Class<? extends ProtectionHook> clazz, int priority) {
@@ -131,13 +134,12 @@ public class ProtectionHookManager {
         try {
             if (hook.isActive()) {
                 hooks.add(hook);
-                plugin.getLogger().info("Hooked into " + hook.id() + " (protection compatibility).");
+                log.info("log_hook_protection_hooked", "Hooked into {HOOK} (protection compatibility).", "HOOK", hook.id());
             } else {
-                plugin.getLogger().warning(hook.id() + " detected, but hook failed to initialize.");
+                log.warn("log_hook_init_failed", "{HOOK} detected, but hook failed to initialize.", "HOOK", hook.id());
             }
         } catch (Throwable error) {
-            plugin.getLogger().warning(hook.id() + " detected, but hook threw during initialization: "
-                    + error.getMessage());
+            log.warn("log_hook_init_threw", "{HOOK} detected, but hook threw during initialization: {ERROR}", error, "HOOK", hook.id());
         }
     }
 
@@ -167,17 +169,14 @@ public class ProtectionHookManager {
             try {
                 if (hook != null && hook.isActive() && hook.isProtectedElsewhere(loc)) {
                     if (isDebug()) {
-                        plugin.getLogger().info("External protection hit by " + hook.id()
-                                + " at " + loc.getWorld().getName() + " "
-                                + loc.getBlockX() + "," + loc.getBlockY() + "," + loc.getBlockZ());
+                        log.info("log_hook_external_hit", "External protection hit by {HOOK} at {WORLD} {X},{Y},{Z}", "HOOK", hook.id(), "WORLD", loc.getWorld().getName(), "X", String.valueOf(loc.getBlockX()), "Y", String.valueOf(loc.getBlockY()), "Z", String.valueOf(loc.getBlockZ()));
                     }
                     return hook.id();
                 }
             } catch (Throwable error) {
                 // Fine-level: an active hook throwing on every check would spam the
                 // console at warning level, but it should still be diagnosable.
-                plugin.getLogger().fine("Protection hook " + hook.id()
-                        + " threw during isProtectedElsewhere: " + error.getMessage());
+                log.fine("log_hook_check_threw", "Protection hook {HOOK} threw during isProtectedElsewhere: {ERROR}", error, "HOOK", hook.id());
             }
         }
         return null;
@@ -201,7 +200,7 @@ public class ProtectionHookManager {
         if (policy == OverlapPolicy.AEGIS_WINS) return false;
 
         if (isDebug()) {
-            plugin.getLogger().info("Yielding to external protection (" + blocker + ") for action=" + action);
+            log.info("log_hook_yield", "Yielding to external protection ({HOOK}) for action={ACTION}", "HOOK", blocker, "ACTION", String.valueOf(action));
         }
 
         // EXTERNAL_WINS and DENY_IF_CONFLICT both mean "AegisGuard does not interfere here".

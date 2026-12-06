@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.scheduler.AegisScheduler;
@@ -38,6 +39,7 @@ public final class AutomaticPlayerBackupService {
                               int skipped, int failed, double observedTps) { }
 
     private final AegisGuard plugin;
+    private final Log log;
     private final SnapshotManager snapshots;
     private final AutomaticBackupStateStore stateStore;
     private final Map<UUID, AutomaticBackupState> states = new ConcurrentHashMap<>();
@@ -49,6 +51,7 @@ public final class AutomaticPlayerBackupService {
 
     AutomaticPlayerBackupService(AegisGuard plugin, SnapshotManager snapshots) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Snapshots");
         this.snapshots = snapshots;
         this.stateStore = new AutomaticBackupStateStore(
                 new File(plugin.getDataFolder(), "automatic-player-backups.yml"));
@@ -84,7 +87,7 @@ public final class AutomaticPlayerBackupService {
         states.clear();
         states.putAll(stateStore.load());
         loaded = true;
-        plugin.getLogger().info("[Snapshots] Loaded automatic backup state for " + states.size() + " plot(s).");
+        log.info("log_autobackup_loaded", "Loaded automatic backup state for {COUNT} plot(s).", "COUNT", String.valueOf(states.size()));
     }
 
     public CompletableFuture<BatchResult> runBatch() {
@@ -341,8 +344,7 @@ public final class AutomaticPlayerBackupService {
     }
 
     private void fail(UUID plotId, CompletableFuture<Evaluation> result, Throwable error) {
-        plugin.getLogger().log(java.util.logging.Level.WARNING,
-                "Automatic backup failed for plot " + plotId, error);
+        log.warn("log_autobackup_failed", "Automatic backup failed for plot {PLOT}: {ERROR}", error, "PLOT", String.valueOf(plotId));
         finish(plotId, result, Evaluation.FAILED);
     }
 

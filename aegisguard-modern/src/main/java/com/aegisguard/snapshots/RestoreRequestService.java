@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
@@ -25,7 +26,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.logging.Level;
 
 /**
  * Staff-mode restore queue ({@code self_backup.restore_mode: staff}).
@@ -52,6 +52,7 @@ public final class RestoreRequestService {
     private static final int DECIDED_KEEP = 200;
 
     private final AegisGuard plugin;
+    private final Log log;
     private final RestoreRequestQueue queue = new RestoreRequestQueue();
     private final File file;
     private FileConfiguration data;
@@ -60,6 +61,7 @@ public final class RestoreRequestService {
 
     public RestoreRequestService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "RestoreQueue");
         this.file = new File(plugin.getDataFolder(), "restore-requests.yml");
     }
 
@@ -287,7 +289,7 @@ public final class RestoreRequestService {
                 file.createNewFile();
             }
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to create restore-requests.yml", e);
+            log.severe("log_restorereq_create_failed", "Failed to create restore-requests.yml: {ERROR}", e);
         }
         data = YamlConfiguration.loadConfiguration(file);
         List<RestoreRequest> disk = new ArrayList<>();
@@ -303,7 +305,7 @@ public final class RestoreRequestService {
                     RestoreRequest request = RestoreRequest.fromMap(id, values);
                     if (request != null) disk.add(request);
                 } catch (Exception ex) {
-                    plugin.getLogger().log(Level.WARNING, "Skipping invalid restore request: " + key, ex);
+                    log.warn("log_restorereq_invalid", "Skipping invalid restore request: {KEY}: {ERROR}", ex, "KEY", key);
                 }
             }
         }
@@ -326,7 +328,7 @@ public final class RestoreRequestService {
             data.save(file);
             dirty = false;
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to save restore-requests.yml", e);
+            log.severe("log_restorereq_save_failed", "Failed to save restore-requests.yml: {ERROR}", e);
         }
     }
 
@@ -440,15 +442,13 @@ public final class RestoreRequestService {
     private void refundRecorded(RestoreRequest request) {
         if (request == null || request.costCharged() <= 0.0D) return;
         if (plugin.vault() == null || !plugin.vault().isEnabled()) {
-            plugin.getLogger().warning("[RestoreQueue] Could not refund " + money(request.costCharged())
-                    + " to " + request.requesterName() + " because Vault is unavailable.");
+            log.warn("log_restorereq_refund_no_vault", "Could not refund {AMOUNT} to {PLAYER} because Vault is unavailable.", "AMOUNT", money(request.costCharged()), "PLAYER", request.requesterName());
             return;
         }
         double amount = request.costCharged();
         OfflinePlayer payer = Bukkit.getOfflinePlayer(request.requesterId());
         if (!plugin.vault().deposit(payer, amount)) {
-            plugin.getLogger().warning("[RestoreQueue] Vault deposit failed for restore refund "
-                    + money(amount) + " to " + request.requesterId());
+            log.warn("log_restorereq_refund_failed", "Vault deposit failed for restore refund {AMOUNT} to {PLAYER}", "AMOUNT", money(amount), "PLAYER", String.valueOf(request.requesterId()));
             return;
         }
         request.recordCharge(0.0D);

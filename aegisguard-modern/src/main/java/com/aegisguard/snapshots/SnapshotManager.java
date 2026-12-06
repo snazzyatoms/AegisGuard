@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -19,7 +20,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
-import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 /**
@@ -29,6 +29,7 @@ import java.util.stream.Collectors;
 public class SnapshotManager {
     
     private final AegisGuard plugin;
+    private final Log log;
     private final BuildBackupService plotBuildBackup;
     private final SelfRestoreService selfRestore;
     private final AutomaticPlayerBackupService automaticPlayerBackups;
@@ -52,6 +53,7 @@ public class SnapshotManager {
     
     public SnapshotManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Snapshots");
         this.plotBuildBackup = createBuildBackupService(plugin);
         this.selfRestore = new SelfRestoreService(plugin);
         this.automaticPlayerBackups = new AutomaticPlayerBackupService(plugin, this);
@@ -80,8 +82,7 @@ public class SnapshotManager {
             worldEditPresent = false;
         }
         if ("native".equals(engine)) {
-            plugin.getLogger().info("Using the built-in plot build backup engine "
-                    + "(snapshots.build_backup.engine=native).");
+            Log.of(plugin, "Snapshots").info("log_snap_engine_native", "Using the built-in plot build backup engine (snapshots.build_backup.engine=native).");
             return new NativeBuildBackupService(plugin);
         }
         if ("none".equals(engine)) {
@@ -91,17 +92,14 @@ public class SnapshotManager {
             return new PlotBuildBackup(plugin);
         }
         if ("worldedit".equals(engine)) {
-            plugin.getLogger().info("snapshots.build_backup.engine=worldedit but WorldEdit/FAWE is "
-                    + "not installed; optional plot build backups are unavailable.");
+            Log.of(plugin, "Snapshots").info("log_snap_engine_we_missing", "snapshots.build_backup.engine=worldedit but WorldEdit/FAWE is not installed; optional plot build backups are unavailable.");
             return new UnavailableBuildBackupService(plugin);
         }
         if (!plugin.getConfig().getBoolean("snapshots.build_backup.native_engine", true)) {
-            plugin.getLogger().info("WorldEdit/FAWE is not installed and the native engine is "
-                    + "disabled; optional plot build backups are unavailable.");
+            Log.of(plugin, "Snapshots").info("log_snap_engine_disabled", "WorldEdit/FAWE is not installed and the native engine is disabled; optional plot build backups are unavailable.");
             return new UnavailableBuildBackupService(plugin);
         }
-        plugin.getLogger().info("WorldEdit/FAWE is not installed; using the built-in "
-                + "plot build backup engine.");
+        Log.of(plugin, "Snapshots").info("log_snap_engine_fallback", "WorldEdit/FAWE is not installed; using the built-in plot build backup engine.");
         return new NativeBuildBackupService(plugin);
     }
 
@@ -189,8 +187,7 @@ public class SnapshotManager {
                 pruneOldSnapshots(Set.of(snapshot.getSnapshotId()));
             });
             if (!dispatch.accepted()) {
-                plugin.getLogger().warning("Scheduler rejected durable snapshot build capture for "
-                        + snapshot.getSnapshotId());
+                log.warn("log_snap_capture_rejected", "Scheduler rejected durable snapshot build capture for {SNAPSHOT}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             }
             return snapshot;
         });
@@ -223,7 +220,7 @@ public class SnapshotManager {
                         .collect(Collectors.toSet()));
             });
             if (!dispatch.accepted()) {
-                plugin.getLogger().warning("Scheduler rejected durable server-zone build captures");
+                log.warn("log_snap_zone_capture_rejected", "Scheduler rejected durable server-zone build captures");
             }
             return created.size();
         });
@@ -364,8 +361,7 @@ public class SnapshotManager {
         if (actorId != null && scopes.contains(RestoreScope.SELF_SERVICE)) {
             Plot live = plugin.store() == null ? null : plugin.store().getPlotById(snapshot.getPlotId());
             if (!actorId.equals(snapshot.getOwner()) || (live != null && !live.isOwner(actorId))) {
-                plugin.getLogger().warning("[Snapshots] Blocked self-service restore by non-owner "
-                        + actorId + " on plot " + snapshot.getPlotId());
+                log.warn("log_snap_self_restore_blocked", "Blocked self-service restore by non-owner {ACTOR} on plot {PLOT}", "ACTOR", String.valueOf(actorId), "PLOT", String.valueOf(snapshot.getPlotId()));
                 return CompletableFuture.completedFuture(result(snapshotId, snapshot.getPlotId(),
                         RestoreStatus.FAILED, null,
                         "Not authorized: only the plot owner may self-restore"));
@@ -842,8 +838,7 @@ public class SnapshotManager {
         CompletableFuture<RestoreResult> future = restoreAsync(snapshotId);
         future.whenComplete((restore, error) -> {
             if (error != null || restore == null || !restore.complete()) {
-                plugin.getLogger().warning("[Snapshots] Compatibility rollback did not complete: "
-                        + snapshotId + " (" + (error == null ? "unknown result" : message(error)) + ")");
+                log.warn("log_snap_compat_rollback", "Compatibility rollback did not complete: {SNAPSHOT} ({DETAIL})", "SNAPSHOT", String.valueOf(snapshotId), "DETAIL", error == null ? "unknown result" : message(error));
             }
         });
         return true;
@@ -992,7 +987,7 @@ public class SnapshotManager {
         try {
             operationStore.save(restoreOperations.values());
         } catch (IOException error) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to persist restore operations during shutdown", error);
+            log.severe("log_snap_ops_shutdown_failed", "Failed to persist restore operations during shutdown: {ERROR}", error);
         }
     }
 
@@ -1157,8 +1152,7 @@ public class SnapshotManager {
             }
         });
         if (!dispatch.accepted()) {
-            plugin.getLogger().warning("[Snapshots] Could not schedule restore audit for "
-                    + operation.operationId());
+            log.warn("log_snap_audit_schedule_failed", "Could not schedule restore audit for {OPERATION}", "OPERATION", String.valueOf(operation.operationId()));
         }
     }
 
@@ -1393,7 +1387,7 @@ public class SnapshotManager {
                 file.createNewFile();
             }
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to create claim-snapshots.yml", e);
+            log.severe("log_snap_data_create_failed", "Failed to create claim-snapshots.yml: {ERROR}", e);
         }
         
         data = YamlConfiguration.loadConfiguration(file);
@@ -1490,7 +1484,7 @@ public class SnapshotManager {
                     snapshots.put(snapshotId, snapshot);
                     
                 } catch (Exception e) {
-                    plugin.getLogger().log(Level.WARNING, "Failed to load snapshot: " + key, e);
+                    log.warn("log_snap_load_failed", "Failed to load snapshot: {KEY}: {ERROR}", e, "KEY", key);
                 }
             }
         }
@@ -1519,11 +1513,10 @@ public class SnapshotManager {
             try {
                 operationStore.save(restoreOperations.values());
             } catch (IOException error) {
-                plugin.getLogger().log(Level.SEVERE, "Failed to persist recovered restore operations", error);
+                log.severe("log_snap_ops_recover_failed", "Failed to persist recovered restore operations: {ERROR}", error);
             }
         }
-        plugin.getLogger().info("[Snapshots] Loaded " + restoreOperations.size()
-                + " restore operations; " + activeRestoreByPlot.size() + " plot(s) maintenance-locked.");
+        log.info("log_snap_ops_loaded", "Loaded {COUNT} restore operations; {PLOTS} plot(s) maintenance-locked.", "COUNT", String.valueOf(restoreOperations.size()), "PLOTS", String.valueOf(activeRestoreByPlot.size()));
         automaticPlayerBackups.load();
         setDirty(false);
     }
@@ -1609,7 +1602,7 @@ public class SnapshotManager {
             }
             isDirty = false;
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to save claim-snapshots.yml", e);
+            log.severe("log_snap_data_save_failed", "Failed to save claim-snapshots.yml: {ERROR}", e);
             throw new IllegalStateException("Failed to durably save claim-snapshots.yml", e);
         }
     }

@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.scheduler.AegisScheduler;
@@ -42,7 +43,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
-import java.util.logging.Level;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -67,12 +67,14 @@ public final class NativeBuildBackupService implements BuildBackupService {
                               List<String> palette, int[] indices, List<StoredState> states) { }
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File folder;
     private final BuildBackupMetadataStore metadataStore;
     private final Set<UUID> activeCaptureIds = ConcurrentHashMap.newKeySet();
 
     public NativeBuildBackupService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "PlotBackup");
         this.folder = new File(plugin.getDataFolder(), "plot-backups-native");
         this.metadataStore = new BuildBackupMetadataStore(folder);
     }
@@ -309,11 +311,9 @@ public final class NativeBuildBackupService implements BuildBackupService {
         CaptureResult preview = preview(snapshot);
         if (preview != CaptureResult.QUEUED) {
             if (preview == CaptureResult.SKIPPED_VOLUME) {
-                plugin.getLogger().warning("[PlotBackup] Snapshot " + snapshot.getSnapshotId()
-                        + " exceeds max_volume; skipped native build copy.");
+                log.warn("log_pbb_native_volume_skipped", "Snapshot {SNAPSHOT} exceeds max_volume; skipped native build copy.", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             } else if (preview == CaptureResult.SKIPPED_WORLD) {
-                plugin.getLogger().warning("[PlotBackup] World not loaded; skipped native build copy for "
-                        + snapshot.getSnapshotId());
+                log.warn("log_pbb_native_world_skipped", "World not loaded; skipped native build copy for {SNAPSHOT}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             }
             return preview;
         }
@@ -372,8 +372,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
             result.complete(null);
         });
         if (!dispatch.accepted()) {
-            plugin.getLogger().severe("[PlotBackup] Could not clean incomplete native capture "
-                    + snapshotId + "; its files will fail manifest preflight and be quarantined later.");
+            log.severe("log_pbb_native_clean_failed", "Could not clean incomplete native capture {SNAPSHOT}; its files will fail manifest preflight and be quarantined later.", "SNAPSHOT", String.valueOf(snapshotId));
             result.complete(null);
         }
         return result;
@@ -438,13 +437,11 @@ public final class NativeBuildBackupService implements BuildBackupService {
                 AegisScheduler.DispatchResult dispatch = plugin.scheduler().runAsync(
                         () -> result.complete(writeTile(tile, dest)));
                 if (!dispatch.accepted()) {
-                    plugin.getLogger().warning("[PlotBackup] Async scheduler rejected native tile write for "
-                            + snapshot.getSnapshotId() + ": " + dispatch);
+                    log.warn("log_pbb_native_tile_rejected", "Async scheduler rejected native tile write for {SNAPSHOT}: {DISPATCH}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()), "DISPATCH", String.valueOf(dispatch));
                     result.complete(false);
                 }
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.WARNING, "[PlotBackup] Failed to capture native tile for snapshot "
-                        + snapshot.getSnapshotId(), t);
+                log.warn("log_pbb_native_tile_capture_failed", "Failed to capture native tile for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
         });
@@ -472,9 +469,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                 states.add(new StoredState(relX, relY, relZ, "sign", serializePayload(payload)));
             }
         } catch (Throwable error) {
-            plugin.getLogger().fine("[PlotBackup] Skipped block-entity data at "
-                    + block.getX() + "," + block.getY() + "," + block.getZ()
-                    + ": " + safeMessage(error));
+            log.fine("log_pbb_native_blockentity_skipped", "Skipped block-entity data at {X},{Y},{Z}: {ERROR}", error, "X", String.valueOf(block.getX()), "Y", String.valueOf(block.getY()), "Z", String.valueOf(block.getZ()));
         }
     }
 
@@ -497,7 +492,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
         File temp = new File(folder, dest.getName() + ".tmp");
         try {
             if (!folder.exists() && !folder.mkdirs()) {
-                plugin.getLogger().warning("[PlotBackup] Could not create plot-backups-native folder.");
+                log.warn("log_pbb_native_folder_failed", "Could not create plot-backups-native folder.");
                 return false;
             }
             try (DataOutputStream out = new DataOutputStream(
@@ -527,14 +522,13 @@ public final class NativeBuildBackupService implements BuildBackupService {
             moveAtomically(temp, dest);
             return true;
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.WARNING, "[PlotBackup] Failed to write native tile "
-                    + dest.getName(), t);
+            log.warn("log_pbb_native_tile_write_failed", "Failed to write native tile {FILE}: {ERROR}", t, "FILE", dest.getName());
             return false;
         } finally {
             try {
                 Files.deleteIfExists(temp.toPath());
             } catch (IOException cleanupError) {
-                plugin.getLogger().warning("[PlotBackup] Could not clean temporary tile " + temp.getName());
+                log.warn("log_pbb_native_temp_clean_failed", "Could not clean temporary tile {FILE}", "FILE", temp.getName());
             }
         }
     }
@@ -660,8 +654,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                 NativeTile tile = readTile(file);
                 pasteTile(snapshot, world, tile, policy, result);
             } catch (Throwable error) {
-                plugin.getLogger().log(Level.WARNING,
-                        "[PlotBackup] Failed to read native tile " + file.getName(), error);
+                log.warn("log_pbb_native_tile_read_failed", "Failed to read native tile {FILE}: {ERROR}", error, "FILE", file.getName());
                 result.complete(false);
             }
         });
@@ -719,17 +712,13 @@ public final class NativeBuildBackupService implements BuildBackupService {
                         restoreBlockStates(world, tile);
                     }
                     if (hadUnknown[0]) {
-                        plugin.getLogger().warning("[PlotBackup] Native tile for snapshot "
-                                + snapshot.getSnapshotId() + " contained block types this server "
-                                + "version does not recognise; those positions were left as-is.");
+                        log.warn("log_pbb_native_unknown_blocks", "Native tile for snapshot {SNAPSHOT} contained block types this server version does not recognise; those positions were left as-is.", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                     }
-                    plugin.getLogger().info("[PlotBackup] Restored native tile for plot "
-                            + snapshot.getPlotId() + " from snapshot " + snapshot.getSnapshotId());
+                    log.info("log_pbb_native_tile_restored", "Restored native tile for plot {PLOT} from snapshot {SNAPSHOT}", "PLOT", String.valueOf(snapshot.getPlotId()), "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                     result.complete(true);
                 }
             } catch (Throwable error) {
-                plugin.getLogger().log(Level.WARNING, "[PlotBackup] Failed to apply native tile for snapshot "
-                        + snapshot.getSnapshotId(), error);
+                log.warn("log_pbb_native_tile_apply_failed", "Failed to apply native tile for snapshot {SNAPSHOT}: {ERROR}", error, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
         };
@@ -768,9 +757,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     sign.update(true, false);
                 }
             } catch (Throwable error) {
-                plugin.getLogger().fine("[PlotBackup] Skipped restoring block entity at native tile offset "
-                        + state.relX() + "," + state.relY() + "," + state.relZ()
-                        + ": " + safeMessage(error));
+                log.fine("log_pbb_native_be_restore_skipped", "Skipped restoring block entity at native tile offset {X},{Y},{Z}: {ERROR}", error, "X", String.valueOf(state.relX()), "Y", String.valueOf(state.relY()), "Z", String.valueOf(state.relZ()));
             }
         }
     }
@@ -789,8 +776,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     sign.update(true, false);
                 }
             } catch (Throwable error) {
-                plugin.getLogger().fine("[PlotBackup] Skipped restoring sign at native tile offset "
-                        + state.relX() + "," + state.relY() + "," + state.relZ() + ": " + safeMessage(error));
+                log.fine("log_pbb_native_sign_restore_skipped", "Skipped restoring sign at native tile offset {X},{Y},{Z}: {ERROR}", error, "X", String.valueOf(state.relX()), "Y", String.valueOf(state.relY()), "Z", String.valueOf(state.relZ()));
             }
         }
     }
@@ -872,9 +858,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                 metadataStore.save(metadata);
                 result.complete(true);
             } catch (Throwable error) {
-                plugin.getLogger().log(Level.WARNING,
-                        "[PlotBackup] Could not persist native build metadata for "
-                                + snapshot.getSnapshotId(), error);
+                log.warn("log_pbb_native_meta_failed", "Could not persist native build metadata for {SNAPSHOT}: {ERROR}", error, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
         });
@@ -933,28 +917,26 @@ public final class NativeBuildBackupService implements BuildBackupService {
         if (snapshotId == null) return;
         if (plugin.getSnapshotManager() != null
                 && plugin.getSnapshotManager().protectedBuildSnapshotIds().contains(snapshotId)) {
-            plugin.getLogger().warning("[PlotBackup] Refused to delete restore-protected backup "
-                    + snapshotId);
+            log.warn("log_pbb_native_delete_protected", "Refused to delete restore-protected backup {SNAPSHOT}", "SNAPSHOT", String.valueOf(snapshotId));
             return;
         }
         AegisScheduler.DispatchResult dispatch = plugin.scheduler().runAsync(
                 () -> deleteBackupFiles(snapshotId));
         if (!dispatch.accepted()) {
-            plugin.getLogger().warning("[PlotBackup] Scheduler rejected native backup cleanup for "
-                    + snapshotId + ": " + dispatch);
+            log.warn("log_pbb_native_cleanup_rejected", "Scheduler rejected native backup cleanup for {SNAPSHOT}: {DISPATCH}", "SNAPSHOT", String.valueOf(snapshotId), "DISPATCH", String.valueOf(dispatch));
         }
     }
 
     private void deleteBackupFiles(UUID snapshotId) {
         for (File file : backupFiles(snapshotId)) {
             if (file.exists() && !file.delete()) {
-                plugin.getLogger().warning("[PlotBackup] Could not delete " + file.getName());
+                log.warn("log_pbb_native_delete_failed", "Could not delete {FILE}", "FILE", file.getName());
             }
         }
         try {
             metadataStore.delete(snapshotId);
         } catch (IOException error) {
-            plugin.getLogger().warning("[PlotBackup] Could not delete native metadata for " + snapshotId);
+            log.warn("log_pbb_native_meta_delete_failed", "Could not delete native metadata for {SNAPSHOT}", "SNAPSHOT", String.valueOf(snapshotId));
         }
     }
 
@@ -1060,7 +1042,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
             moveAtomically(file, destination);
             return true;
         } catch (IOException error) {
-            plugin.getLogger().warning("[PlotBackup] Could not quarantine " + file.getName());
+            log.warn("log_pbb_native_quarantine_failed", "Could not quarantine {FILE}", "FILE", file.getName());
             return false;
         }
     }

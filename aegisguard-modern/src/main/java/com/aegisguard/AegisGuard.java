@@ -461,13 +461,13 @@ public class AegisGuard extends JavaPlugin {
             Class.forName("com.sk89q.worldedit.WorldEdit", false,
                     getClass().getClassLoader());
             arenaSchematicService = new com.aegisguard.arena.ArenaSchematicService(this);
-        } catch (Exception t) {
+        } catch (Exception | LinkageError t) {
             arenaSchematicService = null;
             log.info("log_boot_arena_we_missing", "WorldEdit/FAWE not installed; instanced arena maps are unavailable.");
         }
         try {
             arenaWorldService.ensureWorld();
-        } catch (Exception t) {
+        } catch (Exception | LinkageError t) {
             log.warn("log_boot_arena_world_failed", "Arena world setup failed: {ERROR}", t);
         }
         allianceManager = new com.aegisguard.alliance.AllianceManager(this);
@@ -735,7 +735,7 @@ public class AegisGuard extends JavaPlugin {
                 console().warning("log_coreprotect_bind_failed",
                         "CoreProtect is installed, but the logging hook could not bind its API.");
             }
-        } catch (Exception error) {
+        } catch (Exception | LinkageError error) {
             console().warning("log_coreprotect_hook_failed",
                     "Could not enable CoreProtect hook: {ERROR}",
                     "ERROR", error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());

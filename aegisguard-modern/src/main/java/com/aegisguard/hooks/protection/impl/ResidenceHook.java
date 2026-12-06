@@ -62,7 +62,7 @@ public class ResidenceHook implements ProtectionHook {
             residenceManager = manager;
 
             active = true;
-        } catch (Exception t) {
+        } catch (Exception | LinkageError t) {
             active = false;
         }
     }
@@ -74,7 +74,7 @@ public class ResidenceHook implements ProtectionHook {
         try {
             Object res = getByLoc.invoke(residenceManager, location);
             return res != null;
-        } catch (Exception t) {
+        } catch (Exception | LinkageError t) {
             return false;
         }
     }

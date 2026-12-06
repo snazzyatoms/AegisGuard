@@ -143,7 +143,7 @@ public final class PlotBuildBackup implements BuildBackupService {
             }
             return new IntegrationInfo(selected.getName(), version, true, true,
                     plugin.isFolia() ? "Folia region-tiled integration ready" : "Platform integration ready");
-        } catch (Exception error) {
+        } catch (Exception | LinkageError error) {
             return new IntegrationInfo("Unknown", "", false, false,
                     "WorldEdit API unavailable: " + safeMessage(error));
         }
@@ -614,7 +614,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 log.warn("log_pbb_write_rejected", "Async scheduler rejected schematic write for {SNAPSHOT}: {DISPATCH}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()), "DISPATCH", String.valueOf(dispatch));
                 result.complete(false);
             }
-            } catch (Exception t) {
+            } catch (Exception | LinkageError t) {
                 log.warn("log_pbb_capture_failed", "Failed to capture builds for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
@@ -742,7 +742,7 @@ public final class PlotBuildBackup implements BuildBackupService {
             }
             log.info("log_pbb_restored", "Restored schematic for plot {PLOT} from snapshot {SNAPSHOT}", "PLOT", String.valueOf(snapshot.getPlotId()), "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             return true;
-        } catch (Exception t) {
+        } catch (Exception | LinkageError t) {
             log.warn("log_pbb_restore_failed", "Failed to restore builds for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             return false;
         }
@@ -771,7 +771,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 org.bukkit.block.data.BlockData after;
                 try {
                     after = BukkitAdapter.adapt(block);
-                } catch (Exception ignored) {
+                } catch (Exception | LinkageError ignored) {
                     after = live.getBlockData();
                 }
                 plugin.blockChanges().logChange(live.getLocation(), before, after);

@@ -102,7 +102,7 @@ public class VaultHook implements Listener {
 
         try {
             return new VaultEconomyAccess(selected, isPreferredCoffersProvider(selected));
-        } catch (Exception t) {
+        } catch (Exception | LinkageError t) {
             log.warn("log_vault_wrap_failed",
                     "Detected Vault economy provider '{PROVIDER}', but wrapping it failed: {ERROR}",
                     t, "PROVIDER", providerDebugName(selected));
@@ -126,7 +126,7 @@ public class VaultHook implements Listener {
 
         try {
             return legacy ? new DirectLegacyCoffersAccess(hookedPlugin) : new DirectCoffersAccess(hookedPlugin);
-        } catch (Exception t) {
+        } catch (Exception | LinkageError t) {
             log.warn("log_vault_direct_hook_failed",
                     "Detected {PLUGIN}, but direct economy hookup failed: {ERROR}",
                     t, "PLUGIN", pluginName);

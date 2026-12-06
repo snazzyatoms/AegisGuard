@@ -78,7 +78,7 @@ public class SnapshotManager {
         try {
             Class.forName("com.sk89q.worldedit.WorldEdit", false, plugin.getClass().getClassLoader());
             worldEditPresent = true;
-        } catch (Exception unavailable) {
+        } catch (Exception | LinkageError unavailable) {
             worldEditPresent = false;
         }
         if ("native".equals(engine)) {

@@ -6337,3 +6337,135 @@ log_arena_selection_zone_failed: 'Strefa wyboru nie powiodła się: {ERROR}'
 log_arena_auto_zone_failed: 'Automatyczna strefa nie powiodła się: {ERROR}'
 log_arena_inventory_restore_failed: 'Przywrócenie snapshotu ekwipunku areny {PATH} nie powiodło się'
 log_arena_staging_zone_failed: 'Claim strefy staging nie powiódł się: {ERROR}'
+
+# --- referenced lang keys added for issue #162 ---
+party_chat_disabled: '&cCzat grupy jest wyłączony na tym serwerze.'
+party_chat_empty: '&cNapisz coś po /ag chat party albo przełącz przez /ag chat party.'
+party_chat_format: '&8[&d{PARTY}&8] &f{PLAYER}&7: &f{MESSAGE}'
+party_chat_need: '&cDołącz do grupy zanim otworzysz czat grupy. /ag party create aby stworzyć.'
+party_chat_no_listeners: '&eNikt inny z twojej grupy nie jest online.'
+party_chat_not_member: '&cNie jesteś w grupie. /ag party create aby stworzyć.'
+party_chat_off: '&eCzat grupy wyłączony. Czat znów jest publiczny.'
+party_chat_on: '&aCzat grupy włączony dla &f{PARTY}&a. Czat zostaje z twoją ekipą.'
+cosmetics_removed: '&eUsunięto kosmetyk obramowania.'
+cosmetic_purchased: '&aKupiono i zastosowano kosmetyk.'
+cosmetics_already_active: '&eTen kosmetyk jest już aktywny na tej działce.'
+reload_success: '&aAegisGuard przeładowany.'
+snapshot_delete_failed: '&cNie udało się usunąć migawki.'
+claim_external_protection_conflict: '&cTen obszar jest chroniony przez inną wtyczkę — wybierz inne miejsce.'
+network_travel_write_failed: '&cSieć nie potwierdziła podróży — nie zostałeś przeniesiony. Spróbuj ponownie.'
+log_arena_tick_error: 'Błąd ticku areny: {ERROR}'
+log_automatic_backup_error: 'Błąd automatycznej kopii działek: {ERROR}'
+log_automatic_backup_partial: 'Automatyczna kopia działek zakończona z {COUNT} błędem(-ami).'
+log_plot_delete_failed: 'Usunięcie działki {PLOT} nie powiodło się ({REASON}): {ERROR}'
+log_sanctuary_exhaustion_failed: 'Nie udało się włączyć ochrony przed wyczerpaniem sanktuarium: {ERROR}'
+log_upkeep_plot_error: 'Nieudana opłata utrzymania dla działki {PLOT}: {ERROR}'
+log_upkeep_unclaim: 'Utrzymanie nieopłacone po terminie — zwalnianie działki {PLOT} (właściciel {OWNER})'
+log_web_dashboard_failed: 'Nie udało się uruchomić panelu administracyjnego WWW: {ERROR}'
+log_web_dashboard_started: 'Panel administracyjny WWW nasłuchuje na {HOST}:{PORT}'
+moderation_title: '&8Moderacja Działki'
+moderation_target_lore:
+- '&7Online na tej działce.'
+- '&eLewy klik: wyrzuć'
+- '&cPrawy klik: zbanuj'
+moderation_banned_lore:
+- '&7Zbanowany na tej działce.'
+- '&aKliknij aby odbanować'
+moderation_guide_lore:
+- '&7Wybierz gracza na działce aby wyrzucić lub zbanować.'
+- '&7Zbanowani gracze pojawiają się w dolnym rzędzie.'
+my_tenants_title: '&6Moi Najemcy'
+my_tenants_empty_lore:
+- '&7Twoje działki i strefy nie mają aktywnych najemców.'
+my_tenants_plot_lore:
+- '&7Najemca całej działki: &f{TENANT}'
+- '&eKliknij: zobacz status'
+- '&cShift-prawy klik: anuluj kontrakt'
+my_tenants_zone_lore:
+- '&7Działka: &f{PLOT}'
+- '&7Najemca: &f{TENANT}'
+- '&eKliknij: otwórz kontrole najemcy'
+group_plots_title: '&6Działki Grupy'
+group_plots_none_lore:
+- '&7Stwórz grupę przez &f/ag group create <nazwa>&7.'
+- '&7Możesz przyjąć zaproszenie poniżej.'
+group_plots_info_lore:
+- '&7Członkowie: &f{COUNT}'
+- '&7Lider: &f{LEADER}'
+group_plots_member_lore:
+- '&7Członek grupy.'
+group_plots_linked_lore:
+- '&7{LINKED}'
+group_plots_leave_lore:
+- '&7Opuść tę grupę.'
+group_plots_invite_lore:
+- '&eKliknij aby przyjąć zaproszenie.'
+cosmetics_gui_title: '&d✦ Kosmetyki Działki ✦'
+add_trusted_title: '&8Dodaj Zaufanego Gracza'
+add_trusted_lore:
+- '&7Zaproś pobliskiego gracza do tego dominium.'
+remove_trusted_lore:
+- '&7Odbierz cały dostęp.'
+trusted_plot_selector_title: '&8Wybierz Działkę'
+stewardship_title: '&6Zarządzanie'
+stewardship_button_lore:
+- '&7Współwłaściciele, spadkobierca, transfer,'
+- '&7i sukcesja dla tego claimu.'
+ledger_applies_1: '&8Ten budżet dotyczy wszystkich działek'
+ledger_applies_2: '&8należących do &f{OWNER}&8.'
+ledger_disabled_1: '&8Bloki claim są wyłączone.'
+ledger_disabled_2: '&7Poproś admina o włączenie:'
+ledger_disabled_3: '&fclaim_blocks.enabled: &atrue'
+plot_status_label_keep_health: 'Zachowaj życie'
+plot_status_label_keep_hunger: 'Zachowaj głód'
+plot_status_label_keep_inventory: 'Zachowaj ekwipunek'
+plot_status_label_keep_xp: 'Zachowaj XP'
+market_listing_name: '{TYPE}: &e{PRICE}'
+market_lore_owner: '&7Właściciel: &f{OWNER}'
+market_lore_world: '&7Świat: &f{WORLD}'
+market_lore_size: '&7Rozmiar: &e{SIZE}'
+market_lore_note: '&7Notatka: &f{NOTE}'
+market_item_lore:
+- '&eLewy Klik: &7Podgląd działki'
+- '&aPrawy Klik: &7Kup'
+quick_claim_button_lore:
+- '&7Zajmij kwadrat domyślnego rozmiaru'
+- '&7wokół miejsca, w którym stoisz.'
+- ' '
+- '&eKliknij aby zająć teraz.'
+admin_reload_lore:
+- '&7Przeładowuje konfiguracje i paczki językowe.'
+role_permissions_lore:
+- '&7Rola: &f{ROLE}'
+- ' '
+- '&7Dostosuj, co ta rola może robić'
+- '&7w tym dominium.'
+- ' '
+- '&eKliknij aby otworzyć flagi roli'
+role_flags_legend_lore:
+- '&aZezwól &7= Rola może ominąć tę regułę.'
+- '&cZablokuj &7= Rola jest zawsze blokowana.'
+- '&7Dziedzicz &7= Normalna logika claimu.'
+role_flags_item_lore:
+- '&7Dziedzicz: normalne zasady działki/świata.'
+- '&7Zezwól: ta rola może ominąć to ograniczenie.'
+- '&7Zablokuj: ta rola jest zawsze blokowana.'
+- ' '
+- '&eKliknij aby zmienić'
+visit_help_lore:
+- '&7Przeglądaj Spawn, huby, miasta i zaufane działki.'
+- '&7Ulubione i Ostatnie trzymają przydatne cele pod ręką.'
+- '&7Niedostępne cele pokazują czytelny pusty stan.'
+arena_queue_any_lore:
+- '&7Dołącz do kolejki areny, która zapełni się'
+- '&7pierwsza. Grupy czekają razem.'
+arena_queue_lore:
+- '&7Poczekaj, aż inni gracze dołączą do kolejki'
+- '&7i przebiegnijcie tę arenę razem.'
+close_lore:
+- '&7Zamknij to menu.'
+guest_pass_add_by_name_lore:
+- '&7Wydaj przepustkę graczowi online'
+- '&7lub wcześniej widzianemu.'
+- ' '
+- '&eKliknij, potem wpisz jego nazwę na czacie.'

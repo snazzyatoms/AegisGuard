@@ -6357,3 +6357,135 @@ log_arena_selection_zone_failed: 'Auswahlzone fehlgeschlagen: {ERROR}'
 log_arena_auto_zone_failed: 'Auto-Zone fehlgeschlagen: {ERROR}'
 log_arena_inventory_restore_failed: 'Arena-Inventar-Snapshot {PATH} konnte nicht wiederhergestellt werden'
 log_arena_staging_zone_failed: 'Staging-Zonen-Claim fehlgeschlagen: {ERROR}'
+
+# --- referenced lang keys added for issue #162 ---
+party_chat_disabled: '&cDer Gruppenchat ist auf diesem Server deaktiviert.'
+party_chat_empty: '&cSchreibe etwas nach /ag chat party, oder schalte mit /ag chat party um.'
+party_chat_format: '&8[&d{PARTY}&8] &f{PLAYER}&7: &f{MESSAGE}'
+party_chat_need: '&cTritt einer Gruppe bei, bevor du den Gruppenchat öffnest. /ag party create zum Erstellen.'
+party_chat_no_listeners: '&eNiemand sonst aus deiner Gruppe ist online.'
+party_chat_not_member: '&cDu bist in keiner Gruppe. /ag party create zum Erstellen.'
+party_chat_off: '&eGruppenchat aus. Dein Chat ist wieder öffentlich.'
+party_chat_on: '&aGruppenchat an für &f{PARTY}&a. Dein Chat bleibt bei deiner Gruppe.'
+cosmetics_removed: '&eRand-Kosmetik entfernt.'
+cosmetic_purchased: '&aKosmetik gekauft und angewendet.'
+cosmetics_already_active: '&eDiese Kosmetik ist auf diesem Grundstück bereits aktiv.'
+reload_success: '&aAegisGuard neu geladen.'
+snapshot_delete_failed: '&cSnapshot konnte nicht gelöscht werden.'
+claim_external_protection_conflict: '&cDieser Bereich ist durch ein anderes Plugin geschützt — wähle eine andere Stelle.'
+network_travel_write_failed: '&cDas Netzwerk hat deine Reise nicht bestätigt — du wurdest nicht bewegt. Bitte versuche es erneut.'
+log_arena_tick_error: 'Arena-Tick-Fehler: {ERROR}'
+log_automatic_backup_error: 'Fehler beim automatischen Grundstück-Backup: {ERROR}'
+log_automatic_backup_partial: 'Automatisches Grundstück-Backup mit {COUNT} Fehler(n) abgeschlossen.'
+log_plot_delete_failed: 'Löschen des Grundstücks {PLOT} fehlgeschlagen ({REASON}): {ERROR}'
+log_sanctuary_exhaustion_failed: 'Heiligtum-Erschöpfungsschutz konnte nicht aktiviert werden: {ERROR}'
+log_upkeep_plot_error: 'Upkeep-Abbuchung für Grundstück {PLOT} fehlgeschlagen: {ERROR}'
+log_upkeep_unclaim: 'Upkeep nach Frist unbezahlt — Grundstück {PLOT} wird freigegeben (Besitzer {OWNER})'
+log_web_dashboard_failed: 'Web-Admin-Dashboard konnte nicht gestartet werden: {ERROR}'
+log_web_dashboard_started: 'Web-Admin-Dashboard lauscht auf {HOST}:{PORT}'
+moderation_title: '&8Grundstück-Moderation'
+moderation_target_lore:
+- '&7Online auf diesem Grundstück.'
+- '&eLinksklick: rauswerfen'
+- '&cRechtsklick: bannen'
+moderation_banned_lore:
+- '&7Von diesem Grundstück gebannt.'
+- '&aKlicken zum Entbannen'
+moderation_guide_lore:
+- '&7Wähle einen Spieler auf dem Grundstück zum Rauswerfen oder Bannen.'
+- '&7Gebannte Spieler erscheinen in der unteren Reihe.'
+my_tenants_title: '&6Meine Mieter'
+my_tenants_empty_lore:
+- '&7Deine Grundstücke und Zonen haben keine aktiven Mieter.'
+my_tenants_plot_lore:
+- '&7Mieter des ganzen Grundstücks: &f{TENANT}'
+- '&eKlicken: Status ansehen'
+- '&cShift-Rechtsklick: Vertrag kündigen'
+my_tenants_zone_lore:
+- '&7Grundstück: &f{PLOT}'
+- '&7Mieter: &f{TENANT}'
+- '&eKlicken: Mieter-Kontrollen öffnen'
+group_plots_title: '&6Gruppen-Grundstücke'
+group_plots_none_lore:
+- '&7Erstelle eine Gruppe mit &f/ag group create <name>&7.'
+- '&7Du kannst unten eine Einladung annehmen.'
+group_plots_info_lore:
+- '&7Mitglieder: &f{COUNT}'
+- '&7Anführer: &f{LEADER}'
+group_plots_member_lore:
+- '&7Gruppenmitglied.'
+group_plots_linked_lore:
+- '&7{LINKED}'
+group_plots_leave_lore:
+- '&7Diese Gruppe verlassen.'
+group_plots_invite_lore:
+- '&eKlicken zum Annehmen der Einladung.'
+cosmetics_gui_title: '&d✦ Grundstück-Kosmetik ✦'
+add_trusted_title: '&8Vertrauten Spieler hinzufügen'
+add_trusted_lore:
+- '&7Lade einen nahen Spieler in dieses Dominion ein.'
+remove_trusted_lore:
+- '&7Allen Zugang entziehen.'
+trusted_plot_selector_title: '&8Grundstück wählen'
+stewardship_title: '&6Verwaltung'
+stewardship_button_lore:
+- '&7Miteigentümer, Erbe, Übertragung'
+- '&7und Nachfolge für dieses Claim.'
+ledger_applies_1: '&8Dieses Budget gilt für alle Grundstücke'
+ledger_applies_2: '&8von &f{OWNER}&8.'
+ledger_disabled_1: '&8Claim-Blöcke sind deaktiviert.'
+ledger_disabled_2: '&7Bitte einen Admin zu aktivieren:'
+ledger_disabled_3: '&fclaim_blocks.enabled: &atrue'
+plot_status_label_keep_health: 'Leben behalten'
+plot_status_label_keep_hunger: 'Hunger behalten'
+plot_status_label_keep_inventory: 'Inventar behalten'
+plot_status_label_keep_xp: 'XP behalten'
+market_listing_name: '{TYPE}: &e{PRICE}'
+market_lore_owner: '&7Besitzer: &f{OWNER}'
+market_lore_world: '&7Welt: &f{WORLD}'
+market_lore_size: '&7Größe: &e{SIZE}'
+market_lore_note: '&7Notiz: &f{NOTE}'
+market_item_lore:
+- '&eLinksklick: &7Grundstück-Vorschau'
+- '&aRechtsklick: &7Kaufen'
+quick_claim_button_lore:
+- '&7Beanspruche ein Quadrat in Standardgröße'
+- '&7um deine Position herum.'
+- ' '
+- '&eKlicken zum Beanspruchen.'
+admin_reload_lore:
+- '&7Lädt Configs und Sprachpakete neu.'
+role_permissions_lore:
+- '&7Rolle: &f{ROLE}'
+- ' '
+- '&7Lege fest, was diese Rolle darf'
+- '&7in diesem Dominion.'
+- ' '
+- '&eKlicken für Rollen-Flags'
+role_flags_legend_lore:
+- '&aErlauben &7= Rolle darf diese Regel umgehen.'
+- '&cVerweigern &7= Rolle wird immer blockiert.'
+- '&7Vererben &7= Normale Claim-Logik folgen.'
+role_flags_item_lore:
+- '&7Vererben: normale Grundstück-/Welt-Regeln folgen.'
+- '&7Erlauben: diese Rolle darf die Einschränkung umgehen.'
+- '&7Verweigern: diese Rolle wird immer blockiert.'
+- ' '
+- '&eKlicken zum Wechseln'
+visit_help_lore:
+- '&7Durchstöbere Spawn, Hubs, Städte und vertraute Grundstücke.'
+- '&7Favoriten und Zuletzt halten nützliche Ziele bereit.'
+- '&7Nicht verfügbare Ziele zeigen einen klaren Leerstand.'
+arena_queue_any_lore:
+- '&7Tritt der Arena-Warteschlange bei, die sich'
+- '&7zuerst füllt. Gruppen warten gemeinsam.'
+arena_queue_lore:
+- '&7Warte, bis andere Spieler in der Schlange sind'
+- '&7und diese Arena gemeinsam laufen.'
+close_lore:
+- '&7Dieses Menü schließen.'
+guest_pass_add_by_name_lore:
+- '&7Stelle einem Online- oder bereits'
+- '&7gesehenen Spieler einen Pass aus.'
+- ' '
+- '&eKlicken, dann den Namen im Chat eingeben.'

@@ -4845,3 +4845,111 @@ plot_backups_locked_lore:
 market_stall_listing_changed: '&cEsa oferta cambió antes de tu confirmación. Revisá la nueva oferta e intentá de nuevo.'
 rent_confirm_price_changed: '&cLas condiciones del alquiler cambiaron antes de tu confirmación. Revisá la nueva oferta e intentá de nuevo.'
 guest_pass_no_grant_permission: '&cTu rol no puede otorgar pases de invitado.'
+
+# --- referenced lang keys added for issue #162 ---
+moderation_title: '&8Moderación de Terreno'
+moderation_target_lore:
+- '&7En línea en este terreno.'
+- '&eClic izquierdo: expulsar'
+- '&cClic derecho: banear'
+moderation_banned_lore:
+- '&7Baneado de este terreno.'
+- '&aClic para desbanear'
+moderation_guide_lore:
+- '&7Elegí un jugador del terreno para expulsar o banear.'
+- '&7Los baneados aparecen en la fila inferior.'
+my_tenants_title: '&6Mis Inquilinos'
+my_tenants_empty_lore:
+- '&7Tus terrenos y zonas no tienen inquilinos activos.'
+my_tenants_plot_lore:
+- '&7Inquilino de terreno completo: &f{TENANT}'
+- '&eClic: ver estado'
+- '&cShift-clic derecho: cancelar contrato'
+my_tenants_zone_lore:
+- '&7Terreno: &f{PLOT}'
+- '&7Inquilino: &f{TENANT}'
+- '&eClic: abrir controles de inquilino'
+group_plots_title: '&6Terrenos de Grupo'
+group_plots_none_lore:
+- '&7Creá un grupo con &f/ag group create <nombre>&7.'
+- '&7Podés aceptar una invitación abajo.'
+group_plots_info_lore:
+- '&7Miembros: &f{COUNT}'
+- '&7Líder: &f{LEADER}'
+group_plots_member_lore:
+- '&7Miembro del grupo.'
+group_plots_linked_lore:
+- '&7{LINKED}'
+group_plots_leave_lore:
+- '&7Salir de este grupo.'
+group_plots_invite_lore:
+- '&eClic para aceptar la invitación.'
+cosmetics_gui_title: '&d✦ Cosméticos de Terreno ✦'
+add_trusted_title: '&8Agregar Jugador de Confianza'
+add_trusted_lore:
+- '&7Invitá a un jugador cercano a este dominio.'
+remove_trusted_lore:
+- '&7Revocar todo el acceso.'
+trusted_plot_selector_title: '&8Seleccionar Terreno'
+stewardship_title: '&6Custodia'
+stewardship_button_lore:
+- '&7Copropietarios, heredero, transferencia,'
+- '&7y sucesión para este claim.'
+ledger_applies_1: '&8Este presupuesto aplica a todos los terrenos'
+ledger_applies_2: '&8de &f{OWNER}&8.'
+ledger_disabled_1: '&8Los bloques de claim están desactivados.'
+ledger_disabled_2: '&7Pedile a un admin que active:'
+ledger_disabled_3: '&fclaim_blocks.enabled: &atrue'
+plot_status_label_keep_health: 'Conservar salud'
+plot_status_label_keep_hunger: 'Conservar hambre'
+plot_status_label_keep_inventory: 'Conservar inventario'
+plot_status_label_keep_xp: 'Conservar XP'
+market_listing_name: '{TYPE}: &e{PRICE}'
+market_lore_owner: '&7Dueño: &f{OWNER}'
+market_lore_world: '&7Mundo: &f{WORLD}'
+market_lore_size: '&7Tamaño: &e{SIZE}'
+market_lore_note: '&7Nota: &f{NOTE}'
+market_item_lore:
+- '&eClic Izquierdo: &7Vista previa'
+- '&aClic Derecho: &7Comprar'
+quick_claim_button_lore:
+- '&7Reclamá un cuadrado de tamaño fijo'
+- '&7alrededor de donde estás.'
+- ' '
+- '&eClic para reclamar ahora.'
+admin_reload_lore:
+- '&7Recargá configuraciones y packs de idioma.'
+role_permissions_lore:
+- '&7Rol: &f{ROLE}'
+- ' '
+- '&7Ajustá lo que este rol puede hacer'
+- '&7dentro de este dominio.'
+- ' '
+- '&eClic para abrir flags de rol'
+role_flags_legend_lore:
+- '&aPermitir &7= El rol puede saltar esta regla.'
+- '&cDenegar &7= El rol siempre está bloqueado.'
+- '&7Heredar &7= Sigue la lógica normal del claim.'
+role_flags_item_lore:
+- '&7Heredar: sigue las reglas normales de terreno/mundo.'
+- '&7Permitir: este rol puede saltar esta restricción.'
+- '&7Denegar: este rol siempre está bloqueado.'
+- ' '
+- '&eClic para alternar'
+visit_help_lore:
+- '&7Explorá Spawn, hubs, pueblos y terrenos confiables.'
+- '&7Favoritos y Recientes guardan destinos útiles.'
+- '&7Los destinos no disponibles muestran un estado claro.'
+arena_queue_any_lore:
+- '&7Unite a la cola de arena que se llene'
+- '&7primero. Los grupos hacen cola juntos.'
+arena_queue_lore:
+- '&7Esperá a que otros jugadores hagan cola'
+- '&7y corran esta arena juntos.'
+close_lore:
+- '&7Cerrar este menú.'
+guest_pass_add_by_name_lore:
+- '&7Emití un pase a un jugador en línea'
+- '&7o visto anteriormente.'
+- ' '
+- '&eClic, luego escribí su nombre en el chat.'

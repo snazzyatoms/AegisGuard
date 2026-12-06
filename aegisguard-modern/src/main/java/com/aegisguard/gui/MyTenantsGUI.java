@@ -4,6 +4,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
 import com.aegisguard.territory.TerritoryLifeService;
+import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -60,14 +61,16 @@ public class MyTenantsGUI {
                 TerritoryLifeService.RentalContract contract = plugin.territoryLife().contract(plot.getPlotId());
                 OfflinePlayer tenant = contract == null ? null : Bukkit.getOfflinePlayer(contract.renterId());
                 inv.setItem(i, GUIManager.createItem(Material.GOLDEN_HOE, "&6" + plotName(plot),
-                        trList(player, "my_tenants_plot_lore", List.of("&7Full-plot tenant: &f" + name(tenant),
-                                "&eClick: view status", "&cShift-right: cancel contract"))));
+                        trList(player, "my_tenants_plot_lore", List.of("&7Full-plot tenant: &f{TENANT}",
+                                "&eClick: view status", "&cShift-right: cancel contract"),
+                                Vars.of("TENANT", name(tenant)))));
             } else {
                 Zone zone = plot.getZone(entry.zoneName());
                 OfflinePlayer tenant = zone == null ? null : Bukkit.getOfflinePlayer(zone.getRenter());
                 inv.setItem(i, GUIManager.createItem(Material.OAK_DOOR, "&a" + entry.zoneName(),
-                        trList(player, "my_tenants_zone_lore", List.of("&7Plot: &f" + plotName(plot), "&7Tenant: &f" + name(tenant),
-                                "&eClick: open tenant controls"))));
+                        trList(player, "my_tenants_zone_lore", List.of("&7Plot: &f{PLOT}", "&7Tenant: &f{TENANT}",
+                                "&eClick: open tenant controls"),
+                                Vars.of("PLOT", plotName(plot), "TENANT", name(tenant)))));
             }
         }
         inv.setItem(48, GUIManager.createItem(Material.ARROW, tr(player, "button_back", "&fBack"),
@@ -108,4 +111,5 @@ public class MyTenantsGUI {
     private String name(OfflinePlayer p) { return p == null || p.getName() == null ? "Unknown" : p.getName(); }
     private String tr(Player p, String k, String f) { return plugin.gui().tr(p, k, f); }
     private List<String> trList(Player p, String k, List<String> f) { return plugin.gui().trList(p, k, f); }
+    private List<String> trList(Player p, String k, List<String> f, java.util.Map<String, String> v) { return plugin.gui().trList(p, k, f, v); }
 }

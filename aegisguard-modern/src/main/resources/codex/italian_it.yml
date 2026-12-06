@@ -6345,3 +6345,135 @@ log_arena_selection_zone_failed: 'Zona di selezione fallita: {ERROR}'
 log_arena_auto_zone_failed: 'Zona automatica fallita: {ERROR}'
 log_arena_inventory_restore_failed: 'Ripristino dello snapshot dell''inventario arena {PATH} fallito'
 log_arena_staging_zone_failed: 'Claim della zona di staging fallito: {ERROR}'
+
+# --- referenced lang keys added for issue #162 ---
+party_chat_disabled: '&cLa chat di gruppo è disattivata su questo server.'
+party_chat_empty: '&cScrivi qualcosa dopo /ag chat party, oppure attivala con /ag chat party.'
+party_chat_format: '&8[&d{PARTY}&8] &f{PLAYER}&7: &f{MESSAGE}'
+party_chat_need: '&cUnisciti a un gruppo prima di aprire la chat di gruppo. /ag party create per crearne uno.'
+party_chat_no_listeners: '&eNessun altro del tuo gruppo è online.'
+party_chat_not_member: '&cNon sei in un gruppo. /ag party create per crearne uno.'
+party_chat_off: '&eChat di gruppo spenta. La tua chat torna pubblica.'
+party_chat_on: '&aChat di gruppo attiva per &f{PARTY}&a. La tua chat resta con la tua squadra.'
+cosmetics_removed: '&eCosmetico di bordo rimosso.'
+cosmetic_purchased: '&aCosmetico acquistato e applicato.'
+cosmetics_already_active: '&eQuel cosmetico è già attivo su questo lotto.'
+reload_success: '&aAegisGuard ricaricato.'
+snapshot_delete_failed: '&cImpossibile eliminare quello snapshot.'
+claim_external_protection_conflict: '&cQuell’area è protetta da un altro plugin — scegli un altro punto.'
+network_travel_write_failed: '&cLa rete non ha confermato il tuo viaggio — non sei stato spostato. Riprova.'
+log_arena_tick_error: 'Errore di tick dell’arena: {ERROR}'
+log_automatic_backup_error: 'Errore di backup automatico dei lotti: {ERROR}'
+log_automatic_backup_partial: 'Backup automatico dei lotti completato con {COUNT} errore/i.'
+log_plot_delete_failed: 'Eliminazione del lotto {PLOT} non riuscita ({REASON}): {ERROR}'
+log_sanctuary_exhaustion_failed: 'Impossibile attivare la protezione da esaurimento del santuario: {ERROR}'
+log_upkeep_plot_error: 'Addebito di manutenzione non riuscito per il lotto {PLOT}: {ERROR}'
+log_upkeep_unclaim: 'Manutenzione non pagata oltre il termine — rimozione claim del lotto {PLOT} (proprietario {OWNER})'
+log_web_dashboard_failed: 'Impossibile avviare la dashboard web di amministrazione: {ERROR}'
+log_web_dashboard_started: 'Dashboard web di amministrazione in ascolto su {HOST}:{PORT}'
+moderation_title: '&8Moderazione del Lotto'
+moderation_target_lore:
+- '&7Online in questo lotto.'
+- '&eClick sinistro: espelli'
+- '&cClick destro: bandisci'
+moderation_banned_lore:
+- '&7Bandito da questo lotto.'
+- '&aClick per rimuovere il ban'
+moderation_guide_lore:
+- '&7Seleziona un giocatore del lotto da espellere o bandire.'
+- '&7I giocatori banditi appaiono nella riga inferiore.'
+my_tenants_title: '&6Miei Inquilini'
+my_tenants_empty_lore:
+- '&7I tuoi lotti e le tue zone non hanno inquilini attivi.'
+my_tenants_plot_lore:
+- '&7Inquilino dell’intero lotto: &f{TENANT}'
+- '&eClick: vedi stato'
+- '&cShift-click destro: annulla contratto'
+my_tenants_zone_lore:
+- '&7Lotto: &f{PLOT}'
+- '&7Inquilino: &f{TENANT}'
+- '&eClick: apri controlli inquilino'
+group_plots_title: '&6Lotti di Gruppo'
+group_plots_none_lore:
+- '&7Crea un gruppo con &f/ag group create <nome>&7.'
+- '&7Puoi accettare un invito qui sotto.'
+group_plots_info_lore:
+- '&7Membri: &f{COUNT}'
+- '&7Leader: &f{LEADER}'
+group_plots_member_lore:
+- '&7Membro del gruppo.'
+group_plots_linked_lore:
+- '&7{LINKED}'
+group_plots_leave_lore:
+- '&7Lascia questo gruppo.'
+group_plots_invite_lore:
+- '&eClick per accettare l’invito.'
+cosmetics_gui_title: '&d✦ Cosmetici del Lotto ✦'
+add_trusted_title: '&8Aggiungi Giocatore Fidato'
+add_trusted_lore:
+- '&7Invita un giocatore vicino in questo dominio.'
+remove_trusted_lore:
+- '&7Revoca tutti gli accessi.'
+trusted_plot_selector_title: '&8Seleziona Lotto'
+stewardship_title: '&6Amministrazione'
+stewardship_button_lore:
+- '&7Coproprietari, erede, trasferimento,'
+- '&7e successione per questo claim.'
+ledger_applies_1: '&8Questo budget si applica a tutti i lotti'
+ledger_applies_2: '&8di &f{OWNER}&8.'
+ledger_disabled_1: '&8I blocchi claim sono disattivati.'
+ledger_disabled_2: '&7Chiedi a un admin di attivare:'
+ledger_disabled_3: '&fclaim_blocks.enabled: &atrue'
+plot_status_label_keep_health: 'Mantieni vita'
+plot_status_label_keep_hunger: 'Mantieni fame'
+plot_status_label_keep_inventory: 'Mantieni inventario'
+plot_status_label_keep_xp: 'Mantieni XP'
+market_listing_name: '{TYPE}: &e{PRICE}'
+market_lore_owner: '&7Proprietario: &f{OWNER}'
+market_lore_world: '&7Mondo: &f{WORLD}'
+market_lore_size: '&7Dimensione: &e{SIZE}'
+market_lore_note: '&7Nota: &f{NOTE}'
+market_item_lore:
+- '&eClick Sinistro: &7Anteprima lotto'
+- '&aClick Destro: &7Acquista'
+quick_claim_button_lore:
+- '&7Reclama un quadrato di dimensione standard'
+- '&7attorno a dove ti trovi.'
+- ' '
+- '&eClick per reclamare ora.'
+admin_reload_lore:
+- '&7Ricarica config e pacchetti lingua.'
+role_permissions_lore:
+- '&7Ruolo: &f{ROLE}'
+- ' '
+- '&7Regola ciò che questo ruolo può fare'
+- '&7in questo dominio.'
+- ' '
+- '&eClick per aprire i flag del ruolo'
+role_flags_legend_lore:
+- '&aPermetti &7= Il ruolo può ignorare questa regola.'
+- '&cNega &7= Il ruolo è sempre bloccato.'
+- '&7Eredita &7= Segue la logica normale del claim.'
+role_flags_item_lore:
+- '&7Eredita: segue le regole normali di lotto/mondo.'
+- '&7Permetti: questo ruolo può ignorare questa restrizione.'
+- '&7Nega: questo ruolo è sempre bloccato.'
+- ' '
+- '&eClick per cambiare'
+visit_help_lore:
+- '&7Sfoglia Spawn, hub, città e lotti fidati.'
+- '&7Preferiti e Recenti tengono le destinazioni utili a portata.'
+- '&7Le destinazioni non disponibili mostrano uno stato vuoto chiaro.'
+arena_queue_any_lore:
+- '&7Entra nella coda d’arena che si riempie'
+- '&7per prima. I gruppi fanno coda insieme.'
+arena_queue_lore:
+- '&7Aspetta che altri giocatori facciano coda'
+- '&7e correte quest’arena insieme.'
+close_lore:
+- '&7Chiudi questo menu.'
+guest_pass_add_by_name_lore:
+- '&7Emetti un pass per un giocatore online'
+- '&7o visto in precedenza.'
+- ' '
+- '&eClick, poi scrivi il suo nome in chat.'

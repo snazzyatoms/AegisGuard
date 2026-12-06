@@ -1024,7 +1024,7 @@ public class ExpansionRequestGUI {
     }
 
     private int getMaxExpansionRadius(Player player) {
-        int expansionLimit = plugin.cfg().raw().getInt("expansions.max_radius_global", 0);
+        int expansionLimit = plugin.cfg().getExpansionMaxRadiusGlobal();
         if (expansionLimit > 0) return expansionLimit;
         return plugin.cfg().getWorldMaxRadius(player.getWorld());
     }

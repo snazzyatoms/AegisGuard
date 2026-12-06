@@ -119,7 +119,7 @@ public final class ConfigMigrationService {
 
     private void migrateAliases(YamlConfiguration config) {
         Map<String, String> aliases = Vars.of(
-                "claim_blocks.starter_amount", "claim_blocks.starting_blocks",
+                ConfigKeys.STARTER_AMOUNT_LEGACY, ConfigKeys.STARTING_BLOCKS,
                 "travel_system.enabled", "claims.travel_system.enabled",
                 "travel_system.allow_home_teleport", "claims.travel_system.allow_home_teleport",
                 "travel_system.allow_visit_teleport", "claims.travel_system.allow_visit_teleport"

@@ -268,7 +268,7 @@ public class ProtectionManager implements Listener {
     }
 
     public boolean isMobBarrierEnabledForWorld(String worldName) {
-        if (!plugin.cfg().raw().getBoolean("mob_barrier.enabled", true)) return false;
+        if (!plugin.cfg().isMobBarrierEnabled()) return false;
         if (worldName == null || worldName.isBlank()) return true;
         String path = "mob_barrier.per_world." + worldName + ".enabled";
         if (plugin.cfg().raw().isSet(path)) {
@@ -315,7 +315,7 @@ public class ProtectionManager implements Listener {
 
     public String diagnoseMobProtection(Plot plot, Entity entity) {
         if (plot == null) return "no_plot";
-        if (!plugin.cfg().raw().getBoolean("mob_barrier.enabled", true)) return "barrier_disabled";
+        if (!plugin.cfg().isMobBarrierEnabled()) return "barrier_disabled";
         if (!isMobBarrierEnabledForWorld(plot.getWorld())) return "world_disabled:" + plot.getWorld();
         if (!isMobProtectionEnabled(plot)) return "plot_flag_off";
         if (entity != null && !isProtectedMobCategory(entity)) return "category_excluded:" + entity.getType();
@@ -545,7 +545,7 @@ public class ProtectionManager implements Listener {
             return;
         }
 
-        if (!plugin.cfg().raw().getBoolean("mob_barrier.enabled", false)
+        if (!plugin.cfg().isMobBarrierEnabled()
                 || !plugin.cfg().raw().getBoolean("mob_barrier.block_boundary_entry", true)
                 || !isHostileMob(e.getEntity())) {
             return;

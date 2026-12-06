@@ -374,7 +374,7 @@ public class ExpansionRequestManager {
         }
 
         // 2) Limit Check
-        int maxRadius = plugin.cfg().raw().getInt("expansions.max_radius_global", 100);
+        int maxRadius = plugin.cfg().getExpansionMaxRadiusGlobal();
         if (plugin.horizons() != null && plugin.horizons().isNextHorizonExpansion(plot, currentRadius, newRadius)) {
             maxRadius = plugin.horizons().maximumRadius();
         }

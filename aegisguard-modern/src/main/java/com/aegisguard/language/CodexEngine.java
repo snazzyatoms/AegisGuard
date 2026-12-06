@@ -1,6 +1,7 @@
 package com.aegisguard.language;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -44,6 +45,7 @@ public class CodexEngine {
     private static final Pattern HEX_PATTERN = Pattern.compile("&#([A-Fa-f0-9]{6})");
 
     private final AegisGuard plugin;
+    private final Log log;
 
     // Thread safety: reload vs reads (admin refresh/reload)
     private final ReadWriteLock rw = new ReentrantReadWriteLock();
@@ -91,6 +93,7 @@ public class CodexEngine {
 
     public CodexEngine(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Codex");
         reload();
     }
 
@@ -234,9 +237,12 @@ public class CodexEngine {
             boolean fallbackHasAnyKeys = fallbackStyleLeaves.values().stream()
                     .anyMatch(leaves -> leaves != null && !leaves.isEmpty());
 
-            plugin.getLogger().info("[Codex] Primary=" + primaryFolderName + " (bundles) styles=" + String.join(", ", availableStyles)
-                    + " | keys=" + (primaryHasAnyKeys ? "yes" : "no")
-                    + " | Fallback=" + fallbackFolderName + " keys=" + (fallbackHasAnyKeys ? "yes" : "no"));
+            log.info("log_codex_init_summary",
+                    "Primary={PRIMARY} (bundles) styles={STYLES} | keys={KEYS} | Fallback={FALLBACK} keys={FKEYS}",
+                    "PRIMARY", primaryFolderName, "STYLES", String.join(", ", availableStyles),
+                    "KEYS", primaryHasAnyKeys ? "yes" : "no",
+                    "FALLBACK", fallbackFolderName,
+                    "FKEYS", fallbackHasAnyKeys ? "yes" : "no");
 
             pruneInvalidPlayerStyles();
         } finally {

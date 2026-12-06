@@ -1,6 +1,7 @@
 package com.aegisguard.alliance;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -13,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * Milestone 7 - persistence and membership for alliances ({@code alliances.yml}).
@@ -22,6 +22,7 @@ import java.util.logging.Level;
 public class AllianceManager {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File file;
     private final Map<UUID, Alliance> alliancesById = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> playerToAlliance = new ConcurrentHashMap<>();
@@ -32,6 +33,7 @@ public class AllianceManager {
 
     public AllianceManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Alliances");
         this.file = new File(plugin.getDataFolder(), "alliances.yml");
     }
 
@@ -323,7 +325,7 @@ public class AllianceManager {
                     }
                     alliancesById.put(id, alliance);
                 } catch (Exception ex) {
-                    plugin.getLogger().warning("Failed to load alliance " + key + ": " + ex.getMessage());
+                    log.warn("log_alliance_load_failed", "Failed to load alliance {KEY}: {ERROR}", ex, "KEY", key);
                 }
             }
             dirty = false;
@@ -348,7 +350,7 @@ public class AllianceManager {
             return true;
         } catch (IOException error) {
             storageReady = false;
-            plugin.getLogger().log(Level.SEVERE,
+            log.severe("log_alliance_prepare_failed",
                     "Could not prepare alliances.yml; existing in-memory alliance state was retained and will not be replaced by an empty load.",
                     error);
             return false;
@@ -360,8 +362,8 @@ public class AllianceManager {
             if (!storageReady) {
                 if (!storageWriteWarningLogged) {
                     storageWriteWarningLogged = true;
-                    plugin.getLogger().severe("Refusing to save alliances.yml because alliance storage did not "
-                            + "initialize successfully. Repair the data directory or file permissions first.");
+                    log.severe("log_alliance_save_refused",
+                            "Refusing to save alliances.yml because alliance storage did not initialize successfully. Repair the data directory or file permissions first.");
                 }
                 return;
             }
@@ -393,7 +395,7 @@ public class AllianceManager {
                 out.save(file);
                 dirty = false;
             } catch (IOException e) {
-                plugin.getLogger().log(Level.SEVERE,
+                log.severe("log_alliance_save_failed",
                         "Failed to save alliances.yml. Alliance changes remain dirty and will be retried.", e);
             }
         }

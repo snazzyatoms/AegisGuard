@@ -4,10 +4,10 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
 import com.aegisguard.snapshots.ClaimSnapshot.SnapshotType;
+import com.aegisguard.util.Log;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
-import java.util.logging.Level;
 
 /**
  * Milestone 7 - plot join/leave and access-toggle operations with audit logging.
@@ -16,9 +16,11 @@ import java.util.logging.Level;
 public class AllianceService {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public AllianceService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Alliances");
     }
 
     public AllianceManager manager() {
@@ -98,10 +100,9 @@ public class AllianceService {
             plugin.getSnapshotManager().createSnapshot(plot, SnapshotType.PRE_ALLIANCE_ACCESS, reason,
                     actor == null ? null : actor.getUniqueId());
         } catch (Throwable error) {
-            plugin.getLogger().log(Level.WARNING,
-                    "Could not create the pre-alliance snapshot for plot " + plotLabel(plot)
-                            + ". The alliance change will continue without that recovery point.",
-                    error);
+            log.warn("log_alliance_presnapshot_failed",
+                    "Could not create the pre-alliance snapshot for plot {PLOT}. The alliance change will continue without that recovery point.",
+                    error, "PLOT", plotLabel(plot));
         }
     }
 

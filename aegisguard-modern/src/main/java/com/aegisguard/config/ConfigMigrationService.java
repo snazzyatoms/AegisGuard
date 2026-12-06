@@ -1,5 +1,6 @@
 package com.aegisguard.config;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Material;
@@ -25,6 +26,7 @@ public final class ConfigMigrationService {
     public static final int CURRENT_SCHEMA = 1319;
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private final AegisGuard plugin;
+    private final Log log;
     private final List<String> changes = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
     private File backup;
@@ -32,6 +34,7 @@ public final class ConfigMigrationService {
 
     public ConfigMigrationService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Config");
     }
 
     public void migrate() {
@@ -40,17 +43,20 @@ public final class ConfigMigrationService {
 
         if (migrated) {
             plugin.reloadConfig();
-            plugin.getLogger().info("Configuration migrated to schema " + CURRENT_SCHEMA
-                    + (backup == null ? "." : "; backup: " + backup.getName()));
+            log.info("log_config_schema_migrated",
+                    "Configuration migrated to schema {SCHEMA}{BACKUP}",
+                    "SCHEMA", String.valueOf(CURRENT_SCHEMA),
+                    "BACKUP", backup == null ? "." : "; backup: " + backup.getName());
             String version = plugin.getDescription().getVersion();
             if (version == null || version.isBlank()) version = "unknown";
-            plugin.getLogger().info("Upgraded to " + version
-                    + ". Existing plots were left unchanged. Doctor is not required.");
+            log.info("log_config_upgraded",
+                    "Upgraded to {VERSION}. Existing plots were left unchanged. Doctor is not required.",
+                    "VERSION", version);
             return;
         }
 
-        for (String change : changes) plugin.getLogger().info("[Config] " + change);
-        for (String warning : warnings) plugin.getLogger().warning("[Config] " + warning);
+        for (String change : changes) log.info("log_config_change", "{CHANGE}", "CHANGE", change);
+        for (String warning : warnings) log.warn("log_config_warning", "{WARNING}", "WARNING", warning);
         if (!changes.isEmpty()) plugin.reloadConfig();
     }
 
@@ -411,7 +417,7 @@ public final class ConfigMigrationService {
         } catch (IOException error) {
             lastReport = null;
             if (plugin != null) {
-                plugin.getLogger().warning("Could not write configuration migration report: " + error.getMessage());
+                log.warn("log_config_report_write_failed", "Could not write configuration migration report: {ERROR}", error);
             }
         }
     }

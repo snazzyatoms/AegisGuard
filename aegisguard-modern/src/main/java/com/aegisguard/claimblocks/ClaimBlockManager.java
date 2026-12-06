@@ -2,6 +2,7 @@ package com.aegisguard.claimblocks;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Log;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -14,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ClaimBlockManager {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     private final Map<UUID, ClaimBlockData> cache = new ConcurrentHashMap<>();
 
@@ -31,6 +33,7 @@ public class ClaimBlockManager {
 
     public ClaimBlockManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "ClaimBlocks");
         this.file = new File(plugin.getDataFolder(), "claim-blocks.yml");
         load();
     }
@@ -511,8 +514,8 @@ public class ClaimBlockManager {
             if (!file.exists()) {
                 try { file.getParentFile().mkdirs(); file.createNewFile(); }
                 catch (IOException e) {
-                    plugin.getLogger().log(java.util.logging.Level.WARNING,
-                            "[ClaimBlocks] Could not create data file " + file.getName(), e);
+                    log.warn("log_claimblocks_file_create_failed",
+                            "Could not create data file {FILE}", e, "FILE", file.getName());
                 }
             }
 
@@ -588,8 +591,8 @@ public class ClaimBlockManager {
 
             try { data.save(file); }
             catch (IOException e) {
-                plugin.getLogger().log(java.util.logging.Level.WARNING,
-                        "[ClaimBlocks] Failed to save " + file.getName(), e);
+                log.warn("log_claimblocks_file_save_failed",
+                        "Failed to save {FILE}", e, "FILE", file.getName());
                 dirty = true;
             } finally {
                 saveQueued = false;

@@ -1,6 +1,7 @@
 package com.aegisguard.claimblocks;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.ChatColor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -63,6 +64,7 @@ public class ClaimBlockExchangeService {
     ) {}
 
     private final AegisGuard plugin;
+    private final Log log;
 
     private final File file;
     private FileConfiguration data;
@@ -75,6 +77,7 @@ public class ClaimBlockExchangeService {
 
     public ClaimBlockExchangeService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "ClaimBlocks");
         this.file = new File(plugin.getDataFolder(), "claim-block-exchange.yml");
         load();
     }
@@ -95,7 +98,7 @@ public class ClaimBlockExchangeService {
         try {
             save();
         } catch (Throwable t) {
-            plugin.getLogger().warning("[ClaimBlockExchange] Error during shutdown save: " + t.getMessage());
+            log.warn("log_exchange_shutdown_save_failed", "Error during shutdown save: {ERROR}", t);
         }
 
         // Clear cache to free memory
@@ -863,8 +866,8 @@ public class ClaimBlockExchangeService {
             if (!file.exists()) {
                 try { file.getParentFile().mkdirs(); file.createNewFile(); }
                 catch (IOException e) {
-                    plugin.getLogger().log(java.util.logging.Level.WARNING,
-                            "[ClaimBlocks] Could not create exchange file " + file.getName(), e);
+                    log.warn("log_exchange_file_create_failed",
+                            "Could not create exchange file {FILE}", e, "FILE", file.getName());
                 }
             }
             data = YamlConfiguration.loadConfiguration(file);
@@ -944,8 +947,8 @@ public class ClaimBlockExchangeService {
 
             try { data.save(file); }
             catch (IOException ex) {
-                plugin.getLogger().log(java.util.logging.Level.WARNING,
-                        "[ClaimBlocks] Failed to save exchange file " + file.getName(), ex);
+                log.warn("log_exchange_file_save_failed",
+                        "Failed to save exchange file {FILE}", ex, "FILE", file.getName());
             }
         }
     }
@@ -974,9 +977,12 @@ public class ClaimBlockExchangeService {
         if (p == null) return;
 
         try {
-            plugin.getLogger().info("[Exchange] " + side + " " + blocks + " blocks by " + p.getName()
-                    + " (" + p.getUniqueId() + ") money=" + String.format(Locale.ROOT, "%.2f", money)
-                    + " world=" + (p.getWorld() != null ? p.getWorld().getName() : "unknown"));
+            log.info("log_exchange_side",
+                    "{SIDE} {BLOCKS} blocks by {PLAYER} ({UUID}) money={MONEY} world={WORLD}",
+                    "SIDE", side, "BLOCKS", String.valueOf(blocks), "PLAYER", p.getName(),
+                    "UUID", String.valueOf(p.getUniqueId()),
+                    "MONEY", String.format(Locale.ROOT, "%.2f", money),
+                    "WORLD", p.getWorld() != null ? p.getWorld().getName() : "unknown");
         } catch (Throwable ignored) {}
     }
 

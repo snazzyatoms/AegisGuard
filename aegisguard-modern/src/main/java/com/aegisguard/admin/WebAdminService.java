@@ -4,6 +4,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditEntry;
 import com.aegisguard.audit.AuditService;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Log;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
@@ -39,6 +40,7 @@ public final class WebAdminService {
     private static final int MAX_AUDIT_LIMIT = 500;
 
     private final AegisGuard plugin;
+    private final Log log;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private HttpServer server;
     private ExecutorService executor;
@@ -47,6 +49,7 @@ public final class WebAdminService {
 
     public WebAdminService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "WebAdmin");
         reload();
     }
 
@@ -107,7 +110,7 @@ public final class WebAdminService {
         executor.shutdownNow();
         try {
             if (!executor.awaitTermination(2, TimeUnit.SECONDS)) {
-                plugin.getLogger().fine("Web admin executor did not stop within timeout.");
+                log.fine("log_webadmin_stop_timeout", "Web admin executor did not stop within timeout.");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

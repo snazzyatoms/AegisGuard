@@ -1,5 +1,6 @@
 package com.aegisguard.admin;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
@@ -46,6 +47,7 @@ import java.util.UUID;
 public class AdminCommand implements CommandExecutor, TabCompleter {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final MigrationManager migrationManager;
 
     private static final String[] SUB_COMMANDS = {
@@ -69,6 +71,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
 
     public AdminCommand(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "AdminCommand");
         this.migrationManager = plugin.migration() != null ? plugin.migration() : new MigrationManager(plugin);
     }
 
@@ -1438,7 +1441,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                         if (p != null && targetId.equals(p.getOwner())) owned.add(p);
                     }
                 } catch (Throwable t) {
-                    plugin.getLogger().warning("[AdminCommand] inspect plot scan failed: " + t.getMessage());
+                    log.warn("log_admincmd_inspect_scan_failed", "inspect plot scan failed: {ERROR}", t);
                 }
                 plugin.runMain(player, () -> {
                     if (owned.isEmpty()) {

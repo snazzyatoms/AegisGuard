@@ -1,7 +1,8 @@
 package com.aegisguard.language;
 
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.java.JavaPlugin;
+import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 
 import java.io.File;
 import java.io.IOException;
@@ -17,10 +18,12 @@ public final class LanguageResourceSynchronizer {
 
     private static final String BACKUP_FOLDER = "backups/language-sync-1.2.7";
 
-    private final JavaPlugin plugin;
+    private final AegisGuard plugin;
+    private final Log log;
 
-    public LanguageResourceSynchronizer(JavaPlugin plugin) {
+    public LanguageResourceSynchronizer(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Language");
     }
 
     public int synchronize(String resourcePath) {
@@ -28,7 +31,7 @@ public final class LanguageResourceSynchronizer {
         File target = new File(plugin.getDataFolder(), normalized);
         try (InputStream stream = plugin.getResource(normalized)) {
             if (stream == null) {
-                plugin.getLogger().warning("Packaged language resource is missing: " + normalized);
+                log.warn("log_lang_resource_missing", "Packaged language resource is missing: {RESOURCE}", "RESOURCE", normalized);
                 return 0;
             }
             if (!target.exists()) {
@@ -46,7 +49,7 @@ public final class LanguageResourceSynchronizer {
             installed.save(target);
             return additions;
         } catch (Exception e) {
-            plugin.getLogger().warning("Could not synchronize language resource " + normalized + ": " + e.getMessage());
+            log.warn("log_lang_sync_failed", "Could not synchronize language resource {RESOURCE}: {ERROR}", e, "RESOURCE", normalized);
             return 0;
         }
     }
@@ -68,7 +71,7 @@ public final class LanguageResourceSynchronizer {
         try (InputStream stream = plugin.getResource(normalized)) {
             if (stream != null) plugin.saveResource(normalized, false);
         } catch (IOException e) {
-            plugin.getLogger().warning("Could not inspect optional language resource " + normalized + ": " + e.getMessage());
+            log.warn("log_lang_inspect_failed", "Could not inspect optional language resource {RESOURCE}: {ERROR}", e, "RESOURCE", normalized);
         }
     }
 

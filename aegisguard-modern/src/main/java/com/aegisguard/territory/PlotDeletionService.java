@@ -3,6 +3,7 @@ package com.aegisguard.territory;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.util.Log;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -50,9 +51,11 @@ public final class PlotDeletionService {
     }
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public PlotDeletionService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Deletion");
     }
 
     /**
@@ -125,16 +128,11 @@ public final class PlotDeletionService {
             plugin.store().removePlot(plot.getOwner(), plot.getPlotId());
         } catch (Throwable t) {
             String error = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
-            if (plugin.console() != null) {
-                plugin.console().warning("log_plot_delete_failed",
-                        "[AegisGuard] Plot deletion failed for {PLOT} ({REASON}): {ERROR}",
-                        "PLOT", String.valueOf(plot.getPlotId()),
-                        "REASON", reason.name(),
-                        "ERROR", error);
-            } else if (plugin.getLogger() != null) {
-                plugin.getLogger().warning("[AegisGuard] Plot deletion failed for "
-                        + plot.getPlotId() + " (" + reason + "): " + error);
-            }
+            log.warn("log_plot_delete_failed",
+                    "Plot deletion failed for {PLOT} ({REASON}): {ERROR}",
+                    "PLOT", String.valueOf(plot.getPlotId()),
+                    "REASON", reason.name(),
+                    "ERROR", error);
             return new Result(false, t);
         }
         if (reason.invalidateOwnerClaimBlocks()

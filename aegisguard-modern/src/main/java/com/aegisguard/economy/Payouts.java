@@ -1,6 +1,7 @@
 package com.aegisguard.economy;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.Bukkit;
 
 import java.util.UUID;
@@ -31,10 +32,11 @@ public final class Payouts {
         }
         if (plugin.territoryLife() != null) {
             plugin.territoryLife().addSettlement(playerId, amount, reason);
-        } else if (plugin.getLogger() != null) {
-            plugin.getLogger().warning("[Economy] Could not pay " + amount + " to " + playerId
-                    + " and Settlements is unavailable"
-                    + (reason == null || reason.isBlank() ? "" : " (" + reason + ")"));
+        } else {
+            Log.of(plugin, "Economy").warn("log_economy_pay_unqueued",
+                    "Could not pay {AMOUNT} to {PLAYER} and Settlements is unavailable{REASON}",
+                    "AMOUNT", String.valueOf(amount), "PLAYER", String.valueOf(playerId),
+                    "REASON", reason == null || reason.isBlank() ? "" : " (" + reason + ")");
         }
         return false;
     }
@@ -62,10 +64,12 @@ public final class Payouts {
         }
         if (plugin.territoryLife() != null) {
             plugin.territoryLife().addSettlement(playerId, amount, reason, type);
-        } else if (plugin.getLogger() != null) {
-            plugin.getLogger().warning("[Economy] Could not pay " + amount + " " + type + " to " + playerId
-                    + " and Settlements is unavailable"
-                    + (reason == null || reason.isBlank() ? "" : " (" + reason + ")"));
+        } else {
+            Log.of(plugin, "Economy").warn("log_economy_pay_unqueued_typed",
+                    "Could not pay {AMOUNT} {TYPE} to {PLAYER} and Settlements is unavailable{REASON}",
+                    "AMOUNT", String.valueOf(amount), "TYPE", String.valueOf(type),
+                    "PLAYER", String.valueOf(playerId),
+                    "REASON", reason == null || reason.isBlank() ? "" : " (" + reason + ")");
         }
         return false;
     }

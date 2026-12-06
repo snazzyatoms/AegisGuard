@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -49,7 +50,7 @@ class EconomyManagerDepositTest {
         economy.deposit(player, 20.0, CurrencyType.VAULT);
 
         verify(vault).deposit(eq(player), eq(20.0));
-        verify(logger).warning(contains("[Economy] Deposit failed"));
+        verify(logger).log(eq(Level.WARNING), contains("[Economy] Deposit failed"));
     }
 
     @Test
@@ -60,7 +61,7 @@ class EconomyManagerDepositTest {
         when(vault.deposit(any(OfflinePlayer.class), eq(20.0))).thenReturn(true);
         assertTrue(economy.depositChecked(player, 20.0, CurrencyType.VAULT));
         economy.deposit(player, 20.0, CurrencyType.VAULT);
-        verify(logger, never()).warning(anyString());
+        verify(logger, never()).log(eq(Level.WARNING), anyString());
     }
 
     @Test
@@ -70,6 +71,6 @@ class EconomyManagerDepositTest {
         assertFalse(economy.depositChecked(player, 20.0, CurrencyType.VAULT));
         economy.deposit(player, 20.0, CurrencyType.VAULT);
 
-        verify(logger).warning(contains("[Economy] Deposit failed"));
+        verify(logger).log(eq(Level.WARNING), contains("[Economy] Deposit failed"));
     }
 }

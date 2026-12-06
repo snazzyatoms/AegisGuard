@@ -6,6 +6,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.economy.Payouts;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.territory.TerritoryLifeService;
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -26,6 +27,7 @@ import java.util.concurrent.locks.ReentrantLock;
 public final class PlotAuctionService {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     /** How many non-blocking tries a deletion gets before it refunds anyway. */
     private static final int DELETION_ATTEMPTS = 5;
@@ -54,6 +56,7 @@ public final class PlotAuctionService {
 
     public PlotAuctionService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Auctions");
     }
 
     /**
@@ -241,9 +244,9 @@ public final class PlotAuctionService {
     }
 
     private void warnUnlockedDeletion(UUID plotId) {
-        if (plugin.getLogger() == null) return;
-        plugin.getLogger().warning("[Auctions] Plot " + plotId
-                + " deleted while its auction lock stayed held; refunding escrow without the lock.");
+        log.warn("log_auction_unlocked_deletion",
+                "Plot {PLOT} deleted while its auction lock stayed held; refunding escrow without the lock.",
+                "PLOT", String.valueOf(plotId));
     }
 
     /**

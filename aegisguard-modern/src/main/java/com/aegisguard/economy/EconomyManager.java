@@ -2,6 +2,7 @@ package com.aegisguard.economy;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockManager;
+import com.aegisguard.util.Log;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
@@ -20,9 +21,11 @@ import java.util.HashMap;
 public class EconomyManager {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public EconomyManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Economy");
     }
 
     /**
@@ -348,10 +351,10 @@ public class EconomyManager {
     }
 
     private void warnFailedDeposit(OfflinePlayer p, double amount, CurrencyType type) {
-        if (plugin.getLogger() == null) return;
         String who = p == null || p.getUniqueId() == null ? "unknown" : p.getUniqueId().toString();
-        plugin.getLogger().warning("[Economy] Deposit failed: " + amount + " " + type
-                + " to " + who + " was rejected by the provider and was not delivered.");
+        log.warn("log_economy_deposit_failed",
+                "Deposit failed: {AMOUNT} {TYPE} to {PLAYER} was rejected by the provider and was not delivered.",
+                "AMOUNT", String.valueOf(amount), "TYPE", String.valueOf(type), "PLAYER", who);
     }
 
     /** Costs should never be fractional; round UP to prevent paying 0 for 0.1, etc. */

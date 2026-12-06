@@ -102,10 +102,10 @@ public final class ArenaRewardService {
                 e.writeTo(sec);
             }
             persistence.saveYamlAtomic(rewardsFile, out, null);
+            dirty = false;
         } catch (Exception e) {
             logger.log(Level.WARNING, "[Arena] Failed to save arena-rewards.yml", e);
         }
-        dirty = false;
     }
 
     // ------------------------------------------------------------------

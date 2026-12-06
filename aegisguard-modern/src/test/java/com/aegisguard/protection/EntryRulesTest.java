@@ -51,4 +51,12 @@ class EntryRulesTest {
         assertEquals(EntryRules.Verdict.ALLOW,
                 EntryRules.decide(false, null, true, false, false));
     }
+
+    @Test
+    void staffBypassIsNotARuleInput() {
+        // No staff argument. A closed claim still denies; ProtectionManager
+        // skips this call for admins and bypass mode.
+        assertEquals(EntryRules.Verdict.DENY_PRIVATE,
+                EntryRules.decide(false, null, false, false, false));
+    }
 }

@@ -38,15 +38,14 @@ public class YMLDataStore implements IDataStore {
 
     private final AegisGuard plugin;
     private final File file;
+    private final DiskWriter diskWriter;
     private FileConfiguration config;
 
-    private final Object ioLock = new Object();
+    /** Guards config-tree edits and disk flushes. Plot-delete events are fired outside it. */
+    final Object ioLock = new Object();
 
     private final Map<UUID, Set<Plot>> plotsByOwner = new ConcurrentHashMap<>();
     private final PlotChunkIndex chunkIndex = new PlotChunkIndex();
-    /** Bounds actually present in the chunk index per plot — survives in-place
-     *  mutation, so de-indexing always removes the OLD footprint. */
-
 
     private volatile boolean isDirty = false;
 
@@ -57,7 +56,13 @@ public class YMLDataStore implements IDataStore {
     private volatile long allPlotsCacheStamp = -1L;
 
     public YMLDataStore(AegisGuard plugin) {
+        this(plugin, YMLDataStore::writeAtomically);
+    }
+
+    /** Package seam so tests can record disk writes without changing callers. */
+    YMLDataStore(AegisGuard plugin, DiskWriter diskWriter) {
         this.plugin = plugin;
+        this.diskWriter = diskWriter;
         this.file = new File(plugin.getDataFolder(), "plots.yml");
     }
 
@@ -426,18 +431,8 @@ public class YMLDataStore implements IDataStore {
     @Override
     public void saveSync() {
         synchronized (ioLock) {
-            if (config == null) config = YamlConfiguration.loadConfiguration(file);
-
-            for (String k : new HashSet<>(config.getKeys(false))) {
-                config.set(k, null);
-            }
-
-            for (Plot plot : getAllPlots()) {
-                writePlotToConfig(plot);
-            }
-
-            safeSaveConfigToDisk();
-            isDirty = false;
+            rebuildConfigFromMemory();
+            flushNow();
         }
     }
 
@@ -448,7 +443,12 @@ public class YMLDataStore implements IDataStore {
      * Write the plot into the config tree under {@code ioLock}, then schedule ONE
      * coalesced async flush. Callers may run on any Folia region thread — the
      * expensive whole-file write never happens inline. {@link #savePlotSync}
-     * remains for flows that must confirm durability before continuing.
+     * and {@link #flushNow()} remain for disable and repair, which must confirm
+     * durability before continuing.
+     *
+     * <p>A crash inside the flush window (milliseconds) can lose the last
+     * mutation. A clean shutdown still calls {@link #flushNow()} via
+     * {@link #saveSync()}.
      */
     @Override
     public void savePlot(Plot plot) {
@@ -465,9 +465,25 @@ public class YMLDataStore implements IDataStore {
         if (flushScheduled.compareAndSet(false, true)) {
             plugin.scheduler().runAsync(() -> {
                 flushScheduled.set(false);
-                saveSync();
+                synchronized (ioLock) {
+                    rebuildConfigFromMemory();
+                    safeSaveConfigToDisk();
+                    isDirty = false;
+                }
                 if (isDirty) scheduleFlush(); // a write raced the flush — flush again
             });
+        }
+    }
+
+    /**
+     * Synchronously write the current config tree. Used by {@link #saveSync()},
+     * {@link #savePlotSync(Plot)}, and shutdown — not by claim/unclaim mutators.
+     */
+    public void flushNow() {
+        synchronized (ioLock) {
+            if (config == null) config = YamlConfiguration.loadConfiguration(file);
+            safeSaveConfigToDisk();
+            isDirty = false;
         }
     }
 
@@ -477,21 +493,38 @@ public class YMLDataStore implements IDataStore {
 
         synchronized (ioLock) {
             if (config == null) config = YamlConfiguration.loadConfiguration(file);
-
             writePlotToConfig(plot);
-            safeSaveConfigToDisk();
-            isDirty = false;
+            flushNow();
+        }
+    }
+
+    private void rebuildConfigFromMemory() {
+        if (config == null) config = YamlConfiguration.loadConfiguration(file);
+        for (String k : new HashSet<>(config.getKeys(false))) {
+            config.set(k, null);
+        }
+        for (Plot plot : getAllPlots()) {
+            writePlotToConfig(plot);
         }
     }
 
     private void safeSaveConfigToDisk() {
+        try {
+            diskWriter.write((YamlConfiguration) config, file);
+        } catch (Exception error) {
+            throw new IllegalStateException("Failed to durably save plot data to " + file, error);
+        }
+    }
+
+    /** Default {@link DiskWriter}: temp file, then atomic replace of {@code plots.yml}. */
+    static void writeAtomically(YamlConfiguration cfg, File file) throws IOException {
         File tmp = null;
         try {
             File parent = file.getParentFile();
             if (parent != null) Files.createDirectories(parent.toPath());
 
             tmp = new File(parent, file.getName() + ".tmp");
-            config.save(tmp);
+            cfg.save(tmp);
             try {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING,
                         StandardCopyOption.ATOMIC_MOVE);
@@ -504,7 +537,8 @@ public class YMLDataStore implements IDataStore {
                     error.addSuppressed(cleanupError);
                 }
             }
-            throw new IllegalStateException("Failed to durably save plot data to " + file, error);
+            if (error instanceof IOException io) throw io;
+            throw new IOException("Failed to durably save plot data to " + file, error);
         }
     }
 
@@ -842,9 +876,8 @@ public class YMLDataStore implements IDataStore {
         if (plot == null) return;
         isDirty = true;
 
-        removePlotByIdEverywhere(plot.getPlotId());
         cachePlot(plot);
-        savePlotSync(plot);
+        savePlot(plot);
     }
 
     @Override
@@ -857,49 +890,49 @@ public class YMLDataStore implements IDataStore {
     @Override
     public void removePlot(UUID owner, UUID plotId) {
         if (plotId == null) return;
-        isDirty = true;
 
-        Plot removedPlot = getAllPlots().stream()
-                .filter(plot -> plot != null && plotId.equals(plot.getPlotId()))
-                .findFirst()
-                .orElse(null);
-
-        // Ghost-killer: remove plotId from ANY cached owner set + chunk index
-        removePlotByIdEverywhere(plotId);
-
-        if (removedPlot != null) {
-            Bukkit.getPluginManager().callEvent(new PlotDeleteEvent(removedPlot));
-        }
-
+        Plot removedPlot;
         synchronized (ioLock) {
+            // Ghost-killer: drop the id from every owner set and the chunk index.
+            removedPlot = removePlotByIdEverywhere(plotId, true);
             if (config == null) config = YamlConfiguration.loadConfiguration(file);
             config.set(plotId.toString(), null);
-            safeSaveConfigToDisk();
-            isDirty = false;
+            isDirty = true;
+        }
+        try {
+            if (removedPlot != null) {
+                Bukkit.getPluginManager().callEvent(new PlotDeleteEvent(removedPlot));
+            }
+        } finally {
+            scheduleFlush();
         }
     }
 
     @Override
     public void removeAllPlots(UUID owner) {
         if (owner == null) return;
-        isDirty = true;
 
-        Set<Plot> set = plotsByOwner.remove(owner);
-        membershipStamp.incrementAndGet();
-        if (set != null) {
-            synchronized (ioLock) {
-                if (config == null) config = YamlConfiguration.loadConfiguration(file);
-
-                for (Plot p : set) {
-                    if (p == null) continue;
-                    deIndexPlot(p);
-                    Bukkit.getPluginManager().callEvent(new PlotDeleteEvent(p));
-                    config.set(p.getPlotId().toString(), null);
-                }
-
-                safeSaveConfigToDisk();
-                isDirty = false;
+        List<Plot> removed = new ArrayList<>();
+        synchronized (ioLock) {
+            Set<Plot> set = plotsByOwner.remove(owner);
+            membershipStamp.incrementAndGet();
+            if (set == null) return;
+            if (config == null) config = YamlConfiguration.loadConfiguration(file);
+            for (Plot p : set) {
+                if (p == null) continue;
+                deIndexPlot(p);
+                config.set(p.getPlotId().toString(), null);
+                removed.add(p);
             }
+            isDirty = true;
+        }
+        // Outside ioLock: a listener that re-enters the store must not deadlock.
+        try {
+            for (Plot p : removed) {
+                Bukkit.getPluginManager().callEvent(new PlotDeleteEvent(p));
+            }
+        } finally {
+            scheduleFlush();
         }
     }
 
@@ -908,7 +941,7 @@ public class YMLDataStore implements IDataStore {
         if (plot == null || playerUUID == null) return;
         isDirty = true;
         plot.setRole(playerUUID, role);
-        savePlotSync(plot);
+        savePlot(plot);
     }
 
     @Override
@@ -916,7 +949,7 @@ public class YMLDataStore implements IDataStore {
         if (plot == null || playerUUID == null) return;
         isDirty = true;
         plot.removeRole(playerUUID);
-        savePlotSync(plot);
+        savePlot(plot);
     }
 
     @Override
@@ -924,19 +957,17 @@ public class YMLDataStore implements IDataStore {
         if (plot == null || newOwner == null) return;
         isDirty = true;
 
-        UUID plotId = plot.getPlotId();
         UUID oldOwner = plot.getOwner();
 
         if (oldOwner != null && oldOwner.equals(newOwner)) {
             plot.setOwnerName(newOwnerName);
-            savePlotSync(plot);
+            savePlot(plot);
             return;
         }
 
-        // Hard purge any cached copies first (prevents owner ghosts)
-        removePlotByIdEverywhere(plotId);
-
-        // Transfer owner
+        // Drop the old owner-set entry without de-indexing, then re-home the
+        // same instance. getPlotAt keeps finding the plot across the transfer.
+        removePlotByIdEverywhere(plot.getPlotId(), false);
         plot.internalSetOwner(newOwner, newOwnerName);
 
         // A change of hands starts the new owner clean: the previous members,
@@ -945,10 +976,9 @@ public class YMLDataStore implements IDataStore {
         plot.clearPlayerAccess();
         plot.setHeir(null);
 
-        // Re-cache under new owner + re-index
         cachePlot(plot);
 
-        savePlotSync(plot);
+        savePlot(plot);
     }
 
     @Override
@@ -978,22 +1008,32 @@ public class YMLDataStore implements IDataStore {
     }
 
     private void cachePlot(Plot plot) {
-        // Safety net: always dedupe by plotId before indexing
-        removePlotByIdEverywhere(plot.getPlotId());
+        // Owner-set cleanup only. De-indexing first opens a window where
+        // getPlotAt misses; reindex publishes the new footprint before dropping
+        // chunks the previous footprint alone covered.
+        boolean alreadyIndexed = chunkIndex.isIndexed(plot.getPlotId());
+        removePlotByIdEverywhere(plot.getPlotId(), false);
 
         Set<Plot> ownerSet = plotsByOwner.computeIfAbsent(plot.getOwner(), k -> ConcurrentHashMap.newKeySet());
         ownerSet.add(plot);
         membershipStamp.incrementAndGet();
-        chunkIndex.index(plot);
+        if (alreadyIndexed) chunkIndex.reindex(plot);
+        else chunkIndex.index(plot);
     }
 
     private void deIndexPlot(Plot plot) {
         chunkIndex.deindex(plot);
     }
 
-    private void removePlotByIdEverywhere(UUID plotId) {
-        if (plotId == null) return;
+    /**
+     * @param touchChunkIndex false when the same plot is about to be re-added,
+     *                         so the chunk index stays live across the move
+     * @return the cached instance that was detached, or null
+     */
+    private Plot removePlotByIdEverywhere(UUID plotId, boolean touchChunkIndex) {
+        if (plotId == null) return null;
 
+        Plot removed = null;
         for (Map.Entry<UUID, Set<Plot>> entry : plotsByOwner.entrySet()) {
             Set<Plot> set = entry.getValue();
             if (set == null || set.isEmpty()) continue;
@@ -1008,10 +1048,12 @@ public class YMLDataStore implements IDataStore {
 
             if (found != null) {
                 set.remove(found);
-                deIndexPlot(found);
+                if (touchChunkIndex) deIndexPlot(found);
+                removed = found;
             }
         }
         membershipStamp.incrementAndGet();
+        return removed;
     }
 
     // ==============================================================
@@ -1042,14 +1084,19 @@ public class YMLDataStore implements IDataStore {
         if (plot == null) return;
         isDirty = true;
         plot.setRoleFlagState(roleName, flagKey, state == null ? TriState.INHERIT : state);
-        savePlotSync(plot);
+        savePlot(plot);
     }
 
     @Override
     public void shutdown() {
-        // YML is sync, so just force save.
+        // Disable path: one synchronous flush so a clean shutdown is durable.
         try { saveSync(); } catch (Throwable t) {
             plugin.getLogger().severe("Final YML save during shutdown failed: " + t);
         }
     }
+}
+
+/** The only path from {@link YMLDataStore} to {@code plots.yml}. Tests inject a recorder. */
+interface DiskWriter {
+    void write(YamlConfiguration cfg, File file) throws IOException;
 }

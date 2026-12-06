@@ -1,0 +1,242 @@
+package com.aegisguard.data;
+
+import com.aegisguard.AegisGuard;
+import com.aegisguard.flags.TriState;
+import com.aegisguard.scheduler.AegisScheduler;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.PluginManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Queue;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+/**
+ * YML mutators mark the store dirty and coalesce onto one async flush.
+ * {@link YMLDataStore#flushNow()} is the only synchronous write these tests call.
+ *
+ * <p>{@link #noMutatorWritesOnCallerThread} is the recurrence guard: a new
+ * {@link IDataStore} mutator has to be added here or the guard does not see it.
+ */
+class YMLDataStoreFlushTest {
+
+    @TempDir Path temp;
+
+    private MockedStatic<Bukkit> bukkit;
+    private RecordingWriter writer;
+    private Queue<Runnable> tasks;
+    private YMLDataStore store;
+    private Plot plot;
+    private UUID owner;
+
+    @BeforeEach
+    void setUp() {
+        AegisGuard plugin = mock(AegisGuard.class);
+        when(plugin.getDataFolder()).thenReturn(temp.toFile());
+        when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
+
+        AegisScheduler scheduler = mock(AegisScheduler.class);
+        tasks = new ConcurrentLinkedQueue<>();
+        when(scheduler.runAsync(any(Runnable.class))).thenAnswer(invocation -> {
+            tasks.add(invocation.getArgument(0));
+            return AegisScheduler.DispatchResult.ACCEPTED;
+        });
+        when(plugin.scheduler()).thenReturn(scheduler);
+
+        bukkit = mockStatic(Bukkit.class);
+        bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+        bukkit.when(Bukkit::getBannedPlayers).thenReturn(Set.of());
+        OfflinePlayer offline = mock(OfflinePlayer.class);
+        when(offline.getName()).thenReturn("Owner");
+        bukkit.when(() -> Bukkit.getOfflinePlayer(any(UUID.class))).thenReturn(offline);
+
+        writer = new RecordingWriter();
+        store = new YMLDataStore(plugin, writer);
+        owner = UUID.randomUUID();
+        plot = plot(owner, 0);
+        store.addPlot(plot);
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (bukkit != null) bukkit.close();
+    }
+
+    @Test
+    void removePlotDoesNotWriteOnCallingThread() {
+        int scheduled = tasks.size();
+        store.removePlot(owner, plot.getPlotId());
+
+        assertEquals(0, writer.calls.get());
+        assertNull(store.getPlot(owner, plot.getPlotId()));
+        assertTrue(tasks.size() >= scheduled);
+        runQueued();
+        assertEquals(1, writer.calls.get());
+    }
+
+    @Test
+    void removeAllPlotsDoesNotWriteOnCallingThread() {
+        store.addPlot(plot(owner, 32));
+        store.removeAllPlots(owner);
+
+        assertEquals(0, writer.calls.get());
+        assertTrue(store.getPlots(owner).isEmpty());
+        runQueued();
+        assertEquals(1, writer.calls.get());
+    }
+
+    @Test
+    void rapidMutationsCoalesceIntoOneFlush() {
+        for (int i = 1; i <= 8; i++) {
+            Plot extra = plot(owner, i * 64);
+            extra.setLevel(i);
+            store.addPlot(extra);
+        }
+
+        assertEquals(0, writer.calls.get());
+        assertEquals(1, tasks.size());
+        runQueued();
+        assertEquals(1, writer.calls.get());
+        assertEquals(9, store.getPlots(owner).size());
+    }
+
+    @Test
+    void reloadedFileOmitsRemovedPlot() {
+        Plot kept = plot(owner, 128);
+        store.addPlot(kept);
+        store.removePlot(owner, plot.getPlotId());
+        runQueued();
+        assertEquals(1, writer.calls.get());
+
+        AegisGuard plugin = mock(AegisGuard.class);
+        when(plugin.getDataFolder()).thenReturn(temp.toFile());
+        when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
+        when(plugin.scheduler()).thenReturn(mock(AegisScheduler.class));
+        YMLDataStore loaded = new YMLDataStore(plugin);
+        loaded.load();
+
+        assertNull(loaded.getPlot(owner, plot.getPlotId()));
+        assertEquals(kept.getPlotId(), loaded.getPlot(owner, kept.getPlotId()).getPlotId());
+        assertEquals(1, loaded.getPlots(owner).size());
+    }
+
+    @Test
+    void flushNowWritesSynchronously() {
+        assertEquals(0, writer.calls.get());
+
+        store.flushNow();
+
+        assertEquals(1, writer.calls.get());
+        assertEquals(Thread.currentThread(), writer.threads.get(0));
+        assertTrue(tasks.isEmpty() || tasks.size() == 1);
+    }
+
+    /**
+     * Every public mutator that is allowed to return before disk I/O.
+     * {@code save}, {@code saveSync} and {@code savePlotSync} are the durable
+     * paths and are intentionally absent.
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {
+            "add", "save", "remove", "removeAll", "addRole", "removeRole",
+            "ownerChange", "ownerRename", "zones", "bounds", "roleFlag",
+            "reindex", "create", "removeBanned", "setDirty", "wilderness"
+    })
+    void noMutatorWritesOnCallerThread(String mutator) {
+        int before = writer.calls.get();
+        switch (mutator) {
+            case "add" -> store.addPlot(plot(owner, 256));
+            case "save" -> store.savePlot(plot);
+            case "remove" -> store.removePlot(owner, plot.getPlotId());
+            case "removeAll" -> store.removeAllPlots(owner);
+            case "addRole" -> store.addPlayerRole(plot, UUID.randomUUID(), "farmer");
+            case "removeRole" -> {
+                UUID member = UUID.randomUUID();
+                store.addPlayerRole(plot, member, "farmer");
+                store.removePlayerRole(plot, member);
+            }
+            case "ownerChange" -> store.changePlotOwner(plot, UUID.randomUUID(), "Buyer");
+            case "ownerRename" -> store.changePlotOwner(plot, owner, "Renamed");
+            case "zones" -> {
+                plot.addZone(new Zone(plot, "inn", 0, 64, 0, 4, 70, 4));
+                store.savePlot(plot);
+            }
+            case "bounds" -> store.updatePlotBounds(plot, 0, 0, 31, 31);
+            case "roleFlag" -> store.setRoleFlagState(plot, "farmer", "build", TriState.ALLOW);
+            case "reindex" -> store.reindexPlot(plot);
+            case "create" -> {
+                World world = mock(World.class);
+                when(world.getName()).thenReturn("world");
+                store.createPlot(UUID.randomUUID(),
+                        new Location(world, 0, 64, 200),
+                        new Location(world, 10, 64, 210));
+            }
+            case "removeBanned" -> {
+                OfflinePlayer banned = mock(OfflinePlayer.class);
+                when(banned.getUniqueId()).thenReturn(owner);
+                bukkit.when(Bukkit::getBannedPlayers).thenReturn(Set.of(banned));
+                store.removeBannedPlots();
+            }
+            case "setDirty" -> store.setDirty(true);
+            case "wilderness" -> {
+                store.logWildernessBlock(null, "STONE", "AIR", owner);
+                store.revertWildernessBlocks(0L, 1);
+            }
+            default -> fail("unknown mutator " + mutator);
+        }
+        assertEquals(before, writer.calls.get(), mutator);
+    }
+
+    private void runQueued() {
+        Runnable task;
+        int guard = 0;
+        while ((task = tasks.poll()) != null) {
+            task.run();
+            if (++guard > 8) fail("flush rescheduled without bound");
+        }
+    }
+
+    private static Plot plot(UUID owner, int x) {
+        return new Plot(UUID.randomUUID(), owner, "Owner", "world", x, 0, x + 15, 15);
+    }
+
+    private static final class RecordingWriter implements DiskWriter {
+        final AtomicInteger calls = new AtomicInteger();
+        final List<Thread> threads = Collections.synchronizedList(new ArrayList<>());
+
+        @Override
+        public void write(YamlConfiguration cfg, File file) throws IOException {
+            calls.incrementAndGet();
+            threads.add(Thread.currentThread());
+            YMLDataStore.writeAtomically(cfg, file);
+        }
+    }
+}

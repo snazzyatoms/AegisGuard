@@ -1275,8 +1275,11 @@ public class SQLDataStore implements IDataStore {
     }
 
     private void cachePlot(Plot plot) {
-        // Deduplicate by id to prevent ghosts
-        removePlotByIdEverywhere(plot.getPlotId());
+        // Owner-set cleanup only. De-indexing first opens a window where
+        // getPlotAt misses; reindex publishes the new footprint before dropping
+        // chunks the previous footprint alone covered.
+        boolean alreadyIndexed = chunkIndex.isIndexed(plot.getPlotId());
+        removePlotByIdEverywhere(plot.getPlotId(), false);
 
         // Remote plots live on another backend's world. They stay out of every
         // local index so protection, upkeep, and mutation paths only ever see
@@ -1284,12 +1287,14 @@ public class SQLDataStore implements IDataStore {
         if (isRemotePlot(plot)) {
             remotePlots.put(plot.getPlotId(), plot);
             membershipStamp.incrementAndGet();
+            if (alreadyIndexed) chunkIndex.deindex(plot);
             return;
         }
 
         plotsByOwner.computeIfAbsent(plot.getOwner(), k -> ConcurrentHashMap.newKeySet()).add(plot);
         membershipStamp.incrementAndGet();
-        indexPlot(plot);
+        if (alreadyIndexed) chunkIndex.reindex(plot);
+        else indexPlot(plot);
     }
 
     /** Whether this plot belongs to another backend in a shared-DB network. */
@@ -1300,6 +1305,14 @@ public class SQLDataStore implements IDataStore {
     }
 
     private void removePlotByIdEverywhere(UUID plotId) {
+        removePlotByIdEverywhere(plotId, true);
+    }
+
+    /**
+     * @param touchChunkIndex false when the same plot is about to be re-added,
+     *                         so the chunk index stays live across the move
+     */
+    private void removePlotByIdEverywhere(UUID plotId, boolean touchChunkIndex) {
         if (plotId == null) return;
 
         remotePlots.remove(plotId);
@@ -1314,7 +1327,7 @@ public class SQLDataStore implements IDataStore {
             }
             if (found != null) {
                 set.remove(found);
-                deIndexPlot(found);
+                if (touchChunkIndex) deIndexPlot(found);
             }
         }
         membershipStamp.incrementAndGet();
@@ -1521,8 +1534,8 @@ public class SQLDataStore implements IDataStore {
         UUID plotId = plot.getPlotId();
         UUID oldOwner = plot.getOwner();
 
-        // Remove ANY cached copies (ghost-killer) before changing state
-        removePlotByIdEverywhere(plotId);
+        // Drop owner-set copies without de-indexing; cachePlot reindexes in place.
+        removePlotByIdEverywhere(plotId, false);
 
         // Update the plot itself
         plot.internalSetOwner(newOwner, newOwnerName);

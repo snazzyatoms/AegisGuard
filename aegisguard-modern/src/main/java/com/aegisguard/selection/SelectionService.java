@@ -707,12 +707,9 @@ public class SelectionService implements Listener {
             return;
         }
 
-        plugin.store().removePlot(plot.getOwner(), plot.getId());
-
-        // Recalc claim blocks for owner if enabled
-        if (!plot.isServerZone() && plugin.cfg().raw().getBoolean("claim_blocks.enabled", true)) {
-            plugin.claimBlocks().invalidateOwnerCache(plot.getOwner());
-        }
+        // UNCLAIM also recalculates the owner's claim blocks inside the service (#127).
+        plugin.plotDeletion().delete(plot,
+                com.aegisguard.territory.PlotDeletionService.DeletionReason.UNCLAIM, p.getUniqueId());
 
         plugin.msg().send(p, "plot_unclaimed");
     }

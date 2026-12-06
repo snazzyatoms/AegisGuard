@@ -127,11 +127,8 @@ public final class ArenaStagingService {
                 || !Plot.SERVER_OWNER_UUID.equals(zone.getOwner())) {
             return true;
         }
-        try {
-            plugin.store().removePlot(zone.getOwner(), zone.getPlotId());
-        } catch (Throwable t) {
-            plugin.getLogger().warning("[Arena] Staging zone removal failed: " + t.getMessage());
-        }
+        plugin.plotDeletion().delete(zone,
+                com.aegisguard.territory.PlotDeletionService.DeletionReason.ARENA_STAGING, null);
         return false;
     }
 

@@ -1580,16 +1580,35 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             int z2 = Math.max(current.getZ2(), adjacent.getZ2());
             adjacent.getZones().clear();
             current.getZones().addAll(transferredZones);
-            plugin.store().removePlot(adjacent.getOwner(), adjacent.getPlotId());
-            plugin.store().updatePlotBounds(current, x1, z1, x2, z2);
-            if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
-            plugin.territoryLife().logKey(current.getPlotId(), player.getUniqueId(), "SERVER_ZONE_MERGE",
-                    "activity_detail_server_zone_merge",
-                    "Merged adjacent server zone " + adjacent.getPlotId() + ".",
-                    Vars.of("PLOT", String.valueOf(adjacent.getPlotId())));
-            audit(player, "merged server zone " + adjacent.getPlotId() + " into " + current.getPlotId());
-            sendLocalized(player, "admin_merge_success",
-                    "&aServer zones merged. Recovery snapshots were created.");
+            // Deletion may hop to the global region on Folia; commit or roll
+            // back where the removal actually lands (#127 review).
+            plugin.plotDeletion().delete(adjacent,
+                    com.aegisguard.territory.PlotDeletionService.DeletionReason.MERGE,
+                    player.getUniqueId(), result -> {
+                        try {
+                            if (!result.removed()) {
+                                throw new IllegalStateException("removePlot failed", result.error());
+                            }
+                            plugin.store().updatePlotBounds(current, x1, z1, x2, z2);
+                            if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
+                            plugin.territoryLife().logKey(current.getPlotId(), player.getUniqueId(), "SERVER_ZONE_MERGE",
+                                    "activity_detail_server_zone_merge",
+                                    "Merged adjacent server zone " + adjacent.getPlotId() + ".",
+                                    Vars.of("PLOT", String.valueOf(adjacent.getPlotId())));
+                            audit(player, "merged server zone " + adjacent.getPlotId() + " into " + current.getPlotId());
+                            plugin.scheduler().runEntity(player, () -> sendLocalized(player, "admin_merge_success",
+                                    "&aServer zones merged. Recovery snapshots were created."), null);
+                        } catch (Throwable error) {
+                            current.getZones().removeAll(transferredZones);
+                            adjacent.getZones().addAll(transferredZones);
+                            plugin.store().updatePlotBounds(current, oldX1, oldZ1, oldX2, oldZ2);
+                            plugin.store().addPlot(adjacent);
+                            plugin.store().savePlot(adjacent);
+                            plugin.scheduler().runEntity(player, () -> sendLocalized(player, "admin_merge_failed",
+                                    "&cMerge failed and was rolled back: {ERROR}",
+                                    Vars.of("ERROR", safeMessage(error))), null);
+                        }
+                    });
         } catch (Throwable error) {
             current.getZones().removeAll(transferredZones);
             adjacent.getZones().addAll(transferredZones);

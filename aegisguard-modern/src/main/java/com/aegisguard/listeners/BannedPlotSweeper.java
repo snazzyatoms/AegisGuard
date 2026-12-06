@@ -23,14 +23,18 @@ public final class BannedPlotSweeper {
 
     /**
      * @param bannedOwnerIds owners whose plots should be removed
-     * @param store          plot store; only {@code getPlots} and {@code removePlot} are used
+     * @param store          plot store; only {@code getPlots} is used
+     * @param deleter        removes one plot — routes through
+     *                       {@link com.aegisguard.territory.PlotDeletionService} so the
+     *                       escrow teardown in {@code PlotDeleteEvent} always runs (#127)
      * @param onGlobalRegion receives one task that performs every removal; the task
      *                       is not run by this method
      * @return how many plots the scheduled task will remove; {@code 0} schedules nothing
      */
     public static int sweep(Collection<UUID> bannedOwnerIds, IDataStore store,
-                            Consumer<Runnable> onGlobalRegion) {
-        if (bannedOwnerIds == null || bannedOwnerIds.isEmpty() || store == null || onGlobalRegion == null) {
+                            Consumer<Plot> deleter, Consumer<Runnable> onGlobalRegion) {
+        if (bannedOwnerIds == null || bannedOwnerIds.isEmpty() || store == null
+                || deleter == null || onGlobalRegion == null) {
             return 0;
         }
 
@@ -57,7 +61,7 @@ public final class BannedPlotSweeper {
         List<Plot> snapshot = List.copyOf(doomed);
         onGlobalRegion.accept(() -> {
             for (Plot plot : snapshot) {
-                store.removePlot(plot.getOwner(), plot.getPlotId());
+                deleter.accept(plot);
             }
         });
         return snapshot.size();

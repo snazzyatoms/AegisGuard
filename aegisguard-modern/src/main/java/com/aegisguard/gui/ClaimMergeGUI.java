@@ -295,30 +295,59 @@ public class ClaimMergeGUI {
             // surviving plot with listings and prices intact (#112).
             for (MarketStall stall : stalls) base.addStall(stall);
             other.getStalls().clear();
+            final java.util.List<java.util.UUID> moved;
             if (plugin.beacons() != null) {
-                movedBeacons = plugin.beacons().reassignPlot(other.getPlotId(), base.getPlotId());
+                moved = plugin.beacons().reassignPlot(other.getPlotId(), base.getPlotId());
+                movedBeacons = moved;
+            } else {
+                moved = java.util.List.of();
             }
-            plugin.store().removePlot(other.getOwner(), other.getPlotId());
-            plugin.store().updatePlotBounds(base, check.bounds().x1(), check.bounds().z1(),
-                    check.bounds().x2(), check.bounds().z2());
-            if (plugin.beacons() != null) {
-                // beacons.yml is a whole-file write. This click runs on the player's region (#126).
-                if (plugin.scheduler() != null) plugin.scheduler().runAsync(() -> plugin.beacons().save());
-                else plugin.beacons().save();
-            }
-            if (cost > 0 && blocks != null) blocks.adjustAvailableBlocks(player.getUniqueId(), -cost);
-            if (plugin.getClaimBlockManager() != null) {
-                plugin.getClaimBlockManager().invalidateOwnerCache(player.getUniqueId());
-            }
-            if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
-            plugin.territoryLife().logKey(base.getPlotId(), player.getUniqueId(), "CLAIM_MERGE",
-                    "activity_detail_claim_merge",
-                    "Merged plot " + other.getPlotId() + " into " + base.getPlotId(),
-                    Vars.of("OTHER", String.valueOf(other.getPlotId()), "BASE", String.valueOf(base.getPlotId())));
-            player.sendMessage(GUIManager.color(tr(player, "claim_merge_success",
-                    "&aClaims merged successfully.")));
-            plugin.effects().playConfirm(player);
-            openSelect(player, null);
+            // The deletion may hop to the global region on Folia; the merge
+            // commits or rolls back where it actually lands (#127 review).
+            plugin.plotDeletion().delete(other,
+                    com.aegisguard.territory.PlotDeletionService.DeletionReason.MERGE,
+                    player.getUniqueId(), result -> {
+                        try {
+                            if (!result.removed()) {
+                                throw new IllegalStateException("removePlot failed", result.error());
+                            }
+                            plugin.store().updatePlotBounds(base, check.bounds().x1(), check.bounds().z1(),
+                                    check.bounds().x2(), check.bounds().z2());
+                            if (plugin.beacons() != null) {
+                                // beacons.yml is a whole-file write — keep it off the region thread (#126).
+                                if (plugin.scheduler() != null) plugin.scheduler().runAsync(() -> plugin.beacons().save());
+                                else plugin.beacons().save();
+                            }
+                            if (cost > 0 && blocks != null) blocks.adjustAvailableBlocks(player.getUniqueId(), -cost);
+                            if (plugin.getClaimBlockManager() != null) {
+                                plugin.getClaimBlockManager().invalidateOwnerCache(player.getUniqueId());
+                            }
+                            if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
+                            plugin.territoryLife().logKey(base.getPlotId(), player.getUniqueId(), "CLAIM_MERGE",
+                                    "activity_detail_claim_merge",
+                                    "Merged plot " + other.getPlotId() + " into " + base.getPlotId(),
+                                    Vars.of("OTHER", String.valueOf(other.getPlotId()), "BASE", String.valueOf(base.getPlotId())));
+                            plugin.scheduler().runEntity(player, () -> {
+                                player.sendMessage(GUIManager.color(tr(player, "claim_merge_success",
+                                        "&aClaims merged successfully.")));
+                                plugin.effects().playConfirm(player);
+                                openSelect(player, null);
+                            }, null);
+                        } catch (Throwable t) {
+                            base.getZones().removeAll(zones);
+                            other.getZones().addAll(zones);
+                            base.getStalls().removeAll(stalls);
+                            for (MarketStall stall : stalls) other.addStall(stall);
+                            if (plugin.beacons() != null && !moved.isEmpty()) {
+                                plugin.beacons().moveBeacons(moved, other.getPlotId());
+                            }
+                            plugin.store().addPlot(other);
+                            plugin.store().savePlot(other);
+                            plugin.scheduler().runEntity(player, () -> fail(player, "claim_merge_failed_rollback",
+                                    "&cMerge failed and was rolled back: &7{ERROR}",
+                                    Vars.of("ERROR", t.getMessage() == null ? "unknown error" : t.getMessage())), null);
+                        }
+                    });
         } catch (Throwable t) {
             base.getZones().removeAll(zones);
             other.getZones().addAll(zones);

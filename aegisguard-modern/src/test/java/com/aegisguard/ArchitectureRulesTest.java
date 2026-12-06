@@ -255,4 +255,33 @@ class ArchitectureRulesTest {
                     || ownerName.equals("org.bukkit.entity.Player");
         }
     }
+
+    /**
+     * #127 — all plot deletions route through {@code PlotDeletionService}.
+     * The store layer implements the call; only the service may invoke it.
+     */
+    @Test
+    void plotDeletionGoesThroughTheService() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are not the deletion service or the store layer") {
+            @Override
+            public boolean test(JavaClass input) {
+                String name = input.getName();
+                if (!name.startsWith("com.aegisguard.")) return false;
+                return !name.startsWith("com.aegisguard.data.")
+                        && !name.equals("com.aegisguard.territory.PlotDeletionService");
+            }
+        }).should(new ArchCondition<>("not call IDataStore.removePlot or removeAllPlots") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    if (!"com.aegisguard.data.IDataStore".equals(call.getTargetOwner().getName())) return;
+                    String name = call.getName();
+                    if ("removePlot".equals(name) || "removeAllPlots".equals(name)) {
+                        events.add(SimpleConditionEvent.violated(call, call.getDescription()));
+                    }
+                });
+            }
+        }).check(production);
+    }
 }

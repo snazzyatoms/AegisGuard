@@ -398,4 +398,28 @@ class ArchitectureRulesTest {
             }
         }).check(production);
     }
+
+    /**
+     * #132 — GUI code must not swallow {@code Throwable}/{@code Exception}
+     * catch-alls; best-effort work routes through {@code util.Safe} so failures
+     * log once per context and Errors still propagate.
+     */
+    @Test
+    void guiDoesNotCatchThrowableOrException() {
+        JavaClasses gui = new ClassFileImporter().importPackages("com.aegisguard.gui");
+        classes().should(new ArchCondition<>("not catch Throwable or Exception") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getCodeUnits().forEach(unit -> unit.getTryCatchBlocks().forEach(block ->
+                        block.getCaughtThrowables().forEach(caught -> {
+                            if ("java.lang.Throwable".equals(caught.getName())
+                                    || "java.lang.Exception".equals(caught.getName())) {
+                                events.add(SimpleConditionEvent.violated(block,
+                                        item.getName() + " catches " + caught.getName()
+                                                + " in " + unit.getName()));
+                            }
+                        })));
+            }
+        }).check(gui);
+    }
 }

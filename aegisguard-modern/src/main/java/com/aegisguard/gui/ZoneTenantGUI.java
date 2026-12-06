@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
@@ -382,7 +383,7 @@ public class ZoneTenantGUI {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) head.getItemMeta();
         if (meta != null) {
-            try { meta.setOwningPlayer(offline); } catch (Throwable ignored) {}
+            Safe.run(() -> { meta.setOwningPlayer(offline); }, "ZoneTenantGUI.setOwningPlayer");
             meta.setDisplayName(GUIManager.color((existingGuest ? "&a" : "&b") + name));
             List<String> lore = new ArrayList<>();
             if (existingGuest) {

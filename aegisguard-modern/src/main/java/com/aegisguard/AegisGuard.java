@@ -372,6 +372,8 @@ public class AegisGuard extends JavaPlugin {
     public void onEnable() {
         instance = this;
         console = new ConsoleMessages(this);
+        com.aegisguard.util.Safe.configure(getLogger(),
+                () -> getConfig().getBoolean("debug.thread_checks", false));
 
         // --- 1) Folia detection (safe) ---
         try {

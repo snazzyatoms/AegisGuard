@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -76,9 +77,7 @@ public class AdminPlotInspectGUI {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         ItemMeta headMeta = head.getItemMeta();
         if (headMeta instanceof SkullMeta skull) {
-            try {
-                skull.setOwningPlayer(Bukkit.getOfflinePlayer(plot.getOwner()));
-            } catch (Throwable ignored) {}
+            Safe.run(() -> { skull.setOwningPlayer(Bukkit.getOfflinePlayer(plot.getOwner())); }, "AdminPlotInspectGUI.getOwner");
             skull.setDisplayName(GUIManager.color(
                     plugin.gui().tr(player, "admin_inspect_owner", "&bOwner: &f{OWNER}",
                             Vars.of("OWNER", ownerName))));

@@ -251,7 +251,7 @@ public final class WorldControlsGUI {
         try {
             if (!world.setGameRule(rule, next)) throw new IllegalStateException("Server rejected game rule " + rule.getName());
             plugin.effects().playConfirm(player);
-        } catch (Throwable error) {
+        } catch (RuntimeException error) {
             if (previous != null) world.setGameRule(rule, previous);
             plugin.getLogger().warning("Could not update game rule " + rule.getName() + " for " + world.getName() + ": " + error.getMessage());
             player.sendMessage(plugin.gui().tr(player, "world_controls_save_failed",
@@ -268,7 +268,7 @@ public final class WorldControlsGUI {
             plugin.requestConfigSave();
             plugin.worldRules().reload();
             plugin.effects().playConfirm(player);
-        } catch (Throwable error) {
+        } catch (RuntimeException error) {
             plugin.runConfigWrite(() -> plugin.getConfig().set(fullPath, previous));
             plugin.worldRules().reload();
             plugin.getLogger().warning("Could not save world control " + fullPath + ": " + error.getMessage());

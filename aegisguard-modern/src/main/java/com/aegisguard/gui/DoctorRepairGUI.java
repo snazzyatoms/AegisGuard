@@ -13,6 +13,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -129,7 +130,7 @@ public final class DoctorRepairGUI {
                 Path report = AdminDiagnostics.writeReport(plugin);
                 plugin.runMain(player, () -> send(player, "doctor_report_saved", "&aDoctor report saved: &f{FILE}",
                         Vars.of("FILE", report.getFileName().toString())));
-            } catch (Exception error) {
+            } catch (IOException | RuntimeException error) {
                 plugin.runMain(player, () -> send(player, "doctor_report_failed", "&cDoctor report failed: {ERROR}",
                         Vars.of("ERROR", safe(error.getMessage()))));
             }

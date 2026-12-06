@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -119,7 +120,7 @@ public class LanguageSelectGUI {
         inv.setItem(exitSlot, exit);
 
         player.openInventory(inv);
-        try { if (plugin.effects() != null) plugin.effects().playMenuOpen(player); } catch (Throwable ignored) {}
+        Safe.run(() -> { if (plugin.effects() != null) plugin.effects().playMenuOpen(player); }, "LanguageSelectGUI.playMenuOpen");
     }
 
     public void handleClick(Player player, InventoryClickEvent e, LanguageSelectHolder holder) {
@@ -142,7 +143,7 @@ public class LanguageSelectGUI {
             return;
         }
         if ("exit".equals(action)) {
-            try { if (plugin.effects() != null) plugin.effects().playMenuClose(player); } catch (Throwable ignored) {}
+            Safe.run(() -> { if (plugin.effects() != null) plugin.effects().playMenuClose(player); }, "LanguageSelectGUI.playMenuClose");
             plugin.runMain(player, player::closeInventory);
             return;
         }
@@ -223,24 +224,22 @@ public class LanguageSelectGUI {
 
     private void tagStyle(ItemStack item, String style) {
         if (item == null || style == null || style.isBlank()) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyStyle, PersistentDataType.STRING, style.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        }, "LanguageSelectGUI.tagStyle");
     }
 
     private String readStyle(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String value = meta.getPersistentDataContainer().get(keyStyle, PersistentDataType.STRING);
             return value == null ? null : value.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        }, null, "LanguageSelectGUI.readStyle");
     }
 
     private void glow(ItemStack item) {
@@ -287,11 +286,11 @@ public class LanguageSelectGUI {
     }
 
     private void playFlip(Player p) {
-        try { if (plugin.effects() != null) plugin.effects().playMenuFlip(p); } catch (Throwable ignored) {}
+        Safe.run(() -> { if (plugin.effects() != null) plugin.effects().playMenuFlip(p); }, "LanguageSelectGUI.playMenuFlip");
     }
 
     private void playError(Player p) {
-        try { if (plugin.effects() != null) plugin.effects().playError(p); } catch (Throwable ignored) {}
+        Safe.run(() -> { if (plugin.effects() != null) plugin.effects().playError(p); }, "LanguageSelectGUI.playError");
     }
 
     private String t(Player p, String key, String fallback) {

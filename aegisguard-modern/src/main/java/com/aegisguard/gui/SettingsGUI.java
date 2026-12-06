@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.notify.NotificationMode;
@@ -89,34 +90,30 @@ public class SettingsGUI {
         try {
             plugin.requestConfigSave();
             return true;
-        } catch (Throwable t) {
-            try { plugin.getLogger().warning("[SettingsGUI] saveConfig failed: " + t.getMessage()); } catch (Throwable ignored) {}
+        } catch (RuntimeException t) {
+            Safe.run(() -> { plugin.getLogger().warning("[SettingsGUI] saveConfig failed: " + t.getMessage()); }, "SettingsGUI.getMessage");
             return false;
         }
     }
 
     private void playOpen(Player p) {
-        try { if (plugin.effects() != null) plugin.effects().playMenuOpen(p); } catch (Throwable ignored) {}
+        Safe.run(() -> { if (plugin.effects() != null) plugin.effects().playMenuOpen(p); }, "SettingsGUI.playMenuOpen");
     }
 
     private void playFlip(Player p) {
-        try { if (plugin.effects() != null) plugin.effects().playMenuFlip(p); } catch (Throwable ignored) {}
+        Safe.run(() -> { if (plugin.effects() != null) plugin.effects().playMenuFlip(p); }, "SettingsGUI.playMenuFlip");
     }
 
     private void playClose(Player p) {
-        try { if (plugin.effects() != null) plugin.effects().playMenuClose(p); } catch (Throwable ignored) {}
+        Safe.run(() -> { if (plugin.effects() != null) plugin.effects().playMenuClose(p); }, "SettingsGUI.playMenuClose");
     }
 
     private void playError(Player p) {
-        try { if (plugin.effects() != null) plugin.effects().playError(p); } catch (Throwable ignored) {}
+        Safe.run(() -> { if (plugin.effects() != null) plugin.effects().playError(p); }, "SettingsGUI.playError");
     }
 
     private boolean mod(com.aegisguard.config.Modules.Id id) {
-        try {
-            return plugin.modules().on(id);
-        } catch (Throwable ignored) {
-            return id.defaultOn();
-        }
+        return Safe.get(() -> plugin.modules().on(id), id.defaultOn(), "SettingsGUI.mod");
     }
 
     public void open(Player player) { open(player, null, ReturnTo.PLAYER_MENU); }
@@ -141,10 +138,8 @@ public class SettingsGUI {
         // --------------------------------------------------
         // 1) SOUNDS (Slot 10)
         // --------------------------------------------------
-        boolean globalEnabled = true;
-        try {
-            if (plugin.cfg() != null) globalEnabled = plugin.cfg().globalSoundsEnabled();
-        } catch (Throwable ignored) {}
+        boolean globalEnabled = Safe.get(() -> plugin.cfg() == null || plugin.cfg().globalSoundsEnabled(),
+                true, "SettingsGUI.globalSoundsEnabled");
 
         if (!globalEnabled) {
             inv.setItem(10, GUIManager.createItem(
@@ -154,8 +149,7 @@ public class SettingsGUI {
                             List.of("&7A server admin has disabled UI sounds."))
             ));
         } else {
-            boolean soundsEnabled = false;
-            try { soundsEnabled = plugin.isSoundEnabled(player); } catch (Throwable ignored) {}
+            boolean soundsEnabled = Safe.get(() -> plugin.isSoundEnabled(player), false, "SettingsGUI.isSoundEnabled");
 
             String soundsName = soundsEnabled
                     ? t(player, "settings_sounds_on_name", "&aSounds: ON")
@@ -181,7 +175,7 @@ public class SettingsGUI {
             ));
         } else {
             String currentStyle = "old_english";
-            try { currentStyle = plugin.codex().getPlayerStyle(player); } catch (Throwable ignored) {}
+            currentStyle = Safe.get(() -> plugin.codex().getPlayerStyle(player), currentStyle, "SettingsGUI.getPlayerStyle");
 
             String langDisplay = plugin.gui().languageSelect().formatStyle(player, currentStyle);
 
@@ -215,7 +209,9 @@ public class SettingsGUI {
             } else {
                 mode = getNotifMode(player);
             }
-        } catch (Throwable ignored) {}
+        } catch (RuntimeException e) {
+            Safe.note("SettingsGUI.notifMode", e);
+        }
 
         String modeDisplay = notifDisplay(player, mode);
 
@@ -383,16 +379,15 @@ public class SettingsGUI {
         switch (rawSlot) {
 
             case 10 -> { // Sounds
-                boolean globalEnabled = true;
-                try { if (plugin.cfg() != null) globalEnabled = plugin.cfg().globalSoundsEnabled(); } catch (Throwable ignored) {}
+                boolean globalEnabled = Safe.get(() -> plugin.cfg() == null || plugin.cfg().globalSoundsEnabled(),
+                        true, "SettingsGUI.globalSoundsEnabledClick");
 
                 if (!globalEnabled) {
                     playError(player);
                     return;
                 }
 
-                boolean current = false;
-                try { current = plugin.isSoundEnabled(player); } catch (Throwable ignored) {}
+                boolean current = Safe.get(() -> plugin.isSoundEnabled(player), false, "SettingsGUI.isSoundEnabledClick");
 
                 final boolean soundsNext = !current;
                 plugin.runConfigWrite(() -> plugin.getConfig().set("sounds.players." + uuid, soundsNext));
@@ -445,7 +440,7 @@ public class SettingsGUI {
                         mirrorToConfig(uuid, newMode, null, null);
                     }
 
-                } catch (Throwable error) {
+                } catch (RuntimeException error) {
                     preferenceFailure(player, error);
                     return;
                 }
@@ -488,7 +483,7 @@ public class SettingsGUI {
                         mirrorToConfig(uuid, NotificationMode.fromString(modeStr), newState, admin);
                     }
 
-                } catch (Throwable error) {
+                } catch (RuntimeException error) {
                     preferenceFailure(player, error);
                     return;
                 }
@@ -521,7 +516,7 @@ public class SettingsGUI {
                         mirrorToConfig(uuid, NotificationMode.fromString(modeStr), greet, newState);
                     }
 
-                } catch (Throwable error) {
+                } catch (RuntimeException error) {
                     preferenceFailure(player, error);
                     return;
                 }
@@ -540,7 +535,7 @@ public class SettingsGUI {
                     if (plugin.getNotificationManager() != null) {
                         plugin.getNotificationManager().toggleRepeatNotifications(uuid);
                     }
-                } catch (Throwable error) {
+                } catch (RuntimeException error) {
                     preferenceFailure(player, error);
                     return;
                 }
@@ -619,12 +614,9 @@ public class SettingsGUI {
     }
 
     private boolean getCategoryEnabled(Player player, String category) {
-        try {
-            if (plugin.getNotificationManager() != null) {
-                return plugin.getNotificationManager().allowsCategory(player.getUniqueId(), category);
-            }
-        } catch (Throwable ignored) {}
-        return true;
+        return Safe.get(() -> plugin.getNotificationManager() != null
+                && plugin.getNotificationManager().allowsCategory(player.getUniqueId(), category),
+                true, "SettingsGUI.getCategoryEnabled");
     }
 
     private void toggleCategory(Player player, Plot plot, String category, ReturnTo returnTo) {
@@ -649,7 +641,7 @@ public class SettingsGUI {
                     return;
                 }
             }
-        } catch (Throwable error) {
+        } catch (RuntimeException error) {
             preferenceFailure(player, error);
             return;
         }
@@ -673,7 +665,7 @@ public class SettingsGUI {
     // --------------------------------------------------
 
     private void mirrorToConfig(UUID uuid, NotificationMode mode, Boolean greetings, Boolean adminUpdates) {
-        try {
+        Safe.run(() -> {
             String base = "player_notifications.players." + uuid;
 
             if (mode != null) {
@@ -691,7 +683,7 @@ public class SettingsGUI {
             }
 
             saveConfigSafe();
-        } catch (Throwable ignored) {}
+        }, "SettingsGUI.set");
     }
 
     // --------------------------------------------------
@@ -704,14 +696,16 @@ public class SettingsGUI {
 
     private String getNotifMode(Player player) {
         // ✅ Prefer NotificationManager if available
-        try {
+        String managedMode = Safe.get(() -> {
             if (plugin.getNotificationManager() != null) {
                 PlayerNotificationSettings s = plugin.getNotificationManager().getSettings(player.getUniqueId());
                 if (s != null && s.getMode() != null) {
                     return normalizeNotif(s.getMode().getConfigValue());
                 }
             }
-        } catch (Throwable ignored) {}
+            return null;
+        }, null, "SettingsGUI.getNotifMode");
+        if (managedMode != null) return managedMode;
 
         String base = baseNotifPath(player);
 
@@ -735,12 +729,14 @@ public class SettingsGUI {
 
     private boolean getGreetingsEnabled(Player player) {
         // ✅ Prefer NotificationManager if available
-        try {
+        Boolean managedGreetings = Safe.get(() -> {
             if (plugin.getNotificationManager() != null) {
                 PlayerNotificationSettings s = plugin.getNotificationManager().getSettings(player.getUniqueId());
                 if (s != null) return s.isGreetingsEnabled();
             }
-        } catch (Throwable ignored) {}
+            return null;
+        }, null, "SettingsGUI.getGreetingsEnabled");
+        if (managedGreetings != null) return managedGreetings;
 
         String base = baseNotifPath(player);
 
@@ -765,23 +761,24 @@ public class SettingsGUI {
 
     private boolean getAdminUpdatesEnabled(Player player) {
         // ✅ Prefer NotificationManager if available
-        try {
+        Boolean managedAdmin = Safe.get(() -> {
             if (plugin.getNotificationManager() != null) {
                 PlayerNotificationSettings s = plugin.getNotificationManager().getSettings(player.getUniqueId());
                 if (s != null) return s.isAdminUpdatesEnabled();
             }
-        } catch (Throwable ignored) {}
+            return null;
+        }, null, "SettingsGUI.getAdminUpdatesEnabled");
+        if (managedAdmin != null) return managedAdmin;
 
         String base = baseNotifPath(player);
         return plugin.getConfig().getBoolean(base + ".admin_updates", true);
     }
 
     private boolean getRepeatNotificationsEnabled(Player player) {
-        try {
-            if (plugin.getNotificationManager() != null) {
-                return plugin.getNotificationManager().hasRepeatNotificationsEnabled(player.getUniqueId());
-            }
-        } catch (Throwable ignored) {}
+        Boolean managedRepeat = Safe.get(() -> plugin.getNotificationManager() != null
+                ? plugin.getNotificationManager().hasRepeatNotificationsEnabled(player.getUniqueId()) : null,
+                null, "SettingsGUI.getRepeatNotificationsEnabled");
+        if (managedRepeat != null) return managedRepeat;
         return true;
     }
 

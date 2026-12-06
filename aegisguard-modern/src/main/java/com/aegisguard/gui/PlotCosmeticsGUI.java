@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
@@ -274,10 +275,8 @@ public class PlotCosmeticsGUI {
     }
 
     private String tv(Player p, String key, Map<String, String> vars, String fallback) {
-        String raw = null;
-        try {
-            if (plugin.codex() != null) raw = plugin.codex().tr(p, key, vars);
-        } catch (Throwable ignored) {}
+        String raw = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(p, key, vars) : null,
+                null, "PlotCosmeticsGUI.tv");
 
         // safeText() returns COLORIZED output and blocks "returned key" / [Missing] leaks.
         return GUIManager.safeText(key, raw, fallback);

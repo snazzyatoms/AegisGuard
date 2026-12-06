@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
@@ -107,7 +108,7 @@ public class PlotAuctionGUI {
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta meta = (SkullMeta) head.getItemMeta();
             if (meta != null) {
-                try { meta.setOwningPlayer(owner); } catch (Throwable ignored) {}
+                Safe.run(() -> { meta.setOwningPlayer(owner); }, "PlotAuctionGUI.setOwningPlayer");
 
                 // Localized Item Name
                 String itemName = line(player,
@@ -353,31 +354,29 @@ public class PlotAuctionGUI {
 
     private String safeName(Player p, String key, String fallback) {
         String s = null;
-        try { s = plugin.msg().get(p, key); } catch (Throwable ignored) {}
+        s = Safe.get(() -> plugin.msg().get(p, key), s, "PlotAuctionGUI.get");
         if (s == null || s.isBlank() || s.equalsIgnoreCase(key) || s.contains("[Missing")) s = fallback;
         return s;
     }
 
     private List<String> safeLore(Player p, String key, List<String> fallback) {
         List<String> list = null;
-        try { list = plugin.msg().getList(p, key); } catch (Throwable ignored) {}
+        list = Safe.get(() -> plugin.msg().getList(p, key), list, "PlotAuctionGUI.getList");
         return (list == null || list.isEmpty()) ? (fallback == null ? List.of() : fallback) : list;
     }
 
     private String word(Player p, String key, String fallback) {
         String s = null;
-        try { s = plugin.msg().get(p, key); } catch (Throwable ignored) {}
+        s = Safe.get(() -> plugin.msg().get(p, key), s, "PlotAuctionGUI.plainLine");
         if (s == null || s.isBlank() || s.equalsIgnoreCase(key) || s.contains("[Missing")) s = fallback;
         // Return as plain text (no color noise in names)
         return ChatColor.stripColor(GUIManager.color(s));
     }
 
     private String line(Player p, String key, String fallback, Map<String, String> vars) {
-        String s = null;
-        try {
-            if (vars == null || vars.isEmpty()) s = plugin.msg().get(p, key);
-            else s = plugin.msg().get(p, key, vars);
-        } catch (Throwable ignored) {}
+        String s = Safe.get(() -> (vars == null || vars.isEmpty())
+                ? plugin.msg().get(p, key) : plugin.msg().get(p, key, vars),
+                null, "PlotAuctionGUI.line");
 
         if (s == null || s.isBlank() || s.equalsIgnoreCase(key) || s.contains("[Missing")) s = fallback;
         return GUIManager.color(s);
@@ -385,7 +384,7 @@ public class PlotAuctionGUI {
 
     private List<String> lines(Player p, String key, List<String> fallback) {
         List<String> list = null;
-        try { list = plugin.msg().getList(p, key); } catch (Throwable ignored) {}
+        list = Safe.get(() -> plugin.msg().getList(p, key), list, "PlotAuctionGUI.plainLines");
         if (list == null || list.isEmpty()) list = (fallback == null ? List.of() : fallback);
 
         List<String> out = new ArrayList<>();

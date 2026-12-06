@@ -1,6 +1,7 @@
 package com.aegisguard.economy;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -36,13 +37,16 @@ public class VaultHook implements Listener {
     private static final String VAULT_ECONOMY_CLASS = "net.milkbowl.vault.economy.Economy";
 
     private final AegisGuard plugin;
+    private final Log log;
     private EconomyAccess economy;
 
     public VaultHook(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Vault");
 
         if (!plugin.cfg().useVault()) {
-            plugin.getLogger().info("External economy features disabled via config.yml (Free Mode).");
+            log.info("log_vault_disabled_free_mode",
+                    "External economy features disabled via config.yml (Free Mode).");
             return;
         }
 
@@ -61,23 +65,27 @@ public class VaultHook implements Listener {
 
         if (selected == null) {
             if (previous != null) {
-                plugin.getLogger().warning("No supported external economy backend is currently available. Economy features are in Free Mode.");
+                log.warn("log_vault_no_backend",
+                        "No supported external economy backend is currently available. Economy features are in Free Mode.");
             }
             return;
         }
 
         if (selected.isDirectCoffers()) {
-            plugin.getLogger().info("Connected directly to Coffers economy backend: "
-                    + selected.backendName() + " (plugin " + selected.sourcePluginName() + ").");
+            log.info("log_vault_coffers_direct",
+                    "Connected directly to Coffers economy backend: {BACKEND} (plugin {PLUGIN}).",
+                    "BACKEND", selected.backendName(), "PLUGIN", selected.sourcePluginName());
             return;
         }
 
         if (selected.isCoffersPreferred()) {
-            plugin.getLogger().info("Vault hooked successfully! Preferring Coffers economy provider: "
-                    + selected.backendName() + " (plugin " + selected.sourcePluginName() + ").");
+            log.info("log_vault_hooked_coffers",
+                    "Vault hooked successfully! Preferring Coffers economy provider: {BACKEND} (plugin {PLUGIN}).",
+                    "BACKEND", selected.backendName(), "PLUGIN", selected.sourcePluginName());
         } else {
-            plugin.getLogger().info("Vault hooked successfully! Provider: " + selected.backendName()
-                    + " (plugin " + selected.sourcePluginName() + ")");
+            log.info("log_vault_hooked",
+                    "Vault hooked successfully! Provider: {BACKEND} (plugin {PLUGIN})",
+                    "BACKEND", selected.backendName(), "PLUGIN", selected.sourcePluginName());
         }
     }
 
@@ -95,8 +103,9 @@ public class VaultHook implements Listener {
         try {
             return new VaultEconomyAccess(selected, isPreferredCoffersProvider(selected));
         } catch (Throwable t) {
-            plugin.getLogger().warning("Detected Vault economy provider '" + providerDebugName(selected)
-                    + "', but wrapping it failed: " + t.getMessage());
+            log.warn("log_vault_wrap_failed",
+                    "Detected Vault economy provider '{PROVIDER}', but wrapping it failed: {ERROR}",
+                    t, "PROVIDER", providerDebugName(selected));
             return null;
         }
     }
@@ -118,7 +127,9 @@ public class VaultHook implements Listener {
         try {
             return legacy ? new DirectLegacyCoffersAccess(hookedPlugin) : new DirectCoffersAccess(hookedPlugin);
         } catch (Throwable t) {
-            plugin.getLogger().warning("Detected " + pluginName + ", but direct economy hookup failed: " + t.getMessage());
+            log.warn("log_vault_direct_hook_failed",
+                    "Detected {PLUGIN}, but direct economy hookup failed: {ERROR}",
+                    t, "PLUGIN", pluginName);
             return null;
         }
     }
@@ -150,7 +161,8 @@ public class VaultHook implements Listener {
             try {
                 return Class.forName(VAULT_ECONOMY_CLASS);
             } catch (ClassNotFoundException e) {
-                plugin.getLogger().warning("Vault is installed, but its economy API class could not be resolved.");
+                log.warn("log_vault_api_missing",
+                        "Vault is installed, but its economy API class could not be resolved.");
                 return null;
             }
         }
@@ -456,12 +468,15 @@ public class VaultHook implements Listener {
                 boolean success = transactionSuccessful(response);
                 if (!success) {
                     String error = transactionError(response);
-                    plugin.getLogger().warning("[Vault] Deposit failed for " + player.getName()
-                            + (error == null || error.isEmpty() ? "" : ": " + error));
+                    log.warn("log_vault_deposit_failed",
+                            "Deposit failed for {PLAYER}{ERROR}",
+                            "PLAYER", player.getName(),
+                            "ERROR", error == null || error.isEmpty() ? "" : ": " + error);
                 }
                 return success;
             } catch (Exception e) {
-                plugin.getLogger().warning("[Vault] Deposit failed for " + player.getName() + ": " + e.getMessage());
+                log.warn("log_vault_deposit_error",
+                        "Deposit failed for {PLAYER}: {ERROR}", e, "PLAYER", player.getName());
                 return false;
             }
         }

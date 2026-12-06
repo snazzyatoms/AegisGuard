@@ -454,7 +454,9 @@ class ArchitectureRulesTest {
      */
     private static final Set<String> LOG_CONVERTED_PREFIXES = Set.of(
             "com.aegisguard.data.",
-            "com.aegisguard.arena."
+            "com.aegisguard.arena.",
+            "com.aegisguard.economy.",
+            "com.aegisguard.market."
     );
 
     @Test

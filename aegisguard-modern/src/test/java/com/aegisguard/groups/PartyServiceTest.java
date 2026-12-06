@@ -42,8 +42,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -498,6 +500,246 @@ class PartyServiceTest {
         } finally {
             maps.shutdown();
         }
+    }
+
+    // ------------------------------------------------------------------
+    // #135 — behavioral replacements for PartyFoliaSafetyContractTest and
+    // PartyRadarContractTest (source-text greps). Roster atomic save and
+    // corrupt-file quarantine are covered by PartyRosterStoreTest.
+    // ------------------------------------------------------------------
+
+    @Test
+    void inviteNotifiesTargetThroughTheRecipientScheduler() {
+        Fixture fixture = new Fixture(temp.resolve("invite-dispatch"));
+        AegisScheduler scheduler = com.aegisguard.testkit.ImmediateScheduler.immediate();
+        when(fixture.plugin.scheduler()).thenReturn(scheduler);
+        when(fixture.plugin.parties()).thenReturn(fixture.service);
+        Player leader = player(UUID.randomUUID(), "Leader");
+        Player target = player(UUID.randomUUID(), "Invitee");
+        when(target.isOnline()).thenReturn(true);
+        fixture.service.createParty(leader, "Crew");
+        PartyCommands commands = new PartyCommands(fixture.plugin);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer("Invitee")).thenReturn(target);
+            commands.handleParty(leader, new String[] {"party", "invite", "Invitee"});
+        }
+
+        verify(scheduler).runEntity(eq(target), any(Runnable.class), any(Runnable.class));
+        verify(target).sendMessage(org.mockito.ArgumentMatchers.contains("invited you to their party"));
+    }
+
+    /**
+     * Every member-facing notice in {@link PartyCommands} must reach the
+     * member through {@code sendMember}'s entity-thread dispatch — a direct
+     * {@code sendKey(member, ...)} would read/write that member's state on the
+     * sender's thread, which Folia forbids. The queued scheduler makes the
+     * routing observable: a wrongly-direct send would fire {@code sendMessage}
+     * before {@code drain()}, a dispatched one only lands after it.
+     */
+    @Test
+    void memberNoticesOnlyArriveViaEntityDispatch() {
+        Fixture fixture = new Fixture(temp.resolve("notify-paths"));
+        com.aegisguard.testkit.ImmediateScheduler.Queued queued =
+                com.aegisguard.testkit.ImmediateScheduler.queued();
+        AegisScheduler scheduler = queued.scheduler();
+        when(fixture.plugin.scheduler()).thenReturn(scheduler);
+        when(fixture.plugin.parties()).thenReturn(fixture.service);
+        PartyCommands commands = new PartyCommands(fixture.plugin);
+        Player ada = player(UUID.randomUUID(), "Ada");
+        Player bea = player(UUID.randomUUID(), "Bea");
+        Player cay = player(UUID.randomUUID(), "Cay");
+        Party party = fixture.service.createParty(ada, "Crew");
+        long expiry = System.currentTimeMillis() + 60_000L;
+        party.invite(bea.getUniqueId(), expiry);
+        party.invite(cay.getUniqueId(), expiry);
+        assertEquals(PartyService.JoinResult.JOINED, fixture.service.join(cay));
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        captureAt(fixture.service, bea, world, 10, 64, 10);
+        captureAt(fixture.service, cay, world, 20, 64, 20);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada, bea, cay);
+
+            // join — the roster hears about the new member on their own threads
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(bea, new String[] {"party", "accept"});
+            verify(ada, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(cay, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(ada), any(Runnable.class), any(Runnable.class));
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("joined the party"));
+            verify(cay).sendMessage(org.mockito.ArgumentMatchers.contains("joined the party"));
+
+            // ping — the pinger hears it directly; members get it dispatched
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(bea, new String[] {"party", "ping"});
+            verify(bea).sendMessage(org.mockito.ArgumentMatchers.contains("marked a spot"));
+            verify(ada, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(cay, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(ada), any(Runnable.class), any(Runnable.class));
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("marked a spot"));
+            verify(cay).sendMessage(org.mockito.ArgumentMatchers.contains("marked a spot"));
+
+            // rally — the leader's summon reaches members via their schedulers
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(ada, new String[] {"party", "rally"});
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("Rally point set"));
+            verify(bea, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(bea), any(Runnable.class), any(Runnable.class));
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(bea).sendMessage(org.mockito.ArgumentMatchers.contains("called a rally"));
+
+            // leave — remaining members are told on their own threads
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(bea, new String[] {"party", "leave"});
+            verify(bea).sendMessage(org.mockito.ArgumentMatchers.contains("left the party"));
+            verify(ada, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(ada), any(Runnable.class), any(Runnable.class));
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("left the party"));
+            verify(cay).sendMessage(org.mockito.ArgumentMatchers.contains("left the party"));
+
+            // disband — every member except the leader is dispatched the news
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(ada, new String[] {"party", "disband"});
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("disbanded"));
+            verify(cay, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(cay).sendMessage(org.mockito.ArgumentMatchers.contains("disbanded"));
+        }
+    }
+
+    @Test
+    void sidebarAndTrackerReadCapturedSnapshotsNeverTheLiveEntity() {
+        Fixture fixture = new Fixture(temp.resolve("snapshot-only"));
+        Player ada = player(UUID.randomUUID(), "Ada");
+        UUID beaId = UUID.randomUUID();
+        Player bea = player(beaId, "Bea");
+        Party party = grouped(fixture, ada, bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        captureAt(fixture.service, bea, world, 10, 64, 10);
+        assertEquals("Bea", fixture.service.displayName(beaId));
+
+        org.mockito.Mockito.clearInvocations(bea);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada, bea);
+            assertNotNull(fixture.service.trackerHud(party, ada));
+        }
+
+        verify(bea, never()).getHealth();
+        verify(bea, never()).getLocation();
+        verify(bea, never()).getPlayerProfile();
+    }
+
+    @Test
+    void memberWithoutSkinStillRendersOnThePartyMap() {
+        Fixture fixture = new Fixture(temp.resolve("map-fallback"));
+        when(fixture.plugin.getLogger()).thenReturn(java.util.logging.Logger.getLogger("party-map-test"));
+        Player ada = player(UUID.randomUUID(), "Ada");
+        UUID beaId = UUID.randomUUID();
+        Player bea = player(beaId, "Bea");
+        grouped(fixture, ada, bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        // capture bea with a position but no skin — the fallback icon must draw
+        captureAt(fixture.service, bea, world, 40, 64, 40);
+        MapView view = mock(MapView.class);
+        when(view.getScale()).thenReturn(MapView.Scale.NORMAL);
+        when(view.getCenterX()).thenReturn(0);
+        when(view.getCenterZ()).thenReturn(0);
+        MapCanvas canvas = mock(MapCanvas.class);
+        PartyMapRenderer renderer = new PartyMapRenderer(fixture.plugin, fixture.service);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada, bea);
+            renderer.render(view, canvas, ada);
+        } finally {
+            renderer.close();
+        }
+        verify(canvas, org.mockito.Mockito.atLeast(2)).drawImage(anyInt(), anyInt(), any());
+    }
+
+    @Test
+    void failedFaceFetchBacksOffInsteadOfRetryingPerFrame() throws Exception {
+        Fixture fixture = new Fixture(temp.resolve("face-backoff"));
+        when(fixture.plugin.getLogger()).thenReturn(java.util.logging.Logger.getLogger("party-map-test"));
+        AegisScheduler scheduler = com.aegisguard.testkit.ImmediateScheduler.immediate();
+        when(fixture.plugin.scheduler()).thenReturn(scheduler);
+        Player ada = player(UUID.randomUUID(), "Ada");
+        UUID beaId = UUID.randomUUID();
+        Player bea = player(beaId, "Bea");
+        grouped(fixture, ada, bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        // no skin stubbed — skinUrlOf returns null, so the fetch fails fast
+        captureAt(fixture.service, bea, world, 40, 64, 40);
+        // ignore saveAsync dispatches from party setup; only the face fetch counts
+        org.mockito.Mockito.clearInvocations(scheduler);
+        MapView view = mock(MapView.class);
+        when(view.getScale()).thenReturn(MapView.Scale.NORMAL);
+        when(view.getCenterX()).thenReturn(0);
+        when(view.getCenterZ()).thenReturn(0);
+        MapCanvas canvas = mock(MapCanvas.class);
+        PartyMapRenderer renderer = new PartyMapRenderer(fixture.plugin, fixture.service);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada, bea);
+            renderer.render(view, canvas, ada);
+            renderer.render(view, canvas, ada);
+            // close() wipes the caches — assert before it runs
+            verify(scheduler, times(1)).runAsync(any(Runnable.class));
+            @SuppressWarnings("unchecked")
+            com.aegisguard.util.CooldownMap<UUID> retryAt =
+                    (com.aegisguard.util.CooldownMap<UUID>) field(renderer, "faceRetryAt");
+            assertTrue(retryAt.isCooling(beaId), "a failed fetch must back off, not retry per frame");
+        } finally {
+            renderer.close();
+        }
+    }
+
+    @Test
+    void rendererNeverReadsLiveMemberProfiles() {
+        Fixture fixture = new Fixture(temp.resolve("no-live-profile"));
+        when(fixture.plugin.getLogger()).thenReturn(java.util.logging.Logger.getLogger("party-map-test"));
+        Player ada = player(UUID.randomUUID(), "Ada");
+        Player bea = player(UUID.randomUUID(), "Bea");
+        grouped(fixture, ada, bea);
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        captureAt(fixture.service, bea, world, 40, 64, 40);
+        // captureMember legitimately reads the profile once, on the entity
+        // thread; only the render pass must never touch the live entity
+        org.mockito.Mockito.clearInvocations(bea);
+        MapView view = mock(MapView.class);
+        when(view.getScale()).thenReturn(MapView.Scale.NORMAL);
+        when(view.getCenterX()).thenReturn(0);
+        when(view.getCenterZ()).thenReturn(0);
+        MapCanvas canvas = mock(MapCanvas.class);
+        PartyMapRenderer renderer = new PartyMapRenderer(fixture.plugin, fixture.service);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada, bea);
+            renderer.render(view, canvas, ada);
+        } finally {
+            renderer.close();
+        }
+        verify(bea, never()).getPlayerProfile();
+    }
+
+    @Test
+    void configDocumentsHealthCaptureOnTheOwnRegionThread() throws Exception {
+        // resource lint (allowed): the config comment must not claim health is
+        // a safe cross-region read — it is captured on the member's own thread.
+        String config = java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/resources/config.yml"));
+        assertFalse(config.contains("health names still work"));
+        assertTrue(config.contains("own region thread"));
     }
 
     private static void seedCaches(PartyService service, Player member) throws Exception {

@@ -1,5 +1,6 @@
 package com.aegisguard.groups;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -41,6 +42,7 @@ public final class PartyMapRenderer extends MapRenderer {
     private static final BufferedImage PING_ICON = pingIcon();
 
     private final AegisGuard plugin;
+    private final Log log;
     private final PartyService parties;
     private static final long FACE_RETRY_MS = 300_000L; // failed fetches back off 5 minutes
     private static final int FACE_CACHE_CAP = 1024; // evict-all bound; entries repopulate lazily
@@ -56,6 +58,7 @@ public final class PartyMapRenderer extends MapRenderer {
     public PartyMapRenderer(AegisGuard plugin, PartyService parties) {
         super(true);
         this.plugin = plugin;
+        this.log = Log.of(plugin, "PartyMap");
         this.parties = parties;
     }
 
@@ -68,7 +71,7 @@ public final class PartyMapRenderer extends MapRenderer {
         http.shutdownNow();
         try {
             if (!http.awaitTermination(Duration.ofSeconds(2))) {
-                plugin.getLogger().warning("Party map skin client did not stop within 2s.");
+                log.warn("log_partymap_skin_shutdown", "Party map skin client did not stop within 2s.");
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();

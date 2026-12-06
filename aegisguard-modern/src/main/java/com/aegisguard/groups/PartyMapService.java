@@ -1,5 +1,6 @@
 package com.aegisguard.groups;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.scheduler.AegisScheduler;
 import org.bukkit.Bukkit;
@@ -46,6 +47,7 @@ import java.util.function.Consumer;
 public final class PartyMapService implements Listener {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final PartyMapRenderer renderer;
     private final NamespacedKey markKey;
     private final NamespacedKey mapIdKey;
@@ -58,6 +60,7 @@ public final class PartyMapService implements Listener {
 
     public PartyMapService(AegisGuard plugin, PartyService parties) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "PartyMap");
         this.renderer = new PartyMapRenderer(plugin, parties);
         this.markKey = new NamespacedKey(plugin, "party_map");
         this.mapIdKey = new NamespacedKey(plugin, "party_map_id");
@@ -138,8 +141,7 @@ public final class PartyMapService implements Listener {
             view.setLocked(false);
             ensureRenderer(view);
         } catch (Throwable failed) {
-            plugin.getLogger().warning("Could not prepare a party map for "
-                    + player.getName() + ": " + message(failed));
+            log.warn("log_partymap_prepare_failed", "Could not prepare a party map for {PLAYER}: {ERROR}", failed, "PLAYER", player.getName());
             callback.accept(false);
             return;
         }
@@ -154,11 +156,9 @@ public final class PartyMapService implements Listener {
         }
         if (loaded.allocated()) {
             if (stored >= 0) {
-                plugin.getLogger().info("Party map #" + stored + " for " + player.getName()
-                        + " is gone; allocated #" + mapId + ". Later uses reuse that id.");
+                log.info("log_partymap_reallocated", "Party map #{STORED} for {PLAYER} is gone; allocated #{MAP}. Later uses reuse that id.", "STORED", String.valueOf(stored), "PLAYER", player.getName(), "MAP", String.valueOf(mapId));
             } else {
-                plugin.getLogger().info("Allocated party map #" + mapId + " for " + player.getName()
-                        + ". Repeat /ag party map reuses this id.");
+                log.info("log_partymap_allocated", "Allocated party map #{MAP} for {PLAYER}. Repeat /ag party map reuses this id.", "MAP", String.valueOf(mapId), "PLAYER", player.getName());
             }
         }
         callback.accept(true);
@@ -173,16 +173,14 @@ public final class PartyMapService implements Listener {
         try {
             view = Bukkit.getMap(stored);
         } catch (Throwable failed) {
-            plugin.getLogger().warning("Could not reload party map #" + stored
-                    + " for " + player.getName() + ": " + message(failed));
+            log.warn("log_partymap_reload_failed", "Could not reload party map #{MAP} for {PLAYER}: {ERROR}", failed, "MAP", String.valueOf(stored), "PLAYER", player.getName());
             return;
         }
         if (PartyMapLedger.reuse(stored, view != null).isEmpty()) return;
         try {
             ensureRenderer(view);
         } catch (Throwable failed) {
-            plugin.getLogger().warning("Could not reattach party map #" + stored
-                    + " for " + player.getName() + ": " + message(failed));
+            log.warn("log_partymap_reattach_failed", "Could not reattach party map #{MAP} for {PLAYER}: {ERROR}", failed, "MAP", String.valueOf(stored), "PLAYER", player.getName());
             return;
         }
         strip(player, stored, true);

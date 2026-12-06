@@ -1,5 +1,6 @@
 package com.aegisguard.expansions;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -19,7 +20,6 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
-import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 /**
@@ -123,6 +123,7 @@ public class ExpansionRequestManager {
     }
 
     private final AegisGuard plugin;
+    private final Log log;
 
     // Pending-only map (QUEUE mode uses this)
     private final Map<UUID, ExpansionRequest> activeRequests = new ConcurrentHashMap<>();
@@ -137,6 +138,7 @@ public class ExpansionRequestManager {
 
     public ExpansionRequestManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Expansions");
         this.file = new File(plugin.getDataFolder(), "expansion-requests.yml");
     }
 
@@ -254,7 +256,7 @@ public class ExpansionRequestManager {
 
         SnapshotManager snapshotManager = getSnapshotManager();
         if (snapshotManager == null) {
-            plugin.getLogger().warning("[Expansions] SnapshotManager not available, skipping snapshot creation");
+            log.warn("log_exp_snapshot_unavailable", "SnapshotManager not available, skipping snapshot creation");
             return null;
         }
 
@@ -268,12 +270,11 @@ public class ExpansionRequestManager {
                     triggeredBy
             );
 
-            plugin.getLogger().info("[Expansions] Created PRE_EXPANSION snapshot " + snapshot.getSnapshotId() +
-                    " for plot " + plot.getPlotId());
+            log.info("log_exp_snapshot_created", "Created PRE_EXPANSION snapshot {SNAPSHOT} for plot {PLOT}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()), "PLOT", String.valueOf(plot.getPlotId()));
 
             return snapshot;
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Expansions] Failed to create snapshot for plot " + plot.getPlotId(), e);
+            log.warn("log_exp_snapshot_failed", "Failed to create snapshot for plot {PLOT}: {ERROR}", e, "PLOT", String.valueOf(plot.getPlotId()));
             return null;
         }
     }
@@ -313,18 +314,18 @@ public class ExpansionRequestManager {
     public boolean rollbackExpansion(UUID snapshotId) {
         SnapshotManager snapshotManager = getSnapshotManager();
         if (snapshotManager == null) {
-            plugin.getLogger().warning("[Expansions] Cannot rollback: SnapshotManager not available");
+            log.warn("log_exp_rollback_no_manager", "Cannot rollback: SnapshotManager not available");
             return false;
         }
 
         ClaimSnapshot snapshot = snapshotManager.getSnapshot(snapshotId);
         if (snapshot == null) {
-            plugin.getLogger().warning("[Expansions] Cannot rollback: snapshot " + snapshotId + " not found");
+            log.warn("log_exp_rollback_snapshot_missing", "Cannot rollback: snapshot {SNAPSHOT} not found", "SNAPSHOT", String.valueOf(snapshotId));
             return false;
         }
 
         if (snapshot.getType() != ClaimSnapshot.SnapshotType.PRE_EXPANSION) {
-            plugin.getLogger().warning("[Expansions] Cannot rollback: snapshot " + snapshotId + " is not a PRE_EXPANSION snapshot");
+            log.warn("log_exp_rollback_wrong_type", "Cannot rollback: snapshot {SNAPSHOT} is not a PRE_EXPANSION snapshot", "SNAPSHOT", String.valueOf(snapshotId));
             return false;
         }
 
@@ -615,7 +616,7 @@ public class ExpansionRequestManager {
 
             // Keep semantics: denial due to overlap/rules
             denyRequest(req, adminActor, "Approval revalidation failed because the new bounds were no longer valid");
-            plugin.getLogger().warning("Expansion approval failed (overlap or invalid bounds) for " + req.getRequester());
+            log.warn("log_exp_approval_failed", "Expansion approval failed (overlap or invalid bounds) for {PLAYER}", "PLAYER", String.valueOf(req.getRequester()));
             return false;
         }
         if (plugin.horizons() != null) {
@@ -1027,13 +1028,7 @@ public class ExpansionRequestManager {
         setDirty(true);
 
         if (auditLogToConsole()) {
-            plugin.getLogger().info("[Expansions] " + actorType + " " + record.getStatus()
-                    + " requester=" + record.getRequester()
-                    + " plotId=" + record.getPlotId()
-                    + " world=" + record.getWorldName()
-                    + " radius " + record.getCurrentRadius() + " -> " + record.getRequestedRadius()
-                    + " cost=" + record.getCost()
-                    + (note == null || note.isBlank() ? "" : " note=" + note));
+            log.info("log_exp_audit", "{ACTOR} {STATUS} requester={REQUESTER} plotId={PLOT} world={WORLD} radius {CURRENT} -> {REQUESTED} cost={COST}{NOTE}", "ACTOR", String.valueOf(actorType), "STATUS", String.valueOf(record.getStatus()), "REQUESTER", String.valueOf(record.getRequester()), "PLOT", String.valueOf(record.getPlotId()), "WORLD", record.getWorldName(), "CURRENT", String.valueOf(record.getCurrentRadius()), "REQUESTED", String.valueOf(record.getRequestedRadius()), "COST", String.valueOf(record.getCost()), "NOTE", note == null || note.isBlank() ? "" : " note=" + note);
         }
     }
 
@@ -1111,7 +1106,7 @@ public class ExpansionRequestManager {
                 file.createNewFile();
             }
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to create expansion-requests.yml", e);
+            log.severe("log_exp_data_create_failed", "Failed to create expansion-requests.yml: {ERROR}", e);
         }
 
         data = YamlConfiguration.loadConfiguration(file);
@@ -1164,7 +1159,7 @@ public class ExpansionRequestManager {
                     }
 
                 } catch (Exception ex) {
-                    plugin.getLogger().log(Level.WARNING, "Skipping invalid expansion request entry: " + key, ex);
+                    log.warn("log_exp_entry_invalid", "Skipping invalid expansion request entry: {KEY}: {ERROR}", ex, "KEY", key);
                 }
             }
         }
@@ -1231,7 +1226,7 @@ public class ExpansionRequestManager {
                     history.addLast(rec);
 
                 } catch (Exception ex) {
-                    plugin.getLogger().log(Level.WARNING, "Skipping invalid expansion history entry: " + hKey, ex);
+                    log.warn("log_exp_history_invalid", "Skipping invalid expansion history entry: {KEY}: {ERROR}", ex, "KEY", hKey);
                 }
             }
         }
@@ -1304,7 +1299,7 @@ public class ExpansionRequestManager {
             data.save(file);
             isDirty = false;
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to save expansion-requests.yml", e);
+            log.severe("log_exp_data_save_failed", "Failed to save expansion-requests.yml: {ERROR}", e);
         }
     }
 }

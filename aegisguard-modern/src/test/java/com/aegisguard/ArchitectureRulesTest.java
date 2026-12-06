@@ -476,7 +476,11 @@ class ArchitectureRulesTest {
             "com.aegisguard.config.",
             "com.aegisguard.territory.",
             "com.aegisguard.routes.",
-            "com.aegisguard.language."
+            "com.aegisguard.language.",
+            "com.aegisguard.network.",
+            "com.aegisguard.migration.",
+            "com.aegisguard.expansions.",
+            "com.aegisguard.groups."
     );
 
     @Test

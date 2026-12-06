@@ -1,5 +1,6 @@
 package com.aegisguard.network;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.alliance.Alliance;
 import com.aegisguard.groups.PlotGroup;
@@ -8,7 +9,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * Alliance / group roster sync. When networked, the shared SQL tables are
@@ -34,6 +34,7 @@ public final class NetworkSocialSync {
     private static final long TOMBSTONE_TTL_MS = 30L * 86_400_000L;
 
     private final AegisGuard plugin;
+    private final Log log;
     /** Last rev this backend observed per entity id — the compare-and-set basis. */
     private final Map<UUID, Long> allianceRevs = new ConcurrentHashMap<>();
     private final Map<UUID, Long> groupRevs = new ConcurrentHashMap<>();
@@ -46,6 +47,7 @@ public final class NetworkSocialSync {
 
     public NetworkSocialSync(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "NetworkSocial");
     }
 
     private NetworkService net() {
@@ -206,7 +208,7 @@ public final class NetworkSocialSync {
                     }
                 }
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.FINE, "[NetworkSocial] alliance pull failed: " + t.getMessage());
+                log.fine("log_netsocial_alliance_pull_failed", "alliance pull failed: {ERROR}", t);
             }
         });
     }
@@ -253,7 +255,7 @@ public final class NetworkSocialSync {
                     }
                 }
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.FINE, "[NetworkSocial] group pull failed: " + t.getMessage());
+                log.fine("log_netsocial_group_pull_failed", "group pull failed: {ERROR}", t);
             }
         });
     }

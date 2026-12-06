@@ -1,5 +1,6 @@
 package com.aegisguard.migration;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -20,7 +21,6 @@ import java.sql.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.logging.Level;
 import java.util.stream.Stream;
 
 /**
@@ -42,6 +42,7 @@ import java.util.stream.Stream;
 public class MigrationManager {
 
     private final AegisGuard plugin;
+    private final Log log;
     private volatile boolean migrationInProgress = false;
 
     // Supported source plugins
@@ -150,6 +151,7 @@ public class MigrationManager {
 
     public MigrationManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Migration");
     }
 
     /**
@@ -278,7 +280,7 @@ public class MigrationManager {
                             result.skippedError++;
                             result.errors.add("Failed to import claim at " + 
                                     claim.world + " (" + claim.x1 + "," + claim.z1 + "): " + e.getMessage());
-                            plugin.getLogger().log(Level.WARNING, "Migration error", e);
+                            log.warn("log_migration_error", "Migration error", e);
                         }
                     } else {
                         result.imported++; // Count as "would be imported" in dry run
@@ -301,14 +303,14 @@ public class MigrationManager {
                 } else if (!result.errors.isEmpty()) {
                     sendMsg(sender, "&c" + result.errors.size() + " errors occurred. Check console for details.");
                     for (String error : result.errors) {
-                        plugin.getLogger().warning("[Migration] " + error);
+                        log.warn("log_migration_import_error", "{ERROR}", "ERROR", error);
                     }
                 }
 
                 return result;
 
             } catch (Exception e) {
-                plugin.getLogger().log(Level.SEVERE, "Migration failed", e);
+                log.severe("log_migration_failed", "Migration failed", e);
                 result.errors.add("Fatal error: " + e.getMessage());
                 throw new RuntimeException("Migration failed: " + e.getMessage(), e);
             } finally {
@@ -447,7 +449,7 @@ public class MigrationManager {
                 claims.add(claim);
 
             } catch (Exception e) {
-                plugin.getLogger().warning("Failed to parse GP claim file: " + file.getName() + " - " + e.getMessage());
+                log.warn("log_migration_gp_file", "Failed to parse GP claim file: {FILE} - {ERROR}", e, "FILE", file.getName());
             }
         }
 
@@ -519,13 +521,13 @@ public class MigrationManager {
                         claims.add(claim);
 
                     } catch (Exception e) {
-                        plugin.getLogger().warning("Failed to parse GP database claim: " + e.getMessage());
+                        log.warn("log_migration_gp_db", "Failed to parse GP database claim: {ERROR}", e);
                     }
                 }
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().warning("Failed to connect to GriefPrevention database: " + e.getMessage());
+            log.warn("log_migration_gp_connect", "Failed to connect to GriefPrevention database: {ERROR}", e);
         }
 
         return claims;
@@ -628,11 +630,11 @@ public class MigrationManager {
                                 MigrationClaim claim = parseGDHoconClaim(path.toFile(), worldName);
                                 if (claim != null) claims.add(claim);
                             } catch (Exception e) {
-                                plugin.getLogger().warning("Failed to parse GD claim: " + path + " - " + e.getMessage());
+                                log.warn("log_migration_gd_claim", "Failed to parse GD claim: {PATH} - {ERROR}", e, "PATH", String.valueOf(path));
                             }
                         });
             } catch (IOException e) {
-                plugin.getLogger().warning("Failed to scan GD claims folder: " + e.getMessage());
+                log.warn("log_migration_gd_scan", "Failed to scan GD claims folder: {ERROR}", e);
             }
         }
 
@@ -788,17 +790,17 @@ public class MigrationManager {
                             claims.add(claim);
 
                         } catch (Exception e) {
-                            plugin.getLogger().warning("Failed to parse GD database claim: " + e.getMessage());
+                            log.warn("log_migration_gd_db", "Failed to parse GD database claim: {ERROR}", e);
                         }
                     }
                 }
 
             } catch (SQLException e) {
-                plugin.getLogger().warning("Failed to connect to GriefDefender database: " + e.getMessage());
+                log.warn("log_migration_gd_connect", "Failed to connect to GriefDefender database: {ERROR}", e);
             }
 
         } catch (IOException e) {
-            plugin.getLogger().warning("Failed to read GriefDefender config: " + e.getMessage());
+            log.warn("log_migration_gd_config", "Failed to read GriefDefender config: {ERROR}", e);
         }
 
         return claims;
@@ -947,7 +949,7 @@ public class MigrationManager {
                 }
 
             } catch (Exception e) {
-                plugin.getLogger().warning("Failed to parse Lands file: " + file.getName() + " - " + e.getMessage());
+                log.warn("log_migration_lands_file", "Failed to parse Lands file: {FILE} - {ERROR}", e, "FILE", file.getName());
             }
         }
 
@@ -1200,8 +1202,7 @@ public class MigrationManager {
         plugin.store().setDirty(true);
 
         // Log
-        plugin.getLogger().info("[Migration] Imported claim for " + claim.ownerName + 
-                " at " + claim.world + " (" + claim.x1 + "," + claim.z1 + " to " + claim.x2 + "," + claim.z2 + ")");
+        log.info("log_migration_imported", "Imported claim for {OWNER} at {WORLD} ({X1},{Z1} to {X2},{Z2})", "OWNER", claim.ownerName, "WORLD", claim.world, "X1", String.valueOf(claim.x1), "Z1", String.valueOf(claim.z1), "X2", String.valueOf(claim.x2), "Z2", String.valueOf(claim.z2));
     }
 
     // =========================================================================

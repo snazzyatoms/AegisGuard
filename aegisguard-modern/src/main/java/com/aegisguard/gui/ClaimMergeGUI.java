@@ -327,12 +327,12 @@ public class ClaimMergeGUI {
                                     "activity_detail_claim_merge",
                                     "Merged plot " + other.getPlotId() + " into " + base.getPlotId(),
                                     Vars.of("OTHER", String.valueOf(other.getPlotId()), "BASE", String.valueOf(base.getPlotId())));
-                            plugin.runMain(player, () -> {
+                            plugin.scheduler().runEntity(player, () -> {
                                 player.sendMessage(GUIManager.color(tr(player, "claim_merge_success",
                                         "&aClaims merged successfully.")));
                                 plugin.effects().playConfirm(player);
                                 openSelect(player, null);
-                            });
+                            }, null);
                         } catch (Throwable t) {
                             base.getZones().removeAll(zones);
                             other.getZones().addAll(zones);
@@ -343,9 +343,9 @@ public class ClaimMergeGUI {
                             }
                             plugin.store().addPlot(other);
                             plugin.store().savePlot(other);
-                            plugin.runMain(player, () -> fail(player, "claim_merge_failed_rollback",
+                            plugin.scheduler().runEntity(player, () -> fail(player, "claim_merge_failed_rollback",
                                     "&cMerge failed and was rolled back: &7{ERROR}",
-                                    Vars.of("ERROR", t.getMessage() == null ? "unknown error" : t.getMessage())));
+                                    Vars.of("ERROR", t.getMessage() == null ? "unknown error" : t.getMessage())), null);
                         }
                     });
         } catch (Throwable t) {

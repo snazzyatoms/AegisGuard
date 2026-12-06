@@ -1596,17 +1596,17 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                                     "Merged adjacent server zone " + adjacent.getPlotId() + ".",
                                     Vars.of("PLOT", String.valueOf(adjacent.getPlotId())));
                             audit(player, "merged server zone " + adjacent.getPlotId() + " into " + current.getPlotId());
-                            plugin.runMain(player, () -> sendLocalized(player, "admin_merge_success",
-                                    "&aServer zones merged. Recovery snapshots were created."));
+                            plugin.scheduler().runEntity(player, () -> sendLocalized(player, "admin_merge_success",
+                                    "&aServer zones merged. Recovery snapshots were created."), null);
                         } catch (Throwable error) {
                             current.getZones().removeAll(transferredZones);
                             adjacent.getZones().addAll(transferredZones);
                             plugin.store().updatePlotBounds(current, oldX1, oldZ1, oldX2, oldZ2);
                             plugin.store().addPlot(adjacent);
                             plugin.store().savePlot(adjacent);
-                            plugin.runMain(player, () -> sendLocalized(player, "admin_merge_failed",
+                            plugin.scheduler().runEntity(player, () -> sendLocalized(player, "admin_merge_failed",
                                     "&cMerge failed and was rolled back: {ERROR}",
-                                    Vars.of("ERROR", safeMessage(error))));
+                                    Vars.of("ERROR", safeMessage(error))), null);
                         }
                     });
         } catch (Throwable error) {

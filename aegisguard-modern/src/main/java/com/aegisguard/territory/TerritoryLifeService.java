@@ -659,31 +659,50 @@ public final class TerritoryLifeService implements Listener {
 
     private int retrySettlements(UUID playerId) {
         int settled = 0;
+        List<Runnable> deliveries = new ArrayList<>();
         synchronized (ioLock) {
             var iterator = settlements.iterator();
             while (iterator.hasNext()) {
                 PendingSettlement settlement = iterator.next();
                 if (playerId != null && !playerId.equals(settlement.playerId())) continue;
-                if (deliver(settlement)) {
-                    iterator.remove();
-                    settled++;
-                    queueNotice(settlement.playerId(), settlementDeliveredNotice(settlement));
-                    dirty = true;
+                if (settlement.type() == CurrencyType.VAULT) {
+                    if (plugin.vault() != null && plugin.vault().deposit(
+                            Bukkit.getOfflinePlayer(settlement.playerId()), settlement.amount())) {
+                        iterator.remove();
+                        settled++;
+                        queueNotice(settlement.playerId(), settlementDeliveredNotice(settlement));
+                        dirty = true;
+                    }
+                    continue;
                 }
+                // Non-Vault currencies mutate the player (XP, items) and must
+                // run on the recipient's region thread; on Folia this retry can
+                // arrive from a global task. The entry is claimed here and
+                // re-queued if the entity-thread deposit fails, so concurrent
+                // retries cannot pay it twice.
+                Player online = Bukkit.getPlayer(settlement.playerId());
+                if (online == null || plugin.eco() == null) continue;
+                iterator.remove();
+                settled++;
+                dirty = true;
+                deliveries.add(() -> deliverOnEntityThread(online, settlement));
             }
         }
+        for (Runnable delivery : deliveries) delivery.run();
         return settled;
     }
 
-    /** Vault pays offline players; other currencies wait until the player is online. */
-    private boolean deliver(PendingSettlement settlement) {
-        OfflinePlayer target = Bukkit.getOfflinePlayer(settlement.playerId());
-        if (settlement.type() == CurrencyType.VAULT) {
-            return plugin.vault() != null
-                    && plugin.vault().deposit(target, settlement.amount());
-        }
-        return plugin.eco() != null
-                && plugin.eco().depositChecked(target, settlement.amount(), settlement.type());
+    private void deliverOnEntityThread(Player player, PendingSettlement settlement) {
+        plugin.runEntity(player, () -> {
+            boolean paid = plugin.eco() != null
+                    && plugin.eco().depositChecked(player, settlement.amount(), settlement.type());
+            if (paid) {
+                queueNotice(settlement.playerId(), settlementDeliveredNotice(settlement));
+                synchronized (ioLock) { dirty = true; }
+            } else {
+                synchronized (ioLock) { settlements.add(settlement); dirty = true; }
+            }
+        });
     }
 
     public List<PendingSettlement> settlements() {

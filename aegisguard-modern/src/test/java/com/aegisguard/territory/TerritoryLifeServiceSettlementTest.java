@@ -7,6 +7,8 @@ import com.aegisguard.economy.VaultHook;
 import com.aegisguard.util.ConsoleMessages;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -43,6 +46,7 @@ class TerritoryLifeServiceSettlementTest {
     private VaultHook vault;
     private EconomyManager eco;
     private UUID playerId;
+    private Player online;
     private MockedStatic<Bukkit> bukkit;
     private TerritoryLifeService life;
 
@@ -53,6 +57,8 @@ class TerritoryLifeServiceSettlementTest {
         eco = mock(EconomyManager.class);
         playerId = UUID.randomUUID();
         OfflinePlayer offline = mock(OfflinePlayer.class);
+        online = mock(Player.class);
+        when(online.getUniqueId()).thenReturn(playerId);
         when(plugin.vault()).thenReturn(vault);
         when(plugin.eco()).thenReturn(eco);
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
@@ -61,6 +67,11 @@ class TerritoryLifeServiceSettlementTest {
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
         bukkit.when(() -> Bukkit.getOfflinePlayer(playerId)).thenReturn(offline);
+        // Entity-thread dispatch runs inline so delivery outcomes are visible to asserts.
+        doAnswer(inv -> {
+            ((Runnable) inv.getArgument(1)).run();
+            return null;
+        }).when(plugin).runEntity(any(Entity.class), any(Runnable.class));
         life = new TerritoryLifeService(plugin);
     }
 
@@ -80,20 +91,35 @@ class TerritoryLifeServiceSettlementTest {
     @Test
     void nonVaultSettlementWaitsForOnlineDelivery() {
         life.addSettlement(playerId, 40.0, "Ascension rollback", CurrencyType.CLAIM_BLOCKS);
-        when(eco.depositChecked(any(OfflinePlayer.class), eq(40.0), eq(CurrencyType.CLAIM_BLOCKS)))
-                .thenReturn(false);
 
         assertEquals(0, life.retrySettlementsFor(playerId));
         assertEquals(1, life.settlementsFor(playerId).size());
         assertEquals(CurrencyType.CLAIM_BLOCKS, life.settlementsFor(playerId).get(0).type());
+        verify(eco, never()).depositChecked(any(), anyDouble(), any());
 
-        // Player comes online / module comes back: the next retry delivers.
+        // Player comes online: the retry dispatches delivery to the entity thread.
+        bukkit.when(() -> Bukkit.getPlayer(playerId)).thenReturn(online);
         when(eco.depositChecked(any(OfflinePlayer.class), eq(40.0), eq(CurrencyType.CLAIM_BLOCKS)))
                 .thenReturn(true);
 
         assertEquals(1, life.retrySettlementsFor(playerId));
         assertTrue(life.settlementsFor(playerId).isEmpty());
+        verify(plugin).runEntity(eq(online), any(Runnable.class));
         verify(vault, never()).deposit(any(), anyDouble());
+    }
+
+    @Test
+    void failedEntityDeliveryRequeuesInsteadOfDropping() {
+        life.addSettlement(playerId, 40.0, "Ascension rollback", CurrencyType.CLAIM_BLOCKS);
+        bukkit.when(() -> Bukkit.getPlayer(playerId)).thenReturn(online);
+        when(eco.depositChecked(any(OfflinePlayer.class), eq(40.0), eq(CurrencyType.CLAIM_BLOCKS)))
+                .thenReturn(false);
+
+        life.retrySettlementsFor(playerId);
+
+        // The deposit failed on the entity thread, so the entry is back in the queue.
+        assertEquals(1, life.settlementsFor(playerId).size());
+        assertEquals(CurrencyType.CLAIM_BLOCKS, life.settlementsFor(playerId).get(0).type());
     }
 
     @Test
@@ -109,6 +135,7 @@ class TerritoryLifeServiceSettlementTest {
     @Test
     void missingVaultDoesNotBlockNonVaultRetry() {
         when(plugin.vault()).thenReturn(null);
+        bukkit.when(() -> Bukkit.getPlayer(playerId)).thenReturn(online);
         life.addSettlement(playerId, 30.0, "Expansion request refund", CurrencyType.CLAIM_BLOCKS);
         when(eco.depositChecked(any(OfflinePlayer.class), eq(30.0), eq(CurrencyType.CLAIM_BLOCKS)))
                 .thenReturn(true);

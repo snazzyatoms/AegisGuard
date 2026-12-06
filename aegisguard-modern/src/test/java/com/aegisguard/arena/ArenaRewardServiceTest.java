@@ -197,13 +197,18 @@ class ArenaRewardServiceTest {
     }
 
     @Test
-    void rollbackOrCancelPath() {
+    void rollbackOrCancelPath() throws Exception {
         ArenaRewardService svc = service();
         ArenaRewardEntry entry = svc.ledger().getOrCreate(UUID.randomUUID(), UUID.randomUUID(), "clear");
         entry.setAmounts(10.0, 1L, 0);
         assertNull(svc.resolve(entry.getEntryId(), false));
         assertEquals(ArenaRewardStatus.CANCELLED, entry.getStatus());
-        assertTrue(svc.isDirty());
+        // resolve() marks dirty and enqueues a save that clears it — the flag
+        // itself races the queue, so drain to a barrier and prove the save ran.
+        java.util.concurrent.CountDownLatch drained = new java.util.concurrent.CountDownLatch(1);
+        queues.get(queues.size() - 1).enqueue(drained::countDown);
+        assertTrue(drained.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(new File(dataFolder, "arena-rewards.yml").exists());
     }
 
     @Test

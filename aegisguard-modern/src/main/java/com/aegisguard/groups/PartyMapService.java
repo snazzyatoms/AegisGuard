@@ -140,7 +140,7 @@ public final class PartyMapService implements Listener {
             view.setTrackingPosition(true);
             view.setLocked(false);
             ensureRenderer(view);
-        } catch (Throwable failed) {
+        } catch (Exception failed) {
             log.warn("log_partymap_prepare_failed", "Could not prepare a party map for {PLAYER}: {ERROR}", failed, "PLAYER", player.getName());
             callback.accept(false);
             return;
@@ -172,14 +172,14 @@ public final class PartyMapService implements Listener {
         MapView view;
         try {
             view = Bukkit.getMap(stored);
-        } catch (Throwable failed) {
+        } catch (Exception failed) {
             log.warn("log_partymap_reload_failed", "Could not reload party map #{MAP} for {PLAYER}: {ERROR}", failed, "MAP", String.valueOf(stored), "PLAYER", player.getName());
             return;
         }
         if (PartyMapLedger.reuse(stored, view != null).isEmpty()) return;
         try {
             ensureRenderer(view);
-        } catch (Throwable failed) {
+        } catch (Exception failed) {
             log.warn("log_partymap_reattach_failed", "Could not reattach party map #{MAP} for {PLAYER}: {ERROR}", failed, "MAP", String.valueOf(stored), "PLAYER", player.getName());
             return;
         }
@@ -222,7 +222,7 @@ public final class PartyMapService implements Listener {
         try {
             MapView view = Bukkit.getMap(mapId);
             if (view != null) view.removeRenderer(renderer);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     private void remember(Player player, int mapId) {

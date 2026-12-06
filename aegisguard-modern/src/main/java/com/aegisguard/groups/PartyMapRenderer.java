@@ -152,7 +152,7 @@ public final class PartyMapRenderer extends MapRenderer {
     private void drawCursor(MapCanvas canvas, int px, int pz, BufferedImage icon) {
         try {
             canvas.drawImage(px, pz, icon);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     /** Kick an async skin fetch once per member; failures back off instead of retrying per frame. */
@@ -175,7 +175,7 @@ public final class PartyMapRenderer extends MapRenderer {
                 } else {
                     faceRetryAt.stamp(memberId, FACE_RETRY_MS);
                 }
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
                 faceRetryAt.stamp(memberId, FACE_RETRY_MS);
             } finally {
                 faceLoading.remove(memberId);

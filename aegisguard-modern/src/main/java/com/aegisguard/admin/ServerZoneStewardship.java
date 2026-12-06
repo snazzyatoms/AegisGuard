@@ -33,7 +33,7 @@ public final class ServerZoneStewardship {
         plot.setRole(actorId, "steward");
         try {
             plugin.store().addPlayerRole(plot, actorId, "steward");
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             plugin.store().savePlotSync(plot);
         }
 

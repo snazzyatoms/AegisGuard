@@ -40,7 +40,7 @@ public final class AdminDiagnostics {
             if (plugin.migration() != null) {
                 migrationSources = plugin.migration().getAvailableSources();
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         StringBuilder out = new StringBuilder();
         out.append("AegisGuard Doctor Report\n");
@@ -114,7 +114,7 @@ public final class AdminDiagnostics {
     private static Collection<Plot> safePlots(AegisGuard plugin) {
         try {
             return plugin.store() == null ? List.of() : plugin.store().getAllPlots();
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return List.of();
         }
     }
@@ -122,7 +122,7 @@ public final class AdminDiagnostics {
     private static boolean bool(AegisGuard plugin, String path, boolean fallback) {
         try {
             return plugin.getConfig().getBoolean(path, fallback);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return fallback;
         }
     }
@@ -131,7 +131,7 @@ public final class AdminDiagnostics {
         try {
             List<String> values = plugin.getConfig().getStringList(path);
             if (values != null && !values.isEmpty()) return values;
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         return fallback;
     }
 }

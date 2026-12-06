@@ -368,7 +368,7 @@ public class Plot {
         try {
             Location worldSpawn = w.getSpawnLocation();
             if (worldSpawn != null) fallbackY = worldSpawn.getBlockY();
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
         int y = TeleportUtil.highestBlockYOr(w, centerX, centerZ, fallbackY) + 1;
         return new Location(w, centerX + 0.5, y, centerZ + 0.5);
@@ -1142,7 +1142,7 @@ public class Plot {
                 if (aegis.getConfig().getBoolean("admin.trust_operators", true) && player.isOp()) {
                     return true;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
             return false;
         }
 
@@ -1168,7 +1168,7 @@ public class Plot {
             if (configured != null && !configured.isEmpty()) {
                 permissions = configured;
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         if (permissions == null || permissions.isEmpty()) return false;
         for (String permission : permissions) {

@@ -208,7 +208,7 @@ final class ClaimsCommands extends CommandBase {
                 defRadius = plugin.cfg().raw().getInt("claims.quick_claim.default_radius", 5);
                 maxRadius = plugin.cfg().raw().getInt("claims.quick_claim.max_radius", 25);
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         if (!enabled) {
             sendKey(p, "quickclaim_disabled", "&cQuick-Claim is disabled on this server.");
             plugin.effects().playError(p);
@@ -318,7 +318,7 @@ final class ClaimsCommands extends CommandBase {
                 Method isEnabled = mgr.getClass().getMethod("isEnabled");
                 Object enabled = isEnabled.invoke(mgr);
                 if (enabled instanceof Boolean b && !b) return false;
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
 
             try {
                 Method getPol = mgr.getClass().getMethod("getOverlapPolicy");
@@ -326,7 +326,7 @@ final class ClaimsCommands extends CommandBase {
                 if (pol != null && "AEGIS_WINS".equalsIgnoreCase(pol.toString())) {
                     return false;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
 
             Location a = getSelectionCorner(p, true);
             Location b = getSelectionCorner(p, false);
@@ -336,7 +336,7 @@ final class ClaimsCommands extends CommandBase {
                     Method isProt = mgr.getClass().getMethod("isProtectedElsewhere", Location.class);
                     Object result = isProt.invoke(mgr, p.getLocation());
                     return result instanceof Boolean bb && bb;
-                } catch (Throwable ignored) {
+                } catch (Exception ignored) {
                     return false;
                 }
             }
@@ -351,17 +351,17 @@ final class ClaimsCommands extends CommandBase {
                 Method areaMethod = mgr.getClass().getMethod("isAreaProtectedElsewhere", String.class, int.class, int.class, int.class, int.class);
                 Object result = areaMethod.invoke(mgr, world, x1, z1, x2, z2);
                 return result instanceof Boolean bb && bb;
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
                 try {
                     Method isProt = mgr.getClass().getMethod("isProtectedElsewhere", Location.class);
                     Object result = isProt.invoke(mgr, p.getLocation());
                     return result instanceof Boolean bb && bb;
-                } catch (Throwable ignored2) {
+                } catch (Exception ignored2) {
                     return false;
                 }
             }
 
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return false;
         }
     }
@@ -379,7 +379,7 @@ final class ClaimsCommands extends CommandBase {
                 Method m = sel.getClass().getMethod(name, Player.class);
                 Object out = m.invoke(sel, p);
                 if (out instanceof Location loc) return loc;
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
         }
 
         for (String name : candidates) {
@@ -387,7 +387,7 @@ final class ClaimsCommands extends CommandBase {
                 Method m = sel.getClass().getMethod(name, UUID.class);
                 Object out = m.invoke(sel, p.getUniqueId());
                 if (out instanceof Location loc) return loc;
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
         }
 
         return null;

@@ -80,7 +80,7 @@ public class BannedPlayerListener implements Listener {
             for (OfflinePlayer player : Bukkit.getBannedPlayers()) {
                 if (player != null && player.getUniqueId() != null) ids.add(player.getUniqueId());
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return;
         }
         int count = BannedPlotSweeper.sweep(ids, plugin.store(), this::deletePlot, this::onGlobalRegion);

@@ -205,7 +205,7 @@ public class GuestPassService implements Listener {
             if (dirty) {
                 try {
                     plugin.store().savePlot(plot);
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     log.warn("log_guestpass_session_save_failed",
                             "Failed to save frozen guest-pass session for plot {PLOT}: {ERROR}",
                             t, "PLOT", String.valueOf(plot.getPlotId()));

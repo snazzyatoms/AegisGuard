@@ -133,7 +133,7 @@ public final class WebAdminService {
         Collection<Plot> plots;
         try {
             plots = plugin.store().getAllPlots();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             sendJson(exchange, 500, "{\"error\":\"plot store read failed\"}");
             return;
         }
@@ -185,7 +185,7 @@ public final class WebAdminService {
         List<AuditEntry> entries;
         try {
             entries = audit.recent(limit);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             sendJson(exchange, 500, "{\"error\":\"audit read failed\"}");
             return;
         }
@@ -265,10 +265,10 @@ public final class WebAdminService {
                     return;
                 }
                 delegate.handle(exchange);
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 try {
                     sendJson(exchange, 500, "{\"error\":\"internal error\"}");
-                } catch (Throwable ignored) {
+                } catch (Exception ignored) {
                 }
             }
         }

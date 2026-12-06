@@ -767,7 +767,7 @@ public class SelectionService implements Listener {
         }
         try {
             return plugin.isAdmin(p);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return false;
         }
     }
@@ -786,14 +786,14 @@ public class SelectionService implements Listener {
                     plugin.msg().send(p, key);
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         if (hintFallback != null && !hintFallback.isBlank()) {
             String hint = hintFallback;
             try {
                 if (plugin.gui() != null) {
                     hint = plugin.gui().tr(p, hintKey, hintFallback);
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
             if (hint != null && !hint.isBlank()) {
                 p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', hint));
             }

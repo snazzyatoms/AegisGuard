@@ -490,7 +490,7 @@ public final class RestoreRequestService {
                 String tr = plugin.codex().tr(key, placeholders);
                 if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) msg = tr;
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             msg = apply(fallback, placeholders);
         }
         return msg;
@@ -552,7 +552,7 @@ public final class RestoreRequestService {
             } else {
                 msg = apply(fallback, placeholders);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             msg = apply(fallback, placeholders);
         }
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));

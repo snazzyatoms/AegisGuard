@@ -99,7 +99,7 @@ public class AllianceService {
         try {
             plugin.getSnapshotManager().createSnapshot(plot, SnapshotType.PRE_ALLIANCE_ACCESS, reason,
                     actor == null ? null : actor.getUniqueId());
-        } catch (Throwable error) {
+        } catch (Exception error) {
             log.warn("log_alliance_presnapshot_failed",
                     "Could not create the pre-alliance snapshot for plot {PLOT}. The alliance change will continue without that recovery point.",
                     error, "PLOT", plotLabel(plot));

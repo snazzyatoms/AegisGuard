@@ -1440,7 +1440,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                     for (Plot p : plugin.store().getAllPlots()) {
                         if (p != null && targetId.equals(p.getOwner())) owned.add(p);
                     }
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     log.warn("log_admincmd_inspect_scan_failed", "inspect plot scan failed: {ERROR}", t);
                 }
                 plugin.runMain(player, () -> {
@@ -1601,7 +1601,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                             audit(player, "merged server zone " + adjacent.getPlotId() + " into " + current.getPlotId());
                             plugin.scheduler().runEntity(player, () -> sendLocalized(player, "admin_merge_success",
                                     "&aServer zones merged. Recovery snapshots were created."), null);
-                        } catch (Throwable error) {
+                        } catch (Exception error) {
                             current.getZones().removeAll(transferredZones);
                             adjacent.getZones().addAll(transferredZones);
                             plugin.store().updatePlotBounds(current, oldX1, oldZ1, oldX2, oldZ2);
@@ -1612,7 +1612,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                                     Vars.of("ERROR", safeMessage(error))), null);
                         }
                     });
-        } catch (Throwable error) {
+        } catch (Exception error) {
             current.getZones().removeAll(transferredZones);
             adjacent.getZones().addAll(transferredZones);
             plugin.store().updatePlotBounds(current, oldX1, oldZ1, oldX2, oldZ2);
@@ -1943,7 +1943,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         } else if (plugin.codex() != null) {
             try {
                 message = plugin.codex().tr(key, placeholders == null ? Vars.of() : placeholders);
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
                 message = null;
             }
             if (message == null || message.isBlank() || message.equals(key)) {

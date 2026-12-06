@@ -142,7 +142,7 @@ public class SnapshotAdminGUI {
         List<ClaimSnapshot> snapshots;
         try {
             snapshots = plugin.getSnapshotManager().getAllSnapshots();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             snapshots = new ArrayList<>();
             log.warn("log_snapadmin_list_failed", "getAllSnapshots failed: {ERROR}", error);
         }
@@ -223,7 +223,7 @@ public class SnapshotAdminGUI {
                 ClaimSnapshot snapshot;
                 try {
                     snapshot = plugin.getSnapshotManager().getSnapshot(id);
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     snapshot = null;
                 }
                 if (snapshot == null) continue;
@@ -469,7 +469,7 @@ public class SnapshotAdminGUI {
         ClaimSnapshot snapshot;
         try {
             snapshot = plugin.getSnapshotManager().getSnapshot(snapshotId);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             snapshot = null;
         }
 
@@ -767,7 +767,7 @@ public class SnapshotAdminGUI {
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private String getAction(ItemStack item) {
@@ -777,7 +777,7 @@ public class SnapshotAdminGUI {
             if (meta == null) return null;
             String v = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }
@@ -789,7 +789,7 @@ public class SnapshotAdminGUI {
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keySnapshotId, PersistentDataType.STRING, id.toString());
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private UUID getSnapshotId(ItemStack item) {
@@ -800,7 +800,7 @@ public class SnapshotAdminGUI {
             String s = meta.getPersistentDataContainer().get(keySnapshotId, PersistentDataType.STRING);
             if (s == null || s.isBlank()) return null;
             return UUID.fromString(s);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }

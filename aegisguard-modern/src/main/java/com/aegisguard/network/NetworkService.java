@@ -95,7 +95,7 @@ public final class NetworkService implements PluginMessageListener {
             var messenger = plugin.getServer().getMessenger();
             messenger.registerOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
             messenger.registerIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_network_channels_failed", "Failed to register plugin channels: {ERROR}", t);
             networked = false;
             return;
@@ -113,7 +113,7 @@ public final class NetworkService implements PluginMessageListener {
     public void stop() {
         networked = false;
         if (heartbeatTask != null) {
-            try { plugin.scheduler().cancel(heartbeatTask); } catch (Throwable ignored) { }
+            try { plugin.scheduler().cancel(heartbeatTask); } catch (Exception ignored) { }
             heartbeatTask = null;
         }
         try {
@@ -121,12 +121,12 @@ public final class NetworkService implements PluginMessageListener {
             // is a no-op, so we never remove the surviving backend's row.
             store.deregisterServer(serverName, instanceId);
             if (!nameConflicted) store.clearOwnArenas(serverName);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         try {
             var messenger = plugin.getServer().getMessenger();
             messenger.unregisterIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
             messenger.unregisterOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     public NetworkStore store() {
@@ -214,7 +214,7 @@ public final class NetworkService implements PluginMessageListener {
                 nameConflicted = true;
                 networked = false;
                 if (heartbeatTask != null) {
-                    try { plugin.scheduler().cancel(heartbeatTask); } catch (Throwable ignored) { }
+                    try { plugin.scheduler().cancel(heartbeatTask); } catch (Exception ignored) { }
                     heartbeatTask = null;
                 }
                 log.severe("log_network_duplicate_name", "DUPLICATE SERVER NAME '{NAME}' — another live backend already owns this identity (a different instance_id is heartbeating it). This backend yielded and disabled networking. Give each server a unique network.server_name matching the proxy config.", "NAME", serverName);
@@ -243,7 +243,7 @@ public final class NetworkService implements PluginMessageListener {
             store.pruneEvents(300_000L);
             publishArenaCatalog();
             verifyServerName();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_network_heartbeat_failed", "heartbeat failed: {ERROR}", t);
         }
     }
@@ -262,7 +262,7 @@ public final class NetworkService implements PluginMessageListener {
                 return;
             }
             store.publishArenas(serverName, arenas.networkCatalog());
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_network_arena_publish_failed", "arena publish failed: {ERROR}", t);
         }
     }
@@ -275,7 +275,7 @@ public final class NetworkService implements PluginMessageListener {
                 servers = new CopyOnWriteArrayList<>(fresh);
                 warnOnVersionDrift(fresh);
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_network_server_refresh_failed", "server refresh failed: {ERROR}", t);
         }
     }
@@ -317,7 +317,7 @@ public final class NetworkService implements PluginMessageListener {
             out.writeUTF(targetServer);
             player.sendPluginMessage(plugin, BUNGEE_CHANNEL, out.toByteArray());
             return true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_network_connect_failed", "Connect send failed for {PLAYER}: {ERROR}", t, "PLAYER", player.getName());
             return false;
         }
@@ -338,11 +338,11 @@ public final class NetworkService implements PluginMessageListener {
                     ByteArrayDataOutput out = ByteStreams.newDataOutput();
                     out.writeUTF("GetServers");
                     carrier.sendPluginMessage(plugin, BUNGEE_CHANNEL, out.toByteArray());
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     log.fine("log_network_getservers_failed", "GetServers query failed: {ERROR}", t);
                 }
             });
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_network_getservers_failed", "GetServers query failed: {ERROR}", t);
         }
     }
@@ -393,7 +393,7 @@ public final class NetworkService implements PluginMessageListener {
                     log.warn("log_network_name_unknown", "Proxy does not list a server named '{NAME}'. Known servers: {SERVERS}. Fix network.server_name to match the proxy config.", "NAME", serverName, "SERVERS", String.valueOf(names));
                 }
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_network_bad_reply", "Bad BungeeCord reply: {ERROR}", t);
         }
     }

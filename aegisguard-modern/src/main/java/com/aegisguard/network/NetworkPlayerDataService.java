@@ -64,7 +64,7 @@ public final class NetworkPlayerDataService {
 
     public void stop() {
         if (flushTask != null) {
-            try { plugin.scheduler().cancel(flushTask); } catch (Throwable ignored) { }
+            try { plugin.scheduler().cancel(flushTask); } catch (Exception ignored) { }
             flushTask = null;
         }
         shutdownFlush();
@@ -94,7 +94,7 @@ public final class NetworkPlayerDataService {
                     if (saveConditional(id, blob)) lastPushedBlob.put(id, blob);
                 }
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_netdata_flush_failed", "shutdown flush failed: {ERROR}", t);
         }
     }
@@ -178,7 +178,7 @@ public final class NetworkPlayerDataService {
                         }
                     }, null, 40L);
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.fine("log_netdata_pull_failed", "pull failed for {PLAYER}: {ERROR}", t, "PLAYER", String.valueOf(id));
             }
         });
@@ -206,7 +206,7 @@ public final class NetworkPlayerDataService {
                     data.deserializeLots(java.util.Arrays.asList(lots.split(",")));
                 }
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_netdata_claim_apply_failed", "claim apply failed: {ERROR}", t);
         }
 
@@ -216,7 +216,7 @@ public final class NetworkPlayerDataService {
                 String applied = style;
                 plugin.runMain(player, () -> plugin.codex().setPlayerStyle(player, applied));
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
 
         try {
             if (plugin.notifications() != null) {
@@ -243,7 +243,7 @@ public final class NetworkPlayerDataService {
                 }
                 if (touched) plugin.notifications().updateSettings(settings);
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_netdata_notify_apply_failed", "notify apply failed: {ERROR}", t);
         }
     }
@@ -278,7 +278,7 @@ public final class NetworkPlayerDataService {
         try {
             NetworkService n = net();
             if (n != null) fields.putIfAbsent("last_server", n.serverName());
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         try {
             if (plugin.getClaimBlockManager() != null) {
                 // getCached, not getOrCreate — fabricating an empty ledger here
@@ -296,7 +296,7 @@ public final class NetworkPlayerDataService {
                     fields.put("claim.lots", lots == null ? "" : String.join(",", lots));
                 }
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
 
         try {
             if (plugin.notifications() != null) {
@@ -306,7 +306,7 @@ public final class NetworkPlayerDataService {
                 fields.put("notify.admin_updates", String.valueOf(s.isAdminUpdatesEnabled()));
                 fields.put("notify.arrival", String.valueOf(s.getPreferredArrival()));
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
 
         try {
             if (plugin.codex() != null) {
@@ -316,7 +316,7 @@ public final class NetworkPlayerDataService {
                     if (style != null && !style.isBlank()) fields.put("pref.style", style);
                 }
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     /** Immediately update one preference key + queue the write. */
@@ -338,7 +338,7 @@ public final class NetworkPlayerDataService {
             String blob = encode(fields);
             try {
                 if (saveConditional(id, blob)) lastPushedBlob.put(id, blob);
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.fine("log_netdata_push_failed", "push failed for {PLAYER}: {ERROR}", t, "PLAYER", String.valueOf(id));
             }
         }
@@ -354,7 +354,7 @@ public final class NetworkPlayerDataService {
         NetworkStore.SaveResult result;
         try {
             result = net().store().savePlayerData(id, blob, expected);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             result = NetworkStore.SaveResult.FAILED;
         }
         switch (result) {
@@ -395,7 +395,7 @@ public final class NetworkPlayerDataService {
         plugin.scheduler().runAsync(() -> {
             try {
                 if (saveConditional(playerId, blob)) lastPushedBlob.put(playerId, blob);
-            } catch (Throwable ignored) { }
+            } catch (Exception ignored) { }
         });
     }
 
@@ -445,6 +445,6 @@ public final class NetworkPlayerDataService {
     }
 
     private long parseLong(String raw) {
-        try { return Long.parseLong(raw); } catch (Throwable t) { return 0L; }
+        try { return Long.parseLong(raw); } catch (Exception t) { return 0L; }
     }
 }

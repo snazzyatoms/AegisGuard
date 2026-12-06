@@ -189,7 +189,7 @@ public class EffectUtil {
         if (player == null || location == null || sound == null || !plugin.isSoundEnabled(player)) return;
         try {
             player.playSound(location, sound, volume, soundPitch);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
     }
 

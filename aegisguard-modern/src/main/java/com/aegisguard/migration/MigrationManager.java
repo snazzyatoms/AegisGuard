@@ -1128,7 +1128,7 @@ public class MigrationManager {
         try {
             String name = Bukkit.getOfflinePlayer(owner).getName();
             if (name != null && !name.isBlank()) return name;
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
         return "Unknown";
     }

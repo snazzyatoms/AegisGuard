@@ -126,7 +126,7 @@ public final class PlotDeletionService {
         if (plugin.store() == null) return Result.SKIPPED;
         try {
             plugin.store().removePlot(plot.getOwner(), plot.getPlotId());
-        } catch (Throwable t) {
+        } catch (Exception t) {
             String error = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
             log.warn("log_plot_delete_failed",
                     "Plot deletion failed for {PLOT} ({REASON}): {ERROR}",
@@ -148,7 +148,7 @@ public final class PlotDeletionService {
     private boolean onLegalThread(Plot plot) {
         try {
             if (Bukkit.isPrimaryThread()) return true;
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             // No server registered (unit tests) — treat as off the tick thread.
         }
         AegisScheduler scheduler = plugin.scheduler();
@@ -156,7 +156,7 @@ public final class PlotDeletionService {
         World world;
         try {
             world = plot.getWorldName() == null ? null : Bukkit.getWorld(plot.getWorldName());
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return false;
         }
         if (world == null) return false;

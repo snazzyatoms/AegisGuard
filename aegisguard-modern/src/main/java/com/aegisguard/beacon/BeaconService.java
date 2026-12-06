@@ -51,7 +51,7 @@ public final class BeaconService {
     public boolean isEnabled() {
         try {
             return plugin.modules().on(Modules.Id.TELEPORT_BEACONS);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return plugin.getConfig().getBoolean("teleport_beacons.enabled", true);
         }
     }
@@ -141,7 +141,7 @@ public final class BeaconService {
                     name = plugin.gui().tr(player, "beacon_item_name", name);
                     lore = plugin.gui().trList(player, "beacon_item_lore", lore);
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
             meta.setDisplayName(org.bukkit.ChatColor.translateAlternateColorCodes('&', name));
             List<String> colored = new ArrayList<>();
             for (String line : lore) colored.add(org.bukkit.ChatColor.translateAlternateColorCodes('&', line));
@@ -328,7 +328,7 @@ public final class BeaconService {
                 return plugin.gui().tr(player, "beacon_bind_hint",
                         "&eSneak-right-click to bind this pad as a beacon.");
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         return "&eSneak-right-click to bind this pad as a beacon.";
     }
 
@@ -370,7 +370,7 @@ public final class BeaconService {
             Material type = blockLoc.getBlock().getType();
             if (type.isAir()) return false;
             return isPadMaterial(type) || type == dest.getPadMaterial();
-        } catch (Throwable foliaRegion) {
+        } catch (Exception foliaRegion) {
             // Distant regions on Folia cannot be read here; Safe Travel still
             // resolves a standable spot at teleport time.
             return true;
@@ -998,7 +998,7 @@ public final class BeaconService {
         try {
             if (plugin.scheduler() != null) plugin.scheduler().runAt(center, fx);
             else fx.run();
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     /**
@@ -1047,7 +1047,7 @@ public final class BeaconService {
                 originFx.run();
                 destFx.run();
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     public void send(Player player, String key, String fallback) {
@@ -1061,7 +1061,7 @@ public final class BeaconService {
             if (plugin.msg() != null) {
                 msg = plugin.msg().get(player, key, vars);
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         if (msg == null || msg.isBlank() || msg.equalsIgnoreCase(key) || msg.contains("[Missing")) {
             msg = fallback;
             for (var e : vars.entrySet()) msg = msg.replace("{" + e.getKey() + "}", e.getValue());
@@ -1072,13 +1072,13 @@ public final class BeaconService {
                     String px = plugin.msg().get(player, "prefix");
                     if (px != null && !px.isBlank() && !px.equalsIgnoreCase("prefix")) prefix = px;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
             player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', prefix) + msg);
             return;
         }
         try {
             plugin.msg().send(player, key, vars);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             player.sendMessage(msg);
         }
     }

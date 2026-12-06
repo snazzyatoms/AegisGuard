@@ -66,7 +66,7 @@ public final class BeaconListener implements Listener {
         try {
             InventoryType type = player.getOpenInventory().getType();
             return type != InventoryType.CRAFTING && type != InventoryType.CREATIVE;
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return true;
         }
     }
@@ -74,7 +74,7 @@ public final class BeaconListener implements Listener {
     private boolean hasBeaconConfirmOpen(Player player) {
         try {
             return player.getOpenInventory().getTopInventory().getHolder() instanceof BeaconGUI.ConfirmHolder;
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return false;
         }
     }

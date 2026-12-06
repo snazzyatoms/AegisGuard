@@ -143,7 +143,7 @@ public final class PlotBuildBackup implements BuildBackupService {
             }
             return new IntegrationInfo(selected.getName(), version, true, true,
                     plugin.isFolia() ? "Folia region-tiled integration ready" : "Platform integration ready");
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return new IntegrationInfo("Unknown", "", false, false,
                     "WorldEdit API unavailable: " + safeMessage(error));
         }
@@ -200,7 +200,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                     return;
                 }
                 result.complete(inspectSync(snapshotId, snapshot, metadata, integration));
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.complete(new BackupInspection(hasSchematic(snapshotId), 0L, 0,
                         IntegrityStatus.CORRUPT, integration.compatible(), "", "", integration.name(),
                         integration.version(), "Inspection failed: " + safeMessage(error)));
@@ -239,7 +239,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                         continue;
                     }
                     inspections.put(id, inspectSync(id, snapshot, metadata, integration));
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     inspections.put(id, new BackupInspection(hasSchematic(id), 0L, 0,
                             IntegrityStatus.CORRUPT, integration.compatible(), "", "",
                             integration.name(), integration.version(), safeMessage(error)));
@@ -464,14 +464,14 @@ public final class PlotBuildBackup implements BuildBackupService {
                                         completed, failed, pending));
                             }
                         });
-                        } catch (Throwable error) {
+                        } catch (Exception error) {
                             result.complete(new TrackedRestoreResult(RestoreQueueResult.FAILED,
                                     completed, failed, Set.of()));
                         }
                     });
                     if (!async.accepted()) result.complete(new TrackedRestoreResult(
                             RestoreQueueResult.SCHEDULER_REJECTED, completed, failed, Set.of()));
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     result.complete(new TrackedRestoreResult(RestoreQueueResult.FAILED,
                             completed, failed, Set.of()));
                 }
@@ -492,7 +492,7 @@ public final class PlotBuildBackup implements BuildBackupService {
             try {
                 BuildBackupMetadata metadata = metadataStore.load(snapshotId);
                 result.complete(metadata == null ? List.of() : metadata.fileNames());
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.completeExceptionally(error);
             }
         });
@@ -614,7 +614,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 log.warn("log_pbb_write_rejected", "Async scheduler rejected schematic write for {SNAPSHOT}: {DISPATCH}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()), "DISPATCH", String.valueOf(dispatch));
                 result.complete(false);
             }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_pbb_capture_failed", "Failed to capture builds for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
@@ -637,7 +637,7 @@ public final class PlotBuildBackup implements BuildBackupService {
             moveAtomically(temp, dest);
             log.info("log_pbb_saved", "Saved schematic {FILE} for plot {PLOT}", "FILE", dest.getName(), "PLOT", String.valueOf(snapshot.getPlotId()));
             return true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_pbb_write_failed", "Failed to write builds for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             return false;
         } finally {
@@ -665,7 +665,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                         () -> result.complete(restoreClipboard(snapshot, world, clipboard,
                                 destMinX, destMinY, destMinZ, policy)));
                 if (!region.accepted()) result.complete(false);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 log.warn("log_pbb_prepare_failed", "Failed to prepare {FILE}: {ERROR}", error, "FILE", file.getName());
                 result.complete(false);
             }
@@ -742,7 +742,7 @@ public final class PlotBuildBackup implements BuildBackupService {
             }
             log.info("log_pbb_restored", "Restored schematic for plot {PLOT} from snapshot {SNAPSHOT}", "PLOT", String.valueOf(snapshot.getPlotId()), "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             return true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_pbb_restore_failed", "Failed to restore builds for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             return false;
         }
@@ -771,7 +771,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 org.bukkit.block.data.BlockData after;
                 try {
                     after = BukkitAdapter.adapt(block);
-                } catch (Throwable ignored) {
+                } catch (Exception ignored) {
                     after = live.getBlockData();
                 }
                 plugin.blockChanges().logChange(live.getLocation(), before, after);
@@ -854,7 +854,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 }
                 saveMetadata(metadata);
                 result.complete(true);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 log.warn("log_pbb_meta_failed", "Could not persist build metadata for {SNAPSHOT}: {ERROR}", error, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
@@ -894,7 +894,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                         perPlot, limitBytes, dryRun, integration, orphanPolicy);
                 if (!dryRun) maybeAlertStorage(report);
                 result.complete(report);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.completeExceptionally(error);
             }
         });
@@ -1098,7 +1098,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 saveMetadata(capture ? metadata.withCaptureOperation(operationId)
                         : metadata.withLastRestoreOperation(operationId));
                 result.complete(true);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.complete(false);
             }
         });
@@ -1163,7 +1163,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                             metadata.integrationName(), metadata.integrationVersion(),
                             "Schematic bounds do not match manifest for " + entry.fileName());
                 }
-            } catch (Throwable parseError) {
+            } catch (Exception parseError) {
                 return new BackupInspection(true, bytes, actual.size(), IntegrityStatus.INCOMPATIBLE,
                         false, metadata.aggregateChecksum(), metadata.format(),
                         metadata.integrationName(), metadata.integrationVersion(),

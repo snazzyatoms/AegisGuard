@@ -587,7 +587,7 @@ public class ClaimBlockManager {
                         plugin.networkPlayerData().push(owner);
                     }
                 }
-            } catch (Throwable ignored) { }
+            } catch (Exception ignored) { }
 
             try { data.save(file); }
             catch (IOException e) {

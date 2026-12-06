@@ -395,7 +395,7 @@ public class EconomyManager {
                 Method m = v.getClass().getMethod(methodName, Player.class);
                 Object out = m.invoke(v, p);
                 return asDouble(out);
-            } catch (Throwable ignored) { }
+            } catch (Exception ignored) { }
         }
         return -1;
     }
@@ -403,7 +403,7 @@ public class EconomyManager {
     private double asDouble(Object o) {
         if (o == null) return -1;
         if (o instanceof Number n) return n.doubleValue();
-        try { return Double.parseDouble(String.valueOf(o)); } catch (Throwable ignored) { }
+        try { return Double.parseDouble(String.valueOf(o)); } catch (Exception ignored) { }
         return -1;
     }
 

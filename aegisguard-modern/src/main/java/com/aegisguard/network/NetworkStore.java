@@ -436,7 +436,7 @@ public final class NetworkStore {
         NetworkArrival.ArrivalKind kind;
         try {
             kind = NetworkArrival.ArrivalKind.valueOf(rs.getString("kind"));
-        } catch (Throwable t) {
+        } catch (Exception t) {
             kind = NetworkArrival.ArrivalKind.PLOT_SPAWN;
         }
         return new NetworkArrival(
@@ -782,7 +782,7 @@ public final class NetworkStore {
                 markOk();
                 return SaveResult.WROTE;
             } catch (SQLException inner) {
-                try { c.rollback(); } catch (Throwable ignored) { }
+                try { c.rollback(); } catch (Exception ignored) { }
                 throw inner;
             } finally {
                 c.setAutoCommit(prevAuto);
@@ -1005,7 +1005,7 @@ public final class NetworkStore {
                 markOk();
                 return SaveResult.WROTE;
             } catch (SQLException inner) {
-                try { c.rollback(); } catch (Throwable ignored) { }
+                try { c.rollback(); } catch (Exception ignored) { }
                 throw inner;
             } finally {
                 c.setAutoCommit(prevAuto);

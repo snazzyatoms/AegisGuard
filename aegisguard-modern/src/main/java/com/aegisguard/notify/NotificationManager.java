@@ -213,7 +213,7 @@ public class NotificationManager {
             if (plugin.networkPlayerData() != null) {
                 plugin.networkPlayerData().push(settings.getPlayerUUID());
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     /**
@@ -535,7 +535,7 @@ public class NotificationManager {
             if (plugin.codex() != null) {
                 value = plugin.codex().tr(player, key, placeholders == null ? Vars.of() : placeholders);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
 
         if (value == null || value.isBlank() || key.equalsIgnoreCase(value.trim())) {

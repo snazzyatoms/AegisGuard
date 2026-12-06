@@ -75,7 +75,7 @@ public class MessagesUtil {
         List<String> list = null;
         try {
             if (plugin.codex() != null) list = plugin.codex().trList(player, key);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         if (list == null || list.isEmpty()) return Collections.emptyList();
 
@@ -176,7 +176,7 @@ public class MessagesUtil {
         FileConfiguration legacy;
         try {
             legacy = YamlConfiguration.loadConfiguration(legacyFile);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_messages_legacy_read_failed", "Could not read legacy playerdata.yml for language migration: {ERROR}", t);
             return;
         }
@@ -203,7 +203,7 @@ public class MessagesUtil {
         if (migrated > 0) {
             try {
                 plugin.saveConfig();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_messages_prefs_save_failed", "Could not save migrated language preferences: {ERROR}", t);
             }
             final int count = migrated;
@@ -225,7 +225,7 @@ public class MessagesUtil {
                     return v;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         return reportMissing(key);
     }
@@ -238,7 +238,7 @@ public class MessagesUtil {
                     return v;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         return reportMissing(key);
     }

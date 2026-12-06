@@ -55,7 +55,7 @@ public class GriefDefenderHook implements ProtectionHook {
             getClaimAt = core.getClass().getMethod("getClaimAt", Location.class);
 
             active = true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             active = false;
         }
     }
@@ -74,7 +74,7 @@ public class GriefDefenderHook implements ProtectionHook {
                 return (boolean) isPresent.invoke(result);
             }
             return true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return false;
         }
     }

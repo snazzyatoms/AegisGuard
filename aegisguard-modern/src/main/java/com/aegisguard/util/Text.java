@@ -47,7 +47,7 @@ public final class Text {
         try {
             player.spigot().sendMessage(ChatMessageType.ACTION_BAR,
                     TextComponent.fromLegacyText(color(text)));
-        } catch (Throwable t) {
+        } catch (Exception t) {
             player.sendMessage(color(text));
         }
     }
@@ -76,7 +76,7 @@ public final class Text {
             bar.setVisible(true);
             bar.addPlayer(player);
             return bar;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             send(player, text);
             return null;
         }

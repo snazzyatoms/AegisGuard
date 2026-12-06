@@ -86,7 +86,7 @@ public class WandEquipListener implements Listener {
         if (active != null) {
             try {
                 active.task().cleanup();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.fine("log_visual_cleanup_failed",
                         "Visualizer cleanup failed for {PLAYER}: {ERROR}",
                         t, "PLAYER", p.getName());

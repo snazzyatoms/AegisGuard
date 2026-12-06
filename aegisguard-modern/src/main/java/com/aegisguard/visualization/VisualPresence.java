@@ -21,7 +21,7 @@ public final class VisualPresence {
     public static boolean enabled(AegisGuard plugin) {
         try {
             return plugin.modules().on(Modules.Id.VISUAL_PRESENCE);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return true;
         }
     }
@@ -104,7 +104,7 @@ public final class VisualPresence {
                     value = translated;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         if (placeholders != null) {
             for (Map.Entry<String, String> entry : placeholders.entrySet()) {
                 value = value.replace("{" + entry.getKey() + "}", entry.getValue() == null ? "" : entry.getValue());

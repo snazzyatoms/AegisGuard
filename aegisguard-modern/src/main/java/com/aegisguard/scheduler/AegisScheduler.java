@@ -58,7 +58,7 @@ public final class AegisScheduler {
             if (folia) Bukkit.getGlobalRegionScheduler().run(plugin, ignored -> runGuarded("global", task));
             else Bukkit.getScheduler().runTask(plugin, () -> runGuarded("main", task));
             return DispatchResult.ACCEPTED;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return scheduleFailed("global", error);
         }
     }
@@ -76,7 +76,7 @@ public final class AegisScheduler {
                     ignored -> runGuarded("entity", task),
                     () -> runGuarded("retired-entity", retired));
             return accepted == null ? DispatchResult.REJECTED_RETIRED_ENTITY : DispatchResult.ACCEPTED;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return scheduleFailed("entity", error);
         }
     }
@@ -89,7 +89,7 @@ public final class AegisScheduler {
             if (folia) Bukkit.getRegionScheduler().run(plugin, target, ignored -> runGuarded("region", task));
             else Bukkit.getScheduler().runTask(plugin, () -> runGuarded("main-region", task));
             return DispatchResult.ACCEPTED;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return scheduleFailed("region", error);
         }
     }
@@ -100,7 +100,7 @@ public final class AegisScheduler {
             if (folia) Bukkit.getAsyncScheduler().runNow(plugin, ignored -> runGuarded("async", task));
             else Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> runGuarded("async", task));
             return DispatchResult.ACCEPTED;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return scheduleFailed("async", error);
         }
     }
@@ -116,7 +116,7 @@ public final class AegisScheduler {
             }
             return Bukkit.getScheduler().runTaskTimer(
                     plugin, () -> runGuarded("main-repeat", task), delay, period);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             scheduleFailed("global-repeat", error);
             return null;
         }
@@ -134,7 +134,7 @@ public final class AegisScheduler {
             }
             return Bukkit.getScheduler().runTaskTimerAsynchronously(
                     plugin, () -> runGuarded("async-repeat", task), delay * 20L, period * 20L);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             scheduleFailed("async-repeat", error);
             return null;
         }
@@ -153,7 +153,7 @@ public final class AegisScheduler {
             }
             return Bukkit.getScheduler().runTaskTimer(
                     plugin, () -> runGuarded("entity-main-repeat", task), delay, period);
-        } catch (Throwable error) {
+        } catch (Exception error) {
             scheduleFailed("entity-repeat", error);
             return null;
         }
@@ -172,7 +172,7 @@ public final class AegisScheduler {
             }
             Bukkit.getScheduler().runTaskLater(plugin, () -> runGuarded("entity-main-delayed", task), delay);
             return DispatchResult.ACCEPTED;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return scheduleFailed("entity-delayed", error);
         }
     }
@@ -185,7 +185,7 @@ public final class AegisScheduler {
                     plugin, ignored -> runGuarded("global-delayed", task), delay);
             else Bukkit.getScheduler().runTaskLater(plugin, () -> runGuarded("main-delayed", task), delay);
             return DispatchResult.ACCEPTED;
-        } catch (Throwable error) {
+        } catch (Exception error) {
             return scheduleFailed("global-delayed", error);
         }
     }
@@ -207,7 +207,7 @@ public final class AegisScheduler {
                 Method cancel = task.getClass().getMethod("cancel");
                 cancel.invoke(task);
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             log.fine("log_scheduler_cancel_failed", "Could not cancel scheduled task", error);
         }
     }
@@ -217,16 +217,16 @@ public final class AegisScheduler {
         if (!accepting.compareAndSet(true, false)) return;
         try {
             Bukkit.getScheduler().cancelTasks(plugin);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
         }
         if (folia) {
             try {
                 Bukkit.getGlobalRegionScheduler().cancelTasks(plugin);
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
             }
             try {
                 Bukkit.getAsyncScheduler().cancelTasks(plugin);
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
             }
         }
     }
@@ -248,7 +248,7 @@ public final class AegisScheduler {
         if (task == null || !accepting.get()) return;
         try {
             task.run();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             log.severe("log_scheduler_task_error", "Uncaught error in {DOMAIN} task", error, "DOMAIN", domain);
         }
     }

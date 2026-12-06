@@ -76,7 +76,7 @@ public class MapHookManager {
                     }
                 }
             }, seconds, seconds);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.fine("log_maphook_schedule_failed", "Map sync task not scheduled: {ERROR}", t);
         }
     }

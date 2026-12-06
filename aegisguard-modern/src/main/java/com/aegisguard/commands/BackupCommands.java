@@ -60,7 +60,7 @@ final class BackupCommands extends CommandBase {
         boolean on = plugin.getConfig().getBoolean("self_backup.enabled", true);
         try {
             on = on && plugin.modules().on(Modules.Id.SELF_BACKUP);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         return on;
     }
 
@@ -116,7 +116,7 @@ final class BackupCommands extends CommandBase {
             if (args.length == 3 && isRestoreVerb(args[1]) && sender instanceof Player player) {
                 return partial(args[2], restorePointNames(player));
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return List.of();
         }
         return List.of();
@@ -168,7 +168,7 @@ final class BackupCommands extends CommandBase {
             future.whenComplete((snapshot, error) ->
                     settleCreate(p, playerId, plotId, plot, label, cost, bill, snapshot, error));
             handedOff = true;
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             sendKey(p, "backup_failed", "&cThe backup could not be saved.");
         } finally {
             if (!handedOff) releaseCreate(playerId, plotId);

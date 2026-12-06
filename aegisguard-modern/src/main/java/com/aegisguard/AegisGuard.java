@@ -404,7 +404,7 @@ public class AegisGuard extends JavaPlugin {
         try {
             codex = new CodexEngine(this);
             console().info("log_codex_initialized", "Codex language engine initialized.");
-        } catch (Throwable t) {
+        } catch (Exception t) {
             codex = null;
             console().warning("log_codex_init_failed", "Codex language engine failed to initialize: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
@@ -461,13 +461,13 @@ public class AegisGuard extends JavaPlugin {
             Class.forName("com.sk89q.worldedit.WorldEdit", false,
                     getClass().getClassLoader());
             arenaSchematicService = new com.aegisguard.arena.ArenaSchematicService(this);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             arenaSchematicService = null;
             log.info("log_boot_arena_we_missing", "WorldEdit/FAWE not installed; instanced arena maps are unavailable.");
         }
         try {
             arenaWorldService.ensureWorld();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_boot_arena_world_failed", "Arena world setup failed: {ERROR}", t);
         }
         allianceManager = new com.aegisguard.alliance.AllianceManager(this);
@@ -500,7 +500,7 @@ public class AegisGuard extends JavaPlugin {
         try {
             this.notificationManager = new NotificationManager(this);
             console().info("log_notifications_initialized", "Notification Manager initialized.");
-        } catch (Throwable t) {
+        } catch (Exception t) {
             this.notificationManager = null;
             console().warning("log_notifications_init_failed", "NotificationManager failed to initialize: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
@@ -735,7 +735,7 @@ public class AegisGuard extends JavaPlugin {
                 console().warning("log_coreprotect_bind_failed",
                         "CoreProtect is installed, but the logging hook could not bind its API.");
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             console().warning("log_coreprotect_hook_failed",
                     "Could not enable CoreProtect hook: {ERROR}",
                     "ERROR", error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());
@@ -767,7 +767,7 @@ public class AegisGuard extends JavaPlugin {
             map.register("aegisguard", command);
             dynamicCommands.add(name);
             dynamicCommands.add("aegisguard:" + name);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_boot_command_failed", "Could not register /{COMMAND}: {ERROR}", t, "COMMAND", name);
         }
     }
@@ -778,7 +778,7 @@ public class AegisGuard extends JavaPlugin {
         try {
             var known = getServer().getCommandMap().getKnownCommands();
             for (String key : dynamicCommands) known.remove(key);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         dynamicCommands.clear();
     }
 
@@ -875,7 +875,7 @@ public class AegisGuard extends JavaPlugin {
         // Expose the API facade to other plugins until shutdown begins.
         try {
             getServer().getServicesManager().unregister(AegisGuardAPI.class, api);
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         // Cancel tasks safely
         cancelRecurringTasks();
         if (snapshotManager != null) snapshotManager.shutdownOperations();
@@ -889,7 +889,7 @@ public class AegisGuard extends JavaPlugin {
             if (networkPlayerDataService != null) networkPlayerDataService.stop();
             if (networkChatService != null) networkChatService.stop();
             if (networkService != null) networkService.stop();
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
         unregisterAliasCommands();
         if (platformScheduler != null) platformScheduler.shutdown();
 
@@ -898,7 +898,7 @@ public class AegisGuard extends JavaPlugin {
             if (guestPassService != null) {
                 guestPassService.freezeAllActiveSessions();
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_guest_pass_freeze_failed", "Failed to freeze Guest Pass sessions: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
@@ -909,21 +909,21 @@ public class AegisGuard extends JavaPlugin {
                 plotStore.saveSync();
                 plotStore.shutdown();
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_plot_store_failed", "Failed to save plot store: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (claimBlockManager != null) claimBlockManager.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_claim_blocks_failed", "Failed to save claim blocks: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (claimBlockExchange != null) claimBlockExchange.shutdown();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_claimblocks_exchange_shutdown_failed",
                     "Failed to shut down ClaimBlocks exchange: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
@@ -931,98 +931,98 @@ public class AegisGuard extends JavaPlugin {
 
         try {
             if (snapshotManager != null) snapshotManager.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_snapshots_failed", "Failed to save snapshots: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (expansionManager != null) expansionManager.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_expansions_failed", "Failed to save expansion requests: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (auditService != null) auditService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_audit_failed", "Failed to save the audit ledger: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (restoreRequestService != null) restoreRequestService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_shutdown_restore_requests_failed", "Failed to save restore requests: {ERROR}", t);
         }
 
         try {
             if (groupManager != null && groupManager.isDirty()) groupManager.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_groups_failed", "Failed to save groups: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (routeService != null) routeService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_routes_failed", "Failed to save routes: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (beaconService != null) beaconService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_shutdown_beacons_failed", "Failed to save teleport beacons: {ERROR}", t);
         }
 
         try {
             if (caravanService != null) caravanService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_shutdown_caravans_failed", "Failed to save caravans: {ERROR}", t);
         }
 
         try {
             if (gatheringService != null) gatheringService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_shutdown_gatherings_failed", "Failed to save gatherings: {ERROR}", t);
         }
 
         try {
             if (flightSkillService != null) flightSkillService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_shutdown_flight_failed", "Failed to save flight skills: {ERROR}", t);
         }
 
         try {
             if (seasonService != null) seasonService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_shutdown_seasons_failed", "Failed to save seasons: {ERROR}", t);
         }
 
         try {
             if (arenaService != null) arenaService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_shutdown_arena_failed", "Failed to save arena data: {ERROR}", t);
         }
 
         try {
             if (allianceManager != null) allianceManager.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_alliances_failed", "Failed to save alliances: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (territoryLifeService != null) territoryLifeService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_territory_life_failed", "Failed to save territory life data: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
         try {
             if (horizonService != null) horizonService.save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             console().warning("log_save_horizons_failed", "Failed to save Horizon reward data: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
@@ -1228,7 +1228,7 @@ public class AegisGuard extends JavaPlugin {
             } else {
                 this.notificationManager.reload();
             }
-        } catch (Throwable t) {
+        } catch (Exception t) {
             this.notificationManager = null;
         }
 
@@ -1266,7 +1266,7 @@ public class AegisGuard extends JavaPlugin {
                 if (allianceManager != null && allianceManager.isDirty()) allianceManager.save();
                 if (notificationManager != null && notificationManager.isDirty()) notificationManager.saveData();
                 if (territoryLifeService != null && territoryLifeService.isDirty()) territoryLifeService.save();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_autosave_error", "Auto-save error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         }, safeIntervalSeconds, safeIntervalSeconds);
@@ -1295,7 +1295,7 @@ public class AegisGuard extends JavaPlugin {
         upkeepTask = runGlobalRepeating(() -> {
             try {
                 upkeepCollector.runOnce(System.currentTimeMillis());
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_upkeep_error", "Upkeep task error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         }, checkTicks, checkTicks);
@@ -1318,7 +1318,7 @@ public class AegisGuard extends JavaPlugin {
         wildernessRevertTask = runGlobalRepeating(() -> {
             try {
                 logic.run();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_wilderness_error", "Wilderness revert task error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         }, intervalTicks, intervalTicks);
@@ -1335,7 +1335,7 @@ public class AegisGuard extends JavaPlugin {
         mobBarrierTask = runGlobalRepeating(() -> {
             try {
                 logic.run();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_mob_barrier_error", "Mob barrier task error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         }, intervalTicks, intervalTicks);
@@ -1359,7 +1359,7 @@ public class AegisGuard extends JavaPlugin {
         claimBlockTask = runGlobalRepeating(() -> {
             try {
                 claimBlockTaskLogic.run();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_claimblock_task_error", "ClaimBlock task error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         }, intervalTicks, intervalTicks);
@@ -1448,7 +1448,7 @@ public class AegisGuard extends JavaPlugin {
             if (plotAuctionService == null || !plotAuctionService.isEnabled()) return;
             try {
                 plotAuctionService.settleExpired();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_auction_sweep_failed", "Settlement sweep failed: {ERROR}", t);
             }
         }, 100L, 1_200L);
@@ -1460,7 +1460,7 @@ public class AegisGuard extends JavaPlugin {
         guestPassExpiryTask = runGlobalRepeating(() -> {
             try {
                 guestPassService.runExpirySweep();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_guest_pass_sweep_error", "Guest Pass expiry sweep error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         }, 20L, 1_200L);
@@ -1472,7 +1472,7 @@ public class AegisGuard extends JavaPlugin {
         lockdownSweepTask = runGlobalRepeating(() -> {
             try {
                 lockdownService.sweepExpired();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_lockdown_sweep_error", "Lockdown expiry sweep error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         }, 20L, 1_200L);
@@ -1495,7 +1495,7 @@ public class AegisGuard extends JavaPlugin {
         scheduledSnapshotTask = runGlobalRepeating(() -> {
             try {
                 snapshotManager.runScheduledPass();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_snapshot_schedule_error", "Scheduled snapshot error: {ERROR}",
                         "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
@@ -1520,7 +1520,7 @@ public class AegisGuard extends JavaPlugin {
                                 "COUNT", String.valueOf(result.failed()));
                     }
                 });
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 console().warning("log_automatic_backup_error",
                         "Automatic plot backup error: {ERROR}",
                         "ERROR", error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());
@@ -1534,7 +1534,7 @@ public class AegisGuard extends JavaPlugin {
         arenaTickTask = arenaService.scheduler().runGlobalRepeating(() -> {
             try {
                 arenaService.tickRuns();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 console().warning("log_arena_tick_error", "Arena tick error: {ERROR}",
                         "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
@@ -1547,7 +1547,7 @@ public class AegisGuard extends JavaPlugin {
         caravanTickTask = runGlobalRepeating(() -> {
             try {
                 if (caravanService != null) caravanService.tick();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_caravan_tick_failed", "Caravan tick error: {ERROR}", t);
             }
         }, period, period);
@@ -1559,7 +1559,7 @@ public class AegisGuard extends JavaPlugin {
         gatheringTickTask = runGlobalRepeating(() -> {
             try {
                 if (gatheringService != null) gatheringService.tick();
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_gathering_tick_failed", "Gathering tick error: {ERROR}", t);
             }
         }, period, period);
@@ -1603,7 +1603,7 @@ public class AegisGuard extends JavaPlugin {
                             || hn.startsWith("com.aegisguard.succession")) {
                         p.closeInventory();
                     }
-                } catch (Throwable ignored) {}
+                } catch (Exception ignored) {}
             });
         }
     }
@@ -1680,7 +1680,7 @@ public class AegisGuard extends JavaPlugin {
     private void loadPersistentState(String description, Runnable loader) {
         try {
             loader.run();
-        } catch (Throwable error) {
+        } catch (Exception error) {
             log.severe("log_boot_loader_failed", "Failed to load {DESCRIPTION}. The related subsystem may be incomplete; review its storage file and permissions before allowing related writes: {ERROR}", error, "DESCRIPTION", description);
         }
     }

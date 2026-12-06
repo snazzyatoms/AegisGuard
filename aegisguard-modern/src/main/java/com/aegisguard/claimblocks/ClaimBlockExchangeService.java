@@ -97,7 +97,7 @@ public class ClaimBlockExchangeService {
         // Final synchronous save to ensure all data is persisted
         try {
             save();
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_exchange_shutdown_save_failed", "Error during shutdown save: {ERROR}", t);
         }
 
@@ -293,7 +293,7 @@ public class ClaimBlockExchangeService {
         if (plugin.vault() != null) {
             try {
                 return plugin.vault().format(amount);
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
         }
         return String.format("$%.2f", amount);
     }
@@ -744,7 +744,7 @@ public class ClaimBlockExchangeService {
         try {
             boolean enabled = plugin.vault().isEnabled();
             if (!enabled) return false;
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         // If require_vault_provider is true, we rely on vault wrapper being honest.
         // If your VaultHook has a stronger check (provider != null), add it there.
@@ -904,7 +904,7 @@ public class ClaimBlockExchangeService {
                     }
 
                     cache.put(uuid, st);
-                } catch (Throwable ignored) {}
+                } catch (Exception ignored) {}
             }
         }
     }
@@ -983,7 +983,7 @@ public class ClaimBlockExchangeService {
                     "UUID", String.valueOf(p.getUniqueId()),
                     "MONEY", String.format(Locale.ROOT, "%.2f", money),
                     "WORLD", p.getWorld() != null ? p.getWorld().getName() : "unknown");
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private String color(String s) {

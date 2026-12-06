@@ -102,7 +102,7 @@ public final class ArenaInventoryService {
             try {
                 AttributeInstance maxAttr = player.getAttribute(Attribute.GENERIC_MAX_HEALTH);
                 if (maxAttr != null) maxHp = maxAttr.getValue();
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
                 // Paper version variance
             }
             player.setHealth(Math.min(maxHp, Math.max(1.0D, yaml.getDouble("health", 20.0D))));

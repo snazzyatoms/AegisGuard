@@ -40,7 +40,7 @@ public abstract class CommandBase {
             }
 
             return value;
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return applyPlaceholders(fallback, placeholders);
         }
     }

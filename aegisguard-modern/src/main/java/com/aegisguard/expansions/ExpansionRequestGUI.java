@@ -502,7 +502,7 @@ public class ExpansionRequestGUI {
             boolean pending = false;
             try {
                 pending = plugin.getExpansionRequestManager().hasPendingRequest(player.getUniqueId());
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
                 // defensive: older builds might not expose hasPendingRequest
             }
 
@@ -954,7 +954,7 @@ public class ExpansionRequestGUI {
                     plugin.effects().playError(player);
                     return false;
                 }
-            } catch (Throwable ignored) {
+            } catch (Exception ignored) {
                 // defensive: older builds might not expose hasPendingRequest
             }
         }
@@ -973,7 +973,7 @@ public class ExpansionRequestGUI {
                     "expansions.approval.mode",
                     plugin.getConfig().getString("expansions.approval_mode", "QUEUE")
             );
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             // If config path changes in older forks, stay safe.
         }
 
@@ -1038,7 +1038,7 @@ public class ExpansionRequestGUI {
                 try {
                     com.aegisguard.groups.PlotGroup group = plugin.getGroupManager().getGroup(plot.getGroupId());
                     if (group != null) groupName = group.getName();
-                } catch (Throwable ignored) {
+                } catch (Exception ignored) {
                     // Older forks may not expose full group metadata.
                 }
             }

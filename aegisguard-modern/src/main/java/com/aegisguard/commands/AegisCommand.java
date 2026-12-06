@@ -363,7 +363,7 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
         try {
             // This should re-read config + re-seed missing bundles + reload Codex
             plugin.reloadAegisGuard(refreshGuis);
-        } catch (Throwable t) {
+        } catch (Exception t) {
             sendKey(sender, "reload_failed", "&cReload failed: &7{ERROR}", Vars.of("ERROR", String.valueOf(t.getMessage())));
             if (sender instanceof Player pp) plugin.effects().playError(pp);
             return;
@@ -458,7 +458,7 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
                 List<String> extra = plugin.codex().trList(sender, "help_lines_extra");
                 if (extra != null) helpLines.addAll(extra);
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         if (category != null && !category.isBlank()) {
             String cat = category.toLowerCase(Locale.ROOT);
@@ -760,7 +760,7 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
             List<String> lore = Collections.emptyList();
             try {
                 if (plugin.codex() != null) lore = plugin.codex().trList(p, "wand_item_lore");
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
 
             if (lore == null || lore.isEmpty()) {
                 lore = Arrays.asList("&7Left/Right-click: Select corners");

@@ -62,7 +62,7 @@ public class ResidenceHook implements ProtectionHook {
             residenceManager = manager;
 
             active = true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             active = false;
         }
     }
@@ -74,7 +74,7 @@ public class ResidenceHook implements ProtectionHook {
         try {
             Object res = getByLoc.invoke(residenceManager, location);
             return res != null;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return false;
         }
     }

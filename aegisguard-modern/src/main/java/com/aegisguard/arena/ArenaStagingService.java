@@ -81,7 +81,7 @@ public final class ArenaStagingService {
                     cfg.set("arena.staging.zone_plot", zone.getPlotId().toString());
                     zonedArea = (maxX - minX + 1) * (maxZ - minZ + 1);
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_arena_staging_zone_failed", "Staging zone claim failed: {ERROR}", t);
             }
         }
@@ -122,7 +122,7 @@ public final class ArenaStagingService {
         Plot zone;
         try {
             zone = plugin.store().getPlotById(UUID.fromString(stored));
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return false;
         }
         if (zone == null) return false;
@@ -181,7 +181,7 @@ public final class ArenaStagingService {
             plugin.msg().send(player, "arena_staging_hint");
             try {
                 plugin.gui().arena().open(player);
-            } catch (Throwable ignored) {}
+            } catch (Exception ignored) {}
         });
     }
 }

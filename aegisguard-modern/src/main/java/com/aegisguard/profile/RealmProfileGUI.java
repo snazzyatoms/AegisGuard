@@ -65,7 +65,7 @@ public class RealmProfileGUI {
         String raw = null;
         try {
             if (plugin.codex() != null) raw = plugin.codex().tr(p, key, vars);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         String out = (raw == null || raw.isBlank() || raw.equalsIgnoreCase(key))
                 ? (fallback == null ? "" : fallback)

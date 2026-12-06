@@ -83,7 +83,7 @@ public class ExpansionInstantApprovalsGUI {
             List<ExpansionRequestManager.DecisionRecord> entries = new ArrayList<>();
             try {
                 entries.addAll(manager.getRecentInstantApprovals());
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_expadmin_approvals_failed", "getRecentInstantApprovals failed: {ERROR}", t);
             }
 
@@ -299,7 +299,7 @@ public class ExpansionInstantApprovalsGUI {
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private String getAction(ItemStack item) {
@@ -309,7 +309,7 @@ public class ExpansionInstantApprovalsGUI {
             if (meta == null) return null;
             String v = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }

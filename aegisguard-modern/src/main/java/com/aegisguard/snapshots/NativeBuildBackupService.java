@@ -164,7 +164,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     return;
                 }
                 result.complete(inspectSync(snapshotId, snapshot, metadata, integration));
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.complete(new BackupInspection(hasBackup(snapshotId), 0L, 0,
                         IntegrityStatus.CORRUPT, integration.compatible(), "", "",
                         integration.name(), integration.version(),
@@ -200,7 +200,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                         continue;
                     }
                     inspections.put(id, inspectSync(id, snapshot, metadata, integration));
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     inspections.put(id, new BackupInspection(hasBackup(id), 0L, 0,
                             IntegrityStatus.CORRUPT, integration.compatible(), "", "",
                             integration.name(), integration.version(), safeMessage(error)));
@@ -440,7 +440,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     log.warn("log_pbb_native_tile_rejected", "Async scheduler rejected native tile write for {SNAPSHOT}: {DISPATCH}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()), "DISPATCH", String.valueOf(dispatch));
                     result.complete(false);
                 }
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_pbb_native_tile_capture_failed", "Failed to capture native tile for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
@@ -468,7 +468,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                 payload.put("front", frontLines(sign));
                 states.add(new StoredState(relX, relY, relZ, "sign", serializePayload(payload)));
             }
-        } catch (Throwable error) {
+        } catch (Exception error) {
             log.fine("log_pbb_native_blockentity_skipped", "Skipped block-entity data at {X},{Y},{Z}: {ERROR}", error, "X", String.valueOf(block.getX()), "Y", String.valueOf(block.getY()), "Z", String.valueOf(block.getZ()));
         }
     }
@@ -521,7 +521,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
             }
             moveAtomically(temp, dest);
             return true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             log.warn("log_pbb_native_tile_write_failed", "Failed to write native tile {FILE}: {ERROR}", t, "FILE", dest.getName());
             return false;
         } finally {
@@ -627,14 +627,14 @@ public final class NativeBuildBackupService implements BuildBackupService {
                                             RestoreQueueResult.COMPLETED, completed, failed, pending));
                                 }
                             });
-                        } catch (Throwable error) {
+                        } catch (Exception error) {
                             result.complete(new TrackedRestoreResult(RestoreQueueResult.FAILED,
                                     completed, failed, Set.of()));
                         }
                     });
                     if (!async.accepted()) result.complete(new TrackedRestoreResult(
                             RestoreQueueResult.SCHEDULER_REJECTED, completed, failed, Set.of()));
-                } catch (Throwable error) {
+                } catch (Exception error) {
                     result.complete(new TrackedRestoreResult(RestoreQueueResult.FAILED,
                             completed, failed, Set.of()));
                 }
@@ -653,7 +653,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
             try {
                 NativeTile tile = readTile(file);
                 pasteTile(snapshot, world, tile, policy, result);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 log.warn("log_pbb_native_tile_read_failed", "Failed to read native tile {FILE}: {ERROR}", error, "FILE", file.getName());
                 result.complete(false);
             }
@@ -717,7 +717,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     log.info("log_pbb_native_tile_restored", "Restored native tile for plot {PLOT} from snapshot {SNAPSHOT}", "PLOT", String.valueOf(snapshot.getPlotId()), "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                     result.complete(true);
                 }
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 log.warn("log_pbb_native_tile_apply_failed", "Failed to apply native tile for snapshot {SNAPSHOT}: {ERROR}", error, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
@@ -756,7 +756,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     applySignLines(sign, lines);
                     sign.update(true, false);
                 }
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 log.fine("log_pbb_native_be_restore_skipped", "Skipped restoring block entity at native tile offset {X},{Y},{Z}: {ERROR}", error, "X", String.valueOf(state.relX()), "Y", String.valueOf(state.relY()), "Z", String.valueOf(state.relZ()));
             }
         }
@@ -775,7 +775,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     applySignLines(sign, lines);
                     sign.update(true, false);
                 }
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 log.fine("log_pbb_native_sign_restore_skipped", "Skipped restoring sign at native tile offset {X},{Y},{Z}: {ERROR}", error, "X", String.valueOf(state.relX()), "Y", String.valueOf(state.relY()), "Z", String.valueOf(state.relZ()));
             }
         }
@@ -857,7 +857,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                 }
                 metadataStore.save(metadata);
                 result.complete(true);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 log.warn("log_pbb_native_meta_failed", "Could not persist native build metadata for {SNAPSHOT}: {ERROR}", error, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
@@ -904,7 +904,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
             try {
                 BuildBackupMetadata metadata = metadataStore.load(snapshotId);
                 result.complete(metadata == null ? List.of() : metadata.fileNames());
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.completeExceptionally(error);
             }
         });
@@ -967,7 +967,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
             try {
                 result.complete(maintainStorageSync(snapshots, protectedIds, enforce,
                         perPlot, limitBytes, dryRun));
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.completeExceptionally(error);
             }
         });
@@ -1093,7 +1093,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                 metadataStore.save(capture ? metadata.withCaptureOperation(operationId)
                         : metadata.withLastRestoreOperation(operationId));
                 result.complete(true);
-            } catch (Throwable error) {
+            } catch (Exception error) {
                 result.complete(false);
             }
         });

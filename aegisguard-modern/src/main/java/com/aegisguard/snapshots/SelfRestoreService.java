@@ -185,7 +185,7 @@ public final class SelfRestoreService {
             } else {
                 msg = apply(fallback, placeholders);
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             msg = apply(fallback, placeholders);
         }
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));

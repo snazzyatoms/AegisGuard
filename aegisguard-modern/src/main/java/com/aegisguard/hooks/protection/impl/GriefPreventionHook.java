@@ -62,7 +62,7 @@ public class GriefPreventionHook implements ProtectionHook {
             getClaimAt = dataStore.getClass().getMethod("getClaimAt", Location.class, boolean.class, Object.class);
 
             active = true;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             active = false;
         }
     }
@@ -74,7 +74,7 @@ public class GriefPreventionHook implements ProtectionHook {
         try {
             Object claim = getClaimAt.invoke(dataStore, location, false, null);
             return claim != null;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return false;
         }
     }

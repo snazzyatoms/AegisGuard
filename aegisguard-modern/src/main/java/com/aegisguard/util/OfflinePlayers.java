@@ -41,7 +41,7 @@ public final class OfflinePlayers {
             OfflinePlayer target;
             try {
                 target = Bukkit.getOfflinePlayer(name); // off-thread: safe to hit the profile lookup
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 target = null;
             }
             OfflinePlayer resolved = target;
@@ -59,7 +59,7 @@ public final class OfflinePlayers {
         if (online != null) return online;
         try {
             return Bukkit.getOfflinePlayerIfCached(name); // Paper — never does I/O
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             // Spigot lacks getOfflinePlayerIfCached — the blocking lookup is our
             // only option off-thread, so report "not cached" here.
             return null;

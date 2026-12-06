@@ -343,10 +343,10 @@ public final class SafeTravelService implements Listener {
                 }
                 player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         try {
             if (plugin.effects() != null) plugin.effects().playError(player);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
 
         // Respect travel-failure notification preference when present.
         try {
@@ -355,7 +355,7 @@ public final class SafeTravelService implements Listener {
                 // Message already sent above for clear failure feedback on the travel action itself.
                 // Preference is honored for non-action spam paths elsewhere.
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         return result;
     }
 

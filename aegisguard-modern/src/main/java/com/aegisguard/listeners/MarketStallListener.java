@@ -337,7 +337,7 @@ public class MarketStallListener implements Listener {
         try {
             Location loc = inventory.getLocation();
             if (loc != null) return loc;
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         org.bukkit.inventory.InventoryHolder holder = inventory.getHolder();
         if (holder instanceof org.bukkit.block.Container container) {
             return container.getLocation();

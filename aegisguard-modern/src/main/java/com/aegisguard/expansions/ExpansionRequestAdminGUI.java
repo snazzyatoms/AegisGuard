@@ -95,7 +95,7 @@ public class ExpansionRequestAdminGUI {
                     if (request != null) entries.add(request);
                 }
                 entries.sort(Comparator.comparingLong(ExpansionRequest::getTimestamp));
-            } catch (Throwable t) {
+            } catch (Exception t) {
                 log.warn("log_expadmin_queue_failed", "getPendingQueueRequests failed: {ERROR}", t);
             }
 
@@ -170,7 +170,7 @@ public class ExpansionRequestAdminGUI {
                 ExpansionRequest req;
                 try {
                     req = manager.getRequest(requesterId);
-                } catch (Throwable t) {
+                } catch (Exception t) {
                     req = null;
                 }
                 // Re-validate: only true pending queue items are actionable.
@@ -372,7 +372,7 @@ public class ExpansionRequestAdminGUI {
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
     }
 
     private String getAction(ItemStack item) {
@@ -382,7 +382,7 @@ public class ExpansionRequestAdminGUI {
             if (meta == null) return null;
             String v = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }

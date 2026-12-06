@@ -1024,7 +1024,7 @@ public class YMLDataStore implements IDataStore {
             for (OfflinePlayer player : Bukkit.getBannedPlayers()) {
                 if (player != null && player.getUniqueId() != null) banned.add(player.getUniqueId());
             }
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return;
         }
         // PlotDeleteEvent is synchronous. A region or async caller must not
@@ -1135,7 +1135,7 @@ public class YMLDataStore implements IDataStore {
     @Override
     public void shutdown() {
         // Disable path: one synchronous flush so a clean shutdown is durable.
-        try { saveSync(); } catch (Throwable t) {
+        try { saveSync(); } catch (Exception t) {
             log.severe("log_storage_yml_final_save_failed", "Final YML save during shutdown failed: {ERROR}",
                     t, "ERROR", String.valueOf(t));
         }

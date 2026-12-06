@@ -43,7 +43,7 @@ public final class PlotChatService {
     public boolean isEnabled() {
         try {
             return plugin.modules().on(Modules.Id.PLOT_CHAT);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return true;
         }
     }
@@ -423,7 +423,7 @@ public final class PlotChatService {
         if (player == null) return false;
         try {
             if (player.hasPermission(PERM_STAFF)) return true;
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         return plugin.isAdmin(player);
     }
 
@@ -561,7 +561,7 @@ public final class PlotChatService {
             if (plugin.networkChat() != null) {
                 plugin.networkChat().relay(channel, label, speaker, members, message);
             }
-        } catch (Throwable ignored) { }
+        } catch (Exception ignored) { }
     }
 
     /**
@@ -573,7 +573,7 @@ public final class PlotChatService {
             return plugin.network() != null && plugin.network().isNetworked()
                     && plugin.getConfig().getBoolean("network.chat.relay_channels", true)
                     && plugin.networkChat() != null;
-        } catch (Throwable t) {
+        } catch (Exception t) {
             return false;
         }
     }
@@ -651,7 +651,7 @@ public final class PlotChatService {
                 String value = plugin.codex().tr(player, key, Vars.of());
                 if (value != null && !value.isBlank() && !value.equalsIgnoreCase(key)) return value;
             }
-        } catch (Throwable ignored) {}
+        } catch (Exception ignored) {}
         return fallback;
     }
 

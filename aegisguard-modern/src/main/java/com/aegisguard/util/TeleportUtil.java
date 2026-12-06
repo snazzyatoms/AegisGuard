@@ -214,7 +214,7 @@ public final class TeleportUtil {
                 }
             }
             return null;
-        } catch (Throwable foliaRegion) {
+        } catch (Exception foliaRegion) {
             return requested.clone();
         }
     }
@@ -229,7 +229,7 @@ public final class TeleportUtil {
             return Bukkit.isOwnedByCurrentRegion(location);
         } catch (NoSuchMethodError | NoClassDefFoundError ignored) {
             return true;
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return false;
         }
     }
@@ -244,7 +244,7 @@ public final class TeleportUtil {
             return Bukkit.isOwnedByCurrentRegion(entity);
         } catch (NoSuchMethodError | NoClassDefFoundError ignored) {
             return true;
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return false;
         }
     }
@@ -259,7 +259,7 @@ public final class TeleportUtil {
             Location probe = new Location(world, x + 0.5D, Math.max(world.getMinHeight() + 1, fallbackY), z + 0.5D);
             if (!regionOwns(probe)) return fallbackY;
             return world.getHighestBlockYAt(x, z);
-        } catch (Throwable ignored) {
+        } catch (Exception ignored) {
             return fallbackY;
         }
     }

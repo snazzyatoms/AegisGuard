@@ -60,7 +60,9 @@ public final class PlotDeletionService {
      * thread (every current call site) run inline; anything else hops to the
      * global region because {@code removePlot} fires {@code PlotDeleteEvent}
      * synchronously, and the hop reports {@link Result#OK} optimistically —
-     * its failure is logged where it runs.
+     * its failure is logged where it runs. Callers that transact on the
+     * outcome (merges) must use {@link #delete(Plot, DeletionReason, UUID, java.util.function.Consumer)}
+     * instead so a deferred failure still reaches them.
      *
      * @param actor who initiated the deletion, for future audit wiring; may be null
      */
@@ -76,6 +78,33 @@ public final class PlotDeletionService {
             // exactly as the old call sites did.
         }
         return deleteNow(plot, reason);
+    }
+
+    /**
+     * Same deletion, but {@code onDone} always observes the real outcome —
+     * inline on the calling thread when it is already legal, otherwise inside
+     * the global-region task. Transaction callers (claim merges, server-zone
+     * merges) continue or roll back there; player-facing follow-up must be
+     * bounced back to the actor's thread with {@code plugin.runMain}.
+     */
+    public void delete(@Nullable Plot plot, @Nullable DeletionReason reason, @Nullable UUID actor,
+                       java.util.function.Consumer<Result> onDone) {
+        if (onDone == null) {
+            delete(plot, reason, actor);
+            return;
+        }
+        if (plot == null || reason == null) {
+            onDone.accept(Result.SKIPPED);
+            return;
+        }
+        if (!onLegalThread(plot)) {
+            AegisScheduler scheduler = plugin.scheduler();
+            if (scheduler != null && scheduler.isAccepting()) {
+                scheduler.runGlobal(() -> onDone.accept(deleteNow(plot, reason)));
+                return;
+            }
+        }
+        onDone.accept(deleteNow(plot, reason));
     }
 
     /** Deletes every plot owned by {@code owner} (ban wipe). Returns the count removed. */

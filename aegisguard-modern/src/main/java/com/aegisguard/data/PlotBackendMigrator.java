@@ -1,6 +1,7 @@
 package com.aegisguard.data;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 
 import java.io.File;
 import java.io.IOException;
@@ -15,7 +16,8 @@ import java.util.Locale;
 /** One-shot copy utility for the plots.yml and SQLite backends. */
 public class PlotBackendMigrator {
     private final AegisGuard plugin;
-    public PlotBackendMigrator(AegisGuard plugin) { this.plugin = plugin; }
+    private final Log log;
+    public PlotBackendMigrator(AegisGuard plugin) { this.plugin = plugin; this.log = Log.of(plugin, "Storage"); }
 
     public String migrate(String direction) {
         if ("yml-to-sql".equalsIgnoreCase(direction)) return exportYmlToSql();
@@ -40,7 +42,7 @@ public class PlotBackendMigrator {
             backup(backupFile);
             if (ownsSource) source.load();
             if (target.getClass().isInstance(plugin.store())) {
-                plugin.getLogger().warning("Live store matches the migration target; its next save may overwrite migrated data. Switch storage.backend and restart.");
+                log.warn("log_storage_migration_live_store", "Live store matches the migration target; its next save may overwrite migrated data. Switch storage.backend and restart.");
             }
             Collection<Plot> sourcePlots = new ArrayList<>(source.getAllPlots());
             for (Plot plot : sourcePlots) if (plot != null) target.addPlot(plot);
@@ -51,11 +53,11 @@ public class PlotBackendMigrator {
         } finally {
             if (ownsSource) {
                 try { source.shutdown(); } catch (Throwable t) {
-                    plugin.getLogger().warning("Failed to shut down migration source store: " + t.getMessage());
+                    log.warn("log_storage_migration_source_shutdown", "Failed to shut down migration source store: {ERROR}", t);
                 }
             }
             try { target.shutdown(); } catch (Throwable t) {
-                plugin.getLogger().warning("Failed to shut down migration target store: " + t.getMessage());
+                log.warn("log_storage_migration_target_shutdown", "Failed to shut down migration target store: {ERROR}", t);
             }
         }
     }

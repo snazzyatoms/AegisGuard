@@ -2,6 +2,7 @@ package com.aegisguard.arena;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import com.aegisguard.arena.preset.LavaDungeonPreset;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
@@ -56,6 +57,7 @@ import java.util.logging.Level;
 public final class ArenaService {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final ArenaKeys keys;
     private final ArenaInventoryService inventoryService;
     private final ArenaPersistenceQueue persistenceQueue;
@@ -94,11 +96,12 @@ public final class ArenaService {
 
     public ArenaService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Arena");
         this.keys = new ArenaKeys(plugin);
         this.inventoryService = new ArenaInventoryService(plugin);
         this.scheduler = new ArenaScheduler(plugin);
         this.persistenceQueue = new ArenaPersistenceQueue(
-                plugin.getLogger(), plugin.getDataFolder(),
+                log.jul(), plugin.getDataFolder(),
                 Math.max(1, plugin.getConfig().getInt("arena.persistence.backup_count", 5)));
         this.arenasFile = new File(plugin.getDataFolder(), "arenas.yml");
         this.runsFile = new File(plugin.getDataFolder(), "arena-runs.yml");
@@ -130,7 +133,7 @@ public final class ArenaService {
                         return failKey(key, k1, v1);
                     }
                 },
-                plugin.getLogger());
+                log.jul());
         probeSchedulerCapabilities();
     }
 
@@ -192,12 +195,12 @@ public final class ArenaService {
     private void probeSchedulerCapabilities() {
         if (scheduler.hasRequiredCapabilities()) {
             schedulerCapabilityBlocked = false;
-            plugin.getLogger().info("[Arena] Scheduler path: " + scheduler.pathName()
-                    + (scheduler.isFolia() ? " (entity/region/global/async)" : " (main-thread inline)"));
+            log.info("log_arena_scheduler_path", "Scheduler path: {PATH} ({MODE})", "PATH", scheduler.pathName(),
+                    "MODE", scheduler.isFolia() ? "entity/region/global/async" : "main-thread inline");
             return;
         }
         schedulerCapabilityBlocked = true;
-        plugin.getLogger().severe("[Arena] Folia detected but required schedulers are unavailable; "
+        log.severe("log_arena_folia_unavailable", "Folia detected but required schedulers are unavailable; "
                 + "arena.enabled is effective-off until Folia-safe APIs are present.");
     }
 
@@ -362,9 +365,10 @@ public final class ArenaService {
         if (droppedRecoveries > 0) dirtyPending = true;
         if (droppedRecords > 0) dirtyStats = true;
         if (droppedRecoveries > 0 || droppedRecords > 0) {
-            plugin.getLogger().info("[Arena] Storage prune: removed " + droppedRecoveries
-                    + " stale recoveries, " + droppedRecords + " leaderboard records"
-                    + " (retention " + days + "d).");
+            log.info("log_arena_storage_prune", "Storage prune: removed {RECOVERIES} stale recoveries, "
+                    + "{RECORDS} leaderboard records (retention {DAYS}d).",
+                    "RECOVERIES", String.valueOf(droppedRecoveries),
+                    "RECORDS", String.valueOf(droppedRecords), "DAYS", String.valueOf(days));
         }
     }
 
@@ -392,9 +396,9 @@ public final class ArenaService {
                 def.revalidate(pvpArenasAllowed());
                 definitions.put(def.getId(), def);
             }
-            plugin.getLogger().info("[Arena] Loaded " + definitions.size() + " arena definition(s).");
+            log.info("log_arena_definitions_loaded", "Loaded {COUNT} arena definition(s).", "COUNT", String.valueOf(definitions.size()));
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to load arenas.yml", e);
+            log.warn("log_arena_load_failed", "Failed to load arenas.yml", e);
         }
     }
 
@@ -411,7 +415,7 @@ public final class ArenaService {
                 }
             });
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to save arenas.yml", e);
+            log.warn("log_arena_save_failed", "Failed to save arenas.yml", e);
         }
     }
 
@@ -433,7 +437,7 @@ public final class ArenaService {
                 leaderboard.putAll(key, list);
             }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to load arena-stats.yml", e);
+            log.warn("log_arena_stats_load_failed", "Failed to load arena-stats.yml", e);
         }
     }
 
@@ -449,7 +453,7 @@ public final class ArenaService {
             }
             persistenceQueue.saveYamlAtomic(statsFile, out, null);
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to save arena-stats.yml", e);
+            log.warn("log_arena_stats_save_failed", "Failed to save arena-stats.yml", e);
         }
     }
 
@@ -479,7 +483,7 @@ public final class ArenaService {
                 pendingRecoveries.put(playerId, rec);
             }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to load arena-pending-recovery.yml", e);
+            log.warn("log_arena_recovery_load_failed", "Failed to load arena-pending-recovery.yml", e);
         }
     }
 
@@ -500,7 +504,7 @@ public final class ArenaService {
             }
             persistenceQueue.saveYamlAtomic(pendingFile, out, null);
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to save arena-pending-recovery.yml", e);
+            log.warn("log_arena_recovery_save_failed", "Failed to save arena-pending-recovery.yml", e);
         }
     }
 
@@ -551,7 +555,7 @@ public final class ArenaService {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to load arena-runs.yml", e);
+            log.warn("log_arena_runs_load_failed", "Failed to load arena-runs.yml", e);
         }
     }
 
@@ -577,7 +581,7 @@ public final class ArenaService {
             }
             persistenceQueue.saveYamlAtomic(runsFile, out, null);
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to save arena-runs.yml", e);
+            log.warn("log_arena_runs_save_failed", "Failed to save arena-runs.yml", e);
         }
     }
 
@@ -886,7 +890,7 @@ public final class ArenaService {
                     part.setSnapshotPath(path);
                     inventoryService.clearPlayer(p);
                 } catch (Exception e) {
-                    plugin.getLogger().log(Level.WARNING, "[Arena] Snapshot failed for " + p.getName(), e);
+                    log.warn("log_arena_snapshot_failed", "Snapshot failed for {PLAYER}", e, "PLAYER", p.getName());
                     // Rollback any already-cleared players
                     for (Player restored : onlineMembers) {
                         ArenaParticipant rp = run.getParticipant(restored.getUniqueId());
@@ -967,7 +971,7 @@ public final class ArenaService {
                     }
                     teleportAllowedInline(p, entry);
                 } catch (Exception e) {
-                    plugin.getLogger().log(Level.WARNING, "[Arena] Folia start failed for " + p.getName(), e);
+                    log.warn("log_arena_folia_start_failed", "Folia start failed for {PLAYER}", e, "PLAYER", p.getName());
                     if (failed.compareAndSet(false, true)) {
                         scheduler.runGlobal(() -> endRun(run, ArenaEndReason.ADMIN_ABORT));
                     }
@@ -1086,8 +1090,7 @@ public final class ArenaService {
                 }
                 flushJournalAsync();
             } catch (Exception e) {
-                plugin.getLogger().log(Level.WARNING,
-                        "[Arena] Lobby join failed for " + player.getName(), e);
+                log.warn("log_arena_lobby_join_failed", "Lobby join failed for {PLAYER}", e, "PLAYER", player.getName());
                 // A taken-but-unrestored snapshot means the player's inventory
                 // was already cleared — restore it before dropping them.
                 try {
@@ -1481,8 +1484,8 @@ public final class ArenaService {
                     applyHealthScale(living, healthMult);
                     run.getActiveMobIds().add(living.getUniqueId());
                 } catch (Throwable t) {
-                    plugin.getLogger().log(Level.WARNING,
-                            "[Arena] Failed to spawn wave mob #" + index + " for run " + run.getRunId(), t);
+                    log.warn("log_arena_mob_spawn_failed", "Failed to spawn wave mob #{INDEX} for run {RUN}",
+                            t, "INDEX", String.valueOf(index), "RUN", String.valueOf(run.getRunId()));
                 }
             });
             spawned++;
@@ -1848,14 +1851,14 @@ public final class ArenaService {
         try {
             if (plugin.arenaWorld() != null) plugin.arenaWorld().cleanupFloor(run, def);
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.FINE, "[Arena] floor cleanup skipped: " + t.getMessage());
+            log.fine("log_arena_floor_cleanup_skipped", "floor cleanup skipped: {ERROR}", t);
         }
 
         // Instanced floor: wipe the pasted region + free the slot.
         try {
             if (plugin.arenaSchematics() != null) plugin.arenaSchematics().releaseInstance(run);
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.FINE, "[Arena] instance release skipped: " + t.getMessage());
+            log.fine("log_arena_instance_release_skipped", "instance release skipped: {ERROR}", t);
         }
 
         // Restore inventories / pending recovery on each player's entity scheduler
@@ -1925,7 +1928,7 @@ public final class ArenaService {
         List<ArenaRun> incomplete = new ArrayList<>(activeRuns.values());
         for (ArenaRun run : incomplete) {
             if (run.isCleanupDone() || run.getState() == ArenaRunState.CLOSED) continue;
-            plugin.getLogger().warning("[Arena] Crash-recovering incomplete run " + run.getRunId());
+            log.warn("log_arena_crash_recovery", "Crash-recovering incomplete run {RUN}", "RUN", String.valueOf(run.getRunId()));
             run.setState(ArenaRunState.CRASH_RECOVERY);
             // No rewards/boards — endRun with CRASH_RECOVERY skips those
             // Force cleanup path even if markCleanupDone was somehow set
@@ -1998,7 +2001,7 @@ public final class ArenaService {
         }
         dirtyPending = true;
         persistenceQueue.enqueue(this::savePendingRecoveries);
-        plugin.getLogger().info("[Arena] Applied pending recovery for " + player.getName());
+        log.info("log_arena_pending_recovery_applied", "Applied pending recovery for {PLAYER}", "PLAYER", player.getName());
         plugin.msg().send(player, "arena_recovery_notice");
         return true;
     }

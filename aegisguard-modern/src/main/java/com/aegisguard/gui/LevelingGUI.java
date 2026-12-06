@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.aegisguard.util.Safe;
 
 public final class LevelingGUI {
     private enum Page { HALL, GUIDE, DISCIPLINES, CONFIRM }
@@ -320,12 +321,12 @@ public final class LevelingGUI {
             }
             Bukkit.getPluginManager().callEvent(new PlotLevelUpEvent(plot, player, nextLevel));
             plugin.store().setDirty(true);
-        } catch (Throwable error) {
+        } catch (RuntimeException error) {
             plot.setLevel(oldLevel);
             if (expanded != null) {
                 try {
                     plugin.store().updatePlotBounds(plot, oldX1, oldZ1, oldX2, oldZ2);
-                } catch (Throwable rollbackError) {
+                } catch (RuntimeException rollbackError) {
                     error.addSuppressed(rollbackError);
                 }
             }
@@ -536,8 +537,8 @@ public final class LevelingGUI {
         if (reward == null) return "";
         if (reward.startsWith("EFFECT:")) {
             String[] parts = reward.split(":");
-            try { return formatEffect(player, parts[1], Integer.parseInt(parts[2])); }
-            catch (Exception ignored) { return color("&b" + humanize(reward)); }
+            return Safe.get(() -> formatEffect(player, parts[1], Integer.parseInt(parts[2])),
+                    color("&b" + humanize(reward)), "LevelingGUI.formatReward");
         }
         if (reward.startsWith("MEMBERS:")) {
             String amount = reward.substring("MEMBERS:".length()).trim();
@@ -644,12 +645,10 @@ public final class LevelingGUI {
         if (type == null) return false;
         String name = type.name().toUpperCase(Locale.ROOT);
         if (!name.contains("VAULT") && !name.contains("MONEY")) return true;
-        try {
+        return Safe.get(() -> {
             Plugin vault = Bukkit.getPluginManager().getPlugin("Vault");
             return vault != null && vault.isEnabled() && plugin.eco().isVaultReady();
-        } catch (Throwable ignored) {
-            return false;
-        }
+        }, false, "LevelingGUI.vaultAvailable");
     }
 
     private boolean blocksAvailable() {
@@ -688,7 +687,9 @@ public final class LevelingGUI {
                     if (result instanceof Number number) return plugin.eco().format(number.doubleValue(), type);
                 } catch (ReflectiveOperationException ignored) {}
             }
-        } catch (Throwable ignored) {}
+        } catch (RuntimeException e) {
+            Safe.note("LevelingGUI.balanceText", e);
+        }
         return "?";
     }
 

@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -48,7 +49,7 @@ public class PlotStatusGUI {
             // ✅ IMPORTANT FIX: System keys should come from system.yml (plugin.msg()),
             // not guis.yml (plugin.gui()).
             sendSystem(player, "no_plot_here", null, "&cYou are not standing in a protected plot.");
-            try { plugin.effects().playError(player); } catch (Throwable ignored) {}
+            Safe.run(() -> { plugin.effects().playError(player); }, "PlotStatusGUI.playError");
             return;
         }
 
@@ -244,7 +245,7 @@ public class PlotStatusGUI {
         }
 
         if (e.getSlot() == 49) {
-            try { plugin.effects().playMenuClose(player); } catch (Throwable ignored) {}
+            Safe.run(() -> { plugin.effects().playMenuClose(player); }, "PlotStatusGUI.playMenuClose");
             player.closeInventory();
             return;
         }
@@ -312,10 +313,8 @@ public class PlotStatusGUI {
     private List<String> buildAccessLore(Player player, Plot plot) {
         List<String> lore = new ArrayList<>();
         int members = plot.getPlayerRoles() == null ? 0 : plot.getPlayerRoles().size();
-        int guests = 0;
-        try {
-            if (plot.getGuestPasses() != null) guests = plot.getGuestPasses().size();
-        } catch (Throwable ignored) {}
+        int guests = Safe.get(() -> plot.getGuestPasses() != null ? plot.getGuestPasses().size() : 0,
+                0, "PlotStatusGUI.guestCount");
         lore.add(tr(player, "plot_status_members_line", null, "&7Members: &f{COUNT}",
                 Vars.of("COUNT", String.valueOf(members))));
         lore.add(tr(player, "plot_status_guests_line", null, "&7Guest Passes: &f{COUNT}",
@@ -337,7 +336,7 @@ public class PlotStatusGUI {
         List<String> lore = colorList(plugin.gui().trList(player, loreKey, loreFallback));
         for (int slot : slots) {
             ItemStack marker = GUIManager.createItem(material, title, lore);
-            try { plugin.gui().tagAction(marker, "section_marker"); } catch (Throwable ignored) {}
+            Safe.run(() -> { plugin.gui().tagAction(marker, "section_marker"); }, "PlotStatusGUI.tagAction");
             inv.setItem(slot, marker);
         }
     }
@@ -615,9 +614,7 @@ public class PlotStatusGUI {
     private String safeGuiGet(Player player, String key) {
         if (key == null || key.isBlank()) return "";
         String out = "";
-        try {
-            out = plugin.gui().tr(player, key, "");
-        } catch (Throwable ignored) {}
+        out = Safe.get(() -> plugin.gui().tr(player, key, ""), out, "PlotStatusGUI.tr");
 
         if (out == null) return "";
         String t = out.trim();
@@ -641,11 +638,8 @@ public class PlotStatusGUI {
 
     private String safeSystemGet(Player player, String key) {
         if (key == null || key.isBlank()) return "";
-        String out = "";
-        try {
-            // plugin.msg() should be backed by your system.yml now
-            out = plugin.msg().get(player, key);
-        } catch (Throwable ignored) {}
+        // plugin.msg() should be backed by your system.yml now
+        String out = Safe.get(() -> plugin.msg().get(player, key), "", "PlotStatusGUI.safeSystemGet");
 
         if (out == null) return "";
         String t = out.trim();

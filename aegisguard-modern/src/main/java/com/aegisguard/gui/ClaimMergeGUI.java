@@ -333,7 +333,7 @@ public class ClaimMergeGUI {
                                 plugin.effects().playConfirm(player);
                                 openSelect(player, null);
                             }, null);
-                        } catch (Throwable t) {
+                        } catch (RuntimeException t) {
                             base.getZones().removeAll(zones);
                             other.getZones().addAll(zones);
                             base.getStalls().removeAll(stalls);
@@ -348,7 +348,7 @@ public class ClaimMergeGUI {
                                     Vars.of("ERROR", t.getMessage() == null ? "unknown error" : t.getMessage())), null);
                         }
                     });
-        } catch (Throwable t) {
+        } catch (RuntimeException t) {
             base.getZones().removeAll(zones);
             other.getZones().addAll(zones);
             base.getStalls().removeAll(stalls);

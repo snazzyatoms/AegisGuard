@@ -19,6 +19,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.aegisguard.util.Safe;
 
 /**
  * ZoningGUI
@@ -153,7 +154,7 @@ public class ZoningGUI {
                 if (isRented && zone.getRenter() != null) {
                     OfflinePlayer op = Bukkit.getOfflinePlayer(zone.getRenter());
                     renterName = (op.getName() != null) ? op.getName() : tr(player, "label_unknown", "Unknown");
-                    try { timeRemaining = zone.getRemainingTimeFormatted(); } catch (Throwable ignored) { timeRemaining = ""; }
+                    timeRemaining = Safe.get(zone::getRemainingTimeFormatted, "", "ZoningGUI.timeRemaining");
                 }
 
                 String priceStr = plugin.eco().format(zone.getRentPrice(), CurrencyType.VAULT);
@@ -407,8 +408,9 @@ public class ZoningGUI {
 
                 try {
                     plot.removeZone(target);
-                } catch (Throwable ignored) {
+                } catch (RuntimeException ex) {
                     // If your Plot uses a different API, at least don't crash the GUI
+                    Safe.note("ZoningGUI.removeZone", ex);
                 }
 
                 plugin.store().savePlot(plot);

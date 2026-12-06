@@ -123,6 +123,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import com.aegisguard.util.Safe;
 
 /**
  * GUIListener (1.2.6 QoL pass)
@@ -675,11 +676,11 @@ public class GUIListener implements Listener {
                     plugin.runMainGlobal(() -> {
                         try {
                             if (plugin.codex() != null) plugin.codex().reload();
-                        } catch (Throwable t) {
+                        } catch (RuntimeException t) {
                             plugin.getLogger().warning("[GUIListener] Codex refresh failed: " + t.getMessage());
                         }
                     });
-                } catch (Throwable t) {
+                } catch (RuntimeException t) {
                     plugin.getLogger().warning("[GUIListener] runMainGlobal refresh block failed: " + t.getMessage());
                 }
 
@@ -701,7 +702,7 @@ public class GUIListener implements Listener {
                 try {
                     plugin.runMainGlobal(() -> tryInvokeReloadAegisGuard(false));
                     plugin.runMain(player, () -> plugin.effects().playConfirm(player));
-                } catch (Throwable t) {
+                } catch (RuntimeException t) {
                     plugin.runMain(player, () -> {
                         plugin.effects().playError(player);
                         player.sendMessage(ChatColor.translateAlternateColorCodes('&',
@@ -718,7 +719,7 @@ public class GUIListener implements Listener {
         plugin.runGlobalAsync(() -> {
             try {
                 plugin.runMainGlobal(() -> tryInvokeReloadAegisGuard(true));
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 plugin.runMain(player, () -> {
                     plugin.effects().playError(player);
                     player.sendMessage(ChatColor.translateAlternateColorCodes('&',
@@ -736,26 +737,24 @@ public class GUIListener implements Listener {
     }
 
     private String getAction(ItemStack item) {
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             PersistentDataContainer pdc = meta.getPersistentDataContainer();
             if (!pdc.has(actionKey, PersistentDataType.STRING)) return null;
             String v = pdc.get(actionKey, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        }, null, "GUIListener.getAction");
     }
 
     private void sendKey(Player p, String key, String fallback) {
-        String msg = fallback;
-        try {
+        String msg = Safe.get(() -> {
             if (plugin.codex() != null) {
                 String tr = plugin.codex().tr(p, key);
-                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) msg = tr;
+                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) return tr;
             }
-        } catch (Throwable ignored) {}
+            return fallback;
+        }, fallback, "GUIListener.sendKey");
 
         p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
     }
@@ -766,7 +765,7 @@ public class GUIListener implements Listener {
             Method m = plugin.getClass().getMethod("reloadAegisGuard", boolean.class);
             m.setAccessible(true);
             m.invoke(plugin, refreshMenus);
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | RuntimeException t) {
             // If it exists but fails, bubble up
             throw new RuntimeException(t);
         }
@@ -1049,7 +1048,9 @@ public class GUIListener implements Listener {
             try {
                 Method m = holder.getClass().getMethod(name);
                 return m.invoke(holder);
-            } catch (Throwable ignored) {}
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                Safe.note("GUIListener.readHolderValue", e);
+            }
         }
         return null;
     }
@@ -1127,7 +1128,9 @@ public class GUIListener implements Listener {
                 m.invoke(target, args);
                 return true;
             }
-        } catch (Throwable ignored) {}
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Safe.note("GUIListener.invokeBool", e);
+        }
         return false;
     }
 }

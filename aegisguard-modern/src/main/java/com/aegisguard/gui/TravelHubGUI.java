@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.aegisguard.util.Safe;
 
 /**
  * Unified travel hub — the single entry point that routes players to the visit atlas,
@@ -205,7 +206,8 @@ public class TravelHubGUI {
     private void runCommand(Player player, String sub) {
         try {
             Bukkit.dispatchCommand(player, "aegis " + sub);
-        } catch (Throwable ignored) {
+        } catch (RuntimeException e) {
+            Safe.note("TravelHubGUI.runCommand", e);
             plugin.effects().playError(player);
         }
     }

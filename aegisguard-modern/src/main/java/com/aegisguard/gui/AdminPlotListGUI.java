@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -99,7 +100,7 @@ public class AdminPlotListGUI {
             List<Plot> allPlots;
             try {
                 allPlots = new ArrayList<>(plugin.store().getAllPlots());
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 allPlots = new ArrayList<>();
                 plugin.getLogger().warning("[AdminPlotListGUI] Failed to read plots: " + t.getMessage());
             }
@@ -169,15 +170,14 @@ public class AdminPlotListGUI {
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta meta = (SkullMeta) head.getItemMeta();
             if (meta != null) {
-                try { meta.setOwningPlayer(owner); } catch (Exception ignored) {}
+                Safe.run(() -> { meta.setOwningPlayer(owner); }, "AdminPlotListGUI.setOwningPlayer");
 
                 String ownerName = plot.getOwnerName() != null ? plot.getOwnerName() : "Unknown";
 
                 // Name: localized with placeholder
-                String rawName = null;
-                try {
-                    if (plugin.codex() != null) rawName = plugin.codex().tr(player, "admin_plot_item_name", Vars.of("OWNER", ownerName));
-                } catch (Throwable ignored) {}
+                String rawName = Safe.get(() -> plugin.codex() != null
+                        ? plugin.codex().tr(player, "admin_plot_item_name", Vars.of("OWNER", ownerName)) : null,
+                        null, "AdminPlotListGUI.itemName");
 
                 String name = GUIManager.safeText(
                         "admin_plot_item_name",
@@ -208,8 +208,9 @@ public class AdminPlotListGUI {
                 ));
 
                 if (plot.isServerZone()) {
-                    String rawTag = null;
-                    try { if (plugin.codex() != null) rawTag = plugin.codex().tr(player, "admin_server_zone_tag"); } catch (Throwable ignored) {}
+                    String rawTag = Safe.get(() -> plugin.codex() != null
+                            ? plugin.codex().tr(player, "admin_server_zone_tag") : null,
+                            null, "AdminPlotListGUI.serverZoneTag");
                     lore.add(GUIManager.safeText("admin_server_zone_tag", rawTag, "&c[SERVER ZONE]"));
                 }
 
@@ -376,7 +377,9 @@ public class AdminPlotListGUI {
                     }
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (RuntimeException e) {
+            Safe.note("AdminPlotListGUI.resolveTaggedPlot", e);
+        }
 
         // 2) Legacy fallback (slot index)
         if (slot < 0 || slot >= PLOTS_PER_PAGE) return null;
@@ -387,36 +390,32 @@ public class AdminPlotListGUI {
 
     private void tagAction(ItemStack item, String action) {
         if (item == null || action == null || action.isBlank()) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             tagAction(meta, action);
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        }, "AdminPlotListGUI.tagAction");
     }
 
     private void tagAction(ItemMeta meta, String action) {
-        try {
-            meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
-        } catch (Throwable ignored) {}
+        Safe.run(() -> { meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT)); }, "AdminPlotListGUI.toLowerCase");
     }
 
     private void tagPlot(ItemMeta meta, Plot plot) {
-        try {
+        Safe.run(() -> {
             meta.getPersistentDataContainer().set(keyPlotId, PersistentDataType.STRING, plot.getPlotId().toString());
             meta.getPersistentDataContainer().set(keyPlotOwner, PersistentDataType.STRING, plot.getOwner().toString());
-        } catch (Throwable ignored) {}
+        }, "AdminPlotListGUI.toString");
     }
 
     private String getAction(ItemStack item) {
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String v = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        }, null, "AdminPlotListGUI.getAction");
     }
 
     private String clampTitleWithSuffix(String base, String suffix) {
@@ -444,8 +443,8 @@ public class AdminPlotListGUI {
      * Small helper for Codex-aware single-line lookups with fallback.
      */
     private String tr(Player p, String key, String fallback) {
-        String raw = null;
-        try { if (plugin.codex() != null) raw = plugin.codex().tr(p, key); } catch (Throwable ignored) {}
+        String raw = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(p, key) : null,
+                null, "AdminPlotListGUI.tr");
         return GUIManager.safeText(key, raw, fallback);
     }
 }

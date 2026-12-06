@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
@@ -137,7 +138,7 @@ public class PlotMarketGUI {
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta meta = (SkullMeta) head.getItemMeta();
             if (meta != null) {
-                try { meta.setOwningPlayer(owner); } catch (Throwable ignored) {}
+                Safe.run(() -> { meta.setOwningPlayer(owner); }, "PlotMarketGUI.setOwningPlayer");
 
                 meta.setDisplayName(GUIManager.color(nameTpl));
 
@@ -414,7 +415,7 @@ public class PlotMarketGUI {
         }
 
         buyer.closeInventory();
-        } catch (Throwable transactionError) {
+        } catch (RuntimeException transactionError) {
             plugin.console().severe("log_plot_sale_failed",
                     "Plot sale transaction failed for {ID}: {ERROR}",
                     "ID", String.valueOf(transactionId),
@@ -534,7 +535,7 @@ public class PlotMarketGUI {
             }
             plugin.effects().playConfirm(renter);
             renter.closeInventory();
-        } catch (Throwable transactionError) {
+        } catch (RuntimeException transactionError) {
             plugin.console().severe("log_plot_rental_failed",
                     "Plot rental transaction failed for {ID}: {ERROR}",
                     "ID", String.valueOf(transactionId),

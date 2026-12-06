@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
@@ -201,10 +202,8 @@ public class RolesGUI implements Listener {
      * Tries Codex map API first (since many of your keys use {VARS}).
      */
     private String t(Player p, String key, Map<String, String> vars, String fallback) {
-        String raw = null;
-        try {
-            if (plugin.codex() != null) raw = plugin.codex().tr(p, key, vars);
-        } catch (Throwable ignored) {}
+        String raw = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(p, key, vars) : null,
+                null, "RolesGUI.tr");
 
         String out = (raw == null || raw.isBlank() || raw.equalsIgnoreCase(key))
                 ? (fallback == null ? "" : fallback)
@@ -1521,10 +1520,10 @@ public class RolesGUI implements Listener {
 
         // Optional: config-driven display name
         String key = configRoleKey(role);
-        try {
-            String cfgDisp = plugin.cfg() != null ? plugin.cfg().raw().getString("roles." + key + ".display", null) : null;
-            if (cfgDisp != null && !cfgDisp.trim().isEmpty()) return GUIManager.color(cfgDisp);
-        } catch (Throwable ignored) {}
+        String cfgDisp = Safe.get(() -> plugin.cfg() != null
+                ? plugin.cfg().raw().getString("roles." + key + ".display", null) : null,
+                null, "RolesGUI.roleDisplayName");
+        if (cfgDisp != null && !cfgDisp.trim().isEmpty()) return GUIManager.color(cfgDisp);
 
         // Optional: translation key per role
         String trKey = "role_display_" + key;
@@ -1611,11 +1610,8 @@ public class RolesGUI implements Listener {
     }
 
     private int rolePriority(String roleKey) {
-        try {
-            if (plugin.cfg() != null) {
-                return plugin.cfg().raw().getInt("roles." + roleKey + ".priority", 0);
-            }
-        } catch (Throwable ignored) {}
-        return 0;
+        return Safe.get(() -> plugin.cfg() != null
+                ? plugin.cfg().raw().getInt("roles." + roleKey + ".priority", 0) : 0,
+                0, "RolesGUI.rolePriority");
     }
 }

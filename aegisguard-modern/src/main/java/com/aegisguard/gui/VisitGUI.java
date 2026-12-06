@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.travel.SafeTravelResult;
@@ -210,7 +211,7 @@ public class VisitGUI {
             List<Plot> all;
             try {
                 all = new ArrayList<>(plugin.store().getNetworkPlots());
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 all = new ArrayList<>();
                 plugin.getLogger().warning("[VisitGUI] Failed to load plots: " + t.getMessage());
             }
@@ -332,11 +333,8 @@ public class VisitGUI {
 
     /** Whether this plot is owned by another backend in the shared network. */
     private boolean isRemote(Plot plot) {
-        try {
-            return plugin.network() != null && plugin.network().isRemote(plot);
-        } catch (Throwable t) {
-            return false;
-        }
+        return Safe.get(() -> plugin.network() != null && plugin.network().isRemote(plot),
+                false, "VisitGUI.isRemote");
     }
 
     /** Lore line naming the remote backend, or {@code lore} unchanged when local. */
@@ -345,12 +343,8 @@ public class VisitGUI {
         String server = plot.getServer();
         if (server == null || server.isBlank()) return lore;
         List<String> out = new ArrayList<>(lore);
-        String label = server;
-        try {
-            if (plugin.network() != null && plugin.network().findServer(server) != null) {
-                label = plugin.network().findServer(server).label();
-            }
-        } catch (Throwable ignored) { }
+        String label = Safe.get(() -> plugin.network() != null && plugin.network().findServer(server) != null
+                ? plugin.network().findServer(server).label() : server, server, "VisitGUI.remoteBadge");
         out.add(GUIManager.color(t(player, "visit_remote_line", "&7Server: &b{SERVER}",
                 Vars.of("SERVER", label))));
         return out;
@@ -477,7 +471,7 @@ public class VisitGUI {
 
                 if (meta != null) {
                     if (owner != null) {
-                        try { meta.setOwningPlayer(owner); } catch (Throwable ignored) {}
+                        Safe.run(() -> { meta.setOwningPlayer(owner); }, "VisitGUI.setOwningPlayer");
                     }
 
                     String displayName = t(player, "visit_plot_name", "&e{PLOT}", Vars.of("PLOT", alias));
@@ -918,34 +912,32 @@ public class VisitGUI {
 
     private void tagAction(ItemStack item, String action) {
         if (item == null || action == null || action.isBlank()) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        }, "VisitGUI.tagAction");
     }
 
     private String getAction(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String v = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        }, null, "VisitGUI.getAction");
     }
 
     private void tagPlotId(ItemStack item, Plot plot) {
         if (item == null || plot == null || plot.getPlotId() == null) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyPlotId, PersistentDataType.STRING, plot.getPlotId().toString());
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        }, "VisitGUI.tagPlotId");
     }
 
     private Plot resolvePlotFromItem(ItemStack item, VisitHolder holder, int page, int slot) {
@@ -961,7 +953,9 @@ public class VisitGUI {
                     }
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (RuntimeException e) {
+            Safe.note("VisitGUI.resolveTaggedPlot", e);
+        }
 
         // 2) legacy index fallback
         int index = (page * PLOTS_PER_PAGE) + slot;

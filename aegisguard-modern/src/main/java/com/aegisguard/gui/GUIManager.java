@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Safe;
 import com.aegisguard.audit.AuditAdminGUI;
 import com.aegisguard.claimblocks.ClaimBlockManager;
 import com.aegisguard.expansions.ExpansionInstantApprovalsGUI;
@@ -234,15 +235,15 @@ public class GUIManager {
 
         ClaimBlockExchangeGUI exchangeGUI = exchange();
         if (exchangeGUI == null || plugin.exchange() == null) {
-            try {
+            Safe.run(() -> {
                 player.sendMessage(color(tr(player, "exchange_unavailable",
                         "&cClaimBlocks Exchange is unavailable.")));
-            } catch (Throwable ignored) {}
+            }, "GUIManager.sendMessage");
             return;
         }
 
-        boolean enabled = false;
-        try { enabled = plugin.cfg().raw().getBoolean("claim_blocks.exchange.enabled", false); } catch (Throwable ignored) {}
+        boolean enabled = Safe.get(() -> plugin.cfg().raw().getBoolean("claim_blocks.exchange.enabled", false),
+                false, "GUIManager.exchangeEnabled");
 
         if (!enabled) {
             player.sendMessage(color(tr(player, "exchange_disabled",
@@ -260,15 +261,15 @@ public class GUIManager {
         if (player == null) return;
 
         if (plugin.getSnapshotManager() == null) {
-            try {
+            Safe.run(() -> {
                 player.sendMessage(color(tr(player, "snapshots_unavailable",
                         "&cSnapshot system is unavailable.")));
-            } catch (Throwable ignored) {}
+            }, "GUIManager.sendMessage");
             return;
         }
 
-        boolean enabled = false;
-        try { enabled = plugin.cfg().raw().getBoolean("snapshots.enabled", true); } catch (Throwable ignored) {}
+        boolean enabled = Safe.get(() -> plugin.cfg().raw().getBoolean("snapshots.enabled", true),
+                true, "GUIManager.snapshotsEnabled");
 
         if (!enabled) {
             player.sendMessage(color(tr(player, "snapshots_disabled_config",
@@ -416,18 +417,14 @@ public class GUIManager {
     // ======================================
 
     public String tr(Player player, String key, String fallback) {
-        String value = null;
-        try {
-            if (plugin.codex() != null) value = plugin.codex().tr(player, key);
-        } catch (Throwable ignored) {}
+        String value = Safe.get(() -> plugin.codex() == null ? null
+                : plugin.codex().tr(player, key), null, "GUIManager.tr");
         return safeText(key, value, fallback);
     }
 
     public String tr(Player player, String key, String fallback, Map<String, String> placeholders) {
-        String value = null;
-        try {
-            if (plugin.codex() != null) value = plugin.codex().tr(player, key, placeholders);
-        } catch (Throwable ignored) {}
+        String value = Safe.get(() -> plugin.codex() == null ? null
+                : plugin.codex().tr(player, key, placeholders), null, "GUIManager.trVars");
 
         String fb = applyPlaceholders(fallback, placeholders);
         // Apply again after safeText so a successful lang hit still replaces {KEY}
@@ -439,10 +436,8 @@ public class GUIManager {
      * Title (clamped safely to inventory title limits)
      */
     public String title(Player player, String key, String fallback) {
-        String raw = null;
-        try {
-            if (plugin.codex() != null) raw = plugin.codex().tr(player, key);
-        } catch (Throwable ignored) {}
+        String raw = Safe.get(() -> plugin.codex() == null ? null
+                : plugin.codex().tr(player, key), null, "GUIManager.title");
 
         String t = safeText(key, raw, fallback);
         return clampInventoryTitle(t, TITLE_MAX);
@@ -452,10 +447,8 @@ public class GUIManager {
      * Title with placeholders (clamped safely)
      */
     public String title(Player player, String key, String fallback, Map<String, String> placeholders) {
-        String raw = null;
-        try {
-            if (plugin.codex() != null) raw = plugin.codex().tr(player, key, placeholders);
-        } catch (Throwable ignored) {}
+        String raw = Safe.get(() -> plugin.codex() == null ? null
+                : plugin.codex().tr(player, key, placeholders), null, "GUIManager.titleVars");
 
         String fb = applyPlaceholders(fallback, placeholders);
         String t = applyPlaceholders(safeText(key, raw, fb), placeholders);
@@ -473,14 +466,13 @@ public class GUIManager {
     }
 
     public List<String> trList(Player player, String key, List<String> fallback) {
-        List<String> out = null;
-
-        try {
+        List<String> out = Safe.get(() -> {
             if (plugin.codex() != null) {
                 List<String> value = plugin.codex().trList(player, key);
-                if (value != null && !value.isEmpty()) out = value;
+                if (value != null && !value.isEmpty()) return value;
             }
-        } catch (Throwable ignored) {}
+            return null;
+        }, null, "GUIManager.trList");
 
         if (out == null) out = (fallback == null ? Collections.emptyList() : fallback);
 
@@ -489,14 +481,13 @@ public class GUIManager {
     }
 
     public List<String> trList(Player player, String key, List<String> fallback, Map<String, String> placeholders) {
-        List<String> out = null;
-
-        try {
+        List<String> out = Safe.get(() -> {
             if (plugin.codex() != null) {
                 List<String> value = plugin.codex().trList(player, key, placeholders);
-                if (value != null && !value.isEmpty()) out = value;
+                if (value != null && !value.isEmpty()) return value;
             }
-        } catch (Throwable ignored) {}
+            return null;
+        }, null, "GUIManager.trList");
 
         if (out == null) {
             if (fallback == null || fallback.isEmpty()) return Collections.emptyList();
@@ -615,7 +606,8 @@ public class GUIManager {
             String hex = matcher.group(1);
             try {
                 msg = msg.replace(token, net.md_5.bungee.api.ChatColor.of("#" + hex).toString());
-            } catch (Throwable ignored) {
+            } catch (RuntimeException e) {
+                Safe.note("GUIManager.hexColor", e);
                 msg = msg.replace(token, "");
             }
             matcher = HEX_PATTERN.matcher(msg);
@@ -696,24 +688,22 @@ public class GUIManager {
 
     public void tagAction(ItemStack item, String action) {
         if (item == null || action == null || action.isBlank()) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        }, "GUIManager.tagAction");
     }
 
     public String getAction(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String v = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        }, null, "GUIManager.getAction");
     }
 
     // ======================================

@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
@@ -215,9 +216,8 @@ public class BiomeGUI {
 
     private String tv(Player p, String key, Map<String, String> vars, String fallback) {
         String raw = null;
-        try {
-            if (plugin.codex() != null) raw = plugin.codex().tr(p, key, vars);
-        } catch (Throwable ignored) {}
+        raw = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(p, key, vars) : null,
+                raw, "BiomeGUI.tr");
         return GUIManager.safeText(key, raw, fallback);
     }
 }

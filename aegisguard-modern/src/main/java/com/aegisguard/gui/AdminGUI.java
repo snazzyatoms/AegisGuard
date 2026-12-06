@@ -19,6 +19,7 @@ import org.bukkit.persistence.PersistentDataType;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
+import com.aegisguard.util.Safe;
 
 /**
  * AdminGUI (1.2.6 QoL pass)
@@ -943,11 +944,11 @@ public class AdminGUI {
 
         if (plugin.getSnapshotManager() != null
                 && plugin.getConfig().getBoolean("snapshots.auto_snapshot.before_staff_destination", true)) {
-            try {
+            Safe.run(() -> {
                 plugin.getSnapshotManager().createSnapshot(plot,
                         com.aegisguard.snapshots.ClaimSnapshot.SnapshotType.PRE_STAFF_DESTINATION,
                         "Before setting public Spawn destination", player.getUniqueId());
-            } catch (Throwable ignored) {}
+            }, "AdminGUI.getUniqueId");
         }
 
         plot.setSpawnLocation(safeLocation);
@@ -973,28 +974,28 @@ public class AdminGUI {
                     try {
                         // Prefer central reload pipeline if present
                         tryInvokeReloadAegisGuard(true);
-                    } catch (Throwable t) {
+                    } catch (RuntimeException t) {
                         // Fallback
-                        try { plugin.reloadConfig(); } catch (Throwable ex) {
+                        try { plugin.reloadConfig(); } catch (RuntimeException ex) {
                             plugin.getLogger().warning("[AdminGUI] reloadConfig failed: " + ex.getMessage());
                         }
                         tryInvokeNoArg(plugin.cfg(), "reload", "load", "refresh", "reloadAll", "reloadConfig");
                         tryInvokeNoArg(plugin.worldRules(), "reload", "load", "refresh");
                         try {
                             if (plugin.codex() != null) plugin.codex().reload();
-                        } catch (Throwable ex) {
+                        } catch (RuntimeException ex) {
                             plugin.getLogger().warning("[AdminGUI] Codex reload failed: " + ex.getMessage());
                         }
                     }
                 });
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 plugin.getLogger().warning("[AdminGUI] runMainGlobal reload block failed: " + t.getMessage());
             }
 
             // Store load can be heavy; keep async
             try {
                 if (plugin.store() != null) plugin.store().load();
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 plugin.getLogger().warning("[AdminGUI] store.load failed: " + t.getMessage());
             }
 
@@ -1015,11 +1016,11 @@ public class AdminGUI {
                 plugin.runMainGlobal(() -> {
                     try {
                         if (plugin.codex() != null) plugin.codex().reload();
-                    } catch (Throwable t) {
+                    } catch (RuntimeException t) {
                         plugin.getLogger().warning("[AdminGUI] Codex refresh failed: " + t.getMessage());
                     }
                 });
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 plugin.getLogger().warning("[AdminGUI] runMainGlobal refresh block failed: " + t.getMessage());
             }
 
@@ -1040,26 +1041,24 @@ public class AdminGUI {
     private void tagAction(ItemStack item, String action) {
         if (item == null || action == null || action.isBlank()) return;
 
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
 
             NamespacedKey key = new NamespacedKey(plugin, "aegis_action");
             meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, action.trim().toLowerCase());
             item.setItemMeta(meta);
-        } catch (Throwable ignored) {}
+        }, "AdminGUI.tagAction");
     }
 
     private String getAction(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             NamespacedKey key = new NamespacedKey(plugin, "aegis_action");
             return meta.getPersistentDataContainer().get(key, PersistentDataType.STRING);
-        } catch (Throwable ignored) {
-            return null;
-        }
+        }, null, "AdminGUI.getAction");
     }
 
     private void addToggle(Player p, Inventory inv, int slot, String path, String nameKey, String loreKey,
@@ -1168,16 +1167,16 @@ public class AdminGUI {
         plugin.runMainGlobal(() -> {
             try {
                 plugin.requestConfigSave();
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 plugin.getLogger().warning("[AdminGUI] Failed to save expansion approval mode: " + t.getMessage());
             }
 
             plugin.runMain(p, () -> {
-                try {
+                Safe.run(() -> {
                     if (plugin.cfg() != null) {
                         tryInvokeNoArg(plugin.cfg(), "reload", "load", "refresh", "reloadAll", "reloadConfig");
                     }
-                } catch (Throwable ignored) {}
+                }, "AdminGUI.reloadCfg");
 
                 // Ensure both keys survive reload (preferred path must not lag the documented key).
                 plugin.runConfigWrite(() -> plugin.getConfig().set("expansions.approval_mode", next));
@@ -1211,17 +1210,17 @@ public class AdminGUI {
         plugin.runMainGlobal(() -> {
             try {
                 plugin.requestConfigSave();
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 plugin.getLogger().warning("[AdminGUI] Failed to save config: " + t.getMessage());
             }
 
             plugin.runMain(p, () -> {
                 // Reload wrapper if it exists
-                try {
+                Safe.run(() -> {
                     if (plugin.cfg() != null) {
                         tryInvokeNoArg(plugin.cfg(), "reload", "load", "refresh", "reloadAll", "reloadConfig");
                     }
-                } catch (Throwable ignored) {}
+                }, "AdminGUI.reloadCfg");
 
                 // Generic feedback (works for ALL toggles)
                 String msg = next ? "&aSetting enabled." : "&cSetting disabled.";
@@ -1271,7 +1270,7 @@ public class AdminGUI {
         plugin.runMainGlobal(() -> {
             try {
                 plugin.requestConfigSave();
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 plugin.getLogger().warning("[AdminGUI] Failed to save snapshot schedule: " + t.getMessage());
             }
             plugin.runMain(p, () -> {
@@ -1289,11 +1288,7 @@ public class AdminGUI {
     }
 
     private boolean mod(com.aegisguard.config.Modules.Id id) {
-        try {
-            return plugin.modules().on(id);
-        } catch (Throwable ignored) {
-            return id.defaultOn();
-        }
+        return Safe.get(() -> plugin.modules().on(id), id.defaultOn(), "AdminGUI.mod");
     }
 
     private String snapshotsLoreKey() {
@@ -1356,13 +1351,13 @@ public class AdminGUI {
     }
 
     private void sendKey(Player p, String key, String fallback) {
-        String msg = fallback;
-        try {
+        String msg = Safe.get(() -> {
             if (plugin.codex() != null) {
                 String tr = plugin.codex().tr(p, key);
-                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) msg = tr;
+                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) return tr;
             }
-        } catch (Throwable ignored) {}
+            return fallback;
+        }, fallback, "AdminGUI.sendKey");
 
         p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
     }
@@ -1372,7 +1367,7 @@ public class AdminGUI {
             Method m = plugin.getClass().getMethod("reloadAegisGuard", boolean.class);
             m.setAccessible(true);
             m.invoke(plugin, refreshMenus);
-        } catch (Throwable t) {
+        } catch (ReflectiveOperationException | RuntimeException t) {
             throw new RuntimeException(t);
         }
     }
@@ -1386,7 +1381,9 @@ public class AdminGUI {
                 m.setAccessible(true);
                 m.invoke(target);
                 return;
-            } catch (Throwable ignored) {}
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                Safe.note("AdminGUI.tryInvokeNoArg", e);
+            }
         }
     }
 

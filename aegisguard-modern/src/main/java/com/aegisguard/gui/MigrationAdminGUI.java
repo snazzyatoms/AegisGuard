@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import com.aegisguard.util.Safe;
 
 /**
  * Claim-migration wizard (GriefPrevention / GriefDefender / Lands / PlotSquared → AegisGuard).
@@ -482,7 +483,7 @@ public class MigrationAdminGUI {
             )));
         }
 
-        try {
+        Safe.run(() -> {
             Plot plot = plugin.store().getPlotAt(player.getLocation());
             if (plot != null) {
                 String owner = plot.getOwnerName() == null ? "Unknown" : plot.getOwnerName();
@@ -492,7 +493,7 @@ public class MigrationAdminGUI {
                         "&7Owner: &f{OWNER}"
                 ), Vars.of("OWNER", owner)));
             }
-        } catch (Throwable ignored) {}
+        }, "MigrationAdminGUI.of");
 
         lore.add(" ");
         if (options.focusX != null && options.focusZ != null) {
@@ -553,12 +554,9 @@ public class MigrationAdminGUI {
     }
 
     private String detectBlockingHook(Location location) {
-        try {
-            if (plugin.protectionHooks() != null) {
-                return plugin.protectionHooks().getBlockingHookId(location);
-            }
-        } catch (Throwable ignored) {}
-        return null;
+        return Safe.get(() -> plugin.protectionHooks() != null
+                ? plugin.protectionHooks().getBlockingHookId(location) : null,
+                null, "MigrationAdminGUI.detectBlockingHook");
     }
 
     private void fill(Inventory inv) {

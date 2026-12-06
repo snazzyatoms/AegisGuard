@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockExchangeService;
 import com.aegisguard.claimblocks.ClaimBlockManager;
@@ -500,9 +501,7 @@ public class ClaimBlockExchangeGUI {
      */
     private boolean isExchangeEnabled() {
         Object raw = null;
-        try {
-            raw = plugin.cfg().raw().get("claim_blocks.exchange.enabled");
-        } catch (Throwable ignored) {}
+        raw = Safe.get(() -> plugin.cfg().raw().get("claim_blocks.exchange.enabled"), raw, "ClaimBlockExchangeGUI.exchangeEnabledCfg");
 
         if (raw instanceof Boolean b) return b;
 
@@ -637,18 +636,17 @@ public class ClaimBlockExchangeGUI {
     private void send(Player p, String key, String fallback, Map<String, String> placeholders) {
         if (p == null) return;
 
-        String prefix = "&8[&bAegisGuard&8]&r ";
-        try {
+        String prefix = Safe.get(() -> {
             if (plugin.msg() != null) {
                 String px = plugin.msg().get(p, "prefix");
-                if (px != null && !px.isBlank() && !px.equalsIgnoreCase("prefix")) prefix = px;
+                if (px != null && !px.isBlank() && !px.equalsIgnoreCase("prefix")) return px;
             }
-        } catch (Throwable ignored) {}
+            return "&8[&bAegisGuard&8]&r ";
+        }, "&8[&bAegisGuard&8]&r ", "ClaimBlockExchangeGUI.prefix");
 
         String msg = null;
-        try {
-            if (plugin.msg() != null) msg = plugin.msg().get(p, key);
-        } catch (Throwable ignored) {}
+        msg = Safe.get(() -> plugin.msg() != null ? plugin.msg().get(p, key) : null,
+                msg, "ClaimBlockExchangeGUI.get");
 
         // Use fallback if msg is null, blank, equals key, or is a missing marker
         if (msg == null || msg.isBlank() || msg.equalsIgnoreCase(key) || msg.contains("[Missing")) {

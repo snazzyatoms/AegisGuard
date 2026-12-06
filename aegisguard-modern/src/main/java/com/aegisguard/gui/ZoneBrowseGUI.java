@@ -21,6 +21,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import com.aegisguard.util.Safe;
 
 public class ZoneBrowseGUI {
 
@@ -389,11 +390,8 @@ public class ZoneBrowseGUI {
         }
 
         if (plugin.vault() == null) return false;
-        try {
-            return plugin.vault().deposit(Bukkit.getOfflinePlayer(plot.getOwner()), amount);
-        } catch (Throwable t) {
-            return false;
-        }
+        return Safe.get(() -> plugin.vault().deposit(Bukkit.getOfflinePlayer(plot.getOwner()), amount),
+                false, "ZoneBrowseGUI.deposit");
     }
 
     private void refundPlayer(Player player, double amount, String reason) {

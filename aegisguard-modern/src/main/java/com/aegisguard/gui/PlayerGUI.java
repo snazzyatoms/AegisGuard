@@ -1,6 +1,7 @@
 package com.aegisguard.gui;
 
 import com.aegisguard.util.Text;
+import com.aegisguard.util.Safe;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -86,20 +87,18 @@ public class PlayerGUI {
     }
 
     private void send(Player p, String key, String fallback) {
-        String prefix = "&8[&bAegisGuard&8]&r ";
-        try {
+        String prefix = Safe.get(() -> {
             if (plugin.msg() != null) {
                 String px = plugin.msg().get(p, "prefix");
                 if (px != null && !px.isBlank() && !px.equalsIgnoreCase("prefix")) {
-                    prefix = px;
+                    return px;
                 }
             }
-        } catch (Throwable ignored) {}
+            return "&8[&bAegisGuard&8]&r ";
+        }, "&8[&bAegisGuard&8]&r ", "PlayerGUI.prefix");
 
-        String msg = null;
-        try {
-            if (plugin.msg() != null) msg = plugin.msg().get(p, key);
-        } catch (Throwable ignored) {}
+        String msg = Safe.get(() -> plugin.msg() != null ? plugin.msg().get(p, key) : null,
+                null, "PlayerGUI.get");
 
         if (msg == null || msg.isBlank() || msg.equalsIgnoreCase(key) || msg.contains("[Missing")) {
             msg = fallback;
@@ -110,11 +109,7 @@ public class PlayerGUI {
     }
 
     private boolean mod(com.aegisguard.config.Modules.Id id) {
-        try {
-            return plugin.modules().on(id);
-        } catch (Throwable ignored) {
-            return id.defaultOn();
-        }
+        return Safe.get(() -> plugin.modules().on(id), id.defaultOn(), "PlayerGUI.mod");
     }
 
     public void open(Player player) {
@@ -480,7 +475,7 @@ public class PlayerGUI {
                     tl(player, "reload_all_settings_lore",
                             tl(player, "admin_reload_lore", List.of("&7Reload configs + language packs.")))
             );
-            try { plugin.gui().tagAction(reloadHub, "reload_all"); } catch (Throwable ignored) {}
+            Safe.run(() -> { plugin.gui().tagAction(reloadHub, "reload_all"); }, "PlayerGUI.tagAction");
             inv.setItem(SLOT_RELOAD, reloadHub);
         }
 
@@ -500,8 +495,7 @@ public class PlayerGUI {
         if (raw >= 54) return;
         if (GUIManager.isFiller(e.getCurrentItem())) return;
 
-        String action = null;
-        try { action = plugin.gui().getAction(e.getCurrentItem()); } catch (Throwable ignored) {}
+        String action = Safe.get(() -> plugin.gui().getAction(e.getCurrentItem()), null, "PlayerGUI.getAction");
         if (action != null && (action.equals("reload_all") || action.equals("refresh_lang")
                 || action.equals("reload") || action.equals("section_marker"))) {
             return;
@@ -667,10 +661,9 @@ public class PlayerGUI {
         switch (slot) {
             case SLOT_CAT_A -> {
                 boolean exchangeOk = plugin.exchange() != null;
-                boolean exchangeEnabled = false;
-                try {
-                    exchangeEnabled = plugin.cfg() != null && plugin.cfg().raw().getBoolean("claim_blocks.exchange.enabled", false);
-                } catch (Throwable ignored) {}
+                boolean exchangeEnabled = Safe.get(() -> plugin.cfg() != null
+                        && plugin.cfg().raw().getBoolean("claim_blocks.exchange.enabled", false),
+                        false, "PlayerGUI.exchangeEnabled");
                 if (exchangeOk && exchangeEnabled && mod(com.aegisguard.config.Modules.Id.CLAIM_BLOCKS)) {
                     plugin.gui().openClaimBlockExchange(player);
                 } else {
@@ -775,14 +768,12 @@ public class PlayerGUI {
     }
 
     private boolean handleQuickClaimClick(Player player) {
-        boolean enabled = true;
-        int radius = 5;
-        try {
-            if (plugin.cfg() != null) {
-                enabled = plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true);
-                radius = plugin.cfg().raw().getInt("claims.quick_claim.default_radius", 5);
-            }
-        } catch (Throwable ignored) {}
+        boolean enabled = Safe.get(() -> plugin.cfg() == null
+                || plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true),
+                true, "PlayerGUI.quickClaimEnabled");
+        int radius = Safe.get(() -> plugin.cfg() != null
+                ? plugin.cfg().raw().getInt("claims.quick_claim.default_radius", 5) : 5,
+                5, "PlayerGUI.quickClaimRadius");
         if (!enabled) {
             send(player, "quickclaim_disabled", "&cQuick-Claim is disabled on this server.");
             if (plugin.effects() != null) plugin.effects().playError(player);
@@ -827,10 +818,9 @@ public class PlayerGUI {
     }
 
     private boolean openBackups(Player player, Plot plot) {
-        boolean enabled = plugin.getConfig().getBoolean("self_backup.enabled", true);
-        try {
-            enabled = enabled && plugin.modules().on(com.aegisguard.config.Modules.Id.SELF_BACKUP);
-        } catch (Throwable ignored) { }
+        boolean enabled = plugin.getConfig().getBoolean("self_backup.enabled", true)
+                && Safe.get(() -> plugin.modules().on(com.aegisguard.config.Modules.Id.SELF_BACKUP),
+                        true, "PlayerGUI.selfBackupModule");
         if (!enabled || (!player.hasPermission("aegis.backup") && !plugin.isAdmin(player))) {
             return false;
         }
@@ -920,22 +910,18 @@ public class PlayerGUI {
                     || gui.mod(com.aegisguard.config.Modules.Id.MARKET_STALLS)
                     || gui.mod(com.aegisguard.config.Modules.Id.RENTALS);
             this.showMerge = gui.mod(com.aegisguard.config.Modules.Id.CLAIM_MERGE);
-            boolean quickClaim = true;
-            try {
-                quickClaim = gui.plugin.cfg() == null
-                        || gui.plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true);
-            } catch (Throwable ignored) {}
+            boolean quickClaim = Safe.get(() -> gui.plugin.cfg() == null
+                    || gui.plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true),
+                    true, "PlayerGUI.showQuickClaim");
             this.showQuickClaim = quickClaim;
             this.showGift = gui.mod(com.aegisguard.config.Modules.Id.CLAIM_BLOCKS)
                     && gui.plugin.getConfig().getBoolean("claim_blocks.gift.enabled", true);
             this.showRentals = gui.mod(com.aegisguard.config.Modules.Id.RENTALS);
-            boolean exchange = false;
-            try {
-                exchange = gui.mod(com.aegisguard.config.Modules.Id.CLAIM_BLOCKS)
-                        && gui.plugin.exchange() != null
-                        && gui.plugin.cfg() != null
-                        && gui.plugin.cfg().raw().getBoolean("claim_blocks.exchange.enabled", false);
-            } catch (Throwable ignored) {}
+            boolean exchange = Safe.get(() -> gui.mod(com.aegisguard.config.Modules.Id.CLAIM_BLOCKS)
+                    && gui.plugin.exchange() != null
+                    && gui.plugin.cfg() != null
+                    && gui.plugin.cfg().raw().getBoolean("claim_blocks.exchange.enabled", false),
+                    false, "PlayerGUI.showExchange");
             this.showExchange = exchange;
             this.showLeveling = gui.mod(com.aegisguard.config.Modules.Id.LEVELING);
             this.showAuction = gui.mod(com.aegisguard.config.Modules.Id.AUCTION);

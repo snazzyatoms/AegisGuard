@@ -1560,7 +1560,11 @@ public class AegisGuard extends JavaPlugin {
                             Vars.of("PLOT", String.valueOf(plot.getPlotId())));
                     territoryLifeService.markReminderSent(plot.getPlotId());
                 }
-                if (RentalRenewal.stillWithinTerm(plot, now)) continue;
+                // The contract is the source of truth for the end time — the
+                // plot field is only a fallback so a missed sync can never
+                // evict a renter who just paid (#115).
+                if (RentalRenewal.stillWithinTerm(plot, now)
+                        || (contract != null && contract.expiresAt() > now)) continue;
 
                 UUID renterId = plot.getCurrentRenter();
                 UUID ownerId = plot.getOwner();

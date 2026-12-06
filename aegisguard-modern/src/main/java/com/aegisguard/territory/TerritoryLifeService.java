@@ -87,7 +87,7 @@ public final class TerritoryLifeService implements Listener {
         public boolean reminderSent() { return reminderSent; }
         public boolean autoRenew() { return autoRenew; }
         public void setAutoRenew(boolean autoRenew) { this.autoRenew = autoRenew; }
-        public void extendFrom(long base) {
+        void extendFrom(long base) {
             expiresAt = Math.max(base, expiresAt) + termDays * 86_400_000L;
             reminderSent = false;
         }

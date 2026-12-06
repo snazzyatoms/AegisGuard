@@ -87,6 +87,9 @@ public final class RentalRenewal {
         List<Plot> toSave = new ArrayList<>();
         for (RentalContract contract : List.copyOf(contracts)) {
             if (contract == null || !contract.autoRenew() || contract.expiresAt() > now) continue;
+            Plot plot = byId.get(contract.plotId());
+            // Orphan contract — the plot is gone; never charge the renter (#115).
+            if (plot == null) continue;
             UUID renterId = contract.renterId();
             UUID ownerId = contract.ownerId();
             if (!ledger.has(renterId, contract.rent()) || !ledger.charge(renterId, contract.rent())) {
@@ -102,12 +105,9 @@ public final class RentalRenewal {
                         "&cAuto-renew payment failed. No time was added.", Vars.of()));
                 continue;
             }
-            Plot plot = byId.get(contract.plotId());
             apply(contract, plot, now);
-            if (plot != null) {
-                toSave.add(plot);
-                if (savePlot != null) savePlot.accept(plot);
-            }
+            toSave.add(plot);
+            if (savePlot != null) savePlot.accept(plot);
             renewed++;
             Map<String, String> days = Vars.of("DAYS", String.valueOf(contract.termDays()));
             notices.add(new Notice(renterId, "rental_auto_renewed_renter",

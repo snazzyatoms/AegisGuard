@@ -61,6 +61,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
+import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -976,6 +977,58 @@ public class ProtectionManager implements Listener {
                 && !plot.hasPermission(p.getUniqueId(), "ANIMALS", plugin)) {
             e.setCancelled(true);
             plugin.effects().playEffect("animals", "deny", p, clicked.getLocation());
+        }
+    }
+
+    /**
+     * A hooked entity is pulled toward the fisher — the only forced-movement
+     * vector that crosses a border without firing a move or teleport event.
+     * Release the hook when the caught entity sits inside a claim the fisher
+     * cannot use, or when the pull would drag a player into a claim that
+     * denies them (or out of one the fisher cannot enter).
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPlayerFish(PlayerFishEvent e) {
+        if (e.getState() != PlayerFishEvent.State.CAUGHT_ENTITY) return;
+        Entity caught = e.getCaught();
+        if (caught == null) return;
+
+        Player p = e.getPlayer();
+        if (p == null || plugin.isAdmin(p)) return;
+
+        if (caught instanceof Player target) {
+            Plot fisherPlot = plugin.store().getPlotAt(p.getLocation());
+            Plot victimPlot = plugin.store().getPlotAt(target.getLocation());
+            boolean pullIntoDenied = fisherPlot != null && !canEnterPlot(target, fisherPlot);
+            boolean pullOutOfDenied = victimPlot != null && !victimPlot.equals(fisherPlot)
+                    && !canEnterPlot(p, victimPlot);
+            if (pullIntoDenied || pullOutOfDenied) {
+                e.setCancelled(true);
+                plugin.effects().playEffect("entry", "deny", p, target.getLocation());
+            }
+            return;
+        }
+
+        if (!isProtectedAnimalTarget(caught)) return;
+        Plot plot = plugin.store().getPlotAt(caught.getLocation());
+        if (plot == null) return;
+
+        if (shouldYieldToExternalProtection(caught.getLocation(), p, HookAction.ANIMAL_INTERACT)) {
+            return;
+        }
+
+        Boolean animalsOverride = plot.resolveRoleFlagOverride(p.getUniqueId(), "animals");
+        if (animalsOverride != null) {
+            if (!animalsOverride) {
+                e.setCancelled(true);
+                plugin.effects().playEffect("animals", "deny", p, caught.getLocation());
+            }
+            return;
+        }
+        if (isProtectionActive(plot, "animals", true)
+                && !plot.hasPermission(p.getUniqueId(), "ANIMALS", plugin)) {
+            e.setCancelled(true);
+            plugin.effects().playEffect("animals", "deny", p, caught.getLocation());
         }
     }
 

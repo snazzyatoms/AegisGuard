@@ -1015,17 +1015,16 @@ public class RolesGUI implements Listener {
         if (slot == 50) { player.closeInventory(); return; }
         if (slot == 43) {
             if (!canManagePlot(player, plot)) { plugin.effects().playError(player); return; }
-            if (!plot.undoLastRoleChange()) {
+            var undoOutcome = plugin.plotMutations().undoRoleChange(player, plot);
+            if (undoOutcome == com.aegisguard.claim.PlotMutationService.Outcome.NO_CHANGE) {
                 player.sendMessage(GUIManager.color(t(player, "roles_undo_empty",
                         "&cNo recent role change to undo on this plot.")));
                 plugin.effects().playError(player);
                 return;
             }
-            plugin.store().savePlot(plot);
-            plugin.store().setDirty(true);
-            if (plugin.audit() != null) {
-                plugin.audit().record(com.aegisguard.audit.AuditCategory.ROLE_CHANGE, player,
-                        plot.getPlotName(), "Undid last role change");
+            if (undoOutcome != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                plugin.effects().playError(player);
+                return;
             }
             player.sendMessage(GUIManager.color(t(player, "roles_undo_ok",
                     "&aUndid the last role change on this plot.")));
@@ -1149,19 +1148,18 @@ public class RolesGUI implements Listener {
         if (slot == 23) {
             UUID targetId = target.getUniqueId();
             boolean locked = plot.isMemberLocked(targetId);
-            boolean changed = locked ? plot.unlockMember(targetId) : plot.lockMember(targetId);
-            if (!changed) {
+            var lockOutcome = plugin.plotMutations().setMemberLocked(player, plot, targetId,
+                    safeName(target), !locked);
+            if (lockOutcome == com.aegisguard.claim.PlotMutationService.Outcome.NO_CHANGE) {
                 player.sendMessage(GUIManager.color(t(player, "roles_lock_failed",
                         Vars.of("ACTION", locked ? "unlock" : "lock"),
                         "&cCould not {ACTION} that member.")));
                 plugin.effects().playError(player);
                 return;
             }
-            plugin.store().savePlot(plot);
-            plugin.store().setDirty(true);
-            if (plugin.audit() != null) {
-                plugin.audit().record(com.aegisguard.audit.AuditCategory.ROLE_CHANGE, player,
-                        plot.getPlotName(), (locked ? "unlock " : "lock ") + safeName(target));
+            if (lockOutcome != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                plugin.effects().playError(player);
+                return;
             }
             player.sendMessage(GUIManager.color(t(player, "roles_lock_ok",
                     Vars.of("PLAYER", safeName(target), "ACTION", locked ? "unlocked" : "locked"),
@@ -1180,7 +1178,8 @@ public class RolesGUI implements Listener {
                 return;
             }
             // v1.2.6: Safety check - prevent owner self-removal and enforce admin override
-            if (!plot.canModifyMember(player, target.getUniqueId())) {
+            if (plugin.plotMutations().removeRole(player, plot, target.getUniqueId())
+                    != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
                 if (player.getUniqueId().equals(target.getUniqueId())) {
                     plugin.msg().send(player, "role_cannot_remove_self", Vars.of());
                 } else {
@@ -1190,7 +1189,7 @@ public class RolesGUI implements Listener {
                 return;
             }
 
-            plugin.store().removePlayerRole(plot, target.getUniqueId());
+
             plugin.msg().send(player, "role_removed", Vars.of("PLAYER", safeName(target)));
             plugin.effects().playUnclaim(player);
             openRolesMenu(player, plot, 0);
@@ -1228,27 +1227,21 @@ public class RolesGUI implements Listener {
                 return;
             }
 
-            if (!plot.canAssignRole(player, newRole, plugin)) {
-                plugin.effects().playError(player);
-                plugin.msg().send(player, "role_no_permission", Vars.of());
-                return;
-            }
-
-            String existing = plot.getRole(target.getUniqueId());
-            boolean alreadyCounted = existing != null
-                    && !existing.isBlank()
-                    && !existing.equalsIgnoreCase("visitor")
-                    && !existing.equalsIgnoreCase("default")
-                    && !existing.equalsIgnoreCase("none");
-            if (!alreadyCounted && plot.isAtMemberCapacity()) {
+            var roleOutcome = plugin.plotMutations().setRole(player, plot, target.getUniqueId(), newRole);
+            if (roleOutcome == com.aegisguard.claim.PlotMutationService.Outcome.CAPACITY_FULL) {
                 plugin.effects().playError(player);
                 player.sendMessage(GUIManager.color(t(player, "roles_capacity_full",
                         Vars.of("MAX", String.valueOf(plot.getMaxMembers())),
                         "&cThis plot is at capacity (&f{MAX}&c members).")));
                 return;
             }
+            if (roleOutcome != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                plugin.effects().playError(player);
+                plugin.msg().send(player, "role_no_permission", Vars.of());
+                return;
+            }
 
-            plugin.store().addPlayerRole(plot, target.getUniqueId(), newRole);
+
             plugin.msg().send(player, "role_set_to", Vars.of("PLAYER", safeName(target), "ROLE", getRoleDisplayName(player, newRole)));
             plugin.effects().playConfirm(player);
             openRolesMenu(player, plot, 0);
@@ -1349,8 +1342,12 @@ public class RolesGUI implements Listener {
             return;
         }
         if (raw.equalsIgnoreCase("clear") || raw.equalsIgnoreCase("none") || raw.equalsIgnoreCase("reset")) {
-            plot.clearRoleNickname(prompt.targetId());
-            plugin.store().savePlot(plot);
+            if (plugin.plotMutations().clearRoleNickname(player, plot, prompt.targetId())
+                    != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                plugin.effects().playError(player);
+                openManageMenu(player, plot, target, 0);
+                return;
+            }
             player.sendMessage(GUIManager.color(t(player, "roles_nickname_cleared",
                     Vars.of("PLAYER", safeName(target)),
                     "&aCleared nickname for &f{PLAYER}&a.")));
@@ -1359,16 +1356,15 @@ public class RolesGUI implements Listener {
             return;
         }
 
-        plot.setRoleNickname(prompt.targetId(), raw);
+        var nickOutcome = plugin.plotMutations().setRoleNickname(player, plot, prompt.targetId(), raw);
         String applied = plot.getRoleNickname(prompt.targetId());
-        if (applied == null) {
+        if (nickOutcome != com.aegisguard.claim.PlotMutationService.Outcome.OK || applied == null) {
             plugin.effects().playError(player);
             player.sendMessage(GUIManager.color(t(player, "roles_nickname_invalid",
                     "&cThat nickname is empty or invalid.")));
             openManageMenu(player, plot, target, 0);
             return;
         }
-        plugin.store().savePlot(plot);
         player.sendMessage(GUIManager.color(t(player, "roles_nickname_set",
                 Vars.of("PLAYER", safeName(target), "NICK", applied),
                 "&aSet nickname for &f{PLAYER}&a to &e{NICK}&a.")));
@@ -1415,9 +1411,12 @@ public class RolesGUI implements Listener {
 
         TriState next = nextTriState(current);
 
-        try {
-            plugin.store().setRoleFlagState(plot, roleName, flagKey, next);
-        } catch (NoSuchMethodError ignored) {}
+        if (plugin.plotMutations().setRoleFlag(player, plot, target.getUniqueId(), roleName, flagKey, next)
+                != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+            plugin.effects().playError(player);
+            openRolesMenu(player, plot, 0);
+            return;
+        }
 
         plugin.effects().playToggle(player);
         openRoleFlagsMenu(player, plot, target, roleName);

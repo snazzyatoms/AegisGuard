@@ -509,44 +509,54 @@ public class PlotFlagsGUI {
                     }
                     case 19 -> {
                         if (plot.isServerZone()) {
-                            plot.setFlag("keep_health", !plugin.protection().keepsHealth(plot));
-                            plugin.store().savePlot(plot);
-                            plugin.store().setDirty(true);
-                            plugin.effects().playConfirm(player);
-                            refresh = true;
+                            if (plugin.plotMutations().setFlag(player, plot, "keep_health", !plugin.protection().keepsHealth(plot))
+                                    == com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                                plugin.effects().playConfirm(player);
+                                refresh = true;
+                            } else {
+                                plugin.effects().playError(player);
+                            }
                         }
                     }
                     case 20 -> {
                         if (plot.isServerZone()) {
-                            plot.setFlag("keep_hunger", !plugin.protection().keepsHunger(plot));
-                            plugin.store().savePlot(plot);
-                            plugin.store().setDirty(true);
-                            plugin.effects().playConfirm(player);
-                            refresh = true;
+                            if (plugin.plotMutations().setFlag(player, plot, "keep_hunger", !plugin.protection().keepsHunger(plot))
+                                    == com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                                plugin.effects().playConfirm(player);
+                                refresh = true;
+                            } else {
+                                plugin.effects().playError(player);
+                            }
                         }
                     }
                     case 21 -> {
                         if (plot.isServerZone()) {
-                            plot.setFlag("keep_xp", !plugin.protection().keepsXp(plot));
-                            plugin.store().savePlot(plot);
-                            plugin.store().setDirty(true);
-                            plugin.effects().playConfirm(player);
-                            refresh = true;
+                            if (plugin.plotMutations().setFlag(player, plot, "keep_xp", !plugin.protection().keepsXp(plot))
+                                    == com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                                plugin.effects().playConfirm(player);
+                                refresh = true;
+                            } else {
+                                plugin.effects().playError(player);
+                            }
                         }
                     }
                     case 22 -> {
                         if (plot.isServerZone()) {
-                            plot.setFlag("keep_inventory", !plugin.protection().keepsInventory(plot));
-                            plugin.store().savePlot(plot);
-                            plugin.store().setDirty(true);
-                            plugin.effects().playConfirm(player);
-                            refresh = true;
+                            if (plugin.plotMutations().setFlag(player, plot, "keep_inventory", !plugin.protection().keepsInventory(plot))
+                                    == com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                                plugin.effects().playConfirm(player);
+                                refresh = true;
+                            } else {
+                                plugin.effects().playError(player);
+                            }
                         }
                     }
                     case 23 -> {
-                        plot.setFlag("hearth", !plot.getFlag("hearth", false));
-                        plugin.store().savePlot(plot);
-                        plugin.store().setDirty(true);
+                        if (plugin.plotMutations().setFlag(player, plot, "hearth", !plot.getFlag("hearth", false))
+                                != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                            plugin.effects().playError(player);
+                            break;
+                        }
                         plugin.effects().playConfirm(player);
                         for (org.bukkit.entity.Player online : org.bukkit.Bukkit.getOnlinePlayers()) {
                             if (online == null) continue;
@@ -642,9 +652,11 @@ public class PlotFlagsGUI {
             return;
         }
         if (rawSlot == 13) {
-            preset.apply(plot);
-            plugin.store().savePlot(plot);
-            plugin.store().setDirty(true);
+            if (plugin.plotMutations().applyPreset(player, plot, preset)
+                    != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+                plugin.effects().playError(player);
+                return;
+            }
             plugin.effects().playConfirm(player);
             plugin.msg().send(player, "protection_preset_applied",
                     Vars.of("PRESET", preset.fallbackLabel()));
@@ -654,10 +666,12 @@ public class PlotFlagsGUI {
 
     private void toggleFlag(Player p, Plot plot, String flag) {
         boolean currentlyOn = plugin.protection().isFlagEnabled(plot, flag);
-        plot.setFlag(flag, !currentlyOn);
-        plugin.store().savePlot(plot);
-        plugin.store().setDirty(true);
-        plugin.effects().playConfirm(p);
+        if (plugin.plotMutations().setFlag(p, plot, flag, !currentlyOn)
+                == com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+            plugin.effects().playConfirm(p);
+        } else {
+            plugin.effects().playError(p);
+        }
     }
 
     private void togglePaid(Player p, Plot plot, String flag, double cost) {
@@ -672,10 +686,12 @@ public class PlotFlagsGUI {
             }
         }
 
-        plot.setFlag(flag, !enabled);
-        plugin.store().savePlot(plot);
-        plugin.store().setDirty(true);
-        plugin.effects().playConfirm(p);
+        if (plugin.plotMutations().setFlag(p, plot, flag, !enabled)
+                == com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+            plugin.effects().playConfirm(p);
+        } else {
+            plugin.effects().playError(p);
+        }
     }
 
     private void addProtectionFlagButton(Player p, Inventory inv, Plot plot, int slot,

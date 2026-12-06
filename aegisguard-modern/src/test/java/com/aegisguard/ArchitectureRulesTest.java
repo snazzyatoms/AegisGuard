@@ -400,6 +400,53 @@ class ArchitectureRulesTest {
     }
 
     /**
+     * #133 — flag/role mutations route through {@code PlotMutationService}.
+     * GUIs that have been converted must not persist or mutate plot
+     * flags/roles directly. Add each GUI here as it converts.
+     */
+    private static final Set<String> MUTATION_SERVICE_GUIS = Set.of(
+            "com.aegisguard.gui.PlotFlagsGUI",
+            "com.aegisguard.gui.RolesGUI"
+    );
+
+    private static final Set<String> PLOT_MUTATION_METHODS = Set.of(
+            "setFlag", "setRole", "undoLastRoleChange", "setMemberLocked",
+            "setRoleNickname", "setRoleFlagState"
+    );
+
+    @Test
+    void convertedGuisRouteMutationsThroughTheService() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are mutation-service GUIs") {
+            @Override
+            public boolean test(JavaClass input) {
+                String name = input.getName();
+                int nested = name.indexOf('$');
+                return MUTATION_SERVICE_GUIS.contains(name)
+                        || (nested > 0 && MUTATION_SERVICE_GUIS.contains(name.substring(0, nested)));
+            }
+        }).should(new ArchCondition<>("not persist or mutate plot flags/roles directly") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    String owner = call.getTargetOwner().getName();
+                    String name = call.getName();
+                    boolean storeMutation = "com.aegisguard.data.IDataStore".equals(owner)
+                            && ("savePlot".equals(name) || "setDirty".equals(name)
+                            || "addPlayerRole".equals(name) || "removePlayerRole".equals(name)
+                            || "setRoleFlagState".equals(name));
+                    boolean plotMutation = "com.aegisguard.data.Plot".equals(owner)
+                            && PLOT_MUTATION_METHODS.contains(name);
+                    if (storeMutation || plotMutation) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                owner + "." + name + " — route through PlotMutationService"));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
+    /**
      * #132 — GUI code must not swallow {@code Throwable}/{@code Exception}
      * catch-alls; best-effort work routes through {@code util.Safe} so failures
      * log once per context and Errors still propagate.

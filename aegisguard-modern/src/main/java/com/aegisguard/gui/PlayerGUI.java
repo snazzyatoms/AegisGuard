@@ -768,8 +768,8 @@ public class PlayerGUI {
     }
 
     private boolean handleQuickClaimClick(Player player) {
-        boolean enabled = Safe.get(() -> plugin.cfg() != null
-                && plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true),
+        boolean enabled = Safe.get(() -> plugin.cfg() == null
+                || plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true),
                 true, "PlayerGUI.quickClaimEnabled");
         int radius = Safe.get(() -> plugin.cfg() != null
                 ? plugin.cfg().raw().getInt("claims.quick_claim.default_radius", 5) : 5,

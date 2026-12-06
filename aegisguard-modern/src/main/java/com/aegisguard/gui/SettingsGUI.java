@@ -614,8 +614,8 @@ public class SettingsGUI {
     }
 
     private boolean getCategoryEnabled(Player player, String category) {
-        return Safe.get(() -> plugin.getNotificationManager() != null
-                && plugin.getNotificationManager().allowsCategory(player.getUniqueId(), category),
+        return Safe.get(() -> plugin.getNotificationManager() == null
+                || plugin.getNotificationManager().allowsCategory(player.getUniqueId(), category),
                 true, "SettingsGUI.getCategoryEnabled");
     }
 

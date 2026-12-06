@@ -5170,3 +5170,111 @@ plot_backups_locked_lore:
 market_stall_listing_changed: '&cCette offre a changé avant votre confirmation. Vérifiez la nouvelle offre et réessayez.'
 rent_confirm_price_changed: '&cLes conditions de la location ont changé avant votre confirmation. Vérifiez la nouvelle offre et réessayez.'
 guest_pass_no_grant_permission: '&cVotre rôle ne peut pas accorder de pass invité.'
+
+# --- referenced lang keys added for issue #162 ---
+moderation_title: '&8Modération de Parcelle'
+moderation_target_lore:
+- '&7En ligne sur cette parcelle.'
+- '&eClic gauche : expulser'
+- '&cClic droit : bannir'
+moderation_banned_lore:
+- '&7Banni de cette parcelle.'
+- '&aClique pour débannir'
+moderation_guide_lore:
+- '&7Sélectionne un joueur de la parcelle pour expulser ou bannir.'
+- '&7Les joueurs bannis apparaissent en bas.'
+my_tenants_title: '&6Mes Locataires'
+my_tenants_empty_lore:
+- '&7Tes parcelles et zones n’ont aucun locataire actif.'
+my_tenants_plot_lore:
+- '&7Locataire de la parcelle entière : &f{TENANT}'
+- '&eClic : voir le statut'
+- '&cShift-clic droit : annuler le contrat'
+my_tenants_zone_lore:
+- '&7Parcelle : &f{PLOT}'
+- '&7Locataire : &f{TENANT}'
+- '&eClic : ouvrir les contrôles locataire'
+group_plots_title: '&6Parcelles de Groupe'
+group_plots_none_lore:
+- '&7Crée un groupe avec &f/ag group create <nom>&7.'
+- '&7Tu peux accepter une invitation ci-dessous.'
+group_plots_info_lore:
+- '&7Membres : &f{COUNT}'
+- '&7Chef : &f{LEADER}'
+group_plots_member_lore:
+- '&7Membre du groupe.'
+group_plots_linked_lore:
+- '&7{LINKED}'
+group_plots_leave_lore:
+- '&7Quitter ce groupe.'
+group_plots_invite_lore:
+- '&eClique pour accepter l’invitation.'
+cosmetics_gui_title: '&d✦ Cosmétiques de Parcelle ✦'
+add_trusted_title: '&8Ajouter un Joueur de Confiance'
+add_trusted_lore:
+- '&7Invite un joueur proche dans ce domaine.'
+remove_trusted_lore:
+- '&7Révoquer tous les accès.'
+trusted_plot_selector_title: '&8Sélectionner une Parcelle'
+stewardship_title: '&6Intendance'
+stewardship_button_lore:
+- '&7Copropriétaires, héritier, transfert,'
+- '&7et succession pour ce claim.'
+ledger_applies_1: '&8Ce budget s’applique à toutes les parcelles'
+ledger_applies_2: '&8de &f{OWNER}&8.'
+ledger_disabled_1: '&8Les blocs de claim sont désactivés.'
+ledger_disabled_2: '&7Demande à un admin d’activer :'
+ledger_disabled_3: '&fclaim_blocks.enabled: &atrue'
+plot_status_label_keep_health: 'Conserver la vie'
+plot_status_label_keep_hunger: 'Conserver la faim'
+plot_status_label_keep_inventory: 'Conserver l’inventaire'
+plot_status_label_keep_xp: 'Conserver l’XP'
+market_listing_name: '{TYPE} : &e{PRICE}'
+market_lore_owner: '&7Propriétaire : &f{OWNER}'
+market_lore_world: '&7Monde : &f{WORLD}'
+market_lore_size: '&7Taille : &e{SIZE}'
+market_lore_note: '&7Note : &f{NOTE}'
+market_item_lore:
+- '&eClic Gauche : &7Aperçu de la parcelle'
+- '&aClic Droit : &7Acheter'
+quick_claim_button_lore:
+- '&7Réclame un carré de taille standard'
+- '&7autour de ta position.'
+- ' '
+- '&eClique pour réclamer.'
+admin_reload_lore:
+- '&7Recharge les configs et les packs de langue.'
+role_permissions_lore:
+- '&7Rôle : &f{ROLE}'
+- ' '
+- '&7Ajuste ce que ce rôle peut faire'
+- '&7dans ce domaine.'
+- ' '
+- '&eClique pour ouvrir les flags du rôle'
+role_flags_legend_lore:
+- '&aAutoriser &7= Le rôle peut contourner cette règle.'
+- '&cRefuser &7= Le rôle est toujours bloqué.'
+- '&7Hériter &7= Suit la logique normale du claim.'
+role_flags_item_lore:
+- '&7Hériter : suit les règles normales de parcelle/monde.'
+- '&7Autoriser : ce rôle peut contourner cette restriction.'
+- '&7Refuser : ce rôle est toujours bloqué.'
+- ' '
+- '&eClique pour changer'
+visit_help_lore:
+- '&7Parcours Spawn, hubs, villes et parcelles de confiance.'
+- '&7Favoris et Récents gardent les destinations utiles.'
+- '&7Les destinations indisponibles affichent un état vide clair.'
+arena_queue_any_lore:
+- '&7Rejoins la file d’arène qui se remplit'
+- '&7en premier. Les groupes font la queue ensemble.'
+arena_queue_lore:
+- '&7Attends que d’autres joueurs fassent la queue'
+- '&7et courez cette arène ensemble.'
+close_lore:
+- '&7Fermer ce menu.'
+guest_pass_add_by_name_lore:
+- '&7Émets un pass pour un joueur en ligne'
+- '&7ou déjà vu.'
+- ' '
+- '&eClique, puis tape son nom dans le chat.'

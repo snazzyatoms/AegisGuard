@@ -37,7 +37,8 @@ public class GroupPlotsGUI {
                     trList(player, "group_plots_none_lore", List.of("&7Create a group with &f/ag group create <name>&7.", "&7You can accept an invitation below."))));
         } else {
             inv.setItem(4, GUIManager.createItem(Material.NAME_TAG, "&6" + group.getName(),
-                    trList(player, "group_plots_info_lore", List.of("&7Members: &f" + group.size(), "&7Leader: &f" + plugin.groups().getMemberName(group.getLeader())))));
+                    trList(player, "group_plots_info_lore", List.of("&7Members: &f{COUNT}", "&7Leader: &f{LEADER}"),
+                            Vars.of("COUNT", String.valueOf(group.size()), "LEADER", plugin.groups().getMemberName(group.getLeader())))));
             int slot = 9;
             for (UUID member : group.getMemberIds()) {
                 if (slot >= 36) break;
@@ -49,7 +50,7 @@ public class GroupPlotsGUI {
                     ? tr(player, "group_plots_none_linked", "None")
                     : plotName(linked);
             inv.setItem(40, GUIManager.createItem(Material.GRASS_BLOCK, tr(player, "group_plots_linked_name", "&aLinked Plot"),
-                    trList(player, "group_plots_linked_lore", List.of("&7" + linkedLabel))));
+                    trList(player, "group_plots_linked_lore", List.of("&7{LINKED}"), Vars.of("LINKED", linkedLabel))));
             if (!group.getLeader().equals(player.getUniqueId())) inv.setItem(45, GUIManager.createItem(Material.OAK_DOOR,
                     tr(player, "group_plots_leave_name", "&cLeave Group"), trList(player, "group_plots_leave_lore", List.of("&7Leave this group."))));
         }
@@ -96,4 +97,5 @@ public class GroupPlotsGUI {
         return plugin.gui().tr(p, k, f, ph);
     }
     private List<String> trList(Player p, String k, List<String> f) { return plugin.gui().trList(p, k, f); }
+    private List<String> trList(Player p, String k, List<String> f, java.util.Map<String, String> v) { return plugin.gui().trList(p, k, f, v); }
 }

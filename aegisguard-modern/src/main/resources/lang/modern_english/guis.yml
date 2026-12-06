@@ -5164,3 +5164,111 @@ plot_backups_locked_lore:
 market_stall_listing_changed: '&cThat listing changed before you confirmed. Review the new offer and try again.'
 rent_confirm_price_changed: '&cThe listing terms changed before you confirmed. Review the new offer and try again.'
 guest_pass_no_grant_permission: '&cYour role cannot grant guest passes.'
+
+# --- referenced lang keys added for issue #162 ---
+moderation_title: '&8Plot Moderation'
+moderation_target_lore:
+- '&7Online in this plot.'
+- '&eLeft-click: kick'
+- '&cRight-click: ban'
+moderation_banned_lore:
+- '&7Banned from this plot.'
+- '&aClick to unban'
+moderation_guide_lore:
+- '&7Select a player in the plot to kick or ban.'
+- '&7Banned players appear on the lower row.'
+my_tenants_title: '&6My Tenants'
+my_tenants_empty_lore:
+- '&7Your plots and zones have no active tenants.'
+my_tenants_plot_lore:
+- '&7Full-plot tenant: &f{TENANT}'
+- '&eClick: view status'
+- '&cShift-right: cancel contract'
+my_tenants_zone_lore:
+- '&7Plot: &f{PLOT}'
+- '&7Tenant: &f{TENANT}'
+- '&eClick: open tenant controls'
+group_plots_title: '&6Group Plots'
+group_plots_none_lore:
+- '&7Create a group with &f/ag group create <name>&7.'
+- '&7You can accept an invitation below.'
+group_plots_info_lore:
+- '&7Members: &f{COUNT}'
+- '&7Leader: &f{LEADER}'
+group_plots_member_lore:
+- '&7Group member.'
+group_plots_linked_lore:
+- '&7{LINKED}'
+group_plots_leave_lore:
+- '&7Leave this group.'
+group_plots_invite_lore:
+- '&eClick to accept invitation.'
+cosmetics_gui_title: '&d✦ Plot Cosmetics ✦'
+add_trusted_title: '&8Add Trusted Player'
+add_trusted_lore:
+- '&7Invite a nearby player to this dominion.'
+remove_trusted_lore:
+- '&7Revoke all access.'
+trusted_plot_selector_title: '&8Select Plot'
+stewardship_title: '&6Stewardship'
+stewardship_button_lore:
+- '&7Co-owners, heir, transfer,'
+- '&7and succession for this claim.'
+ledger_applies_1: '&8This budget applies to all plots'
+ledger_applies_2: '&8owned by &f{OWNER}&8.'
+ledger_disabled_1: '&8Claim blocks are disabled.'
+ledger_disabled_2: '&7Ask an admin to enable:'
+ledger_disabled_3: '&fclaim_blocks.enabled: &atrue'
+plot_status_label_keep_health: 'Keep health'
+plot_status_label_keep_hunger: 'Keep hunger'
+plot_status_label_keep_inventory: 'Keep inventory'
+plot_status_label_keep_xp: 'Keep XP'
+market_listing_name: '{TYPE}: &e{PRICE}'
+market_lore_owner: '&7Owner: &f{OWNER}'
+market_lore_world: '&7World: &f{WORLD}'
+market_lore_size: '&7Size: &e{SIZE}'
+market_lore_note: '&7Note: &f{NOTE}'
+market_item_lore:
+- '&eLeft Click: &7Preview claim'
+- '&aRight Click: &7Purchase'
+quick_claim_button_lore:
+- '&7Claim a default-size square'
+- '&7around where you are standing.'
+- ' '
+- '&eClick to claim now.'
+admin_reload_lore:
+- '&7Reload configs + language packs.'
+role_permissions_lore:
+- '&7Role: &f{ROLE}'
+- ' '
+- '&7Adjust what this role may do'
+- '&7inside this dominion.'
+- ' '
+- '&eClick to open role flags'
+role_flags_legend_lore:
+- '&aAllow &7= Role may bypass this rule.'
+- '&cDeny  &7= Role is always blocked.'
+- '&7Inherit &7= Follow normal claim logic.'
+role_flags_item_lore:
+- '&7Inherit: Follow normal plot/world rules.'
+- '&7Allow: This role may bypass this restriction.'
+- '&7Deny: This role is always blocked.'
+- ' '
+- '&eClick to cycle'
+visit_help_lore:
+- '&7Browse Spawn, hubs, towns, and trusted plots.'
+- '&7Favorites and Recent keep useful destinations close.'
+- '&7Unavailable destinations show a clear empty state.'
+arena_queue_any_lore:
+- '&7Join whichever arena queue fills'
+- '&7first. Parties queue together.'
+arena_queue_lore:
+- '&7Wait for other players to queue'
+- '&7and run this arena together.'
+close_lore:
+- '&7Close this menu.'
+guest_pass_add_by_name_lore:
+- '&7Issue a pass to an online or'
+- '&7previously seen player.'
+- ' '
+- '&eClick, then type their name in chat.'

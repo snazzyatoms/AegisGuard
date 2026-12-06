@@ -5168,3 +5168,111 @@ plot_backups_locked_lore:
 market_stall_listing_changed: '&cTa oferta zmieniła się przed twoim potwierdzeniem. Sprawdź nową ofertę i spróbuj ponownie.'
 rent_confirm_price_changed: '&cWarunki najmu zmieniły się przed twoim potwierdzeniem. Sprawdź nową ofertę i spróbuj ponownie.'
 guest_pass_no_grant_permission: '&cTwoja rola nie może przyznawać przepustek gościa.'
+
+# --- referenced lang keys added for issue #162 ---
+moderation_title: '&8Moderacja Działki'
+moderation_target_lore:
+- '&7Online na tej działce.'
+- '&eLewy klik: wyrzuć'
+- '&cPrawy klik: zbanuj'
+moderation_banned_lore:
+- '&7Zbanowany na tej działce.'
+- '&aKliknij aby odbanować'
+moderation_guide_lore:
+- '&7Wybierz gracza na działce aby wyrzucić lub zbanować.'
+- '&7Zbanowani gracze pojawiają się w dolnym rzędzie.'
+my_tenants_title: '&6Moi Najemcy'
+my_tenants_empty_lore:
+- '&7Twoje działki i strefy nie mają aktywnych najemców.'
+my_tenants_plot_lore:
+- '&7Najemca całej działki: &f{TENANT}'
+- '&eKliknij: zobacz status'
+- '&cShift-prawy klik: anuluj kontrakt'
+my_tenants_zone_lore:
+- '&7Działka: &f{PLOT}'
+- '&7Najemca: &f{TENANT}'
+- '&eKliknij: otwórz kontrole najemcy'
+group_plots_title: '&6Działki Grupy'
+group_plots_none_lore:
+- '&7Stwórz grupę przez &f/ag group create <nazwa>&7.'
+- '&7Możesz przyjąć zaproszenie poniżej.'
+group_plots_info_lore:
+- '&7Członkowie: &f{COUNT}'
+- '&7Lider: &f{LEADER}'
+group_plots_member_lore:
+- '&7Członek grupy.'
+group_plots_linked_lore:
+- '&7{LINKED}'
+group_plots_leave_lore:
+- '&7Opuść tę grupę.'
+group_plots_invite_lore:
+- '&eKliknij aby przyjąć zaproszenie.'
+cosmetics_gui_title: '&d✦ Kosmetyki Działki ✦'
+add_trusted_title: '&8Dodaj Zaufanego Gracza'
+add_trusted_lore:
+- '&7Zaproś pobliskiego gracza do tego dominium.'
+remove_trusted_lore:
+- '&7Odbierz cały dostęp.'
+trusted_plot_selector_title: '&8Wybierz Działkę'
+stewardship_title: '&6Zarządzanie'
+stewardship_button_lore:
+- '&7Współwłaściciele, spadkobierca, transfer,'
+- '&7i sukcesja dla tego claimu.'
+ledger_applies_1: '&8Ten budżet dotyczy wszystkich działek'
+ledger_applies_2: '&8należących do &f{OWNER}&8.'
+ledger_disabled_1: '&8Bloki claim są wyłączone.'
+ledger_disabled_2: '&7Poproś admina o włączenie:'
+ledger_disabled_3: '&fclaim_blocks.enabled: &atrue'
+plot_status_label_keep_health: 'Zachowaj życie'
+plot_status_label_keep_hunger: 'Zachowaj głód'
+plot_status_label_keep_inventory: 'Zachowaj ekwipunek'
+plot_status_label_keep_xp: 'Zachowaj XP'
+market_listing_name: '{TYPE}: &e{PRICE}'
+market_lore_owner: '&7Właściciel: &f{OWNER}'
+market_lore_world: '&7Świat: &f{WORLD}'
+market_lore_size: '&7Rozmiar: &e{SIZE}'
+market_lore_note: '&7Notatka: &f{NOTE}'
+market_item_lore:
+- '&eLewy Klik: &7Podgląd działki'
+- '&aPrawy Klik: &7Kup'
+quick_claim_button_lore:
+- '&7Zajmij kwadrat domyślnego rozmiaru'
+- '&7wokół miejsca, w którym stoisz.'
+- ' '
+- '&eKliknij aby zająć teraz.'
+admin_reload_lore:
+- '&7Przeładowuje konfiguracje i paczki językowe.'
+role_permissions_lore:
+- '&7Rola: &f{ROLE}'
+- ' '
+- '&7Dostosuj, co ta rola może robić'
+- '&7w tym dominium.'
+- ' '
+- '&eKliknij aby otworzyć flagi roli'
+role_flags_legend_lore:
+- '&aZezwól &7= Rola może ominąć tę regułę.'
+- '&cZablokuj &7= Rola jest zawsze blokowana.'
+- '&7Dziedzicz &7= Normalna logika claimu.'
+role_flags_item_lore:
+- '&7Dziedzicz: normalne zasady działki/świata.'
+- '&7Zezwól: ta rola może ominąć to ograniczenie.'
+- '&7Zablokuj: ta rola jest zawsze blokowana.'
+- ' '
+- '&eKliknij aby zmienić'
+visit_help_lore:
+- '&7Przeglądaj Spawn, huby, miasta i zaufane działki.'
+- '&7Ulubione i Ostatnie trzymają przydatne cele pod ręką.'
+- '&7Niedostępne cele pokazują czytelny pusty stan.'
+arena_queue_any_lore:
+- '&7Dołącz do kolejki areny, która zapełni się'
+- '&7pierwsza. Grupy czekają razem.'
+arena_queue_lore:
+- '&7Poczekaj, aż inni gracze dołączą do kolejki'
+- '&7i przebiegnijcie tę arenę razem.'
+close_lore:
+- '&7Zamknij to menu.'
+guest_pass_add_by_name_lore:
+- '&7Wydaj przepustkę graczowi online'
+- '&7lub wcześniej widzianemu.'
+- ' '
+- '&eKliknij, potem wpisz jego nazwę na czacie.'

@@ -7,6 +7,7 @@ import com.aegisguard.util.EffectUtil;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Animals;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerFishEvent;
@@ -121,6 +122,40 @@ class FishingHookProtectionTest {
         protection.onPlayerFish(e);
 
         verify(e).setCancelled(true);
+    }
+
+    @Test
+    void hookedArmorStandInsideClaimWithoutRightsIsReleased() {
+        Plot plot = insidePlot(null, false);
+        when(plot.getFlag("decor", true)).thenReturn(true);
+        ArmorStand stand = mock(ArmorStand.class);
+        when(stand.getType()).thenReturn(EntityType.ARMOR_STAND);
+        Location loc = location(5, 64, 5);
+        when(stand.getLocation()).thenReturn(loc);
+        when(store.getPlotAt(loc)).thenReturn(plot);
+        PlayerFishEvent e = hookEvent(stand);
+
+        protection.onPlayerFish(e);
+
+        verify(e).setCancelled(true);
+    }
+
+    @Test
+    void hookedArmorStandWithDecorTrustStillPulls() {
+        Plot plot = insidePlot(null, false);
+        when(plot.getFlag("decor", true)).thenReturn(true);
+        when(plot.canInteractAt(any(Player.class), any(Location.class), any(), anyString()))
+                .thenReturn(true);
+        ArmorStand stand = mock(ArmorStand.class);
+        when(stand.getType()).thenReturn(EntityType.ARMOR_STAND);
+        Location loc = location(5, 64, 5);
+        when(stand.getLocation()).thenReturn(loc);
+        when(store.getPlotAt(loc)).thenReturn(plot);
+        PlayerFishEvent e = hookEvent(stand);
+
+        protection.onPlayerFish(e);
+
+        verify(e, never()).setCancelled(anyBoolean());
     }
 
     @Test

@@ -994,7 +994,7 @@ public class ProtectionManager implements Listener {
         if (caught == null) return;
 
         Player p = e.getPlayer();
-        if (p == null || plugin.isAdmin(p)) return;
+        if (p == null || plugin.isAdmin(p) || plugin.isBypassing(p)) return;
 
         if (caught instanceof Player target) {
             Plot fisherPlot = plugin.store().getPlotAt(p.getLocation());
@@ -1009,9 +1009,25 @@ public class ProtectionManager implements Listener {
             return;
         }
 
-        if (!isProtectedAnimalTarget(caught)) return;
         Plot plot = plugin.store().getPlotAt(caught.getLocation());
         if (plot == null) return;
+
+        if (ProtectedEntities.classify(caught.getType()) == ProtectedEntities.Category.ARMOR_STAND) {
+            if (shouldYieldToExternalProtection(caught.getLocation(), p, HookAction.BLOCK_BREAK)) {
+                return;
+            }
+            boolean denied = isFlagEnabled(plot, "decor")
+                    ? !plot.canInteractAt(p, caught.getLocation(), plugin, "INTERACT")
+                            && !plot.canBuildAt(p, caught.getLocation(), plugin, "BLOCK_BREAK")
+                    : !plot.canBuildAt(p, caught.getLocation(), plugin, "BLOCK_BREAK");
+            if (denied) {
+                e.setCancelled(true);
+                plugin.effects().playEffect("decor", "deny", p, caught.getLocation());
+            }
+            return;
+        }
+
+        if (!isProtectedAnimalTarget(caught)) return;
 
         if (shouldYieldToExternalProtection(caught.getLocation(), p, HookAction.ANIMAL_INTERACT)) {
             return;

@@ -70,19 +70,17 @@ public final class ArenaService {
     private final Map<UUID, UUID> playerToRun = new ConcurrentHashMap<>();
     private final Map<UUID, ArenaParty> parties = new ConcurrentHashMap<>();
     private final Map<UUID, ArenaPendingRecovery> pendingRecoveries = new ConcurrentHashMap<>();
-    private final ArenaRewardLedger rewardLedger = new ArenaRewardLedger();
+    private final ArenaRewardService rewardService;
     private final ArenaLeaderboard leaderboard = new ArenaLeaderboard();
     private final Set<UUID> teleportAllow = ConcurrentHashMap.newKeySet();
 
     private final File arenasFile;
     private final File runsFile;
     private final File statsFile;
-    private final File rewardsFile;
     private final File pendingFile;
 
     private volatile boolean dirty;
     private volatile boolean dirtyStats;
-    private volatile boolean dirtyRewards;
     private volatile boolean dirtyPending;
     /** Folia without required schedulers → effective module off. */
     private volatile boolean schedulerCapabilityBlocked;
@@ -105,8 +103,34 @@ public final class ArenaService {
         this.arenasFile = new File(plugin.getDataFolder(), "arenas.yml");
         this.runsFile = new File(plugin.getDataFolder(), "arena-runs.yml");
         this.statsFile = new File(plugin.getDataFolder(), "arena-stats.yml");
-        this.rewardsFile = new File(plugin.getDataFolder(), "arena-rewards.yml");
         this.pendingFile = new File(plugin.getDataFolder(), "arena-pending-recovery.yml");
+        this.rewardService = new ArenaRewardService(
+                new File(plugin.getDataFolder(), "arena-rewards.yml"),
+                persistenceQueue,
+                scheduler::runForEntity,
+                Bukkit::getPlayer,
+                (p, amount) -> plugin.eco() != null
+                        && plugin.eco().depositChecked(p, amount, CurrencyType.VAULT),
+                (p, blocks) -> {
+                    if (plugin.getClaimBlockManager() != null) {
+                        plugin.getClaimBlockManager().addEarned(p.getUniqueId(), blocks);
+                    }
+                },
+                new ArenaRewardService.ConfigView() {
+                    @Override public boolean getBoolean(String key, boolean def) {
+                        return plugin.getConfig().getBoolean(key, def);
+                    }
+                    @Override public double getDouble(String key, double def) {
+                        return plugin.getConfig().getDouble(key, def);
+                    }
+                },
+                new ArenaRewardService.FailureSink() {
+                    @Override public String fail(String key) { return failKey(key); }
+                    @Override public String fail(String key, String k1, String v1) {
+                        return failKey(key, k1, v1);
+                    }
+                },
+                plugin.getLogger());
         probeSchedulerCapabilities();
     }
 
@@ -119,7 +143,7 @@ public final class ArenaService {
     public ArenaInventoryService inventory() { return inventoryService; }
     public ArenaPersistenceQueue persistence() { return persistenceQueue; }
     public ArenaScheduler scheduler() { return scheduler; }
-    public ArenaRewardLedger rewards() { return rewardLedger; }
+    public ArenaRewardLedger rewards() { return rewardService.ledger(); }
     public ArenaLeaderboard leaderboard() { return leaderboard; }
     public ArenaRarityGate rarityGate() { return rarityGate; }
 
@@ -251,31 +275,29 @@ public final class ArenaService {
     public synchronized void load() {
         loadDefinitions();
         loadLeaderboard();
-        loadRewards();
+        rewardService.load();
         loadPendingRecoveries();
         loadActiveRunsJournal();
         pruneStaleStorage();
         ensureStoragePruneTicker();
         dirty = false;
         dirtyStats = false;
-        dirtyRewards = false;
         dirtyPending = false;
     }
 
     public synchronized void save() {
         saveDefinitions();
         saveLeaderboard();
-        saveRewards();
+        rewardService.save();
         savePendingRecoveries();
         saveActiveRunsJournal();
         dirty = false;
         dirtyStats = false;
-        dirtyRewards = false;
         dirtyPending = false;
     }
 
     public boolean isDirty() {
-        return dirty || dirtyStats || dirtyRewards || dirtyPending;
+        return dirty || dirtyStats || rewardService.isDirty() || dirtyPending;
     }
 
     public void markDirty() { dirty = true; }
@@ -428,38 +450,6 @@ public final class ArenaService {
             persistenceQueue.saveYamlAtomic(statsFile, out, null);
         } catch (Exception e) {
             plugin.getLogger().log(Level.WARNING, "[Arena] Failed to save arena-stats.yml", e);
-        }
-    }
-
-    private void loadRewards() {
-        if (!rewardsFile.exists()) return;
-        try {
-            FileConfiguration data = YamlConfiguration.loadConfiguration(rewardsFile);
-            ConfigurationSection root = data.getConfigurationSection("entries");
-            if (root == null) return;
-            for (String id : root.getKeys(false)) {
-                ConfigurationSection sec = root.getConfigurationSection(id);
-                ArenaRewardEntry entry = ArenaRewardEntry.readFrom(sec);
-                if (entry == null) continue;
-                rewardLedger.put(entry);
-            }
-            rewardLedger.sanitizeAfterLoad();
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to load arena-rewards.yml", e);
-        }
-    }
-
-    private void saveRewards() {
-        try {
-            YamlConfiguration out = new YamlConfiguration();
-            for (ArenaRewardEntry e : rewardLedger.all()) {
-                String base = "entries." + e.getEntryId().replace(':', '_');
-                ConfigurationSection sec = out.createSection(base);
-                e.writeTo(sec);
-            }
-            persistenceQueue.saveYamlAtomic(rewardsFile, out, null);
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Failed to save arena-rewards.yml", e);
         }
     }
 
@@ -1902,7 +1892,7 @@ public final class ArenaService {
         if ((end == ArenaEndReason.CLEAR || end == ArenaEndReason.WIPE)
                 && def != null
                 && run.getDeepestWave() >= def.getMinWaveForPayout()) {
-            issueRewards(run, def, end);
+            rewardService.issue(run, def, end);
         }
 
         // Folia: wait briefly for entity restore tasks without holding locks (poll off region work).
@@ -1921,11 +1911,11 @@ public final class ArenaService {
         activeRuns.remove(run.getRunId());
         dirty = true;
         dirtyStats = true;
-        dirtyRewards = true;
+        rewardService.markDirty();
         flushJournalAsync();
         persistenceQueue.enqueue(() -> {
             saveLeaderboard();
-            saveRewards();
+            rewardService.save();
             savePendingRecoveries();
             saveActiveRunsJournal();
         });
@@ -2085,8 +2075,8 @@ public final class ArenaService {
         sb.append("defaultMaxRunsPerArena=").append(defaultMaxActiveRunsPerArena()).append('\n');
         sb.append("parties=").append(parties.size()).append('\n');
         sb.append("pendingRecoveries=").append(pendingRecoveries.size()).append('\n');
-        sb.append("rewardEntries=").append(rewardLedger.all().size()).append('\n');
-        sb.append("needsReview=").append(rewardLedger.needsReview().size()).append('\n');
+        sb.append("rewardEntries=").append(rewardService.ledger().all().size()).append('\n');
+        sb.append("needsReview=").append(rewardService.ledger().needsReview().size()).append('\n');
         for (ArenaRun run : activeRuns.values()) {
             sb.append(" run ").append(run.getRunId()).append(" arena=").append(run.getArenaId())
                     .append(" state=").append(run.getState())
@@ -2108,126 +2098,16 @@ public final class ArenaService {
     }
 
     public List<ArenaRewardEntry> rewardsReview() {
-        return rewardLedger.needsReview();
+        return rewardService.review();
     }
 
     public String rewardsResolve(String entryId, boolean commit) {
-        ArenaRewardEntry entry = rewardLedger.get(entryId);
-        if (entry == null) {
-            // try underscore form
-            for (ArenaRewardEntry e : rewardLedger.all()) {
-                if (e.getEntryId().replace(':', '_').equals(entryId) || e.getEntryId().equals(entryId)) {
-                    entry = e;
-                    break;
-                }
-            }
-        }
-        if (entry == null) return fail("arena_unknown_reward_entry");
-        if (commit) {
-            if (!entry.hasRecordedAmounts()) {
-                return fail("arena_reward_no_amounts");
-            }
-            if (!rewardLedger.beginProcessing(entry)) {
-                return fail("arena_reward_bad_status", "STATUS",
-                        entry.getStatus() == null ? "" : entry.getStatus().name());
-            }
-            Player online = Bukkit.getPlayer(entry.getPlayerId());
-            if (online == null || !online.isOnline()) {
-                rewardLedger.markFailed(entry, "Player offline for money payout");
-                dirtyRewards = true;
-                persistenceQueue.enqueue(this::saveRewards);
-                return fail("arena_payout_player_offline");
-            }
-            ArenaRewardEntry target = entry;
-            scheduler.runForEntity(online, () -> {
-                try {
-                    payoutEntry(online, target);
-                    rewardLedger.markCommitted(target);
-                } catch (Exception e) {
-                    rewardLedger.markFailed(target, e.getMessage());
-                }
-                dirtyRewards = true;
-                persistenceQueue.enqueue(this::saveRewards);
-            });
-            return null;
-        } else {
-            entry.setStatus(ArenaRewardStatus.CANCELLED);
-        }
-        dirtyRewards = true;
-        persistenceQueue.enqueue(this::saveRewards);
-        return null;
+        return rewardService.resolve(entryId, commit);
     }
 
     // ------------------------------------------------------------------
     // Rewards / boards
     // ------------------------------------------------------------------
-
-    private void issueRewards(ArenaRun run, ArenaDefinition def, ArenaEndReason end) {
-        if (!plugin.getConfig().getBoolean("arena.rewards.enabled", true)) return;
-        List<ArenaParticipant> eligible = new ArrayList<>();
-        for (ArenaParticipant p : run.getParticipants().values()) {
-            if (p.isRewardEligible()) eligible.add(p);
-        }
-        if (eligible.isEmpty()) return;
-
-        // Hybrid: equal milestone pot + score bonus (pots owner-tuned in config)
-        double milestonePot = end == ArenaEndReason.CLEAR
-                ? plugin.getConfig().getDouble("arena.rewards.clear_pot", 200.0D)
-                : plugin.getConfig().getDouble("arena.rewards.wipe_pot", 50.0D);
-        milestonePot *= run.getLockedScale().rewardMultiplier;
-        double bonusShare = plugin.getConfig().getDouble("arena.rewards.score_bonus_share", 0.25D);
-        double configuredXp = plugin.getConfig().getDouble(
-                end == ArenaEndReason.CLEAR ? "arena.rewards.xp_clear" : "arena.rewards.xp_wipe", 0.0D);
-        int eligibleCount = eligible.size();
-        int partyScore = run.getPartyScore();
-
-        for (ArenaParticipant part : eligible) {
-            String rewardKey = end == ArenaEndReason.CLEAR ? "clear" : "wipe_wave_" + run.getDeepestWave();
-            if (rewardLedger.alreadyCommitted(run.getRunId(), part.getPlayerId(), rewardKey)) continue;
-            ArenaRewardEntry entry = rewardLedger.getOrCreate(run.getRunId(), part.getPlayerId(), rewardKey);
-            if (!rewardLedger.beginProcessing(entry)) continue;
-
-            ArenaRewardAmounts amounts = ArenaRewardAmounts.forPlayer(
-                    milestonePot, eligibleCount, bonusShare, partyScore,
-                    part.getPersonalScore(), configuredXp);
-            entry.setAmounts(amounts.money(), amounts.claimBlocks(), amounts.xp());
-            dirtyRewards = true;
-            persistenceQueue.enqueue(this::saveRewards);
-
-            Player online = Bukkit.getPlayer(part.getPlayerId());
-            if (online == null || !online.isOnline()) {
-                rewardLedger.markFailed(entry, "Player offline for money payout");
-                plugin.getLogger().warning("[Arena] Reward needs review (offline): " + part.getPlayerId());
-                persistenceQueue.enqueue(this::saveRewards);
-                continue;
-            }
-            scheduler.runForEntity(online, () -> {
-                try {
-                    payoutEntry(online, entry);
-                    rewardLedger.markCommitted(entry);
-                } catch (Exception e) {
-                    rewardLedger.markFailed(entry, e.getMessage());
-                    plugin.getLogger().log(Level.WARNING, "[Arena] Reward failed for " + part.getPlayerId(), e);
-                }
-                dirtyRewards = true;
-                persistenceQueue.enqueue(this::saveRewards);
-            });
-        }
-        dirtyRewards = true;
-    }
-
-    private void payoutEntry(Player player, ArenaRewardEntry entry) {
-        new ArenaRewardPayer(
-                (p, amount) -> plugin.eco() != null
-                        && plugin.eco().depositChecked(p, amount, CurrencyType.VAULT),
-                (p, blocks) -> {
-                    if (plugin.getClaimBlockManager() != null) {
-                        plugin.getClaimBlockManager().addEarned(p.getUniqueId(), blocks);
-                    }
-                },
-                plugin.getLogger()
-        ).pay(player, entry);
-    }
 
     private void updateLeaderboards(ArenaRun run, ArenaDefinition def) {
         if (run == null) return;

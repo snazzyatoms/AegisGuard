@@ -265,6 +265,42 @@ class ArchitectureRulesTest {
         }).check(production);
     }
 
+    /**
+     * #130 — reward payouts go through {@code ArenaRewardService}'s ports.
+     * The only economy call allowed on {@code ArenaService} is the port
+     * wiring inside its constructor (entry-fee withdraw would be
+     * allow-listed here the same way if ever added).
+     */
+    @Test
+    void arenaServiceDoesNotMoveMoneyOutsideRewardPorts() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are ArenaService") {
+            @Override
+            public boolean test(JavaClass input) {
+                return input.getName().equals("com.aegisguard.arena.ArenaService");
+            }
+        }).should(new ArchCondition<>("not call economy deposit/withdraw outside <init>") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    String owner = call.getTargetOwner().getName();
+                    String name = call.getName();
+                    boolean economyMove = (owner.equals("com.aegisguard.economy.EconomyManager")
+                            || owner.equals("com.aegisguard.economy.VaultHook"))
+                            && (name.startsWith("deposit") || name.startsWith("withdraw"));
+                    String origin = call.getOrigin().getName();
+                    boolean portWiring = call.getOriginOwner().getName()
+                            .equals("com.aegisguard.arena.ArenaService")
+                            && (origin.equals("<init>") || origin.startsWith("lambda$new"));
+                    if (economyMove && !portWiring) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                owner + "." + name + " — payouts belong in ArenaRewardService ports"));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
     @Test
     void deprecatedSchedulerSpellingsStayFrozen() {
         FROZEN_DEPRECATED_SCHEDULER.check(productionClasses());

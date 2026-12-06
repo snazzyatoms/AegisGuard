@@ -3,6 +3,7 @@ package com.aegisguard.snapshots;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.market.PlotAuctionService;
 import com.aegisguard.snapshots.ClaimSnapshot.SnapshotType;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -42,6 +43,12 @@ public class SnapshotManager {
     private final Map<UUID, UUID> activeRestoreByPlot = new ConcurrentHashMap<>();
     
     private volatile boolean isDirty = false;
+
+    /**
+     * How many times a data restore will yield and try the auction lock again.
+     * Attempts are one tick apart and never sleep on the region thread.
+     */
+    private static final int AUCTION_LOCK_ATTEMPTS = 8;
     
     public SnapshotManager(AegisGuard plugin) {
         this.plugin = plugin;
@@ -577,7 +584,7 @@ public class SnapshotManager {
                         finishBeforeMutation(operation, future, RestoreStatus.FAILED,
                                 "Could not persist rescue state: " + message(persistError));
                     } else {
-                        dispatchDataRestore(targetSnapshot, operation, future);
+                        dispatchDataRestore(targetSnapshot, operation, future, 0);
                     }
                 });
             });
@@ -587,7 +594,7 @@ public class SnapshotManager {
     }
 
     private void dispatchDataRestore(ClaimSnapshot snapshot, RestoreOperation operation,
-                                     CompletableFuture<RestoreResult> future) {
+                                     CompletableFuture<RestoreResult> future, int auctionLockAttempt) {
         var global = plugin.scheduler().runGlobal(() -> {
             try {
                 Plot live = plugin.store().getPlotById(snapshot.getPlotId());
@@ -602,7 +609,7 @@ public class SnapshotManager {
                 int z = live == null ? snapshot.getZ1() : live.getZ1();
                 Location target = new Location(world, x, world.getMinHeight(), z);
                 var region = plugin.scheduler().runAt(target,
-                        () -> applyDataOnOwnedRegion(snapshot, live, operation, future, target));
+                        () -> applyDataOnOwnedRegion(snapshot, live, operation, future, target, auctionLockAttempt));
                 if (!region.accepted()) finishBeforeMutation(operation, future,
                         RestoreStatus.SCHEDULER_REJECTED,
                         "Region scheduler rejected data restore: " + region);
@@ -616,20 +623,74 @@ public class SnapshotManager {
     }
 
     private void applyDataOnOwnedRegion(ClaimSnapshot snapshot, Plot live, RestoreOperation operation,
-                                        CompletableFuture<RestoreResult> future, Location target) {
+                                        CompletableFuture<RestoreResult> future, Location target,
+                                        int auctionLockAttempt) {
         if (!plugin.scheduler().owns(target)) {
             finishBeforeMutation(operation, future, RestoreStatus.WRONG_REGION,
                     "Region ownership check failed before data restore");
             return;
         }
+        UUID plotId = snapshot.getPlotId();
+        PlotAuctionService auctions = null;
+        boolean auctionLocked = false;
         try {
-            Plot plot = live != null ? live : plugin.store().getPlotById(snapshot.getPlotId());
+            Plot plot = live != null ? live : plugin.store().getPlotById(plotId);
+            boolean fresh = false;
             if (plot == null) {
                 plot = new Plot(snapshot.getPlotId(), snapshot.getOwner(), snapshot.getOwnerName(),
                         snapshot.getWorldName(), snapshot.getX1(), snapshot.getZ1(), snapshot.getX2(), snapshot.getZ2());
+                fresh = true;
             }
             if (RestoreScope.includesData(operation.scopes())) {
                 TerritoryRentalSnapshotState.validate(snapshot.getTerritoryRentalStateBlob(), snapshot.getPlotId());
+                PlotSnapshotState.validate(snapshot.getExtendedStateBlob());
+                EnumSet<RestoreScope> scopes = operation.scopes();
+                boolean economy = scopes.contains(RestoreScope.ECONOMY);
+                boolean zones = scopes.contains(RestoreScope.ZONES_AND_STALLS);
+                // Escrow is external. Refund what is still held, under the auction
+                // lock, before any snapshot field can rewind a bid, renter, or deposit.
+                if (!fresh && (economy || zones)) {
+                    auctions = plugin.auctions();
+                    if (auctions == null && economy && plot.isForAuction() && plot.getCurrentBid() > 0.0D) {
+                        finishBeforeMutation(operation, future, RestoreStatus.FAILED,
+                                "Auction service unavailable; refusing to rewind a live bid");
+                        return;
+                    }
+                    if (!escrowServiceReady(plot, economy, zones)) {
+                        finishBeforeMutation(operation, future, RestoreStatus.FAILED,
+                                "Territory service unavailable; refusing to rewind live rental escrow");
+                        return;
+                    }
+                    if (auctions != null) {
+                        if (!auctions.tryLockPlot(plotId)) {
+                            if (auctionLockAttempt + 1 >= AUCTION_LOCK_ATTEMPTS) {
+                                finishBeforeMutation(operation, future, RestoreStatus.FAILED,
+                                        "Auction lock stayed busy; restore did not rewind escrow");
+                                return;
+                            }
+                            int nextAttempt = auctionLockAttempt + 1;
+                            var retry = plugin.scheduler().runGlobalLater(() ->
+                                    dispatchDataRestore(snapshot, operation, future, nextAttempt), 1L);
+                            if (!retry.accepted()) {
+                                finishBeforeMutation(operation, future, RestoreStatus.SCHEDULER_REJECTED,
+                                        "Could not reschedule restore while the auction lock was busy");
+                            }
+                            return;
+                        }
+                        auctionLocked = true;
+                    }
+                    com.aegisguard.territory.PlotEscrow escrow = plugin.plotEscrow();
+                    if (escrow != null) {
+                        escrow.releaseUnderHeldLock(plot, economy, zones);
+                    } else {
+                        if (economy && auctions != null) {
+                            auctions.clearAuctionUnderLock(plot, "Auction ended by staff restore");
+                        }
+                        if (plugin.territoryLife() != null) {
+                            plugin.territoryLife().releaseEscrowForRestore(plot, economy, zones);
+                        }
+                    }
+                }
                 restorePlotState(plot, snapshot, operation.scopes(), shouldOverwriteRoles());
                 restoreTerritoryState(plot, snapshot, operation.scopes());
                 plugin.store().reindexPlot(plot);
@@ -655,22 +716,49 @@ public class SnapshotManager {
                     });
         } catch (Throwable error) {
             finishAfterMutation(operation, future, null, message(error));
+        } finally {
+            if (auctionLocked && auctions != null) auctions.unlockPlot(plotId);
         }
     }
 
+    /** True when a restore can refund live rental escrow, or there is none to refund. */
+    private boolean escrowServiceReady(Plot plot, boolean economy, boolean zones) {
+        if (plugin.territoryLife() != null || plot == null) return true;
+        if (economy && plot.getCurrentRenter() != null) return false;
+        if (!zones || plot.getZones() == null) return true;
+        for (com.aegisguard.data.Zone zone : plot.getZones()) {
+            if (zone != null && zone.getHeldDeposit() > 0.0D) return false;
+        }
+        return true;
+    }
+
     private void restoreTerritoryState(Plot plot, ClaimSnapshot snapshot, Set<RestoreScope> scopes) {
-        if (plugin.territoryLife() == null) return;
+        if (plugin.territoryLife() == null || plot == null) return;
         boolean economy = scopes.contains(RestoreScope.ECONOMY);
         boolean zones = scopes.contains(RestoreScope.ZONES_AND_STALLS);
-        if (economy && !snapshot.getTerritoryRentalStateBlob().isBlank()) {
-            TerritoryRentalSnapshotState.State state = TerritoryRentalSnapshotState.decode(
-                    snapshot.getTerritoryRentalStateBlob());
-            plugin.territoryLife().restoreRentalState(plot.getPlotId(), state.offer(), state.contract());
+        if (economy && snapshot.getTerritoryRentalStateBlob() != null
+                && !snapshot.getTerritoryRentalStateBlob().isBlank()) {
+            TerritoryRentalSnapshotState.State state = rentalStateForRestore(snapshot.getTerritoryRentalStateBlob());
+            if (state != null) {
+                plugin.territoryLife().restoreRentalState(plot.getPlotId(), state.offer(), state.contract());
+            }
             plugin.territoryLife().synchronizeRestoredPlot(plot, false, zones);
             return;
         }
-        // Pre-1.3.5 snapshots have no external rental payload; retain the safe reconciliation behavior.
+        // No external rental payload (pre-1.3.5). Do not rebuild a contract from a
+        // restored renter — that deposit was never re-collected (#116).
         plugin.territoryLife().synchronizeRestoredPlot(plot, economy, zones);
+    }
+
+    /**
+     * Listing offer only. The rental contract is escrow (a deposit already collected)
+     * and a restore must not write it back, or a later refund pays it twice (#116).
+     */
+    static TerritoryRentalSnapshotState.State rentalStateForRestore(String encoded) {
+        if (encoded == null || encoded.isBlank()) return null;
+        TerritoryRentalSnapshotState.State state = TerritoryRentalSnapshotState.decode(encoded);
+        if (state == null) return null;
+        return new TerritoryRentalSnapshotState.State(state.plotId(), state.offer(), null);
     }
 
     private void prepareTrackedBuildRestore(ClaimSnapshot snapshot, RestoreOperation operation,
@@ -869,12 +957,12 @@ public class SnapshotManager {
             return;
         }
         if (!operation.scopes().contains(RestoreScope.BUILD)) {
-            dispatchDataRestore(source, operation, future);
+            dispatchDataRestore(source, operation, future, 0);
             return;
         }
         plotBuildBackup.inspectAsync(rescue).whenComplete((inspection, error) -> {
             if (error == null && inspection != null && inspection.validForRestore()) {
-                dispatchDataRestore(source, operation, future);
+                dispatchDataRestore(source, operation, future, 0);
                 return;
             }
             operation.pauseForReviewIfActive(

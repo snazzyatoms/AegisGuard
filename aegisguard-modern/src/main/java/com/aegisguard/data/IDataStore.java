@@ -35,7 +35,8 @@ public interface IDataStore {
     /**
      * Save a single plot.
      * SQL implementations may queue async writes.
-     * YML implementations typically save immediately (sync).
+     * YML coalesces the write onto one async flush; {@link #savePlotSync(Plot)}
+     * is the path that waits for disk.
      */
     void savePlot(Plot plot);
 

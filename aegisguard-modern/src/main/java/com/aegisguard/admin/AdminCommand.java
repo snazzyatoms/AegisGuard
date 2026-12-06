@@ -1339,15 +1339,16 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             String newName = target.getName() == null
                     ? target.getUniqueId().toString() : target.getName();
 
-            plugin.territoryLife().settleTenants(plot, player.getUniqueId());
-            plot.setForSale(false, 0);
-            plot.setForRent(false, 0);
-            if (plugin.auctions() != null
-                    && !plugin.auctions().clearAuction(plot, "Auction ended by staff reassignment")) {
+            com.aegisguard.territory.PlotEscrow escrow = plugin.plotEscrow();
+            if (escrow == null || escrow.settleBeforeOwnershipChange(plot, player.getUniqueId(),
+                    "Auction ended by staff reassignment")
+                    == com.aegisguard.territory.PlotEscrow.Result.BUSY) {
                 sendLocalized(player, "auction_state_busy",
                         "&eThat auction is busy right now; try again in a moment.");
                 return;
             }
+            plot.setForSale(false, 0);
+            plot.setForRent(false, 0);
             plot.clearRenter();
             plugin.territoryLife().clearOffer(plot.getPlotId());
             plugin.store().changePlotOwner(plot, target.getUniqueId(), newName);

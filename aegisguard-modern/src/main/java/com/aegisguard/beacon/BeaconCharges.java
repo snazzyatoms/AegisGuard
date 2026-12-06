@@ -2,8 +2,7 @@ package com.aegisguard.beacon;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
-import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
+import com.aegisguard.economy.Payouts;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
@@ -157,7 +156,9 @@ public final class BeaconCharges {
         if (cost.claimBlocks() > 0L) {
             if (plugin.getClaimBlockManager() == null
                     || !plugin.getClaimBlockManager().spend(player.getUniqueId(), cost.claimBlocks())) {
-                if (tookVault && plugin.vault() != null) plugin.vault().deposit(player, cost.vault());
+                if (tookVault) {
+                    Payouts.payOrQueue(plugin, player.getUniqueId(), cost.vault(), "Beacon charge rollback");
+                }
                 return false;
             }
         }
@@ -166,8 +167,8 @@ public final class BeaconCharges {
 
     public void refund(Player player, TripCost cost) {
         if (player == null || cost == null || cost.isFree()) return;
-        if (cost.vault() > 0.0D && plugin.vault() != null) {
-            plugin.vault().deposit(player, cost.vault());
+        if (cost.vault() > 0.0D) {
+            Payouts.payOrQueue(plugin, player.getUniqueId(), cost.vault(), "Beacon fee refund");
         }
         if (cost.claimBlocks() > 0L && plugin.getClaimBlockManager() != null) {
             plugin.getClaimBlockManager().refund(player.getUniqueId(), cost.claimBlocks());
@@ -177,9 +178,8 @@ public final class BeaconCharges {
     public void payoutOwner(TripCost cost) {
         if (cost == null || cost.payOwner() == null || cost.isFree()) return;
         UUID ownerId = cost.payOwner();
-        if (cost.vault() > 0.0D && vaultAvailable()) {
-            OfflinePlayer owner = Bukkit.getOfflinePlayer(ownerId);
-            plugin.vault().deposit(owner, cost.vault());
+        if (cost.vault() > 0.0D) {
+            Payouts.payOrQueue(plugin, ownerId, cost.vault(), "Beacon owner payout");
         }
         if (cost.claimBlocks() > 0L && plugin.getClaimBlockManager() != null) {
             plugin.getClaimBlockManager().addBonus(ownerId, cost.claimBlocks());

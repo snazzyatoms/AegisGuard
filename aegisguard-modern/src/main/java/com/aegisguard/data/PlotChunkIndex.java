@@ -12,13 +12,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * copy of this logic — the same map shapes, chunk-key math, bounds-flip and
  * de-index rules — which meant a fix applied to one store could silently miss
  * the other. The index now lives here once; each store owns an instance and
- * keeps its own locking, dirty tracking and persistence on top.
+ * keeps its own dirty tracking and persistence on top.
  *
  * <p>Footprints are recorded per plot id so de-indexing removes the chunks the
  * plot was actually indexed under, not whatever bounds it currently reports —
  * in-place bounds mutation (restores, expansions) must not leave stale entries.
- * All mutating methods are safe to call under the owning store's mutation lock;
- * readers run lock-free on the concurrent maps.
+ * Mutators are lock-free and individually atomic: each chunk update is one
+ * {@code ConcurrentHashMap} compute, so a concurrent index cannot publish into
+ * a set that a remover has already dropped. Readers run lock-free on the
+ * concurrent maps.
  */
 final class PlotChunkIndex {
 
@@ -31,6 +33,9 @@ final class PlotChunkIndex {
     /** plot id -> footprint it was indexed under. */
     private final Map<UUID, Footprint> bounds = new ConcurrentHashMap<>();
 
+    /** plot id -> instance currently stored in the chunk sets. */
+    private final Map<UUID, Plot> indexedById = new ConcurrentHashMap<>();
+
     static String chunkKey(int blockX, int blockZ) {
         return (blockX >> 4) + "," + (blockZ >> 4);
     }
@@ -38,6 +43,7 @@ final class PlotChunkIndex {
     void clear() {
         byChunk.clear();
         bounds.clear();
+        indexedById.clear();
     }
 
     /** Chunk sets for a world, or null — used by overlap scans. */
@@ -51,18 +57,25 @@ final class PlotChunkIndex {
         return chunks == null ? null : chunks.get(chunkKey(blockX, blockZ));
     }
 
-    /** Index a plot under its current bounds. */
+    boolean isIndexed(UUID plotId) {
+        return plotId != null && bounds.containsKey(plotId);
+    }
+
+    /**
+     * Index a plot under its current bounds. A plot that is already indexed is
+     * refreshed through {@link #reindex(Plot)} so the previous instance is not
+     * left behind in overlapping chunks.
+     */
     void index(Plot plot) {
         if (plot == null || plot.getPlotId() == null) return;
-        String w = plot.getWorld();
-        Map<String, Set<Plot>> world = byChunk.computeIfAbsent(w, k -> new ConcurrentHashMap<>());
-        for (int x = plot.getX1() >> 4; x <= plot.getX2() >> 4; x++) {
-            for (int z = plot.getZ1() >> 4; z <= plot.getZ2() >> 4; z++) {
-                world.computeIfAbsent(x + "," + z, k -> ConcurrentHashMap.newKeySet()).add(plot);
-            }
+        if (bounds.containsKey(plot.getPlotId())) {
+            reindex(plot);
+            return;
         }
+        addChunks(plot, plot.getWorld(), plot.getX1(), plot.getZ1(), plot.getX2(), plot.getZ2());
         bounds.put(plot.getPlotId(),
-                new Footprint(w, plot.getX1(), plot.getZ1(), plot.getX2(), plot.getZ2()));
+                new Footprint(plot.getWorld(), plot.getX1(), plot.getZ1(), plot.getX2(), plot.getZ2()));
+        indexedById.put(plot.getPlotId(), plot);
     }
 
     /**
@@ -71,25 +84,37 @@ final class PlotChunkIndex {
      */
     void deindex(Plot plot) {
         if (plot == null || plot.getPlotId() == null) return;
+        Plot tracked = indexedById.remove(plot.getPlotId());
+        Plot target = tracked != null ? tracked : plot;
         Footprint fp = bounds.remove(plot.getPlotId());
         String w = fp != null ? fp.world() : plot.getWorld();
-        Map<String, Set<Plot>> world = byChunk.get(w);
-        if (world == null) return;
         int x1 = fp != null ? fp.x1() : plot.getX1();
         int x2 = fp != null ? fp.x2() : plot.getX2();
         int z1 = fp != null ? fp.z1() : plot.getZ1();
         int z2 = fp != null ? fp.z2() : plot.getZ2();
-        for (int x = x1 >> 4; x <= x2 >> 4; x++) {
-            for (int z = z1 >> 4; z <= z2 >> 4; z++) {
-                String k = x + "," + z;
-                Set<Plot> set = world.get(k);
-                if (set != null) {
-                    set.remove(plot);
-                    if (set.isEmpty()) world.remove(k);
+        Map<String, Set<Plot>> world = w == null ? null : byChunk.get(w);
+        if (world != null) {
+            for (int x = x1 >> 4; x <= x2 >> 4; x++) {
+                for (int z = z1 >> 4; z <= z2 >> 4; z++) {
+                    world.computeIfPresent(x + "," + z, (k, set) -> {
+                        set.remove(target);
+                        if (target != plot) set.remove(plot);
+                        return set.isEmpty() ? null : set;
+                    });
                 }
             }
+            dropWorldIfEmpty(w);
         }
-        if (world.isEmpty()) byChunk.remove(w);
+    }
+
+    /**
+     * Publish the plot's current footprint, then drop chunks only the previous
+     * footprint covered. Lookups never miss: the new chunks are visible before
+     * any old entry is removed.
+     */
+    public void reindex(Plot plot) {
+        if (plot == null || plot.getPlotId() == null) return;
+        rebound(plot, plot.getX1(), plot.getZ1(), plot.getX2(), plot.getZ2());
     }
 
     /**
@@ -103,30 +128,57 @@ final class PlotChunkIndex {
     void rebound(Plot plot, int x1, int z1, int x2, int z2) {
         if (plot == null || plot.getPlotId() == null) return;
         Footprint oldFp = bounds.get(plot.getPlotId());
+        Plot previous = indexedById.get(plot.getPlotId());
         String w = plot.getWorld();
-        Map<String, Set<Plot>> world = byChunk.computeIfAbsent(w, k -> new ConcurrentHashMap<>());
-        int nx1 = x1 >> 4, nx2 = x2 >> 4, nz1 = z1 >> 4, nz2 = z2 >> 4;
-        for (int x = nx1; x <= nx2; x++) {
-            for (int z = nz1; z <= nz2; z++) {
-                world.computeIfAbsent(x + "," + z, k -> ConcurrentHashMap.newKeySet()).add(plot);
-            }
-        }
+        addChunks(plot, w, x1, z1, x2, z2);
         bounds.put(plot.getPlotId(), new Footprint(w, x1, z1, x2, z2));
+        indexedById.put(plot.getPlotId(), plot);
         if (oldFp == null) return;
-        Map<String, Set<Plot>> oldMap = byChunk.get(oldFp.world());
-        if (oldMap == null) return;
+        boolean replaceInstance = previous != null && previous != plot;
+        Plot stale = replaceInstance ? previous : plot;
+        int nx1 = x1 >> 4, nx2 = x2 >> 4, nz1 = z1 >> 4, nz2 = z2 >> 4;
+        Map<String, Set<Plot>> oldMap = oldFp.world() == null ? null : byChunk.get(oldFp.world());
+        if (oldMap == null) {
+            dropWorldIfEmpty(oldFp.world());
+            return;
+        }
         for (int x = oldFp.x1() >> 4; x <= oldFp.x2() >> 4; x++) {
             for (int z = oldFp.z1() >> 4; z <= oldFp.z2() >> 4; z++) {
-                if (w.equals(oldFp.world())
-                        && x >= nx1 && x <= nx2 && z >= nz1 && z <= nz2) continue;
-                String k = x + "," + z;
-                Set<Plot> set = oldMap.get(k);
-                if (set != null) {
-                    set.remove(plot);
-                    if (set.isEmpty()) oldMap.remove(k);
-                }
+                boolean overlap = w != null && w.equals(oldFp.world())
+                        && x >= nx1 && x <= nx2 && z >= nz1 && z <= nz2;
+                if (!replaceInstance && overlap) continue;
+                oldMap.computeIfPresent(x + "," + z, (k, set) -> {
+                    set.remove(stale);
+                    return set.isEmpty() ? null : set;
+                });
             }
         }
-        if (oldMap.isEmpty()) byChunk.remove(oldFp.world());
+        dropWorldIfEmpty(oldFp.world());
+    }
+
+    /**
+     * Install the world map and add the plot to every covered chunk as one
+     * compute, so the set cannot be removed out from under the add.
+     */
+    private void addChunks(Plot plot, String worldName, int x1, int z1, int x2, int z2) {
+        if (worldName == null) return;
+        byChunk.compute(worldName, (name, world) -> {
+            if (world == null) world = new ConcurrentHashMap<>();
+            for (int x = x1 >> 4; x <= x2 >> 4; x++) {
+                for (int z = z1 >> 4; z <= z2 >> 4; z++) {
+                    world.compute(x + "," + z, (k, set) -> {
+                        if (set == null) set = ConcurrentHashMap.newKeySet();
+                        set.add(plot);
+                        return set;
+                    });
+                }
+            }
+            return world;
+        });
+    }
+
+    private void dropWorldIfEmpty(String worldName) {
+        if (worldName == null) return;
+        byChunk.computeIfPresent(worldName, (k, map) -> map.isEmpty() ? null : map);
     }
 }

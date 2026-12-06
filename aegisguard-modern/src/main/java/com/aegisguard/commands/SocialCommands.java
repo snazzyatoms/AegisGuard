@@ -3,6 +3,7 @@ package com.aegisguard.commands;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
 import com.aegisguard.groups.PlotGroup;
 import org.bukkit.Bukkit;
@@ -258,7 +259,7 @@ final class SocialCommands extends CommandBase {
                     sendKey(p, "group_amount_positive", "&cAmount must be greater than 0.");
                     return;
                 }
-                if (!plugin.eco().withdraw(p, amount, CurrencyType.VAULT, false)) {
+                if (!plugin.eco().withdraw(p, amount, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
                     sendKey(p, "group_insufficient_funds", "&cYou do not have enough money for that deposit.");
                     return;
                 }

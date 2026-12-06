@@ -64,7 +64,10 @@ class HardenPolishContractTest {
         String transfer = Files.readString(JAVA_ROOT.resolve("gui/TransferConfirmGUI.java"));
         String life = Files.readString(JAVA_ROOT.resolve("territory/TerritoryLifeService.java"));
         assertTrue(transfer.contains("settleBeforeTransfer"));
-        assertTrue(transfer.contains("settleTenants"));
+        assertTrue(transfer.contains("settleBeforeOwnershipChange"));
+        String escrow = Files.readString(JAVA_ROOT.resolve("territory/PlotEscrow.java"));
+        assertTrue(escrow.contains("settleTenants"));
+        assertTrue(escrow.contains("clearAuction"));
         assertTrue(life.contains("refundDeposit"));
         assertTrue(life.contains("takeHeldDeposit"));
         assertTrue(transfer.contains("button_back"));

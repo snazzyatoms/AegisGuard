@@ -4,6 +4,7 @@ import com.aegisguard.alliance.AllianceAccess;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
 import com.aegisguard.data.MarketStall;
+import com.aegisguard.territory.TerritoryLifeService;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.guestpass.GuestPass;
 import com.aegisguard.guestpass.GuestPassPreset;
@@ -19,12 +20,14 @@ import java.util.EnumSet;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Milestone 0 (release safety): proves that rolling a plot back to a snapshot restores every
- * tracked field exactly, so a bad expansion/merge/admin action can be safely undone.
+ * Milestone 0 (release safety): proves that rolling a plot back to a snapshot restores tracked
+ * fields, so a bad expansion/merge/admin action can be safely undone. Auction bids, renters,
+ * and held deposits are escrow and are not rolled back.
  *
  * Exercises {@link SnapshotManager#restorePlotState(Plot, ClaimSnapshot)} directly (package-visible,
  * static, and independent of a live plugin/data-store instance) rather than the full
@@ -142,17 +145,107 @@ class SnapshotManagerTest {
         assertTrue(plot.isForSale());
         assertEquals(250D, plot.getSalePrice());
         assertTrue(plot.isForRent());
-        assertEquals(renter, plot.getCurrentRenter());
+        assertEquals(40D, plot.getRentPrice());
+        assertNull(plot.getCurrentRenter(), "escrowed renter is not rolled back");
+        assertEquals(0L, plot.getRentExpires());
         assertTrue(plot.isForAuction());
-        assertEquals(650D, plot.getCurrentBid());
+        assertEquals(500D, plot.getAuctionStartPrice());
+        assertEquals(987654321L, plot.getAuctionEndTime());
+        assertEquals(0D, plot.getCurrentBid(), "escrowed bid is not rolled back");
+        assertNull(plot.getCurrentBidder());
         assertEquals(8, plot.getLevel());
         assertEquals(900L, plot.getHorizonRenown());
         assertTrue(plot.getLikedBy().contains(liker));
         assertEquals(1, plot.getZones().size());
-        assertEquals(renter, plot.getZones().get(0).getStoredRenter());
+        assertEquals(15D, plot.getZones().get(0).getRentPrice());
+        assertEquals(25D, plot.getZones().get(0).getDeposit());
+        assertEquals(0D, plot.getZones().get(0).getHeldDeposit());
+        assertNull(plot.getZones().get(0).getStoredRenter());
         assertTrue(plot.getZones().get(0).hasGuest(guest));
         assertEquals(1, plot.getStalls().size());
         assertEquals(CurrencyType.CLAIM_BLOCKS, plot.getStalls().get(0).getListing(2).getCurrency());
+    }
+
+    @Test
+    void restoringAfterAuctionAndRentalEndedDoesNotBringEscrowBack() {
+        UUID owner = UUID.randomUUID();
+        UUID renter = UUID.randomUUID();
+        UUID bidder = UUID.randomUUID();
+        UUID guest = UUID.randomUUID();
+        Plot plot = new Plot(UUID.randomUUID(), owner, "Owner", "world", 0, 0, 20, 20);
+        plot.setForSale(true, 250D);
+        plot.setForRent(true, 40D);
+        plot.setRenter(renter, 123_456_789L);
+        plot.setForAuction(true);
+        plot.setAuctionStartPrice(500D);
+        plot.setCurrentBid(650D, bidder);
+        plot.setAuctionEndTime(987_654_321L);
+
+        Zone zone = new Zone(plot, "Inn", 1, 2, 3, 8, 9, 10);
+        zone.setRentPrice(15D);
+        zone.setDeposit(25D);
+        zone.setHeldDeposit(20D);
+        zone.setRentState(renter, 222_222_222L);
+        zone.addGuest(guest);
+        zone.setFlag("guest_build", true);
+        plot.addZone(zone);
+
+        ClaimSnapshot snapshot = new ClaimSnapshot(plot, ClaimSnapshot.SnapshotType.MANUAL, "mid-escrow", owner);
+        assertEquals(650D, plot.getCurrentBid(), "the snapshot is taken while the bid is still escrowed");
+        assertEquals(renter, plot.getCurrentRenter());
+        assertEquals(20D, zone.getHeldDeposit());
+
+        // Auction settled and both rentals ended; the money has already moved.
+        plot.setForAuction(false);
+        plot.setForSale(false);
+        plot.setForRent(false);
+        plot.getZones().clear();
+        assertEquals(0D, plot.getCurrentBid());
+        assertNull(plot.getCurrentBidder());
+        assertNull(plot.getCurrentRenter());
+
+        SnapshotManager.restorePlotState(plot, snapshot);
+
+        assertTrue(plot.isForSale(), "sale listing is not escrow and may come back");
+        assertEquals(250D, plot.getSalePrice());
+        assertTrue(plot.isForRent(), "rent listing may come back");
+        assertEquals(40D, plot.getRentPrice());
+        assertNull(plot.getCurrentRenter(), "the ended renter must not be reinstated");
+        assertEquals(0L, plot.getRentExpires());
+        assertTrue(plot.isForAuction(), "auction listing may come back");
+        assertEquals(500D, plot.getAuctionStartPrice());
+        assertEquals(987_654_321L, plot.getAuctionEndTime());
+        assertEquals(0D, plot.getCurrentBid(), "the escrowed bid must not come back");
+        assertNull(plot.getCurrentBidder(), "the escrowed bidder must not come back");
+        assertEquals(1, plot.getZones().size());
+        Zone restored = plot.getZones().get(0);
+        assertEquals("Inn", restored.getName());
+        assertEquals(15D, restored.getRentPrice());
+        assertEquals(25D, restored.getDeposit(), "the listing deposit may come back");
+        assertEquals(0D, restored.getHeldDeposit(), "held zone deposit must not come back");
+        assertNull(restored.getStoredRenter(), "the zone renter must not come back");
+        assertEquals(0L, restored.getRentExpiration());
+        assertTrue(restored.hasGuest(guest));
+        assertTrue(restored.getFlags().get("guest_build"));
+    }
+
+    @Test
+    void rentalRestoreKeepsTheOfferAndDropsTheEscrowedContract() {
+        UUID plotId = UUID.randomUUID();
+        UUID owner = UUID.randomUUID();
+        UUID renter = UUID.randomUUID();
+        TerritoryLifeService.RentalOffer offer = new TerritoryLifeService.RentalOffer(30D, 75D, 14);
+        TerritoryLifeService.RentalContract contract = new TerritoryLifeService.RentalContract(
+                plotId, owner, renter, 30D, 75D, 14, 10L, 99L, false, true);
+        String blob = TerritoryRentalSnapshotState.encode(plotId, offer, contract);
+
+        TerritoryRentalSnapshotState.State applied = SnapshotManager.rentalStateForRestore(blob);
+
+        assertEquals(plotId, applied.plotId());
+        assertEquals(offer, applied.offer(), "the listing offer may come back");
+        assertNull(applied.contract(), "the escrowed rental contract must not come back");
+        assertNull(SnapshotManager.rentalStateForRestore(""));
+        assertNull(SnapshotManager.rentalStateForRestore(null));
     }
 
     @Test

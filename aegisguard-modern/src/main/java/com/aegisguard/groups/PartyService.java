@@ -2,6 +2,7 @@ package com.aegisguard.groups;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.ArenaParty;
+import com.aegisguard.util.Threads;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -172,17 +173,26 @@ public final class PartyService implements Listener {
 
     public JoinResult join(Player player) {
         if (player == null) return JoinResult.NO_INVITE;
-        if (partyByPlayer.containsKey(player.getUniqueId())) return JoinResult.ALREADY_IN_PARTY;
+        UUID playerId = player.getUniqueId();
+        if (partyByPlayer.containsKey(playerId)) return JoinResult.ALREADY_IN_PARTY;
         for (Party party : parties.values()) {
             party.purgeExpiredInvites();
-            if (!party.hasInvite(player.getUniqueId())) continue;
-            if (party.size() >= maxSize()) return JoinResult.PARTY_FULL;
-            if (party.acceptInvite(player.getUniqueId())) {
-                partyByPlayer.put(player.getUniqueId(), party);
-                refreshSidebar();
-                saveAsync();
-                publishRoster(party);
-                return JoinResult.JOINED;
+            switch (party.acceptInvite(playerId, maxSize())) {
+                case NO_INVITE -> { }
+                case FULL -> {
+                    return JoinResult.PARTY_FULL;
+                }
+                case JOINED -> {
+                    Party previous = partyByPlayer.putIfAbsent(playerId, party);
+                    if (previous != null && previous != party) {
+                        party.removeMember(playerId);
+                        return JoinResult.ALREADY_IN_PARTY;
+                    }
+                    refreshSidebar();
+                    saveAsync();
+                    publishRoster(party);
+                    return JoinResult.JOINED;
+                }
             }
         }
         return JoinResult.NO_INVITE;
@@ -208,10 +218,7 @@ public final class PartyService implements Listener {
         party.removeMember(playerId);
         // Cached member state is only meaningful while grouped — drop it so the
         // caches stay bounded by current party size, not everyone ever grouped.
-        memberNames.remove(playerId);
-        memberHealth.remove(playerId);
-        memberSkins.remove(playerId);
-        lastPositions.remove(playerId);
+        forgetMember(playerId);
         if (party.isEmpty()) {
             parties.remove(party.getPartyId());
         }
@@ -308,7 +315,8 @@ public final class PartyService implements Listener {
         String title = fields.get("title");
         String origin = fields.get("origin");
 
-        Set<UUID> memberIds = new java.util.HashSet<>();
+        // Roster order is the leader fallback when the named leader is filtered out.
+        java.util.LinkedHashSet<UUID> memberIds = new java.util.LinkedHashSet<>();
         String csv = fields.get("members");
         if (csv != null) {
             for (String entry : csv.split(",")) {
@@ -326,40 +334,78 @@ public final class PartyService implements Listener {
             // Empty roster = the origin disbanded it: dissolve the mirror.
             Party removed = parties.remove(partyId);
             if (removed != null) {
-                for (UUID id : new java.util.HashSet<>(removed.getMembers())) {
-                    partyByPlayer.remove(id, removed);
+                for (UUID id : removed.getMembers()) {
+                    unmapMember(removed, id);
                 }
                 refreshSidebar();
             }
             return;
         }
 
-        Party mirror = parties.get(partyId);
-        boolean anyLocalOnline = memberIds.stream().anyMatch(id -> Bukkit.getPlayer(id) != null);
-        if (mirror == null && anyLocalOnline && leaderId != null) {
-            mirror = new Party(leaderId, title, partyId);
-            parties.put(partyId, mirror);
+        // A player already in a different local party keeps that membership.
+        // The mirror is built only from whoever passed, so the leader is not
+        // inserted before the filter can reject them.
+        List<UUID> accepted = new ArrayList<>();
+        for (UUID id : memberIds) {
+            Party other = partyByPlayer.get(id);
+            if (other == null || other.getPartyId().equals(partyId)) accepted.add(id);
         }
-        if (mirror == null) return;
-        mirror.setName(title);
-        if (leaderId != null) mirror.setLeaderId(leaderId);
-        for (UUID id : new java.util.HashSet<>(mirror.getMembers())) {
-            if (!memberIds.contains(id)) {
-                mirror.removeMember(id);
-                partyByPlayer.remove(id, mirror);
+
+        Party mirror = parties.get(partyId);
+        if (mirror == null) {
+            if (accepted.isEmpty()) return;
+            // A mirror with nobody online here is not created. The sync ticker
+            // treats a cached name as local and would republish a stale roster.
+            boolean anyLocalOnline = memberIds.stream().anyMatch(id -> Bukkit.getPlayer(id) != null);
+            if (!anyLocalOnline) return;
+            mirror = Party.mirror(partyId, leaderId, title, accepted);
+            parties.put(partyId, mirror);
+        } else {
+            mirror.setName(title);
+            for (UUID id : mirror.getMembers()) {
+                if (!accepted.contains(id)) unmapMember(mirror, id);
             }
         }
-        for (UUID id : memberIds) {
-            // A player already in a different local party keeps their local
-            // membership — the remote roster does not steal routing.
-            Party current = partyByPlayer.get(id);
-            if (current != null && !current.getPartyId().equals(partyId)) continue;
+        for (UUID id : accepted) {
             mirror.addMember(id);
-            partyByPlayer.put(id, mirror);
+            Party previous = partyByPlayer.putIfAbsent(id, mirror);
+            if (previous != null && previous != mirror) {
+                // Lost the race with a local join. Do not steal that routing.
+                mirror.removeMember(id);
+            }
         }
+        if (leaderId != null) mirror.setLeaderId(leaderId);
+        if (mirror.isEmpty()) parties.remove(partyId, mirror);
         remotePresence.entrySet().removeIf(e ->
                 !memberIds.contains(e.getKey()) && e.getValue().seenAt() < System.currentTimeMillis() - 300_000L);
         refreshSidebar();
+    }
+
+    /**
+     * Drop {@code id} from this party. Caches stay when the player is still
+     * routed to a different party.
+     */
+    private void unmapMember(Party party, UUID id) {
+        party.removeMember(id);
+        partyByPlayer.remove(id, party);
+        if (partyByPlayer.get(id) == null) forgetMember(id);
+    }
+
+    /** Live tracker snapshots for one player: position, health, and ping cooldown. */
+    private void forgetLiveState(UUID id) {
+        if (id == null) return;
+        lastPositions.remove(id);
+        memberHealth.remove(id);
+        lastPingAt.remove(id);
+    }
+
+    /** Every per-member cache, including the invite cooldown and captured skin. */
+    private void forgetMember(UUID id) {
+        if (id == null) return;
+        forgetLiveState(id);
+        memberNames.remove(id);
+        memberSkins.remove(id);
+        lastInviteAt.remove(id);
     }
 
     /** Remote presence for the sidebar: name/server for members not online here. */
@@ -484,6 +530,7 @@ public final class PartyService implements Listener {
      */
     public void captureMember(Player member) {
         if (member == null) return;
+        Threads.assertOwns(member);
         memberNames.put(member.getUniqueId(), member.getName());
         memberHealth.put(member.getUniqueId(), member.getHealth());
         try {
@@ -504,12 +551,16 @@ public final class PartyService implements Listener {
         if (hud != null) com.aegisguard.util.Text.actionBar(member, hud);
     }
 
-    private String trackerHud(Party party, Player viewer) {
+    String trackerHud(Party party, Player viewer) {
+        Threads.assertOwns(viewer);
         org.bukkit.Location from = viewer.getLocation();
         record Entry(double distance, String text) { }
         List<Entry> entries = new ArrayList<>();
         for (UUID otherId : party.getMembers()) {
             if (otherId.equals(viewer.getUniqueId()) || isHidden(otherId)) continue;
+            // A cached logout spot is not a live teammate. Other backends never
+            // have a local player either, so their position is not shown here.
+            if (Bukkit.getPlayer(otherId) == null) continue;
             org.bukkit.Location target = lastPositions.get(otherId);
             String name = memberNames.get(otherId);
             if (target == null || name == null) continue;
@@ -563,6 +614,7 @@ public final class PartyService implements Listener {
     public Party plantPing(Player member) {
         if (member == null || !trackingEnabled()
                 || !plugin.getConfig().getBoolean("party.ping_enabled", true)) return null;
+        Threads.assertOwns(member);
         Party party = partyOf(member.getUniqueId());
         if (party == null) return null;
         long now = System.currentTimeMillis();
@@ -603,6 +655,10 @@ public final class PartyService implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         // Membership persists through relog — the sidebar shows them offline.
+        // Position and health do not, or the tracker keeps pointing at the logout spot.
+        UUID id = e.getPlayer().getUniqueId();
+        forgetLiveState(id);
+        if (sidebar != null) sidebar.onQuit(id);
         refreshSidebar();
     }
 
@@ -642,6 +698,7 @@ public final class PartyService implements Listener {
             lastPositions.clear();
             memberNames.clear();
             memberHealth.clear();
+            memberSkins.clear();
             lastPingAt.clear();
         }
     }
@@ -704,6 +761,22 @@ public final class PartyService implements Listener {
             prefs.put(id, new PartyRosterStore.StoredPrefs(showsTracker(id), isHidden(id)));
         }
         return new PartyRosterStore.Snapshot(rows, prefs);
+    }
+
+    /** Per-member cache sizes: names, skins, health, positions, invite cooldowns, ping cooldowns. */
+    int[] cacheSizes() {
+        return new int[] {
+                memberNames.size(),
+                memberSkins.size(),
+                memberHealth.size(),
+                lastPositions.size(),
+                lastInviteAt.size(),
+                lastPingAt.size()
+        };
+    }
+
+    Party partyById(UUID partyId) {
+        return partyId == null ? null : parties.get(partyId);
     }
 
     /** Immutable render model for the sidebar: title + member set + leader. */

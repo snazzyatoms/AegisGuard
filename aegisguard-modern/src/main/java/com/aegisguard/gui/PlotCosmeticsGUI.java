@@ -3,6 +3,7 @@ package com.aegisguard.gui;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -242,7 +243,7 @@ public class PlotCosmeticsGUI {
         double price = section.getDouble("price", 0.0);
 
         if (price > 0 && !plugin.isAdmin(player)) {
-            if (!plugin.eco().withdraw(player, price, CurrencyType.VAULT)) {
+            if (!plugin.eco().withdraw(player, price, CurrencyType.VAULT, ChargeMode.SINK)) {
                 plugin.msg().send(
                         player,
                         "need_vault",

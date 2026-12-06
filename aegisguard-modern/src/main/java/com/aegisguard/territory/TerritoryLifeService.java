@@ -2,6 +2,7 @@ package com.aegisguard.territory;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.data.Plot;
@@ -22,7 +23,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -308,7 +311,59 @@ public final class TerritoryLifeService implements Listener {
         }
     }
 
-    /** Reconcile auxiliary rental/deposit indexes after a versioned plot snapshot restore. */
+    /**
+     * Refund escrow a staff restore is about to overwrite, then clear it.
+     * Auction bids are released separately under the auction lock. This covers
+     * the full-plot rental deposit and zone deposits, including a zone whose
+     * term has expired but whose deposit is still held. Listing offers stay so
+     * the restore can rewrite them (#116).
+     */
+    public void releaseEscrowForRestore(Plot plot, boolean economy, boolean zones) {
+        if (plot == null) return;
+        if (economy) {
+            // Remove first. The rental-expiry task refunds the contract it removes;
+            // refunding a contract we merely read pays the deposit twice on Folia.
+            RentalContract contract = removeContract(plot.getPlotId());
+            if (contract != null) {
+                refundDeposit(contract, "Rental deposit released by staff restore");
+            }
+            plot.clearRenter();
+        }
+        if (!zones || plot.getZones() == null) return;
+        for (com.aegisguard.data.Zone zone : plot.getZones()) {
+            if (zone == null) continue;
+            UUID renter = zone.getStoredRenter();
+            ZoneDepositState indexed = zoneDeposit(plot.getPlotId(), zone.getName());
+            double indexedHeld = indexed == null ? 0.0D : indexed.heldDeposit();
+            double held = Math.max(zone.getHeldDeposit(), indexedHeld);
+            if (held > 0.0D && renter == null) {
+                plugin.getLogger().warning("[Restore] Zone " + zone.getName() + " on plot " + plot.getPlotId()
+                        + " holds " + held + " with no renter; leaving the deposit in place.");
+                continue;
+            }
+            zone.takeHeldDeposit();
+            clearZoneDeposit(plot.getPlotId(), zone.getName());
+            if (renter != null && held > 0.0D) {
+                OfflinePlayer player = Bukkit.getOfflinePlayer(renter);
+                if (plugin.vault() != null && plugin.vault().deposit(player, held)) {
+                    queueNoticeKey(renter, "rental_deposit_refunded",
+                            "&aRental deposit refunded: &6{AMOUNT}&a.",
+                            Vars.of("AMOUNT", String.valueOf(held)));
+                } else {
+                    addSettlement(renter, held, "Zone deposit released by staff restore");
+                }
+            }
+            zone.evict();
+        }
+    }
+
+    /**
+     * Reconcile auxiliary rental and deposit indexes after a snapshot restore.
+     * Listings (offer price, zone listing deposit) may be rewritten. The contract,
+     * renter, and held deposit are escrow and are never rebuilt from the snapshot.
+     * Callers that overwrite economy or zones refund that escrow first via
+     * {@link #releaseEscrowForRestore} (#116).
+     */
     public void synchronizeRestoredPlot(Plot plot, boolean economy, boolean zones) {
         if (plot == null) return;
         UUID plotId = plot.getPlotId();
@@ -319,20 +374,36 @@ public final class TerritoryLifeService implements Listener {
             } else {
                 clearOffer(plotId);
             }
-            if (plot.getCurrentRenter() != null && plot.getRentExpires() > 0L) {
-                RentalOffer offer = getOffer(plotId, Math.max(0.01D, plot.getRentPrice()), 7);
-                activateContract(plotId, plot.getOwner(), plot.getCurrentRenter(), offer, plot.getRentExpires());
-            } else {
-                removeContract(plotId);
-            }
+            if (plot.getCurrentRenter() != null) plot.clearRenter();
+            removeContract(plotId);
         }
         if (zones) {
             String prefix = plotId + ":";
-            zoneDeposits.keySet().removeIf(key -> key != null && key.startsWith(prefix));
+            Set<String> kept = new HashSet<>();
             for (com.aegisguard.data.Zone zone : plot.getZones()) {
-                if (zone != null) rememberZoneDeposit(plotId, zone.getName(),
-                        zone.getDeposit(), zone.getHeldDeposit());
+                if (zone == null) continue;
+                String key = zoneDepositKey(plotId, zone.getName());
+                ZoneDepositState indexed = key == null ? null : zoneDeposits.get(key);
+                double indexedHeld = indexed == null ? 0.0D : indexed.heldDeposit();
+                double held = Math.max(zone.getHeldDeposit(), indexedHeld);
+                // No payer means the deposit could not be refunded. Replacing the
+                // index with zero would destroy it.
+                if (held > 0.0D && zone.getStoredRenter() == null) {
+                    if (key != null) kept.add(key);
+                    plugin.getLogger().warning("[Restore] Zone deposit index " + key
+                            + " still holds " + held + " with no renter; leaving it in place.");
+                    continue;
+                }
+                zone.clearHeldDeposit();
+                if (zone.getStoredRenter() != null) zone.setRentState(null, 0L);
+                if (key != null) kept.add(key);
+                rememberZoneDeposit(plotId, zone.getName(), zone.getDeposit(), 0.0D);
             }
+            zoneDeposits.keySet().removeIf(key -> {
+                if (key == null || !key.startsWith(prefix) || kept.contains(key)) return false;
+                ZoneDepositState state = zoneDeposits.get(key);
+                return state == null || state.heldDeposit() <= 0.0D;
+            });
             dirty = true;
         }
     }
@@ -414,25 +485,23 @@ public final class TerritoryLifeService implements Listener {
     public List<RentalContract> contracts() { return List.copyOf(contracts.values()); }
 
     public void renew(UUID plotId) {
-        RentalContract contract = contracts.get(plotId);
-        if (contract == null) return;
-        com.aegisguard.data.Plot plot = plugin.store().getPlotById(plotId);
-        applyRenewal(plot, contract, System.currentTimeMillis());
+        if (plotId == null) return;
+        Plot plot = plugin.store() == null ? null : plugin.store().getPlotById(plotId);
+        commitRenewal(plotId, plot, System.currentTimeMillis());
     }
 
-    /**
-     * The only code path allowed to extend a contract: extends the term AND
-     * keeps the plot's rent end time in lock-step, then persists both. Split
-     * once before and the two drifted apart — the auto-renewed renter was
-     * charged and then evicted in the same tick (#115).
-     */
-    void applyRenewal(com.aegisguard.data.Plot plot, RentalContract contract, long now) {
-        contract.extendFrom(now);
-        if (plot != null) {
-            plot.setRentEndTime(contract.expiresAt());
-            plugin.store().savePlot(plot);
-        }
+    /** Manual renew. Extends the contract and the plot end time together, then persists the plot. */
+    public void renew(Plot plot) {
+        if (plot == null) return;
+        commitRenewal(plot.getPlotId(), plot, System.currentTimeMillis());
+    }
+
+    private void commitRenewal(UUID plotId, Plot plot, long now) {
+        RentalContract contract = plotId == null ? null : contracts.get(plotId);
+        if (contract == null) return;
+        RentalRenewal.apply(contract, plot, now);
         dirty = true;
+        if (plot != null && plugin.store() != null) plugin.store().savePlot(plot);
     }
 
     /** Mark dirty so the next save persists in-memory mutations (e.g. auto-renew toggle). */
@@ -450,41 +519,45 @@ public final class TerritoryLifeService implements Listener {
      * Returns the number of contracts successfully renewed.
      */
     public int processAutoRenewals() {
+        return processAutoRenewals(System.currentTimeMillis());
+    }
+
+    /**
+     * Auto-renew using {@code now} so the extension and the expiry pass in the same tick
+     * compare against one clock. A paid renewal updates the plot end time before it returns.
+     */
+    public int processAutoRenewals(long now) {
         if (!plugin.getConfig().getBoolean("full_plot_renting.auto_renew.enabled", true)) return 0;
         if (plugin.vault() == null) return 0;
-        int renewed = 0;
-        long now = System.currentTimeMillis();
-        for (RentalContract contract : List.copyOf(contracts.values())) {
-            if (contract == null || !contract.autoRenew() || contract.expiresAt() > now) continue;
-            // Orphan contract — the plot is gone; never charge the renter.
-            com.aegisguard.data.Plot plot = plugin.store().getPlotById(contract.plotId());
-            if (plot == null) continue;
-            OfflinePlayer renter = Bukkit.getOfflinePlayer(contract.renterId());
-            OfflinePlayer owner = Bukkit.getOfflinePlayer(contract.ownerId());
-            if (!plugin.vault().has(renter, contract.rent())
-                    || !plugin.vault().charge(renter, contract.rent())) {
-                queueNoticeKey(contract.renterId(), "rental_auto_renew_insufficient",
-                        "&cAuto-renew failed: insufficient funds. Your rental expires soon.", Vars.of());
-                continue;
-            }
-            if (!plugin.vault().deposit(owner, contract.rent())) {
-                if (!plugin.vault().deposit(renter, contract.rent())) {
-                    addSettlement(contract.renterId(), contract.rent(), "Failed auto-renew refund");
-                }
-                queueNoticeKey(contract.renterId(), "rental_auto_renew_payment_failed",
-                        "&cAuto-renew payment failed. No time was added.", Vars.of());
-                continue;
-            }
-            applyRenewal(plot, contract, now);
-            renewed++;
-            queueNoticeKey(contract.renterId(), "rental_auto_renewed_renter",
-                    "&aRental auto-renewed for &e{DAYS} day(s)&a.",
-                    Vars.of("DAYS", String.valueOf(contract.termDays())));
-            queueNoticeKey(contract.ownerId(), "rental_auto_renewed_owner",
-                    "&aA rental contract auto-renewed for &e{DAYS} day(s)&a.",
-                    Vars.of("DAYS", String.valueOf(contract.termDays())));
+        Collection<Plot> plots = plugin.store() == null ? List.of() : plugin.store().getAllPlots();
+        RentalRenewal.Result result = RentalRenewal.autoRenew(
+                contracts.values(), plots, vaultLedger(), now, this::saveRenewedPlot);
+        if (result.renewed() > 0) dirty = true;
+        for (RentalRenewal.Notice notice : result.notices()) {
+            queueNoticeKey(notice.playerId(), notice.key(), notice.fallback(), notice.placeholders());
         }
-        return renewed;
+        for (RentalRenewal.QueuedSettlement settlement : result.settlements()) {
+            addSettlement(settlement.playerId(), settlement.amount(), settlement.reason());
+        }
+        return result.renewed();
+    }
+
+    private void saveRenewedPlot(Plot plot) {
+        if (plot != null && plugin.store() != null) plugin.store().savePlot(plot);
+    }
+
+    private RentalRenewal.Ledger vaultLedger() {
+        return new RentalRenewal.Ledger() {
+            @Override public boolean has(UUID playerId, double amount) {
+                return plugin.vault().has(Bukkit.getOfflinePlayer(playerId), amount);
+            }
+            @Override public boolean charge(UUID playerId, double amount) {
+                return plugin.vault().charge(Bukkit.getOfflinePlayer(playerId), amount);
+            }
+            @Override public boolean deposit(UUID playerId, double amount) {
+                return plugin.vault().deposit(Bukkit.getOfflinePlayer(playerId), amount);
+            }
+        };
     }
 
     public RentalContract removeContract(UUID plotId) {
@@ -539,14 +612,11 @@ public final class TerritoryLifeService implements Listener {
 
     public void refundDeposit(RentalContract contract, String reason) {
         if (contract == null || contract.deposit() <= 0.0D) return;
-        OfflinePlayer renter = Bukkit.getOfflinePlayer(contract.renterId());
-        if (plugin.vault() != null && plugin.vault().deposit(renter, contract.deposit())) {
+        if (Payouts.payOrQueue(plugin, contract.renterId(), contract.deposit(), reason)) {
             queueNoticeKey(contract.renterId(), "rental_deposit_refunded",
                     "&aRental deposit refunded: &6{AMOUNT}&a.",
                     Vars.of("AMOUNT", String.valueOf(contract.deposit())));
-            return;
         }
-        addSettlement(contract.renterId(), contract.deposit(), reason);
     }
 
     public void addSettlement(UUID playerId, double amount, String reason) {
@@ -725,9 +795,13 @@ public final class TerritoryLifeService implements Listener {
         // Auction escrow survives the plot object being deleted unless it is
         // refunded here — every removal path (unclaim, staff delete, upkeep,
         // ban wipe, claim merge) fires this event, so this covers them all.
-        if (plugin.auctions() != null && event.getPlot() != null) {
-            plugin.auctions().refundEscrowForDeletion(event.getPlot(),
-                    "Auction escrow after plot deletion");
+        if (event.getPlot() != null) {
+            if (plugin.plotEscrow() != null) {
+                plugin.plotEscrow().refundAuctionAfterDeletion(event.getPlot());
+            } else if (plugin.auctions() != null) {
+                plugin.auctions().refundEscrowForDeletion(event.getPlot(),
+                        "Auction escrow after plot deletion");
+            }
         }
         logKey(event.getPlotId(), null, "PLOT_DELETED",
                 "activity_detail_plot_deleted", "Territory removed.", Vars.of());

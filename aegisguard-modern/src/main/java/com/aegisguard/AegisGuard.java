@@ -46,6 +46,7 @@ import com.aegisguard.selection.SelectionService;
 import com.aegisguard.listeners.WandSafetyListener;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.snapshots.SnapshotManager;
+import com.aegisguard.territory.RentalRenewal;
 import com.aegisguard.territory.TerritoryLifeService;
 import com.aegisguard.util.ConsoleMessages;
 import com.aegisguard.util.EffectUtil;
@@ -127,6 +128,7 @@ public class AegisGuard extends JavaPlugin {
     private MarketBridgeManager marketBridgeManager;
     private TradeStallService tradeStallService;
     private com.aegisguard.market.PlotAuctionService plotAuctionService;
+    private com.aegisguard.territory.PlotEscrow plotEscrow;
     private TerritoryLifeService territoryLifeService;
     private HorizonService horizonService;
     private LevelingListener levelingListener;
@@ -207,6 +209,8 @@ public class AegisGuard extends JavaPlugin {
     private Object caravanTickTask;
     private Object gatheringTickTask;
     private Object restoreRequestSweepTask;
+    private Object bannedSweepTask;
+    private BannedPlayerListener bannedPlayerListener;
     private ClaimBlockTask claimBlockTaskLogic;
     private AegisCommand playerCommand;
 
@@ -276,6 +280,7 @@ public class AegisGuard extends JavaPlugin {
     public TerritoryLifeService territoryLife() { return territoryLifeService; }
 
     public com.aegisguard.market.PlotAuctionService auctions() { return plotAuctionService; }
+    public com.aegisguard.territory.PlotEscrow plotEscrow() { return plotEscrow; }
     public HorizonService horizons() { return horizonService; }
     public LevelingListener ascensionEffects() { return levelingListener; }
     public ConfigMigrationService configMigration() { return configMigration; }
@@ -389,6 +394,7 @@ public class AegisGuard extends JavaPlugin {
 
         // --- CONFIG + MESSAGES ---
         configMgr = new AGConfig(this);
+        applyThreadChecks();
 
         // --- LANGUAGE ENGINE ---
         try {
@@ -512,6 +518,7 @@ public class AegisGuard extends JavaPlugin {
         ecoManager = new EconomyManager(this);
         territoryLifeService = new TerritoryLifeService(this);
         plotAuctionService = new com.aegisguard.market.PlotAuctionService(this);
+        plotEscrow = new com.aegisguard.territory.PlotEscrow(this);
         horizonService = new HorizonService(this);
         api = new DefaultAegisGuardAPI(this);
         getServer().getServicesManager().register(AegisGuardAPI.class, api, this,
@@ -635,7 +642,8 @@ public class AegisGuard extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new com.aegisguard.listeners.MigrationWandListener(this), this);
         Bukkit.getPluginManager().registerEvents(new MarketStallListener(this), this);
         Bukkit.getPluginManager().registerEvents(new WandEquipListener(this), this);
-        Bukkit.getPluginManager().registerEvents(new BannedPlayerListener(this), this);
+        bannedPlayerListener = new BannedPlayerListener(this);
+        Bukkit.getPluginManager().registerEvents(bannedPlayerListener, this);
         Bukkit.getPluginManager().registerEvents(horizonService, this);
 
         // Tasks (robust + cancelable)
@@ -654,6 +662,7 @@ public class AegisGuard extends JavaPlugin {
         startCaravanTickTask();
         startGatheringTickTask();
         startRestoreRequestSweep();
+        startBannedPlotSweep();
 
         // PlaceholderAPI (optional)
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
@@ -1088,7 +1097,10 @@ public class AegisGuard extends JavaPlugin {
 
     /**
      * 1.2.5 compat: run on main thread (Bukkit) or global region (Folia).
+     *
+     * @deprecated Use {@link AegisScheduler#runGlobal(Runnable)} via {@link #scheduler()}.
      */
+    @Deprecated
     public void runMainGlobal(Runnable task) {
         runSync(task);
     }
@@ -1102,7 +1114,11 @@ public class AegisGuard extends JavaPlugin {
 
     /**
      * Run a task on the entity's region (Folia) or main thread (Bukkit).
+     *
+     * @deprecated Use {@link AegisScheduler#runEntity(org.bukkit.entity.Entity, Runnable, Runnable)}
+     *             via {@link #scheduler()}.
      */
+    @Deprecated
     public void runMain(Player player, Runnable task) {
         if (task == null) return;
         if (player == null) {
@@ -1124,8 +1140,11 @@ public class AegisGuard extends JavaPlugin {
     }
 
     /**
-     * Run a task asynchronously on the global region.
+     * Run a task asynchronously.
+     *
+     * @deprecated Use {@link AegisScheduler#runAsync(Runnable)} via {@link #scheduler()}.
      */
+    @Deprecated
     public void runGlobalAsync(Runnable task) {
         if (platformScheduler != null) platformScheduler.runAsync(task);
     }
@@ -1137,6 +1156,11 @@ public class AegisGuard extends JavaPlugin {
         runGlobalAsync(task);
     }
 
+    /**
+     * @deprecated Use {@link AegisScheduler#runGlobalRepeating(Runnable, long, long)}
+     *             via {@link #scheduler()}.
+     */
+    @Deprecated
     public Object runGlobalRepeating(Runnable task, long initialDelayTicks, long periodTicks) {
         return platformScheduler == null ? null
                 : platformScheduler.runGlobalRepeating(task, initialDelayTicks, periodTicks);
@@ -1177,6 +1201,7 @@ public class AegisGuard extends JavaPlugin {
         ensureLocalizationFiles();
 
         if (configMgr != null) configMgr.reload();
+        applyThreadChecks();
         if (codex != null) codex.reload();
         if (worldRules != null) worldRules.reload();
         if (messages != null) messages.reload();
@@ -1463,6 +1488,7 @@ public class AegisGuard extends JavaPlugin {
         caravanTickTask = null;
         gatheringTickTask = null;
         restoreRequestSweepTask = null;
+        bannedSweepTask = null;
 
         startAutoSaver();
         startUpkeepTask();
@@ -1479,6 +1505,26 @@ public class AegisGuard extends JavaPlugin {
         startCaravanTickTask();
         startGatheringTickTask();
         startRestoreRequestSweep();
+        startBannedPlotSweep();
+    }
+
+    private void applyThreadChecks() {
+        com.aegisguard.util.Threads.setEnabled(cfg() != null && cfg().threadChecks());
+    }
+
+    /**
+     * One pass at enable/reload, then again every
+     * {@code admin.banned_sweep_interval_minutes} when that value is positive.
+     * No-op unless {@code admin.auto_remove_banned} is on.
+     */
+    private void startBannedPlotSweep() {
+        if (bannedPlayerListener == null || cfg() == null || !cfg().autoRemoveBannedPlots()) return;
+        bannedPlayerListener.sweepKnownBans();
+        int minutes = cfg().bannedSweepIntervalMinutes();
+        if (minutes <= 0) return;
+        long ticks = Math.max(20L, minutes * 60L * 20L);
+        bannedSweepTask = scheduler().runGlobalRepeating(
+                bannedPlayerListener::sweepKnownBans, ticks, ticks);
     }
 
     /** Expires staff-mode restore requests. Global region only — never Bukkit.getScheduler(). */
@@ -1496,7 +1542,8 @@ public class AegisGuard extends JavaPlugin {
         rentalExpiryTask = runGlobalRepeating(() -> {
             long now = System.currentTimeMillis();
             if (territoryLifeService != null) territoryLifeService.retrySettlements();
-            if (territoryLifeService != null) territoryLifeService.processAutoRenewals();
+            // Auto-renew must move the plot end time before this loop. Eviction reads that field.
+            if (territoryLifeService != null) territoryLifeService.processAutoRenewals(now);
             for (Plot plot : plotStore.getAllPlots()) {
                 if (plot == null || plot.getCurrentRenter() == null) continue;
 
@@ -1516,8 +1563,8 @@ public class AegisGuard extends JavaPlugin {
                 // The contract is the source of truth for the end time — the
                 // plot field is only a fallback so a missed sync can never
                 // evict a renter who just paid (#115).
-                long endsAt = contract != null ? contract.expiresAt() : plot.getRentEndTime();
-                if (endsAt > now) continue;
+                if (RentalRenewal.stillWithinTerm(plot, now)
+                        || (contract != null && contract.expiresAt() > now)) continue;
 
                 UUID renterId = plot.getCurrentRenter();
                 UUID ownerId = plot.getOwner();
@@ -1673,7 +1720,7 @@ public class AegisGuard extends JavaPlugin {
                 autoSaveTask, upkeepTask, wildernessRevertTask, mobBarrierTask, claimBlockTask,
                 rentalExpiryTask, guestPassExpiryTask, lockdownSweepTask, scheduledSnapshotTask,
                 automaticPlayerBackupTask, arenaTickTask, caravanTickTask, gatheringTickTask,
-                auctionSweepTask};
+                auctionSweepTask, bannedSweepTask};
         for (Object task : tasks) cancelTaskReflectively(task);
     }
 

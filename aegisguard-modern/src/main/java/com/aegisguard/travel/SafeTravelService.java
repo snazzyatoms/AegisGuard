@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Shared pre-teleport safety gate for Travel, Routes, checkpoints, visits,
- * markets, zones, Spawn, and staff destinations.
+ * markets, zones, Spawn, staff destinations, and party rallies.
  *
  * Defaults preserve existing behavior: cooldown/confirmation/combat are off
  * unless configured. Safe-search radius defaults to the historical 4 blocks.
@@ -45,7 +45,8 @@ public final class SafeTravelService implements Listener {
         UNSTUCK,
         ARENA,
         BEACON,
-        OTHER
+        OTHER,
+        PARTY
     }
 
     private final AegisGuard plugin;
@@ -60,6 +61,15 @@ public final class SafeTravelService implements Listener {
     public SafeTravelService(AegisGuard plugin) {
         this.plugin = plugin;
         reload();
+    }
+
+    /**
+     * Uses {@code settings} as-is and does not read plugin config.
+     * Tests construct the service this way.
+     */
+    SafeTravelService(AegisGuard plugin, SafeTravelSettings settings) {
+        this.plugin = plugin;
+        this.settings = settings == null ? SafeTravelSettings.defaults() : settings;
     }
 
     public void reload() {
@@ -101,6 +111,16 @@ public final class SafeTravelService implements Listener {
         }
 
         boolean staffBypass = enforcePlayerGuards && shouldBypass(player, kind);
+        if (enforcePlayerGuards && !staffBypass) {
+            // Refuse before any region hop or landing search. Callers are already
+            // on the player's entity thread, and a denied trip must not teleport.
+            // finishTravel checks the gate again in case combat starts while a
+            // cross-region search is in flight.
+            SafeTravelResult guards = checkGuards(player, kind);
+            if (guards != null) {
+                return guards;
+            }
+        }
 
         // Folia: the safe-landing search reads blocks owned by the destination
         // region. When this thread doesn't own it, resolve the landing on the
@@ -118,8 +138,12 @@ public final class SafeTravelService implements Listener {
                         deferred.complete(false);
                         return;
                     }
-                    finishTravel(player, safe, kind, enforcePlayerGuards, staffBypass)
-                            .whenComplete((ok, err) -> deferred.complete(err == null && ok));
+                    SafeTravelResult result = finishTravel(player, safe, kind, enforcePlayerGuards, staffBypass);
+                    if (!result.isSuccess()) {
+                        deferred.complete(false);
+                        return;
+                    }
+                    result.teleportFuture().whenComplete((ok, err) -> deferred.complete(err == null && ok));
                 }, () -> deferred.complete(false));
             });
             return SafeTravelResult.success(requested, deferred);
@@ -129,31 +153,39 @@ public final class SafeTravelService implements Listener {
         if (safe == null) {
             return notify(player, SafeTravelResult.unsafe());
         }
-        return SafeTravelResult.success(safe,
-                finishTravel(player, safe, kind, enforcePlayerGuards, staffBypass));
+        return finishTravel(player, safe, kind, enforcePlayerGuards, staffBypass);
     }
 
-    /** Guards + teleport for an already-resolved landing; returns the teleport future. */
-    private CompletableFuture<Boolean> finishTravel(Player player, Location safe, Kind kind,
-                                                    boolean enforcePlayerGuards, boolean staffBypass) {
-        if (enforcePlayerGuards && !staffBypass) {
-            SafeTravelResult combat = checkCombat(player);
-            if (combat != null) {
-                notify(player, combat);
-                return CompletableFuture.completedFuture(false);
-            }
+    /**
+     * Combat tag, then travel cooldown. {@code null} means the trip is allowed
+     * (including staff bypass and a disabled safe-travel feature). Otherwise the
+     * player has already been told and the failure result is returned.
+     */
+    public SafeTravelResult checkGuards(Player player, Kind kind) {
+        if (player == null) return SafeTravelResult.invalid();
+        if (!settings.isEnabled()) return null;
+        if (shouldBypass(player, kind)) return null;
 
-            SafeTravelResult cooldown = checkCooldown(player);
-            if (cooldown != null) {
-                notify(player, cooldown);
-                return CompletableFuture.completedFuture(false);
+        SafeTravelResult combat = checkCombat(player);
+        if (combat != null) return notify(player, combat);
+        SafeTravelResult cooldown = checkCooldown(player);
+        if (cooldown != null) return notify(player, cooldown);
+        return null;
+    }
+
+    /** Guards + teleport for an already-resolved landing. */
+    private SafeTravelResult finishTravel(Player player, Location safe, Kind kind,
+                                          boolean enforcePlayerGuards, boolean staffBypass) {
+        if (enforcePlayerGuards && !staffBypass) {
+            SafeTravelResult guards = checkGuards(player, kind);
+            if (guards != null) {
+                return guards;
             }
 
             if (kind != Kind.BEACON) {
                 SafeTravelResult confirm = checkConfirmation(player, safe, kind);
                 if (confirm != null) {
-                    notify(player, confirm);
-                    return CompletableFuture.completedFuture(false);
+                    return notify(player, confirm);
                 }
             }
         }
@@ -164,7 +196,7 @@ public final class SafeTravelService implements Listener {
             pruneIfLarge(lastTravelAt, settings.getCooldownSeconds() * 1000L);
             lastTravelAt.put(player.getUniqueId(), System.currentTimeMillis());
         }
-        return future;
+        return SafeTravelResult.success(safe, future);
     }
 
     /** Bounds last-event cooldown maps: expired timestamps are indistinguishable from absent. */
@@ -200,7 +232,8 @@ public final class SafeTravelService implements Listener {
     }
 
     /**
-     * Validate only (no teleport). Useful for GUI preview / refusal messaging.
+     * Validate only (no teleport). Combat and cooldown refusals are the same
+     * notified {@link #checkGuards(Player, Kind)} result as a real trip.
      */
     public SafeTravelResult validate(Player player, Location requested, Kind kind) {
         if (player == null || requested == null || requested.getWorld() == null) {
@@ -208,12 +241,8 @@ public final class SafeTravelService implements Listener {
         }
         if (!settings.isEnabled()) return SafeTravelResult.disabled();
         if (findSafeDestination(requested) == null) return SafeTravelResult.unsafe();
-        if (shouldBypass(player, kind)) return SafeTravelResult.success(requested, null);
-
-        SafeTravelResult combat = checkCombat(player);
-        if (combat != null) return combat;
-        SafeTravelResult cooldown = checkCooldown(player);
-        if (cooldown != null) return cooldown;
+        SafeTravelResult guards = checkGuards(player, kind);
+        if (guards != null) return guards;
         return SafeTravelResult.success(requested, null);
     }
 
@@ -221,17 +250,11 @@ public final class SafeTravelService implements Listener {
      * Guard a cross-server hop: combat tag and travel cooldown with the same
      * staff-bypass rules as local travel (no confirmation — a proxy hop has no
      * destination Location to confirm against, and the source flow already
-     * confirmed the action). Returns the failure result to notify, else null.
+     * confirmed the action). The player is already notified on refusal.
+     * Returns that failure, else null.
      */
     public SafeTravelResult checkNetworkHop(Player player, Kind kind) {
-        if (player == null) return SafeTravelResult.invalid();
-        if (!settings.isEnabled()) return null;
-        if (shouldBypass(player, kind)) return null;
-        SafeTravelResult combat = checkCombat(player);
-        if (combat != null) return notify(player, combat);
-        SafeTravelResult cooldown = checkCooldown(player);
-        if (cooldown != null) return notify(player, cooldown);
-        return null;
+        return checkGuards(player, kind);
     }
 
     /** Stamp the travel cooldown after a network hop is actually sent. */

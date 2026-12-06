@@ -197,16 +197,21 @@ final class PlotSnapshotState {
         }
     }
 
+    /**
+     * Sale, rent, and auction listings may return. The renter, bid, and bidder are
+     * escrow — money already collected — and a restore never rewinds them (#116).
+     * Live escrow is refunded by the caller before this runs.
+     */
     private static void restoreEconomy(Plot plot, YamlConfiguration yaml) {
         plot.setForSale(yaml.getBoolean("economy.for_sale", false), yaml.getDouble("economy.sale_price", 0D));
         plot.setForRent(yaml.getBoolean("economy.for_rent", false), yaml.getDouble("economy.rent_price", 0D));
-        plot.setRenter(uuid(yaml.getString("economy.renter")), yaml.getLong("economy.rent_expires", 0L));
+        plot.clearRenter();
         boolean auction = yaml.getBoolean("economy.for_auction", false);
         plot.setForAuction(auction);
         if (auction) {
             plot.setAuctionStartPrice(yaml.getDouble("economy.auction_start", 0D));
-            plot.setCurrentBid(yaml.getDouble("economy.current_bid", 0D), uuid(yaml.getString("economy.current_bidder")));
             plot.setAuctionEndTime(yaml.getLong("economy.auction_end", 0L));
+            plot.setCurrentBid(0D, null);
         }
     }
 
@@ -242,9 +247,8 @@ final class PlotSnapshotState {
             Zone zone = new Zone(plot, section.getString("name", "zone-" + key),
                     b.get(0), b.get(1), b.get(2), b.get(3), b.get(4), b.get(5));
             zone.setRentPrice(section.getDouble("rent_price", 0D));
+            // Listing deposit only. held_deposit and the renter are escrow (#116).
             zone.setDeposit(section.getDouble("deposit", 0D));
-            zone.setHeldDeposit(section.getDouble("held_deposit", 0D));
-            zone.setRentState(uuid(section.getString("renter")), section.getLong("rent_expiration", 0L));
             for (String raw : section.getStringList("guests")) {
                 UUID id = uuid(raw);
                 if (id != null) zone.addGuest(id);

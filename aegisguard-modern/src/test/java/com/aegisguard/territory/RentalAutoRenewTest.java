@@ -1,170 +1,91 @@
 package com.aegisguard.territory;
 
-import com.aegisguard.AegisGuard;
-import com.aegisguard.data.IDataStore;
 import com.aegisguard.data.Plot;
-import com.aegisguard.economy.VaultHook;
 import com.aegisguard.territory.TerritoryLifeService.RentalContract;
-import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
-import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.mockito.MockedStatic;
 
-import java.io.File;
-import java.lang.reflect.Field;
-import java.util.Map;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Regression tests for #115: an auto-renewed renter was charged and then
- * evicted in the same tick because only the contract was extended — the
- * plot's rent end time was never moved or saved.
+ * Regression coverage for #115 on top of {@link RentalAutoRenewPassTest}:
+ * an orphan contract (its plot was deleted) must never charge the renter, and
+ * {@link RentalRenewal#apply} must keep the plot end time in lock-step with the
+ * contract so the same-tick expiry pass cannot evict a renter who just paid.
  */
 class RentalAutoRenewTest {
 
-    @TempDir
-    File dataFolder;
+    @Test
+    void orphanContractIsSkippedBeforeCharging() {
+        UUID ownerId = UUID.randomUUID();
+        UUID renterId = UUID.randomUUID();
+        UUID missingPlotId = UUID.randomUUID();
+        long now = System.currentTimeMillis();
+        RentalContract contract = new RentalContract(
+                missingPlotId, ownerId, renterId, 40.0D, 10.0D, 7, now - 1_000L, now - 1L, false, true);
 
-    private TerritoryLifeService newService(MockedStatic<Bukkit> bukkit, AegisGuard plugin) {
-        PluginManager pm = mock(PluginManager.class);
-        bukkit.when(Bukkit::getPluginManager).thenReturn(pm);
-        return new TerritoryLifeService(plugin);
-    }
+        AtomicBoolean charged = new AtomicBoolean();
+        RentalRenewal.Ledger ledger = new RentalRenewal.Ledger() {
+            @Override public boolean has(UUID playerId, double amount) { return true; }
+            @Override public boolean charge(UUID playerId, double amount) { charged.set(true); return true; }
+            @Override public boolean deposit(UUID playerId, double amount) { return true; }
+        };
 
-    private AegisGuard pluginWith(YamlConfiguration cfg, IDataStore store, VaultHook vault) {
-        AegisGuard plugin = mock(AegisGuard.class);
-        when(plugin.getConfig()).thenReturn(cfg);
-        when(plugin.getDataFolder()).thenReturn(dataFolder);
-        when(plugin.store()).thenReturn(store);
-        when(plugin.vault()).thenReturn(vault);
-        return plugin;
-    }
+        RentalRenewal.Result result = RentalRenewal.autoRenew(
+                List.of(contract), List.of(), ledger, now, plot -> { });
 
-    private IDataStore storeWith(Plot plot) {
-        IDataStore store = mock(IDataStore.class);
-        when(store.getPlotById(plot.getPlotId())).thenReturn(plot);
-        return store;
-    }
-
-    private VaultHook vaultPaying() {
-        VaultHook vault = mock(VaultHook.class);
-        when(vault.has(any(OfflinePlayer.class), anyDouble())).thenReturn(true);
-        when(vault.charge(any(OfflinePlayer.class), anyDouble())).thenReturn(true);
-        when(vault.deposit(any(OfflinePlayer.class), anyDouble())).thenReturn(true);
-        return vault;
-    }
-
-    @SuppressWarnings("unchecked")
-    private void seedContract(TerritoryLifeService svc, RentalContract contract) throws Exception {
-        Field f = TerritoryLifeService.class.getDeclaredField("contracts");
-        f.setAccessible(true);
-        ((Map<UUID, RentalContract>) f.get(svc)).put(contract.plotId(), contract);
-    }
-
-    private void stubOfflinePlayers(MockedStatic<Bukkit> bukkit) {
-        OfflinePlayer any = mock(OfflinePlayer.class);
-        bukkit.when(() -> Bukkit.getOfflinePlayer(any(UUID.class))).thenReturn(any);
-        bukkit.when(() -> Bukkit.getPlayer(any(UUID.class))).thenReturn(null);
-    }
-
-    private Plot expiredRentedPlot(UUID ownerId, UUID renterId, long now) {
-        Plot plot = new Plot(UUID.randomUUID(), ownerId, "owner", "world", 0, 0, 15, 15);
-        plot.setRenter(renterId, now - 1_000L);
-        plot.setRentEndTime(now - 1_000L);
-        return plot;
-    }
-
-    private RentalContract autoRenewContract(Plot plot, UUID ownerId, UUID renterId, long now) {
-        return new RentalContract(plot.getPlotId(), ownerId, renterId, 100.0D, 50.0D, 7,
-                now - 8L * 86_400_000L, now - 1_000L, false, true);
+        assertFalse(charged.get(), "renter was charged for a contract whose plot is gone");
+        assertEquals(0, result.renewed());
+        assertEquals(now - 1L, contract.expiresAt(), "orphan contract term must not extend");
     }
 
     @Test
-    void autoRenewKeepsRenterAndMovesPlotEndTime() throws Exception {
+    void applySyncsPlotEndTimeWithContract() {
+        UUID ownerId = UUID.randomUUID();
+        UUID renterId = UUID.randomUUID();
         long now = System.currentTimeMillis();
-        UUID ownerId = UUID.randomUUID(), renterId = UUID.randomUUID();
-        Plot plot = expiredRentedPlot(ownerId, renterId, now);
-        RentalContract contract = autoRenewContract(plot, ownerId, renterId, now);
+        Plot plot = new Plot(UUID.randomUUID(), ownerId, "Owner", "world", 0, 0, 16, 16);
+        plot.setRenter(renterId, now - 1L);
+        RentalContract contract = new RentalContract(
+                plot.getPlotId(), ownerId, renterId, 40.0D, 10.0D, 7, now - 1_000L, now - 1L, false, true);
 
-        YamlConfiguration cfg = new YamlConfiguration();
-        cfg.set("full_plot_renting.auto_renew.enabled", true);
-        IDataStore store = storeWith(plot);
-        AegisGuard plugin = pluginWith(cfg, store, vaultPaying());
+        RentalRenewal.apply(contract, plot, now);
 
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            stubOfflinePlayers(bukkit);
-            TerritoryLifeService svc = newService(bukkit, plugin);
-            seedContract(svc, contract);
-
-            assertEquals(1, svc.processAutoRenewals());
-
-            // The bug: contract extended but plot end time untouched → same-tick eviction.
-            assertEquals(contract.expiresAt(), plot.getRentEndTime());
-            assertTrue(plot.getRentEndTime() > now, "plot end time must move past now");
-            verify(store).savePlot(plot);
-            verify(plugin.vault()).deposit(any(OfflinePlayer.class), eq(100.0D));
-        }
+        assertTrue(contract.expiresAt() > now);
+        assertEquals(contract.expiresAt(), plot.getRentEndTime(),
+                "plot end time must mirror the contract so the expiry pass keeps the renter");
+        assertTrue(RentalRenewal.stillWithinTerm(plot, now));
     }
 
     @Test
-    void orphanContractNeverChargesTheRenter() throws Exception {
+    void paidAutoRenewSavesThePlotBeforeReturning() {
+        UUID ownerId = UUID.randomUUID();
+        UUID renterId = UUID.randomUUID();
         long now = System.currentTimeMillis();
-        UUID ownerId = UUID.randomUUID(), renterId = UUID.randomUUID();
-        Plot plot = expiredRentedPlot(ownerId, renterId, now);
-        RentalContract contract = autoRenewContract(plot, ownerId, renterId, now);
+        Plot plot = new Plot(UUID.randomUUID(), ownerId, "Owner", "world", 0, 0, 16, 16);
+        plot.setRenter(renterId, now - 1L);
+        RentalContract contract = new RentalContract(
+                plot.getPlotId(), ownerId, renterId, 40.0D, 10.0D, 7, now - 1_000L, now - 1L, false, true);
 
-        YamlConfiguration cfg = new YamlConfiguration();
-        cfg.set("full_plot_renting.auto_renew.enabled", true);
-        IDataStore store = mock(IDataStore.class); // no plot — orphan contract
-        when(store.getPlotById(any())).thenReturn(null);
-        VaultHook vault = vaultPaying();
-        AegisGuard plugin = pluginWith(cfg, store, vault);
+        AtomicInteger saves = new AtomicInteger();
+        RentalRenewal.Ledger ledger = new RentalRenewal.Ledger() {
+            @Override public boolean has(UUID playerId, double amount) { return true; }
+            @Override public boolean charge(UUID playerId, double amount) { return true; }
+            @Override public boolean deposit(UUID playerId, double amount) { return true; }
+        };
 
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            stubOfflinePlayers(bukkit);
-            TerritoryLifeService svc = newService(bukkit, plugin);
-            seedContract(svc, contract);
+        RentalRenewal.Result result = RentalRenewal.autoRenew(
+                List.of(contract), List.of(plot), ledger, now, p -> saves.incrementAndGet());
 
-            assertEquals(0, svc.processAutoRenewals());
-            verify(vault, never()).charge(any(OfflinePlayer.class), anyDouble());
-        }
-    }
-
-    @Test
-    void manualRenewAndAutoRenewProduceSameState() throws Exception {
-        long now = System.currentTimeMillis();
-        UUID ownerId = UUID.randomUUID(), renterId = UUID.randomUUID();
-
-        Plot manualPlot = expiredRentedPlot(ownerId, renterId, now);
-        RentalContract manual = autoRenewContract(manualPlot, ownerId, renterId, now);
-        Plot autoPlot = expiredRentedPlot(ownerId, renterId, now);
-        RentalContract auto = autoRenewContract(autoPlot, ownerId, renterId, now);
-
-        YamlConfiguration cfg = new YamlConfiguration();
-        cfg.set("full_plot_renting.auto_renew.enabled", true);
-        IDataStore store = storeWith(manualPlot);
-        when(store.getPlotById(autoPlot.getPlotId())).thenReturn(autoPlot);
-        AegisGuard plugin = pluginWith(cfg, store, vaultPaying());
-
-        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            stubOfflinePlayers(bukkit);
-            TerritoryLifeService svc = newService(bukkit, plugin);
-            seedContract(svc, manual);
-            seedContract(svc, auto);
-
-            svc.renew(manualPlot.getPlotId());
-            svc.processAutoRenewals();
-
-            assertEquals(manual.expiresAt(), manualPlot.getRentEndTime());
-            assertEquals(auto.expiresAt(), autoPlot.getRentEndTime());
-            assertEquals(manual.expiresAt(), auto.expiresAt());
-        }
+        assertEquals(1, result.renewed());
+        assertEquals(1, saves.get(), "renewed plot must be persisted before the pass returns");
+        assertEquals(List.of(plot), result.plotsToSave());
+        assertTrue(RentalRenewal.stillWithinTerm(plot, now));
     }
 }

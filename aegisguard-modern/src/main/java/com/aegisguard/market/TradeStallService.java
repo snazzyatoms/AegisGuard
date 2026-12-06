@@ -5,6 +5,7 @@ import com.aegisguard.claimblocks.ClaimBlockManager;
 import com.aegisguard.data.MarketStall;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.economy.Payouts;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -361,7 +362,9 @@ public class TradeStallService {
     private void refundBuyer(Player buyer, MarketStall.StallListing listing) {
         switch (listing.getCurrency()) {
             case VAULT -> {
-                if (plugin.eco() != null) plugin.eco().depositVaultMoney(buyer, listing.getPrice());
+                if (buyer != null) {
+                    Payouts.payOrQueue(plugin, buyer.getUniqueId(), listing.getPrice(), "Stall purchase refund");
+                }
             }
             case CLAIM_BLOCKS -> {
                 ClaimBlockManager blocks = plugin.getClaimBlockManager();

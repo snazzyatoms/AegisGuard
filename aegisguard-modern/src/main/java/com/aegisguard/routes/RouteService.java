@@ -2,7 +2,7 @@ package com.aegisguard.routes;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
-import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.economy.Payouts;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -167,18 +167,21 @@ public class RouteService {
         return null;
     }
 
-    private void grantCompletionReward(Player player, Route route, RouteProgress p) {
+    void grantCompletionReward(Player player, Route route, RouteProgress p) {
         if (!rewardsEnabled() || p.isRewardClaimed()) {
             plugin.msg().send(player, "route_completed", Vars.of("ROUTE", route.getName()));
             return;
         }
 
         boolean any = false;
-        if (route.getRewardMoney() > 0 && plugin.eco() != null) {
+        boolean moneyOwed = route.getRewardMoney() > 0 && plugin.eco() != null;
+        boolean moneyHandled = !moneyOwed;
+        if (moneyOwed) {
             try {
-                plugin.eco().deposit(player, route.getRewardMoney(), CurrencyType.VAULT);
-                any = true;
+                moneyHandled = deliverRouteMoney(player.getUniqueId(), route.getRewardMoney(), route.getName());
+                if (moneyHandled) any = true;
             } catch (Throwable error) {
+                moneyHandled = false;
                 plugin.getLogger().log(Level.SEVERE,
                         "Failed to grant the money reward for route " + route.getId()
                                 + " to player " + player.getUniqueId() + ".",
@@ -197,9 +200,11 @@ public class RouteService {
             }
         }
 
-        p.setRewardClaimed(true);
-        dirtyProgress = true;
-        saveProgressAsync();
+        if (moneyHandled) {
+            p.setRewardClaimed(true);
+            dirtyProgress = true;
+            saveProgressAsync();
+        }
 
         if (any) {
             plugin.msg().send(player, "route_completed_rewarded", Vars.of(
@@ -209,6 +214,21 @@ public class RouteService {
         } else {
             plugin.msg().send(player, "route_completed", Vars.of("ROUTE", route.getName()));
         }
+    }
+
+    /**
+     * Pays route completion money, or queues it in Settlements when Vault rejects
+     * the deposit. {@link Payouts#payOrQueue} returns false after a successful queue,
+     * so a present territory-life service means the amount was queued.
+     *
+     * @return {@code true} when the player was paid directly or the amount was queued
+     */
+    boolean deliverRouteMoney(UUID playerId, double amount, String routeName) {
+        String reason = "Route reward: " + routeName;
+        if (Payouts.payOrQueue(plugin, playerId, amount, reason)) {
+            return true;
+        }
+        return plugin.territoryLife() != null;
     }
 
     public Location toLocation(Checkpoint checkpoint) {

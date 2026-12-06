@@ -4,7 +4,9 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotLevelUpEvent;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.progression.AscensionFocus;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -296,7 +298,7 @@ public final class LevelingGUI {
         double cost = payment == Payment.MONEY ? moneyCost(nextLevel) : blockCost(nextLevel);
         Bounds expanded = validateExpansion(player, plot);
         if (expanded == Bounds.INVALID) return;
-        if (!plugin.eco().withdraw(player, cost, type, false)) {
+        if (!plugin.eco().withdraw(player, cost, type, ChargeMode.REFUNDABLE)) {
             send(player, "level_up_fail_cost", "&cYou do not have enough currency to ascend.", Vars.of());
             plugin.effects().playError(player);
             return;
@@ -328,7 +330,11 @@ public final class LevelingGUI {
                 }
             }
             plugin.store().savePlot(plot);
-            plugin.eco().deposit(player, cost, type);
+            if (type == CurrencyType.VAULT) {
+                Payouts.payOrQueue(plugin, player.getUniqueId(), cost, "Ascension rollback");
+            } else {
+                plugin.eco().deposit(player, cost, type);
+            }
             plugin.getLogger().severe("Ascension transaction rolled back for " + player.getName() + ": " + error.getMessage());
             send(player, "ascension_transaction_rollback", "&cAscension could not complete. Your payment was returned.", Vars.of());
             plugin.effects().playError(player);

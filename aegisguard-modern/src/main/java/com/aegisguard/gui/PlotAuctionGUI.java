@@ -3,6 +3,7 @@ package com.aegisguard.gui;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -306,9 +307,17 @@ public class PlotAuctionGUI {
                     ? Math.max(plot.getAuctionStartPrice(), minIncrease)
                     : currentBid + minIncrease;
 
-            if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT, false)) {
+            if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
                 plugin.msg().send(bidder, "need_vault",
                         Vars.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
+                plugin.effects().playError(bidder);
+                return;
+            }
+
+            // A delete can win the race after the charge. Return the money and
+            // do not write the bid onto a plot that is going away (#122).
+            if (auctions.abortBidIfPlotDeleted(plot, bidder.getUniqueId(), newBid)) {
+                plugin.msg().send(bidder, "auction-ended");
                 plugin.effects().playError(bidder);
                 return;
             }

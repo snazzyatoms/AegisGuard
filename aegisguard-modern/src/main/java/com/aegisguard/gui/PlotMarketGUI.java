@@ -3,7 +3,9 @@ package com.aegisguard.gui;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -352,7 +354,7 @@ public class PlotMarketGUI {
         boolean buyerCharged = false;
         boolean sellerPaid = false;
         try {
-        if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, false)) {
+        if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
             plugin.msg().send(buyer, "need_vault", Vars.of(
                     "AMOUNT", plugin.eco().format(price, CurrencyType.VAULT)
             ));
@@ -361,7 +363,7 @@ public class PlotMarketGUI {
         buyerCharged = true;
 
         if (plugin.vault() == null || !plugin.vault().deposit(seller, price)) {
-            if (plugin.vault() != null) plugin.vault().deposit(buyer, price);
+            Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale refund");
             buyerCharged = false;
             plugin.msg().send(buyer, "market-payment-failed");
             plugin.console().warning("log_plot_sale_offline_seller",
@@ -422,7 +424,7 @@ public class PlotMarketGUI {
                         "Could not reverse seller payment for failed plot sale {ID}.",
                         "ID", String.valueOf(transactionId));
             }
-            if (buyerCharged && plugin.vault() != null) plugin.vault().deposit(buyer, price);
+            if (buyerCharged) Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale rollback");
             if (plot.getOwner().equals(buyer.getUniqueId())) {
                 plugin.store().changePlotOwner(plot, sellerId, sellerName);
             }
@@ -478,7 +480,7 @@ public class PlotMarketGUI {
         boolean ownerPaid = false;
         try {
             if (!Double.isFinite(total) || total <= 0.0D
-                    || !plugin.eco().withdraw(renter, total, CurrencyType.VAULT, false)) {
+                    || !plugin.eco().withdraw(renter, total, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
                 plugin.msg().send(renter, "need_vault", Vars.of("AMOUNT", plugin.eco().format(total, CurrencyType.VAULT)));
                 return;
             }

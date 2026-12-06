@@ -3,6 +3,8 @@ package com.aegisguard.data;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.flags.TriState;
+import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.util.Threads;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.bukkit.Bukkit;
@@ -252,6 +254,7 @@ public class SQLDataStore implements IDataStore {
     }
 
     private void flushPending(long maxWaitMillis) {
+        Threads.assertNotTickThread("SQLDataStore.flushPending");
         long end = System.currentTimeMillis() + maxWaitMillis;
         synchronized (pendingLock) {
             while (pendingTasks.get() > 0 && System.currentTimeMillis() < end) {
@@ -266,6 +269,7 @@ public class SQLDataStore implements IDataStore {
     }
 
     private void connect() {
+        Threads.assertNotTickThread("SQLDataStore.connect");
         ConfigurationSection db = plugin.cfg().raw().getConfigurationSection("storage.database");
         storageType = resolveStorageType(plugin.cfg().raw());
 
@@ -536,6 +540,7 @@ public class SQLDataStore implements IDataStore {
      * Returns null when the pool is down; network code degrades gracefully.
      */
     public Connection getConnection() throws SQLException {
+        Threads.assertNotTickThread("SQLDataStore.getConnection");
         if (hikari == null || hikari.isClosed()) {
             throw new SQLException("AegisGuard SQL pool is not connected");
         }
@@ -549,6 +554,7 @@ public class SQLDataStore implements IDataStore {
 
     @Override
     public void load() {
+        Threads.assertNotTickThread("SQLDataStore.load");
         plotsByOwner.clear();
         chunkIndex.clear();
         remotePlots.clear();
@@ -817,6 +823,7 @@ public class SQLDataStore implements IDataStore {
     }
 
     private void savePlotInternal(Plot plot) {
+        Threads.assertNotTickThread("SQLDataStore JDBC write");
         if (hikari == null || hikari.isClosed()) {
             throw new IllegalStateException("SQL datastore is unavailable while saving plot " + plot.getPlotId());
         }
@@ -1275,8 +1282,11 @@ public class SQLDataStore implements IDataStore {
     }
 
     private void cachePlot(Plot plot) {
-        // Deduplicate by id to prevent ghosts
-        removePlotByIdEverywhere(plot.getPlotId());
+        // Owner-set cleanup only. De-indexing first opens a window where
+        // getPlotAt misses; reindex publishes the new footprint before dropping
+        // chunks the previous footprint alone covered.
+        boolean alreadyIndexed = chunkIndex.isIndexed(plot.getPlotId());
+        removePlotByIdEverywhere(plot.getPlotId(), false);
 
         // Remote plots live on another backend's world. They stay out of every
         // local index so protection, upkeep, and mutation paths only ever see
@@ -1284,12 +1294,14 @@ public class SQLDataStore implements IDataStore {
         if (isRemotePlot(plot)) {
             remotePlots.put(plot.getPlotId(), plot);
             membershipStamp.incrementAndGet();
+            if (alreadyIndexed) chunkIndex.deindex(plot);
             return;
         }
 
         plotsByOwner.computeIfAbsent(plot.getOwner(), k -> ConcurrentHashMap.newKeySet()).add(plot);
         membershipStamp.incrementAndGet();
-        indexPlot(plot);
+        if (alreadyIndexed) chunkIndex.reindex(plot);
+        else indexPlot(plot);
     }
 
     /** Whether this plot belongs to another backend in a shared-DB network. */
@@ -1300,6 +1312,14 @@ public class SQLDataStore implements IDataStore {
     }
 
     private void removePlotByIdEverywhere(UUID plotId) {
+        removePlotByIdEverywhere(plotId, true);
+    }
+
+    /**
+     * @param touchChunkIndex false when the same plot is about to be re-added,
+     *                         so the chunk index stays live across the move
+     */
+    private void removePlotByIdEverywhere(UUID plotId, boolean touchChunkIndex) {
         if (plotId == null) return;
 
         remotePlots.remove(plotId);
@@ -1314,7 +1334,7 @@ public class SQLDataStore implements IDataStore {
             }
             if (found != null) {
                 set.remove(found);
-                deIndexPlot(found);
+                if (touchChunkIndex) deIndexPlot(found);
             }
         }
         membershipStamp.incrementAndGet();
@@ -1383,9 +1403,7 @@ public class SQLDataStore implements IDataStore {
         // Hard dedupe kill-switch: removes plotId from any cached owner set + chunk index
         removePlotByIdEverywhere(plotId);
 
-        if (removedPlot != null) {
-            Bukkit.getPluginManager().callEvent(new PlotDeleteEvent(removedPlot));
-        }
+        firePlotDeleted(removedPlot);
 
         queueDb(() -> {
             try (Connection conn = hikari.getConnection()) {
@@ -1432,7 +1450,7 @@ public class SQLDataStore implements IDataStore {
             for (Plot plot : owned) {
                 if (plot != null) {
                     deIndexPlot(plot);
-                    Bukkit.getPluginManager().callEvent(new PlotDeleteEvent(plot));
+                    firePlotDeleted(plot);
                 }
             }
         }
@@ -1521,8 +1539,8 @@ public class SQLDataStore implements IDataStore {
         UUID plotId = plot.getPlotId();
         UUID oldOwner = plot.getOwner();
 
-        // Remove ANY cached copies (ghost-killer) before changing state
-        removePlotByIdEverywhere(plotId);
+        // Drop owner-set copies without de-indexing; cachePlot reindexes in place.
+        removePlotByIdEverywhere(plotId, false);
 
         // Update the plot itself
         plot.internalSetOwner(newOwner, newOwnerName);
@@ -1559,8 +1577,58 @@ public class SQLDataStore implements IDataStore {
 
     @Override
     public void removeBannedPlots() {
-        for (org.bukkit.OfflinePlayer p : Bukkit.getBannedPlayers()) {
-            removeAllPlots(p.getUniqueId());
+        List<UUID> banned = new ArrayList<>();
+        try {
+            for (org.bukkit.OfflinePlayer player : Bukkit.getBannedPlayers()) {
+                if (player != null && player.getUniqueId() != null) banned.add(player.getUniqueId());
+            }
+        } catch (Throwable ignored) {
+            return;
+        }
+        // PlotDeleteEvent is fired by removeAllPlots on the calling thread.
+        // Ban wipes must run that on the global region, not a plot region (#126).
+        scheduleOnGlobalRegion(() -> {
+            for (UUID id : banned) removeAllPlots(id);
+        });
+    }
+
+    /**
+     * {@code PlotDeleteEvent} is synchronous. On a tick thread it runs inline
+     * so a region that already owns the plot can react. Off the tick thread
+     * (async ban sweep, or a region thread the server does not report as
+     * primary) it moves to the global region (#105, #126).
+     */
+    private void firePlotDeleted(Plot plot) {
+        if (plot == null) return;
+        Runnable fire = () -> Bukkit.getPluginManager().callEvent(new PlotDeleteEvent(plot));
+        if (onTickThread()) {
+            fire.run();
+            return;
+        }
+        scheduleOnGlobalRegion(fire);
+    }
+
+    private boolean onTickThread() {
+        try {
+            return Bukkit.isPrimaryThread();
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private void scheduleOnGlobalRegion(Runnable task) {
+        AegisScheduler scheduler = plugin == null ? null : plugin.scheduler();
+        if (scheduler == null) {
+            task.run();
+            return;
+        }
+        AegisScheduler.DispatchResult result = scheduler.runGlobal(task);
+        if (result == null) {
+            task.run();
+            return;
+        }
+        if (!result.accepted() && plugin.getLogger() != null) {
+            plugin.getLogger().warning("Banned-plot wipe was not scheduled (" + result + ")");
         }
     }
 
@@ -1836,6 +1904,7 @@ public class SQLDataStore implements IDataStore {
      * Caller must close the connection.
      */
     public Connection borrowBeaconConnection() {
+        Threads.assertNotTickThread("SQLDataStore.borrowBeaconConnection");
         if (hikari == null || hikari.isClosed()) return null;
         try {
             return hikari.getConnection();

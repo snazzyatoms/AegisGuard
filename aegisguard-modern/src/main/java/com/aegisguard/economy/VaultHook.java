@@ -310,12 +310,6 @@ public class VaultHook implements Listener {
         return economy.withdraw(p, amount);
     }
 
-    public void give(OfflinePlayer p, double amount) {
-        if (economy == null) return;
-        if (amount <= 0 || !Double.isFinite(amount)) return;
-        economy.deposit(p, amount);
-    }
-
     public boolean deposit(OfflinePlayer p, double amount) {
         if (economy == null) return false;
         if (amount <= 0 || !Double.isFinite(amount)) return false;

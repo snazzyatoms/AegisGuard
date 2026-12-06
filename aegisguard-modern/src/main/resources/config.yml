@@ -2217,6 +2217,21 @@ wilderness_revert:
 
 
 # ==============================================================================
+# PvP ward
+# ==============================================================================
+# The claim flag "pvp" is on when players cannot hurt each other inside the claim.
+protection:
+  pvp:
+    # Players standing in a claim with PvP protection cannot hurt players outside it.
+    block_attacks_from_protected_claims: true
+  # Riding a boat, horse, or minecart does not fire PlayerMoveEvent.
+  # When true, bans and private entry apply to those passengers.
+  # Set false to leave vehicle crossings unchecked.
+  entry:
+    enforce_vehicles: true
+
+
+# ==============================================================================
 # Default claim protections and flags
 # ==============================================================================
 # These are the defaults applied to newly created plots unless changed later.
@@ -2491,6 +2506,10 @@ social:
 admin:
   # When true, banned players' claims are removed automatically on ban.
   auto_remove_banned: false
+  # Minutes between sweeps that remove plots of players banned while offline
+  # (console, web panel). A sweep also runs when AegisGuard enables and on reload.
+  # 0 repeats nothing after that enable/reload pass. Ignored when auto_remove_banned is false.
+  banned_sweep_interval_minutes: 60
   # Staff with admin permission may exceed max_claims_per_player.
   bypass_claim_limit: false
   # Echo staff actions (claim edits, repairs) to other online admins.
@@ -2902,3 +2921,12 @@ arena:
       #   CONSUME_AND_ELIMINATE - totem is used up, player is still eliminated
       #   ALLOW                 - totem saves the player and they keep fighting
       totem_policy: CONSUME_AND_ELIMINATE
+
+# ==============================================================================
+# Debug
+# ==============================================================================
+debug:
+  # When true, thread-ownership checks log a warning and a stack trace if
+  # blocking storage or an entity read runs on the wrong thread. Gameplay
+  # does not change. Leave false on a live server.
+  thread_checks: false

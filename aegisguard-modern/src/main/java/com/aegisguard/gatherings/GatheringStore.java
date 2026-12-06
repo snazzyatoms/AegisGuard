@@ -1,6 +1,7 @@
 package com.aegisguard.gatherings;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -32,7 +33,7 @@ public final class GatheringStore {
 
     public GatheringStore(AegisGuard plugin) {
         this.plugin = plugin;
-        this.logger = plugin == null ? Logger.getAnonymousLogger() : plugin.getLogger();
+        this.logger = plugin == null ? Logger.getAnonymousLogger() : Log.of(plugin, "Gatherings").jul();
         this.file = plugin == null ? null : new File(plugin.getDataFolder(), "gatherings.yml");
     }
 

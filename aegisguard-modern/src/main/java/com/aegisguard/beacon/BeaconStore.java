@@ -2,6 +2,7 @@ package com.aegisguard.beacon;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.SQLDataStore;
+import com.aegisguard.util.Log;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -18,7 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * YAML is canonical ({@code beacons.yml}). SQL servers also dual-write a copy.
@@ -48,6 +48,7 @@ public final class BeaconStore {
                     " )";
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File file;
     private final Map<UUID, TeleportBeacon> beacons = new ConcurrentHashMap<>();
     private final Object ioLock = new Object();
@@ -55,6 +56,7 @@ public final class BeaconStore {
 
     public BeaconStore(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Beacons");
         this.file = new File(plugin.getDataFolder(), "beacons.yml");
     }
 
@@ -161,9 +163,11 @@ public final class BeaconStore {
                     other.setLinkedBeaconId(null);
                 }
             }
-            plugin.getLogger().warning("[Beacons] Removed duplicate beacon " + extra.getId()
-                    + " sharing block " + extra.getWorldName() + " "
-                    + extra.getX() + "," + extra.getY() + "," + extra.getZ() + " (kept the oldest).");
+            log.warn("log_beacon_duplicate_removed",
+                    "Removed duplicate beacon {ID} sharing block {WORLD} {X},{Y},{Z} (kept the oldest).",
+                    "ID", String.valueOf(extra.getId()), "WORLD", extra.getWorldName(),
+                    "X", String.valueOf(extra.getX()), "Y", String.valueOf(extra.getY()),
+                    "Z", String.valueOf(extra.getZ()));
         }
         dirty = true;
     }
@@ -208,7 +212,7 @@ public final class BeaconStore {
                 yaml.save(file);
                 dirty = false;
             } catch (IOException error) {
-                plugin.getLogger().log(Level.WARNING, "Could not save beacons.yml", error);
+                log.warn("log_beacon_save_failed", "Could not save beacons.yml", error);
             }
             saveSqlAll();
         }
@@ -383,7 +387,7 @@ public final class BeaconStore {
                 try { conn.setAutoCommit(restoreAuto); } catch (Exception ignored) {}
             }
         } catch (Exception error) {
-            plugin.getLogger().log(Level.FINE, "Beacon SQL dual-write skipped: " + error.getMessage());
+            log.fine("log_beacon_sql_dualwrite_skip", "Beacon SQL dual-write skipped: {ERROR}", error);
         }
     }
 

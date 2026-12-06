@@ -1,6 +1,7 @@
 package com.aegisguard.visualization;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -23,10 +24,12 @@ public class WandEquipListener implements Listener {
     private record ActiveVisualizer(Object taskHandle, PlotVisualizerTask task) {}
 
     private final AegisGuard plugin;
+    private final Log log;
     private final Map<UUID, ActiveVisualizer> activeTasks = new ConcurrentHashMap<>();
 
     public WandEquipListener(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Visuals");
     }
 
     @EventHandler
@@ -84,8 +87,9 @@ public class WandEquipListener implements Listener {
             try {
                 active.task().cleanup();
             } catch (Throwable t) {
-                plugin.getLogger().fine("Visualizer cleanup failed for " + p.getName()
-                        + ": " + t.getMessage());
+                log.fine("log_visual_cleanup_failed",
+                        "Visualizer cleanup failed for {PLAYER}: {ERROR}",
+                        t, "PLAYER", p.getName());
             }
             plugin.cancelScheduledTask(active.taskHandle());
         }

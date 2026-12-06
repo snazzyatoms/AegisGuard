@@ -123,6 +123,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Safe;
 
 /**
@@ -141,6 +142,7 @@ import com.aegisguard.util.Safe;
 public class GUIListener implements Listener {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final NamespacedKey actionKey;
     private final com.aegisguard.util.CooldownMap<UUID> lastMenuClick =
             new com.aegisguard.util.CooldownMap<>(256, 60_000L, System::nanoTime);
@@ -148,6 +150,7 @@ public class GUIListener implements Listener {
 
     public GUIListener(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "GUIListener");
         this.actionKey = new NamespacedKey(plugin, "aegis_action");
     }
 
@@ -677,11 +680,11 @@ public class GUIListener implements Listener {
                         try {
                             if (plugin.codex() != null) plugin.codex().reload();
                         } catch (RuntimeException t) {
-                            plugin.getLogger().warning("[GUIListener] Codex refresh failed: " + t.getMessage());
+                            log.warn("log_guilistener_codex_refresh_failed", "Codex refresh failed: {ERROR}", t);
                         }
                     });
                 } catch (RuntimeException t) {
-                    plugin.getLogger().warning("[GUIListener] runMainGlobal refresh block failed: " + t.getMessage());
+                    log.warn("log_guilistener_refresh_block_failed", "runMainGlobal refresh block failed: {ERROR}", t);
                 }
 
                 plugin.runMain(player, () -> {

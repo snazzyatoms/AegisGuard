@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -39,6 +40,7 @@ import com.aegisguard.util.Safe;
 public class AdminGUI {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     private static final int SIZE = 54;
 
@@ -77,6 +79,7 @@ public class AdminGUI {
 
     public AdminGUI(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "AdminGUI");
     }
 
     /** Hub + one sub-menu per section; the holder carries the page so handlers reopen where they started. */
@@ -977,26 +980,26 @@ public class AdminGUI {
                     } catch (RuntimeException t) {
                         // Fallback
                         try { plugin.reloadConfig(); } catch (RuntimeException ex) {
-                            plugin.getLogger().warning("[AdminGUI] reloadConfig failed: " + ex.getMessage());
+                            log.warn("log_admingui_reload_config_failed", "reloadConfig failed: {ERROR}", ex);
                         }
                         tryInvokeNoArg(plugin.cfg(), "reload", "load", "refresh", "reloadAll", "reloadConfig");
                         tryInvokeNoArg(plugin.worldRules(), "reload", "load", "refresh");
                         try {
                             if (plugin.codex() != null) plugin.codex().reload();
                         } catch (RuntimeException ex) {
-                            plugin.getLogger().warning("[AdminGUI] Codex reload failed: " + ex.getMessage());
+                            log.warn("log_admingui_codex_reload_failed", "Codex reload failed: {ERROR}", ex);
                         }
                     }
                 });
             } catch (RuntimeException t) {
-                plugin.getLogger().warning("[AdminGUI] runMainGlobal reload block failed: " + t.getMessage());
+                log.warn("log_admingui_reload_block_failed", "runMainGlobal reload block failed: {ERROR}", t);
             }
 
             // Store load can be heavy; keep async
             try {
                 if (plugin.store() != null) plugin.store().load();
             } catch (RuntimeException t) {
-                plugin.getLogger().warning("[AdminGUI] store.load failed: " + t.getMessage());
+                log.warn("log_admingui_store_load_failed", "store.load failed: {ERROR}", t);
             }
 
             plugin.runMain(player, () -> {
@@ -1017,11 +1020,11 @@ public class AdminGUI {
                     try {
                         if (plugin.codex() != null) plugin.codex().reload();
                     } catch (RuntimeException t) {
-                        plugin.getLogger().warning("[AdminGUI] Codex refresh failed: " + t.getMessage());
+                        log.warn("log_admingui_codex_refresh_failed", "Codex refresh failed: {ERROR}", t);
                     }
                 });
             } catch (RuntimeException t) {
-                plugin.getLogger().warning("[AdminGUI] runMainGlobal refresh block failed: " + t.getMessage());
+                log.warn("log_admingui_refresh_block_failed", "runMainGlobal refresh block failed: {ERROR}", t);
             }
 
             plugin.runMain(player, () -> {
@@ -1168,7 +1171,7 @@ public class AdminGUI {
             try {
                 plugin.requestConfigSave();
             } catch (RuntimeException t) {
-                plugin.getLogger().warning("[AdminGUI] Failed to save expansion approval mode: " + t.getMessage());
+                log.warn("log_admingui_expansion_mode_save_failed", "Failed to save expansion approval mode: {ERROR}", t);
             }
 
             plugin.runMain(p, () -> {
@@ -1211,7 +1214,7 @@ public class AdminGUI {
             try {
                 plugin.requestConfigSave();
             } catch (RuntimeException t) {
-                plugin.getLogger().warning("[AdminGUI] Failed to save config: " + t.getMessage());
+                log.warn("log_admingui_config_save_failed", "Failed to save config: {ERROR}", t);
             }
 
             plugin.runMain(p, () -> {
@@ -1271,7 +1274,7 @@ public class AdminGUI {
             try {
                 plugin.requestConfigSave();
             } catch (RuntimeException t) {
-                plugin.getLogger().warning("[AdminGUI] Failed to save snapshot schedule: " + t.getMessage());
+                log.warn("log_admingui_snapshot_schedule_save_failed", "Failed to save snapshot schedule: {ERROR}", t);
             }
             plugin.runMain(p, () -> {
                 plugin.restartScheduledSnapshotTask();

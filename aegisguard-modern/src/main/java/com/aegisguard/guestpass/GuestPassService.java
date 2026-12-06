@@ -1,5 +1,6 @@
 package com.aegisguard.guestpass;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
@@ -28,9 +29,11 @@ import java.util.UUID;
 public class GuestPassService implements Listener {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public GuestPassService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "GuestPass");
     }
 
     public boolean isEnabled() {
@@ -203,8 +206,9 @@ public class GuestPassService implements Listener {
                 try {
                     plugin.store().savePlot(plot);
                 } catch (Throwable t) {
-                    plugin.getLogger().warning("Failed to save frozen guest-pass session for plot "
-                            + plot.getPlotId() + ": " + t.getMessage());
+                    log.warn("log_guestpass_session_save_failed",
+                            "Failed to save frozen guest-pass session for plot {PLOT}: {ERROR}",
+                            t, "PLOT", String.valueOf(plot.getPlotId()));
                 }
             }
         }

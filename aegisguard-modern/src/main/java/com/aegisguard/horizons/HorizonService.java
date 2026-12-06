@@ -1,5 +1,6 @@
 package com.aegisguard.horizons;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -56,6 +57,7 @@ public final class HorizonService implements Listener {
     private static final long HEART_COOLDOWN_MILLIS = 30L * 60L * 1000L;
 
     private final AegisGuard plugin;
+    private final Log log;
     private final NamespacedKey sigilKey;
     private final NamespacedKey plotKey;
     private final NamespacedKey ownerKey;
@@ -70,6 +72,7 @@ public final class HorizonService implements Listener {
 
     public HorizonService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Horizons");
         this.sigilKey = new NamespacedKey(plugin, "horizon_sigil");
         this.plotKey = new NamespacedKey(plugin, "horizon_plot");
         this.ownerKey = new NamespacedKey(plugin, "horizon_owner");
@@ -570,7 +573,7 @@ public final class HorizonService implements Listener {
                 Files.move(temporary.toPath(), rewardFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException error) {
-            plugin.getLogger().warning("Could not save Horizon reward ledger: " + error.getMessage());
+            log.warn("log_horizon_ledger_save_failed", "Could not save Horizon reward ledger: {ERROR}", error);
         } finally {
             if (temporary.exists() && !temporary.delete()) temporary.deleteOnExit();
         }

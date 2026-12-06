@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
@@ -39,6 +40,7 @@ import java.util.UUID;
 public class VisitGUI {
 
     private final AegisGuard plugin;
+    private final Log log;
     /** Four content rows; row 5 holds Help / Recent tools so footer can keep Back/Exit. */
     private static final int PLOTS_PER_PAGE = 36;
 
@@ -47,6 +49,7 @@ public class VisitGUI {
 
     public VisitGUI(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "VisitGUI");
         this.keyAction = new NamespacedKey(plugin, "aegis_action");
         this.keyPlotId = new NamespacedKey(plugin, "aegis_plot_id");
     }
@@ -213,7 +216,7 @@ public class VisitGUI {
                 all = new ArrayList<>(plugin.store().getNetworkPlots());
             } catch (RuntimeException t) {
                 all = new ArrayList<>();
-                plugin.getLogger().warning("[VisitGUI] Failed to load plots: " + t.getMessage());
+                log.warn("log_visit_load_failed", "Failed to load plots: {ERROR}", t);
             }
 
             boolean remoteDestinations = plugin.getConfig().getBoolean("network.travel.remote_destinations", true);

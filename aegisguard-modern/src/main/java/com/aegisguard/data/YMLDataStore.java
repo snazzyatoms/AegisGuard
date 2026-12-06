@@ -2,6 +2,7 @@ package com.aegisguard.data;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotDeleteEvent;
+import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.flags.TriState;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -462,8 +463,10 @@ public class YMLDataStore implements IDataStore {
     }
 
     private void scheduleFlush() {
-        if (flushScheduled.compareAndSet(false, true)) {
-            plugin.scheduler().runAsync(() -> {
+        if (!flushScheduled.compareAndSet(false, true)) return;
+        boolean accepted = false;
+        try {
+            AegisScheduler.DispatchResult result = plugin.scheduler().runAsync(() -> {
                 flushScheduled.set(false);
                 synchronized (ioLock) {
                     rebuildConfigFromMemory();
@@ -472,6 +475,15 @@ public class YMLDataStore implements IDataStore {
                 }
                 if (isDirty) scheduleFlush(); // a write raced the flush — flush again
             });
+            accepted = result != null && result.accepted();
+            if (!accepted) {
+                plugin.getLogger().warning("Plot flush was not scheduled (" + result
+                        + "); the next mutation will try again.");
+            }
+        } finally {
+            // runAsync can return FAILED without ever running the task. Leaving
+            // the gate set would drop every later flush until shutdown.
+            if (!accepted) flushScheduled.set(false);
         }
     }
 

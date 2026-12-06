@@ -53,6 +53,7 @@ class YMLDataStoreFlushTest {
     private MockedStatic<Bukkit> bukkit;
     private RecordingWriter writer;
     private Queue<Runnable> tasks;
+    private AegisScheduler scheduler;
     private YMLDataStore store;
     private Plot plot;
     private UUID owner;
@@ -63,7 +64,7 @@ class YMLDataStoreFlushTest {
         when(plugin.getDataFolder()).thenReturn(temp.toFile());
         when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
 
-        AegisScheduler scheduler = mock(AegisScheduler.class);
+        scheduler = mock(AegisScheduler.class);
         tasks = new ConcurrentLinkedQueue<>();
         when(scheduler.runAsync(any(Runnable.class))).thenAnswer(invocation -> {
             tasks.add(invocation.getArgument(0));
@@ -146,6 +147,31 @@ class YMLDataStoreFlushTest {
         assertNull(loaded.getPlot(owner, plot.getPlotId()));
         assertEquals(kept.getPlotId(), loaded.getPlot(owner, kept.getPlotId()).getPlotId());
         assertEquals(1, loaded.getPlots(owner).size());
+    }
+
+    @Test
+    void failedAsyncDispatchDoesNotStickTheFlushGate() {
+        runQueued();
+        writer.calls.set(0);
+        tasks.clear();
+
+        AtomicInteger attempts = new AtomicInteger();
+        when(scheduler.runAsync(any(Runnable.class))).thenAnswer(invocation -> {
+            if (attempts.getAndIncrement() == 0) {
+                return AegisScheduler.DispatchResult.FAILED;
+            }
+            tasks.add(invocation.getArgument(0));
+            return AegisScheduler.DispatchResult.ACCEPTED;
+        });
+
+        store.savePlot(plot);
+        assertEquals(0, writer.calls.get());
+        assertTrue(tasks.isEmpty());
+
+        store.savePlot(plot);
+        assertEquals(1, tasks.size());
+        runQueued();
+        assertEquals(1, writer.calls.get());
     }
 
     @Test

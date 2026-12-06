@@ -301,7 +301,11 @@ public class ClaimMergeGUI {
             plugin.store().removePlot(other.getOwner(), other.getPlotId());
             plugin.store().updatePlotBounds(base, check.bounds().x1(), check.bounds().z1(),
                     check.bounds().x2(), check.bounds().z2());
-            if (plugin.beacons() != null) plugin.beacons().save();
+            if (plugin.beacons() != null) {
+                // beacons.yml is a whole-file write. This click runs on the player's region (#126).
+                if (plugin.scheduler() != null) plugin.scheduler().runAsync(() -> plugin.beacons().save());
+                else plugin.beacons().save();
+            }
             if (cost > 0 && blocks != null) blocks.adjustAvailableBlocks(player.getUniqueId(), -cost);
             if (plugin.getClaimBlockManager() != null) {
                 plugin.getClaimBlockManager().invalidateOwnerCache(player.getUniqueId());

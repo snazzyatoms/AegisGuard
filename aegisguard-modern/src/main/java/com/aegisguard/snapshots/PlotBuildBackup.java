@@ -49,6 +49,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 import java.util.Arrays;
 import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.util.Threads;
 
 /**
  * Optional WorldEdit/FAWE schematic copy of a plot AABB, stored beside claim-data snapshots.
@@ -188,7 +189,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 if (metadata == null && !manifestExists && adoptLegacy && snapshot != null
                         && hasSchematic(snapshotId) && integration.compatible()) {
                     metadata = createMetadata(snapshot, integration, null, null);
-                    if (metadata != null) metadataStore.save(metadata);
+                    if (metadata != null) saveMetadata(metadata);
                 }
                 if (metadata == null && manifestExists) {
                     result.complete(new BackupInspection(hasSchematic(snapshotId), 0L, 0,
@@ -227,7 +228,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                     if (metadata == null && !manifestExists && hasSchematic(id)
                             && integration.compatible()) {
                         metadata = createMetadata(snapshot, integration, null, null);
-                        if (metadata != null) metadataStore.save(metadata);
+                        if (metadata != null) saveMetadata(metadata);
                     }
                     if (metadata == null && manifestExists) {
                         inspections.put(id, new BackupInspection(hasSchematic(id), 0L, 0,
@@ -516,6 +517,7 @@ public final class PlotBuildBackup implements BuildBackupService {
     }
 
     private void deleteSchematicFiles(UUID snapshotId) {
+        Threads.assertNotTickThread("PlotBuildBackup schematic delete");
         File file = schematicFile(snapshotId);
         if (file.exists() && !file.delete()) {
             plugin.getLogger().warning("[PlotBackup] Could not delete " + file.getName());
@@ -627,6 +629,7 @@ public final class PlotBuildBackup implements BuildBackupService {
     }
 
     private boolean writeClipboard(ClaimSnapshot snapshot, Clipboard clipboard, File dest) {
+        Threads.assertNotTickThread("PlotBuildBackup schematic write");
         File temp = new File(folder, dest.getName() + ".tmp");
         try {
             if (!folder.exists() && !folder.mkdirs()) {
@@ -681,6 +684,7 @@ public final class PlotBuildBackup implements BuildBackupService {
     }
 
     private Clipboard readClipboard(File file) throws Exception {
+        Threads.assertNotTickThread("PlotBuildBackup schematic read");
         ClipboardFormat format = ClipboardFormats.findByFile(file);
         if (format == null) format = BuiltInClipboardFormat.SPONGE_SCHEMATIC;
         try (ClipboardReader reader = format.getReader(new FileInputStream(file))) {
@@ -859,7 +863,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                     result.complete(false);
                     return;
                 }
-                metadataStore.save(metadata);
+                saveMetadata(metadata);
                 result.complete(true);
             } catch (Throwable error) {
                 plugin.getLogger().log(Level.WARNING, "[PlotBackup] Could not persist build metadata for "
@@ -948,7 +952,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 try {
                     BuildBackupMetadata adopted = createMetadata(snapshot, integration, null, null);
                     if (adopted != null) {
-                        if (!dryRun) metadataStore.save(adopted);
+                        if (!dryRun) saveMetadata(adopted);
                         manifests.add(adopted);
                     }
                 } catch (Exception invalidLegacy) {
@@ -1103,7 +1107,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                     result.complete(false);
                     return;
                 }
-                metadataStore.save(capture ? metadata.withCaptureOperation(operationId)
+                saveMetadata(capture ? metadata.withCaptureOperation(operationId)
                         : metadata.withLastRestoreOperation(operationId));
                 result.complete(true);
             } catch (Throwable error) {
@@ -1117,6 +1121,7 @@ public final class PlotBuildBackup implements BuildBackupService {
     private BackupInspection inspectSync(UUID snapshotId, ClaimSnapshot snapshot,
                                           BuildBackupMetadata metadata,
                                           IntegrationInfo integration) throws IOException {
+        Threads.assertNotTickThread("PlotBuildBackup inspect");
         List<File> actual = backupFiles(snapshotId);
         long bytes = actual.stream().mapToLong(File::length).sum();
         if (actual.isEmpty()) {
@@ -1303,6 +1308,7 @@ public final class PlotBuildBackup implements BuildBackupService {
     }
 
     static String sha256(File file) throws IOException {
+        Threads.assertNotTickThread("PlotBuildBackup checksum");
         try (InputStream input = Files.newInputStream(file.toPath())) {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[64 * 1024];
@@ -1325,7 +1331,13 @@ public final class PlotBuildBackup implements BuildBackupService {
         }
     }
 
+    private void saveMetadata(BuildBackupMetadata metadata) throws IOException {
+        Threads.assertNotTickThread("PlotBuildBackup metadata IO");
+        metadataStore.save(metadata);
+    }
+
     private static void moveAtomically(File source, File target) throws IOException {
+        Threads.assertNotTickThread("PlotBuildBackup schematic move");
         try {
             Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING,
                     StandardCopyOption.ATOMIC_MOVE);

@@ -151,6 +151,11 @@ public class AGConfig {
         config.addDefault("market_hub.require_shop_flag_for_external_bridges", true);
         config.addDefault("market_hub.external_bridges.enabled", true);
 
+        // Offline ban sweep (#126). 0 = enable/reload only. Does nothing unless
+        // admin.auto_remove_banned is true.
+        config.addDefault("admin.banned_sweep_interval_minutes", 60);
+        config.addDefault("debug.thread_checks", false);
+
         // -------------------------------
         // Tiny migration helper
         // -------------------------------
@@ -389,6 +394,16 @@ public class AGConfig {
     }
 
     public boolean autoRemoveBannedPlots() { return config.getBoolean("admin.auto_remove_banned", false); }
+
+    /** Minutes between offline-ban sweeps. {@code 0} runs only at enable and reload. */
+    public int bannedSweepIntervalMinutes() {
+        return config.getInt("admin.banned_sweep_interval_minutes", 60);
+    }
+
+    /** When true, thread-ownership mistakes log a warning instead of being silent. */
+    public boolean threadChecks() {
+        return config.getBoolean("debug.thread_checks", false);
+    }
     public boolean globalSoundsEnabled() { return config.getBoolean("sounds.global_enabled", true); }
 
     public boolean liquidFlowProtection() { return liquidFlowProtection; }

@@ -3,6 +3,7 @@ package com.aegisguard.data;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.util.Threads;
 import com.aegisguard.flags.TriState;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -521,6 +522,7 @@ public class YMLDataStore implements IDataStore {
     }
 
     private void safeSaveConfigToDisk() {
+        Threads.assertNotTickThread("YMLDataStore.safeSaveConfigToDisk");
         try {
             diskWriter.write((YamlConfiguration) config, file);
         } catch (Exception error) {
@@ -1014,8 +1016,35 @@ public class YMLDataStore implements IDataStore {
 
     @Override
     public void removeBannedPlots() {
-        for (OfflinePlayer p : Bukkit.getBannedPlayers()) {
-            removeAllPlots(p.getUniqueId());
+        List<UUID> banned = new ArrayList<>();
+        try {
+            for (OfflinePlayer player : Bukkit.getBannedPlayers()) {
+                if (player != null && player.getUniqueId() != null) banned.add(player.getUniqueId());
+            }
+        } catch (Throwable ignored) {
+            return;
+        }
+        // PlotDeleteEvent is synchronous. A region or async caller must not
+        // fire it; the global region runs the removals (#126).
+        scheduleOnGlobalRegion(() -> {
+            for (UUID id : banned) removeAllPlots(id);
+        });
+    }
+
+    private void scheduleOnGlobalRegion(Runnable task) {
+        AegisScheduler scheduler = plugin == null ? null : plugin.scheduler();
+        if (scheduler == null) {
+            task.run();
+            return;
+        }
+        AegisScheduler.DispatchResult result = scheduler.runGlobal(task);
+        if (result == null) {
+            // Test doubles that do not stub runGlobal.
+            task.run();
+            return;
+        }
+        if (!result.accepted() && plugin.getLogger() != null) {
+            plugin.getLogger().warning("Banned-plot wipe was not scheduled (" + result + ")");
         }
     }
 

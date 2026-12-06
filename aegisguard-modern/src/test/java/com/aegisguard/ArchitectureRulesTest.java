@@ -1,7 +1,9 @@
 package com.aegisguard;
 
 import com.aegisguard.groups.PartyCommands;
+import com.aegisguard.groups.PartyRosterStore;
 import com.aegisguard.market.PlotAuctionService;
+import com.aegisguard.network.NetworkPlayerDataService;
 import com.aegisguard.util.TeleportUtil;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -9,9 +11,13 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.library.freeze.FreezingArchRule;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Entity;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -82,6 +88,154 @@ class ArchitectureRulesTest {
                 });
             }
         }).check(production);
+    }
+
+    /**
+     * Async waits that are already off the tick thread. A new {@code Thread.sleep}
+     * anywhere else fails {@link #productionCodeDoesNotSleepOnATickThread()}.
+     */
+    private static final Set<String> THREAD_SLEEP_ALLOW = Set.of(
+            NetworkPlayerDataService.class.getName(),
+            PartyRosterStore.class.getName()
+    );
+
+    /**
+     * Whole-file {@code FileConfiguration.save} / {@code JavaPlugin.saveConfig}
+     * callers that are not the config service. Each one is a follow-up: move it
+     * off tick and region threads the way plots.yml was (#148). GUI clicks that
+     * used to call these on the player thread schedule the write asynchronously.
+     * <p>
+     * Shutdown ({@code onDisable}) and doctor repair still save synchronously
+     * on purpose. Do not add a class here without naming that follow-up.
+     */
+    private static final Set<String> CONFIG_SAVE_ALLOW = Set.of(
+            "com.aegisguard.data.YMLDataStore", // async flush + flushNow; assertNotTickThread
+            "com.aegisguard.alliance.AllianceManager",
+            "com.aegisguard.arena.ArenaPersistenceQueue",
+            "com.aegisguard.audit.AuditService",
+            "com.aegisguard.beacon.BeaconStore",
+            "com.aegisguard.caravans.CaravanStore",
+            "com.aegisguard.claimblocks.ClaimBlockExchangeService",
+            "com.aegisguard.claimblocks.ClaimBlockManager",
+            "com.aegisguard.expansions.ExpansionRequestManager",
+            "com.aegisguard.groups.GroupManager",
+            "com.aegisguard.groups.PartyRosterStore",
+            "com.aegisguard.hooks.DiscordLinkManager",
+            "com.aegisguard.horizons.HorizonService",
+            "com.aegisguard.language.LanguageResourceSynchronizer",
+            "com.aegisguard.util.MessagesUtil", // one-shot legacy playerdata.yml migration on enable
+            "com.aegisguard.notify.NotificationManager",
+            "com.aegisguard.protection.FlightSkillService",
+            "com.aegisguard.routes.RouteService",
+            "com.aegisguard.season.SeasonService",
+            "com.aegisguard.snapshots.AutomaticBackupStateStore",
+            "com.aegisguard.snapshots.BuildBackupMetadataStore",
+            "com.aegisguard.snapshots.RestoreOperationStore",
+            "com.aegisguard.snapshots.RestoreRequestService",
+            "com.aegisguard.snapshots.SnapshotManager"
+    );
+
+    private static final ArchRule FROZEN_DEPRECATED_SCHEDULER = FreezingArchRule.freeze(
+            classes().should(new ArchCondition<>("not call AegisGuard.runGlobal* or runMain*") {
+                @Override
+                public void check(JavaClass item, ConditionEvents events) {
+                    item.getMethodCallsFromSelf().forEach(call -> {
+                        if (!"com.aegisguard.AegisGuard".equals(call.getTargetOwner().getName())) return;
+                        String name = call.getName();
+                        if (name.startsWith("runGlobal") || name.startsWith("runMain")) {
+                            events.add(SimpleConditionEvent.violated(call, call.getDescription()));
+                        }
+                    });
+                }
+            }).as("deprecated AegisGuard scheduler spellings stay frozen")
+    );
+
+    @Test
+    void productionCodeDoesNotSleepOnATickThread() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are not the allow-listed async waits") {
+            @Override
+            public boolean test(JavaClass input) {
+                return !THREAD_SLEEP_ALLOW.contains(input.getName());
+            }
+        }).should(noThreadSleep()).check(production);
+    }
+
+    @Test
+    void configSavesStayInsideTheConfigService() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are outside config save owners") {
+            @Override
+            public boolean test(JavaClass input) {
+                String name = input.getName();
+                if (!name.startsWith("com.aegisguard.")) return false;
+                if (name.startsWith("com.aegisguard.config.")) return false;
+                if (name.equals(AegisGuard.class.getName())) return false;
+                if (CONFIG_SAVE_ALLOW.contains(name)) return false;
+                int nested = name.indexOf('$');
+                return nested < 0 || !CONFIG_SAVE_ALLOW.contains(name.substring(0, nested));
+            }
+        }).should(new ArchCondition<>("not call FileConfiguration.save or JavaPlugin.saveConfig") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    if (isConfigSave(call)) {
+                        events.add(SimpleConditionEvent.violated(call, call.getDescription()));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
+    @Test
+    void deprecatedSchedulerSpellingsStayFrozen() {
+        FROZEN_DEPRECATED_SCHEDULER.check(productionClasses());
+    }
+
+    private static JavaClasses productionClasses() {
+        JavaClasses production = new ClassFileImporter()
+                .withImportOption(location -> {
+                    String path = location.toString();
+                    return !path.contains("test-classes") && !path.contains("/src/test/");
+                })
+                .importPackages("com.aegisguard");
+        assertTrue(production.contain(AegisGuard.class), "production classes must be on the test classpath");
+        return production;
+    }
+
+    private static ArchCondition<JavaClass> noThreadSleep() {
+        return new ArchCondition<>("not call Thread.sleep") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    if ("sleep".equals(call.getName())
+                            && Thread.class.getName().equals(call.getTargetOwner().getName())) {
+                        events.add(SimpleConditionEvent.violated(call, call.getDescription()));
+                    }
+                });
+            }
+        };
+    }
+
+    private static boolean isConfigSave(JavaMethodCall call) {
+        String name = call.getName();
+        JavaClass owner = call.getTargetOwner();
+        if ("saveConfig".equals(name)) {
+            try {
+                return owner.isAssignableTo(JavaPlugin.class);
+            } catch (Throwable ignored) {
+                return JavaPlugin.class.getName().equals(owner.getName())
+                        || AegisGuard.class.getName().equals(owner.getName());
+            }
+        }
+        if (!"save".equals(name)) return false;
+        try {
+            return owner.isAssignableTo(FileConfiguration.class);
+        } catch (Throwable ignored) {
+            String ownerName = owner.getName();
+            return "org.bukkit.configuration.file.FileConfiguration".equals(ownerName)
+                    || "org.bukkit.configuration.file.YamlConfiguration".equals(ownerName);
+        }
     }
 
     private static boolean isRawEntityTeleport(JavaMethodCall call) {

@@ -2,6 +2,7 @@ package com.aegisguard.groups;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.ArenaParty;
+import com.aegisguard.util.Threads;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -529,6 +530,7 @@ public final class PartyService implements Listener {
      */
     public void captureMember(Player member) {
         if (member == null) return;
+        Threads.assertOwns(member);
         memberNames.put(member.getUniqueId(), member.getName());
         memberHealth.put(member.getUniqueId(), member.getHealth());
         try {
@@ -550,6 +552,7 @@ public final class PartyService implements Listener {
     }
 
     String trackerHud(Party party, Player viewer) {
+        Threads.assertOwns(viewer);
         org.bukkit.Location from = viewer.getLocation();
         record Entry(double distance, String text) { }
         List<Entry> entries = new ArrayList<>();
@@ -611,6 +614,7 @@ public final class PartyService implements Listener {
     public Party plantPing(Player member) {
         if (member == null || !trackingEnabled()
                 || !plugin.getConfig().getBoolean("party.ping_enabled", true)) return null;
+        Threads.assertOwns(member);
         Party party = partyOf(member.getUniqueId());
         if (party == null) return null;
         long now = System.currentTimeMillis();

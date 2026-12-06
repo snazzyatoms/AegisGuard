@@ -10,7 +10,6 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The single owner self-restore path shared by /ag backup and the backup browser.
@@ -41,7 +40,7 @@ public final class SelfRestoreService {
     }
 
     private final AegisGuard plugin;
-    private final Map<UUID, Long> lastRestoreAt = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastRestoreAt = new com.aegisguard.util.CooldownMap<>();
 
     SelfRestoreService(AegisGuard plugin) {
         this.plugin = plugin;
@@ -58,7 +57,7 @@ public final class SelfRestoreService {
         long cooldownMs = Math.max(0L, plugin.getConfig()
                 .getLong("self_backup.restore_cooldown_minutes", 10L)) * 60_000L;
         if (cooldownMs <= 0L || playerId == null) return 0L;
-        return lastRestoreAt.getOrDefault(playerId, 0L) + cooldownMs - System.currentTimeMillis();
+        return lastRestoreAt.remaining(playerId, cooldownMs);
     }
 
     /**
@@ -165,7 +164,7 @@ public final class SelfRestoreService {
                                 plugin.getConfig().getBoolean("self_backup.block_copies", false)))
                 .whenComplete((result, error) -> {
                     if (error == null && result != null && result.dataRestored()) {
-                        lastRestoreAt.put(playerId, System.currentTimeMillis());
+                        lastRestoreAt.mark(playerId);
                     }
                 });
     }

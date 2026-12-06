@@ -2,6 +2,7 @@ package com.aegisguard.groups;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.ArenaParty;
+import com.aegisguard.util.CooldownMap;
 import com.aegisguard.util.Threads;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -34,7 +35,7 @@ public final class PartyService implements Listener {
     private final AegisGuard plugin;
     private final Map<UUID, Party> partyByPlayer = new ConcurrentHashMap<>();
     private final Map<UUID, Party> parties = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastInviteAt = new ConcurrentHashMap<>();
+    private final CooldownMap<UUID> lastInviteAt = new CooldownMap<>();
     private final PartyRosterStore roster;
     /** Set once shutdown begins so a late async flush cannot write an emptied roster. */
     private volatile boolean closed;
@@ -51,7 +52,7 @@ public final class PartyService implements Listener {
     /** Per-player preferences: see the tracker / hide own position. */
     private final Map<UUID, Boolean> trackPref = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> hidePref = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastPingAt = new ConcurrentHashMap<>();
+    private final CooldownMap<UUID> lastPingAt = new CooldownMap<>();
     private volatile Object syncTicker;
     private volatile Object trackerTicker;
     private PartySidebarService sidebar;
@@ -164,9 +165,8 @@ public final class PartyService implements Listener {
         if (!party.isLeader(inviter.getUniqueId())) return false;
         if (party.size() >= maxSize() || party.isMember(target.getUniqueId())) return false;
         long now = System.currentTimeMillis();
-        Long last = lastInviteAt.get(inviter.getUniqueId());
-        if (last != null && now - last < 3000L) return false;
-        lastInviteAt.put(inviter.getUniqueId(), now);
+        if (lastInviteAt.isCooling(inviter.getUniqueId(), 3000L)) return false;
+        lastInviteAt.mark(inviter.getUniqueId());
         party.invite(target.getUniqueId(), now + inviteTtlMillis());
         return true;
     }
@@ -396,7 +396,7 @@ public final class PartyService implements Listener {
         if (id == null) return;
         lastPositions.remove(id);
         memberHealth.remove(id);
-        lastPingAt.remove(id);
+        lastPingAt.clear(id);
     }
 
     /** Every per-member cache, including the invite cooldown and captured skin. */
@@ -405,7 +405,7 @@ public final class PartyService implements Listener {
         forgetLiveState(id);
         memberNames.remove(id);
         memberSkins.remove(id);
-        lastInviteAt.remove(id);
+        lastInviteAt.clear(id);
     }
 
     /** Remote presence for the sidebar: name/server for members not online here. */
@@ -618,9 +618,8 @@ public final class PartyService implements Listener {
         Party party = partyOf(member.getUniqueId());
         if (party == null) return null;
         long now = System.currentTimeMillis();
-        Long last = lastPingAt.get(member.getUniqueId());
-        if (last != null && now - last < 5000L) return null;
-        lastPingAt.put(member.getUniqueId(), now);
+        if (lastPingAt.isCooling(member.getUniqueId(), 5000L)) return null;
+        lastPingAt.mark(member.getUniqueId());
         org.bukkit.block.Block looked = member.getTargetBlockExact(64);
         org.bukkit.Location point = looked != null
                 ? looked.getLocation().add(0.5, 1.0, 0.5) : member.getLocation();

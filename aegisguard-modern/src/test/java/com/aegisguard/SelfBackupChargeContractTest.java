@@ -62,7 +62,7 @@ class SelfBackupChargeContractTest {
                 "a failed snapshot returns before any withdraw");
         assertTrue(finish.indexOf("vault().charge") < finish.indexOf("deleteSnapshot"),
                 "an unpaid snapshot is deleted instead of kept for free");
-        assertTrue(finish.indexOf("deleteSnapshot") < finish.indexOf("lastBackupAt.put"),
+        assertTrue(finish.indexOf("deleteSnapshot") < finish.indexOf("lastBackupAt.mark"),
                 "cooldown starts only after the charge succeeds");
         assertTrue(finish.contains("releaseCreate"),
                 "the in-flight guard is cleared on the success and failure paths");

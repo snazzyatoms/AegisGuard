@@ -481,9 +481,10 @@ class PartyServiceTest {
             @SuppressWarnings("unchecked")
             Map<UUID, Integer> mapIds = (Map<UUID, Integer>) field(maps, "mapIds");
             @SuppressWarnings("unchecked")
-            Map<UUID, Long> lastMapAt = (Map<UUID, Long>) field(maps, "lastMapAt");
+            com.aegisguard.util.CooldownMap<UUID> lastMapAt =
+                    (com.aegisguard.util.CooldownMap<UUID>) field(maps, "lastMapAt");
             mapIds.put(beaId, 7);
-            lastMapAt.put(beaId, 11L);
+            lastMapAt.entries().put(beaId, 11L);
 
             PlayerQuitEvent quit = quitEvent(bea);
             fixture.service.onQuit(quit);
@@ -493,7 +494,7 @@ class PartyServiceTest {
             assertFalse(previous.containsKey(beaId));
             assertTrue(hidden.contains(beaId));
             assertFalse(mapIds.containsKey(beaId));
-            assertFalse(lastMapAt.containsKey(beaId));
+            assertFalse(lastMapAt.entries().containsKey(beaId));
         } finally {
             maps.shutdown();
         }
@@ -518,9 +519,17 @@ class PartyServiceTest {
     private static void put(PartyService service, String field, UUID id, Object value) throws Exception {
         Field declared = PartyService.class.getDeclaredField(field);
         declared.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        Map<UUID, Object> map = (Map<UUID, Object>) declared.get(service);
-        map.put(id, value);
+        Object holder = declared.get(service);
+        if (holder instanceof Map<?, ?> map) {
+            @SuppressWarnings("unchecked")
+            Map<UUID, Object> writable = (Map<UUID, Object>) map;
+            writable.put(id, value);
+        } else if (holder instanceof com.aegisguard.util.CooldownMap<?> cooldowns) {
+            @SuppressWarnings("unchecked")
+            com.aegisguard.util.CooldownMap<UUID> writable =
+                    (com.aegisguard.util.CooldownMap<UUID>) cooldowns;
+            writable.entries().put(id, ((Number) value).longValue());
+        }
     }
 
     private static boolean allZero(int[] sizes) {

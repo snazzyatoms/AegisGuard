@@ -187,6 +187,50 @@ class ArchitectureRulesTest {
         }).check(production);
     }
 
+    /**
+     * #131 — per-key cooldown state goes through {@link com.aegisguard.util.CooldownMap};
+     * raw {@code Map<UUID, Long>} fields named like cooldowns ({@code *At},
+     * {@code *Until}, {@code *Cooldowns}) used to each carry their own prune helper.
+     * The allow-set holds ledgers whose values are expiries/deadlines consumed
+     * elsewhere — not rate limits. Add new entries only with a cleanup comment.
+     */
+    private static final Set<String> RAW_COOLDOWN_FIELD_ALLOW = Set.of(
+            "com.aegisguard.protection.FlightSkillService.expiresAt", // buff ledger, not a rate limit
+            "com.aegisguard.market.TradeStallService.pendingBindUntil" // pending-bind deadline ledger
+    );
+
+    @Test
+    void cooldownMapsStayInsideCooldownMap() {
+        JavaClasses production = productionClasses();
+        classes().should(new ArchCondition<>("not declare raw Map cooldown fields") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                if (item.getName().equals("com.aegisguard.util.CooldownMap")) return;
+                item.getFields().forEach(field -> {
+                    String fieldName = field.getName();
+                    boolean cooldownNamed = fieldName.endsWith("At")
+                            || fieldName.endsWith("Until")
+                            || fieldName.endsWith("Cooldowns");
+                    if (!cooldownNamed) return;
+                    String rawType = field.getRawType().getName();
+                    boolean rawMap = "java.util.Map".equals(rawType)
+                            || "java.util.concurrent.ConcurrentHashMap".equals(rawType);
+                    if (!rawMap) return;
+                    if (!(field.getType() instanceof com.tngtech.archunit.core.domain.JavaParameterizedType parameterized)
+                            || parameterized.getActualTypeArguments().size() != 2
+                            || !"java.util.UUID".equals(parameterized.getActualTypeArguments().get(0).toErasure().getName())
+                            || !"java.lang.Long".equals(parameterized.getActualTypeArguments().get(1).toErasure().getName())) {
+                        return;
+                    }
+                    if (RAW_COOLDOWN_FIELD_ALLOW.contains(item.getName() + "." + fieldName)) return;
+                    events.add(SimpleConditionEvent.violated(field,
+                            item.getName() + "." + fieldName
+                                    + " — route cooldown state through com.aegisguard.util.CooldownMap"));
+                });
+            }
+        }).check(production);
+    }
+
     @Test
     void deprecatedSchedulerSpellingsStayFrozen() {
         FROZEN_DEPRECATED_SCHEDULER.check(productionClasses());

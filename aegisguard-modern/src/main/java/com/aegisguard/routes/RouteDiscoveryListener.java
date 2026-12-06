@@ -13,7 +13,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Milestone 6 - lightweight proximity discovery. Throttled so move events cannot spam discovery
@@ -24,8 +23,8 @@ public class RouteDiscoveryListener implements Listener {
     private static final long THROTTLE_MILLIS = 750L;
 
     private final AegisGuard plugin;
-    private final Map<UUID, Long> lastCheck = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastGuidance = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastCheck = new com.aegisguard.util.CooldownMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastGuidance = new com.aegisguard.util.CooldownMap<>();
 
     public RouteDiscoveryListener(AegisGuard plugin) {
         this.plugin = plugin;
@@ -44,9 +43,8 @@ public class RouteDiscoveryListener implements Listener {
 
         Player player = e.getPlayer();
         long now = System.currentTimeMillis();
-        Long last = lastCheck.get(player.getUniqueId());
-        if (last != null && now - last < THROTTLE_MILLIS) return;
-        lastCheck.put(player.getUniqueId(), now);
+        if (lastCheck.isCooling(player.getUniqueId(), THROTTLE_MILLIS)) return;
+        lastCheck.mark(player.getUniqueId());
 
         plugin.routes().tryDiscoverAt(player);
         guide(player, now);
@@ -65,9 +63,8 @@ public class RouteDiscoveryListener implements Listener {
                     "Next checkpoint: " + checkpoint.getName() + " (" + Math.round(distance) + " blocks)");
         }
         if (!plugin.getConfig().getBoolean("routes.guidance.particles", true)) return;
-        Long last = lastGuidance.get(player.getUniqueId());
-        if (last != null && now - last < 2_000L) return;
-        lastGuidance.put(player.getUniqueId(), now);
+        if (lastGuidance.isCooling(player.getUniqueId(), 2_000L)) return;
+        lastGuidance.mark(player.getUniqueId());
         org.bukkit.util.Vector direction = target.toVector().subtract(here.toVector()).normalize().multiply(1.5D);
         Location marker = here.clone().add(direction).add(0, 1.2D, 0);
         player.spawnParticle(Particle.END_ROD, marker, 3, 0.18D, 0.18D, 0.18D, 0.01D);
@@ -76,7 +73,7 @@ public class RouteDiscoveryListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId();
-        lastCheck.remove(id);
-        lastGuidance.remove(id);
+        lastCheck.clear(id);
+        lastGuidance.clear(id);
     }
 }

@@ -63,9 +63,9 @@ public final class HorizonService implements Listener {
     private final File rewardFile;
     private final Map<String, Long> visitRewards = new ConcurrentHashMap<>();
     private final Set<String> likeRewards = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, Long> recentCombat = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> heartCooldowns = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> pulseCooldowns = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> recentCombat = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
+    private final com.aegisguard.util.CooldownMap<UUID> heartCooldowns = new com.aegisguard.util.CooldownMap<>(256, 0L);
+    private final com.aegisguard.util.CooldownMap<UUID> pulseCooldowns = new com.aegisguard.util.CooldownMap<>(256, 0L);
     private final Map<UUID, UUID> appliedClimate = new ConcurrentHashMap<>();
 
     public HorizonService(AegisGuard plugin) {
@@ -229,16 +229,14 @@ public final class HorizonService implements Listener {
     public void territoryPulse(Player player, Plot plot) {
         if (player == null || plot == null || plot.getHorizonRank() < 4 || !plot.getOwner().equals(player.getUniqueId())) return;
         long cooldown = Math.max(1L, plugin.getConfig().getLong("expansions.horizons.pulse_cooldown_seconds", 300L)) * 1000L;
-        long now = System.currentTimeMillis();
-        long remaining = pulseCooldowns.getOrDefault(player.getUniqueId(), 0L) - now;
+        long remaining = pulseCooldowns.remaining(player.getUniqueId());
         if (remaining > 0L) {
             send(player, "horizon_pulse_cooldown", "&eThe Starward Pulse will answer again in {SECONDS} seconds.",
                     Vars.of("SECONDS", String.valueOf((remaining + 999L) / 1000L)));
             plugin.effects().playError(player);
             return;
         }
-        pruneDeadlines(pulseCooldowns, now);
-        pulseCooldowns.put(player.getUniqueId(), now + cooldown);
+        pulseCooldowns.stamp(player.getUniqueId(), cooldown);
         ceremony(player, plot, HorizonRank.STARWARD, false);
     }
 
@@ -356,29 +354,14 @@ public final class HorizonService implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onCombat(EntityDamageByEntityEvent event) {
-        long now = System.currentTimeMillis();
-        pruneIfLarge(recentCombat, COMBAT_LOCK_MILLIS);
-        if (event.getEntity() instanceof Player target) recentCombat.put(target.getUniqueId(), now);
+        if (event.getEntity() instanceof Player target) recentCombat.mark(target.getUniqueId());
         Player attacker = attackingPlayer(event.getDamager());
-        if (attacker != null) recentCombat.put(attacker.getUniqueId(), now);
+        if (attacker != null) recentCombat.mark(attacker.getUniqueId());
     }
 
     @EventHandler
     public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
         appliedClimate.remove(event.getPlayer().getUniqueId());
-    }
-
-    /** Drops expired "deadline" entries (value <= now); expired == absent. */
-    private static void pruneDeadlines(Map<UUID, Long> map, long now) {
-        if (map.size() <= 256) return;
-        map.values().removeIf(v -> v == null || v <= now);
-    }
-
-    /** Drops last-event entries older than the horizon; expired == absent. */
-    private static void pruneIfLarge(Map<UUID, Long> map, long horizonMs) {
-        if (map.size() <= 256) return;
-        long cutoff = System.currentTimeMillis() - Math.max(horizonMs, 60_000L);
-        map.values().removeIf(ts -> ts == null || ts < cutoff);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
@@ -474,10 +457,8 @@ public final class HorizonService implements Listener {
 
     private void applyHeartBlessing(Player player, Plot plot) {
         if (plot.getHorizonRank() < 5 || !plot.getFlag("pvp", true) || isCombatLocked(player)) return;
-        long now = System.currentTimeMillis();
-        if (now < heartCooldowns.getOrDefault(player.getUniqueId(), 0L)) return;
-        pruneDeadlines(heartCooldowns, now);
-        heartCooldowns.put(player.getUniqueId(), now + HEART_COOLDOWN_MILLIS);
+        if (heartCooldowns.isCooling(player.getUniqueId())) return;
+        heartCooldowns.stamp(player.getUniqueId(), HEART_COOLDOWN_MILLIS);
         player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 4.0D));
         player.getWorld().spawnParticle(Particle.HEART, player.getLocation().add(0, 1, 0), 8, 0.5, 0.6, 0.5, 0.02);
         send(player, "horizon_heart_blessing", "&dThe Eternal Aegis welcomes you home with a protective blessing.", Vars.of());
@@ -510,7 +491,7 @@ public final class HorizonService implements Listener {
     }
 
     private boolean isCombatLocked(Player player) {
-        return System.currentTimeMillis() - recentCombat.getOrDefault(player.getUniqueId(), 0L) < COMBAT_LOCK_MILLIS;
+        return recentCombat.remaining(player.getUniqueId(), COMBAT_LOCK_MILLIS) > 0L;
     }
 
     private Player attackingPlayer(Entity damager) {

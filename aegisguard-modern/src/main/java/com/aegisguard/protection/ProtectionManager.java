@@ -131,8 +131,8 @@ public class ProtectionManager implements Listener {
 
     private final AegisGuard plugin;
 
-    private final Map<UUID, Long> messageCooldowns = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> mobCleanupCooldowns = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> messageCooldowns = new com.aegisguard.util.CooldownMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> mobCleanupCooldowns = new com.aegisguard.util.CooldownMap<>();
     private final Map<UUID, Long> pendingMobRemovals = new ConcurrentHashMap<>();
     /**
      * Entities mid corrective teleport. A vehicle move cannot be cancelled, so a
@@ -708,12 +708,6 @@ public class ProtectionManager implements Listener {
         public void fireLeave(Player player, Plot from) {
             Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, player));
         }
-    }
-
-    /** Drops expired "deadline" entries (value <= now); expired == absent. */
-    private static void pruneDeadlines(Map<UUID, Long> map, long now) {
-        if (map.size() <= 256) return;
-        map.values().removeIf(v -> v == null || v <= now);
     }
 
     // --------------------------------------------------
@@ -1443,12 +1437,10 @@ public class ProtectionManager implements Listener {
 
     private void sendPlotMessage(Player p, String msg) {
         if (msg == null || msg.isEmpty()) return;
-        long now = System.currentTimeMillis();
-        if (messageCooldowns.getOrDefault(p.getUniqueId(), 0L) > now) return;
+        if (messageCooldowns.isCooling(p.getUniqueId())) return;
 
         plugin.runMain(p, () -> p.sendMessage(plugin.msg().color(msg)));
-        pruneDeadlines(messageCooldowns, now);
-        messageCooldowns.put(p.getUniqueId(), now + TimeUnit.SECONDS.toMillis(5));
+        messageCooldowns.stamp(p.getUniqueId(), TimeUnit.SECONDS.toMillis(5));
     }
 
     private Player resolveAttacker(Entity damager) {
@@ -1551,14 +1543,12 @@ public class ProtectionManager implements Listener {
             return;
         }
 
-        long now = System.currentTimeMillis();
         long intervalSeconds = Math.max(1L, plugin.cfg().raw().getLong("mob_barrier.player_cleanup_interval_seconds", 2L));
-        if (mobCleanupCooldowns.getOrDefault(player.getUniqueId(), 0L) > now) {
+        if (mobCleanupCooldowns.isCooling(player.getUniqueId())) {
             return;
         }
 
-        pruneDeadlines(mobCleanupCooldowns, now);
-        mobCleanupCooldowns.put(player.getUniqueId(), now + TimeUnit.SECONDS.toMillis(intervalSeconds));
+        mobCleanupCooldowns.stamp(player.getUniqueId(), TimeUnit.SECONDS.toMillis(intervalSeconds));
         purgePlotHostiles(plot);
     }
 

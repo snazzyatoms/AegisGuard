@@ -20,7 +20,7 @@ public final class SuccessionService {
                                   UUID newOwner, long completedAtMs) {}
 
     private final AegisGuard plugin;
-    private final Map<UUID, Long> lastTransferAt = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastTransferAt = new com.aegisguard.util.CooldownMap<>();
     private final Map<UUID, PendingRollback> pending = new ConcurrentHashMap<>();
 
     public SuccessionService(AegisGuard plugin) {
@@ -55,8 +55,7 @@ public final class SuccessionService {
     }
 
     public long remainingTransferCooldown(UUID plotId) {
-        return remainingCooldownMs(lastTransferAt.getOrDefault(plotId, 0L),
-                System.currentTimeMillis(), transferCooldownMs());
+        return lastTransferAt.remaining(plotId, transferCooldownMs());
     }
 
     public boolean canTransferNow(Plot plot) {
@@ -68,11 +67,7 @@ public final class SuccessionService {
     public void recordTransfer(Plot plot, UUID previousOwner, String previousName, UUID newOwner, Player actor) {
         if (plot == null || newOwner == null) return;
         long now = System.currentTimeMillis();
-        if (lastTransferAt.size() > 256) {
-            long cutoff = now - Math.max(transferCooldownMs(), 60_000L);
-            lastTransferAt.values().removeIf(ts -> ts == null || ts < cutoff);
-        }
-        lastTransferAt.put(plot.getPlotId(), now);
+        lastTransferAt.mark(plot.getPlotId());
         pending.put(plot.getPlotId(), new PendingRollback(plot.getPlotId(), previousOwner,
                 previousName == null ? "Unknown" : previousName, newOwner, now));
         if (plugin.audit() != null && actor != null) {

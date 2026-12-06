@@ -53,7 +53,7 @@ public final class PartyMapService implements Listener {
     private final Map<UUID, Integer> mapIds = new ConcurrentHashMap<>();
     /** Views that currently have {@link #renderer} attached, so disable can detach them. */
     private final java.util.Set<Integer> attached = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, Long> lastMapAt = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastMapAt = new com.aegisguard.util.CooldownMap<>();
     private final AtomicBoolean closed = new AtomicBoolean();
 
     public PartyMapService(AegisGuard plugin, PartyService parties) {
@@ -78,13 +78,12 @@ public final class PartyMapService implements Listener {
             return true;
         }
         UUID id = player.getUniqueId();
-        long now = System.currentTimeMillis();
-        if (PartyMapLedger.coolingDown(lastMapAt.get(id), now)) return false;
-        lastMapAt.put(id, now);
+        if (lastMapAt.isCooling(id, PartyMapLedger.COOLDOWN_MILLIS)) return false;
+        lastMapAt.mark(id);
         AegisScheduler.DispatchResult scheduled = plugin.scheduler().runEntity(
-                player, () -> give(player, callback), () -> lastMapAt.remove(id));
+                player, () -> give(player, callback), () -> lastMapAt.clear(id));
         if (!scheduled.accepted()) {
-            lastMapAt.remove(id);
+            lastMapAt.clear(id);
             callback.accept(false);
         }
         return true;
@@ -99,7 +98,7 @@ public final class PartyMapService implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        lastMapAt.remove(id);
+        lastMapAt.clear(id);
         mapIds.remove(id);
     }
 
@@ -115,7 +114,7 @@ public final class PartyMapService implements Listener {
 
     private void give(Player player, Consumer<Boolean> callback) {
         if (closed.get() || !player.isOnline()) {
-            lastMapAt.remove(player.getUniqueId());
+            lastMapAt.clear(player.getUniqueId());
             if (player.isOnline()) callback.accept(false);
             return;
         }
@@ -149,7 +148,7 @@ public final class PartyMapService implements Listener {
         remember(player, mapId);
         strip(player, mapId, false);
         if (!deliver(player, loaded.view())) {
-            lastMapAt.remove(player.getUniqueId());
+            lastMapAt.clear(player.getUniqueId());
             callback.accept(false);
             return;
         }

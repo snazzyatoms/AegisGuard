@@ -48,7 +48,7 @@ final class BackupCommands extends CommandBase {
         }
     }
 
-    private final Map<UUID, Long> lastBackupAt = new ConcurrentHashMap<>();
+    private final com.aegisguard.util.CooldownMap<UUID> lastBackupAt = new com.aegisguard.util.CooldownMap<>();
     private final Map<UUID, PendingRestore> pending = new ConcurrentHashMap<>();
     /** One in-flight self-backup per player and per plot. Released on every exit, including failure. */
     private final Set<UUID> playersCreating = ConcurrentHashMap.newKeySet();
@@ -140,8 +140,7 @@ final class BackupCommands extends CommandBase {
         String label = sanitizeLabel(rawLabel);
         long cooldownMs = Math.max(0L,
                 plugin.getConfig().getLong("self_backup.cooldown_minutes", 30L)) * 60_000L;
-        long last = lastBackupAt.getOrDefault(p.getUniqueId(), 0L);
-        long wait = last + cooldownMs - System.currentTimeMillis();
+        long wait = lastBackupAt.remaining(p.getUniqueId(), cooldownMs);
         if (cooldownMs > 0L && wait > 0L) {
             sendKey(p, "backup_cooldown", "&eNext self-backup in &f{MINUTES}&e minute(s).",
                     Vars.of("MINUTES", String.valueOf(Math.max(1L, wait / 60_000L))));
@@ -229,7 +228,7 @@ final class BackupCommands extends CommandBase {
                     return;
                 }
             }
-            lastBackupAt.put(playerId, System.currentTimeMillis());
+            lastBackupAt.mark(playerId);
             pruneSelfBackups(plot);
             if (audience != null) {
                 sendKey(audience, "backup_created",

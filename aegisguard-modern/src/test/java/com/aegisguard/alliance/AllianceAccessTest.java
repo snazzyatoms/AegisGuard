@@ -1,6 +1,7 @@
 package com.aegisguard.alliance;
 
 import com.aegisguard.data.Plot;
+import com.aegisguard.protection.EntryRules;
 import com.aegisguard.protection.PvpRules;
 import org.junit.jupiter.api.Test;
 
@@ -177,12 +178,20 @@ class AllianceAccessTest {
 
     @Test
     void privatePlotEntryDecisionUsesAllianceEntryOrTrust() {
-        // Mirrors ProtectionManager.onPlayerMove: deny when entry closed AND no INTERACT AND no alliance entry.
-        assertTrue(shouldDenyPrivateEntry(false, false, false));
-        assertFalse(shouldDenyPrivateEntry(true, false, false), "Open entry flag admits everyone");
-        assertFalse(shouldDenyPrivateEntry(false, true, false), "INTERACT trust admits the player");
-        assertFalse(shouldDenyPrivateEntry(false, false, true), "Alliance Entry admits alliance members");
-        assertFalse(shouldDenyPrivateEntry(false, true, true));
+        assertEquals(EntryRules.Verdict.DENY_PRIVATE,
+                EntryRules.decide(false, null, false, false, false),
+                "Closed entry with no trust and no alliance entry denies");
+        assertEquals(EntryRules.Verdict.ALLOW,
+                EntryRules.decide(false, null, true, false, false),
+                "Open entry flag admits everyone");
+        assertEquals(EntryRules.Verdict.ALLOW,
+                EntryRules.decide(false, null, false, true, false),
+                "INTERACT trust admits the player");
+        assertEquals(EntryRules.Verdict.ALLOW,
+                EntryRules.decide(false, null, false, false, true),
+                "Alliance Entry admits alliance members");
+        assertEquals(EntryRules.Verdict.ALLOW,
+                EntryRules.decide(false, null, false, true, true));
     }
 
     @Test
@@ -202,9 +211,5 @@ class AllianceAccessTest {
         assertEquals(PvpRules.Verdict.DENY_VICTIM_PROTECTED,
                 PvpRules.decide(allyA, allyB, open, friendly, true),
                 "Friendly PvP ON cancels ally-vs-ally damage");
-    }
-
-    private static boolean shouldDenyPrivateEntry(boolean entryOpen, boolean hasInteract, boolean allianceEntry) {
-        return !entryOpen && !hasInteract && !allianceEntry;
     }
 }

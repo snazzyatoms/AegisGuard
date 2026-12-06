@@ -241,9 +241,8 @@ public class BlockProtectionListener implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onStorageVehicleInteract(PlayerInteractEntityEvent e) {
         Entity clicked = e.getRightClicked();
-        if (!(clicked instanceof org.bukkit.entity.minecart.StorageMinecart)
-                && !(clicked instanceof org.bukkit.entity.minecart.HopperMinecart)
-                && !(clicked instanceof org.bukkit.entity.ChestBoat)) return;
+        ProtectedEntities.Category category = ProtectedEntities.classify(clicked.getType());
+        if (category != ProtectedEntities.Category.CONTAINER_VEHICLE) return;
 
         Player player = e.getPlayer();
         Plot plot = plugin.store().getPlotAt(clicked.getLocation());
@@ -255,7 +254,7 @@ public class BlockProtectionListener implements Listener {
         }
 
         if (plugin.protection().isFlagEnabled(plot, "containers")
-                && !plot.canInteractAt(player, clicked.getLocation(), plugin, "CONTAINERS")) {
+                && !plot.canInteractAt(player, clicked.getLocation(), plugin, category.permission())) {
             e.setCancelled(true);
             DenialGuidance.send(plugin, player, plot, "CONTAINERS", "cannot_interact");
             plugin.effects().playError(player);
@@ -758,6 +757,7 @@ public class BlockProtectionListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onArmorStandDamage(EntityDamageByEntityEvent e) {
+        if (ProtectedEntities.classify(e.getEntity().getType()) != ProtectedEntities.Category.ARMOR_STAND) return;
         if (!(e.getEntity() instanceof ArmorStand stand)) return;
 
         Plot plot = plugin.store().getPlotAt(stand.getLocation());

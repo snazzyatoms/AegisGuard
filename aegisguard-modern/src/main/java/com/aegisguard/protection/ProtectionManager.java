@@ -13,9 +13,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.entity.AbstractVillager;
-import org.bukkit.entity.Allay;
-import org.bukkit.entity.Animals;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.EnderCrystal;
 import org.bukkit.entity.Entity;
@@ -25,12 +22,9 @@ import org.bukkit.entity.Monster;
 import org.bukkit.entity.Phantom;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
-import org.bukkit.entity.Golem;
 import org.bukkit.entity.Slime;
-import org.bukkit.entity.Tameable;
 import org.bukkit.entity.ThrownPotion;
 import org.bukkit.entity.Vehicle;
-import org.bukkit.entity.WaterMob;
 import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -146,6 +140,12 @@ public class ProtectionManager implements Listener {
      * be judged as a fresh entry into the claim the rider is already allowed to occupy.
      */
     private final Set<UUID> entryRewind = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Enter/leave delivery. Production calls Bukkit; tests install a recording
+     * fake so the order can be asserted without a server.
+     */
+    private TransitionEvents transitionEvents = new BukkitTransitionEvents();
 
     /** Flags forced ON inside server zones / safe zones. Superset of DEFAULT_PROTECTED_FLAGS + "explosions". */
     private static final Set<String> SAFE_ZONE_FORCED_FLAGS = Set.of(
@@ -302,15 +302,15 @@ public class ProtectionManager implements Listener {
     }
 
     /**
-     * Entities the "animals" ward protects. This is broader than the Bukkit
-     * {@code Animals} interface: villagers/traders, golems, allays, and water
-     * mobs (fish, axolotls, squids, dolphins) do not implement it, so without
-     * this widened check visitors could kill them inside a protected claim.
+     * Entities the "animals" ward protects. {@link ProtectedEntities} puts
+     * villagers, golems, allays, and water mobs in that ward even though they
+     * do not all implement {@code Animals}.
      */
     private static boolean isProtectedAnimalTarget(Entity entity) {
-        return entity instanceof Animals || entity instanceof Tameable
-                || entity instanceof AbstractVillager || entity instanceof Golem
-                || entity instanceof Allay || entity instanceof WaterMob;
+        if (entity == null) {
+            return false;
+        }
+        return "ANIMALS".equals(ProtectedEntities.classify(entity.getType()).permission());
     }
 
     public String diagnoseMobProtection(Plot plot, Entity entity) {
@@ -587,22 +587,10 @@ public class ProtectionManager implements Listener {
         Plot to = plugin.store().getPlotAt(e.getTo());
         boolean crossing = to != null && !to.equals(from);
 
-        // Deny checks run before any transition events, and only when actually
-        // crossing into a different plot — a visitor already inside a claim that
-        // turns private (or who is banned while inside) may still move and
-        // leave; they just can't walk back in. Staff in bypass mode walk in
-        // freely, same as the teleport path allows.
-        if (crossing && !(plugin.isAdmin(p) || plugin.isBypassing(p))) {
-            EntryRules.Verdict verdict = entryVerdict(to, p);
-            if (verdict != EntryRules.Verdict.ALLOW) {
-                e.setCancelled(true);
-                sendEntryDenial(p, verdict);
-                return;
-            }
-        }
-
-        if (fireTransitionEvents(p, from, to)) {
+        Transition transition = guardTransition(p, from, to);
+        if (transition != Transition.ALLOW) {
             e.setCancelled(true);
+            denyTransition(p, transition);
             return;
         }
 
@@ -637,20 +625,89 @@ public class ProtectionManager implements Listener {
     }
 
     /**
-     * Leave then enter, in the walk-in order. Returns true when a listener
-     * cancelled the enter event; the caller stops the transition and skips
-     * the entry effect. Issue #125 revisits this order across adapters.
+     * Enter, then leave, and only after the enter is accepted. A cancelled
+     * {@link PlotEnterEvent} never produces a {@link PlotLeaveEvent}, so a
+     * listener cannot observe a player leaving a plot they are still standing in.
+     * Walking out into wilderness has no enter to veto, so the leave is fired
+     * on its own. Staff bypass the denial and still cross.
      */
-    private boolean fireTransitionEvents(Player p, Plot from, Plot to) {
-        if (from != null && !from.equals(to)) {
-            Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, p));
+    enum Transition {
+        ALLOW, DENY_BANNED, DENY_PRIVATE, DENY_VETOED
+    }
+
+    /**
+     * How a crossing notifies the API. {@code fireEnter} returns true when a
+     * listener cancelled the enter.
+     */
+    interface TransitionEvents {
+        boolean fireEnter(Player player, Plot to);
+
+        void fireLeave(Player player, Plot from);
+    }
+
+    void setTransitionEvents(TransitionEvents events) {
+        this.transitionEvents = events == null ? new BukkitTransitionEvents() : events;
+    }
+
+    Transition guardTransition(Player p, @Nullable Plot from, @Nullable Plot to) {
+        return guardTransition(p, from, to, true);
+    }
+
+    /**
+     * @param announce false when the player is already standing in the claim
+     *                 (login). The denial is the same; enter and leave are not
+     *                 fired, because {@link PlotEnterEvent} cancels a crossing
+     *                 the player is not making.
+     */
+    private Transition guardTransition(Player p, @Nullable Plot from, @Nullable Plot to, boolean announce) {
+        if (to == null || to.equals(from)) {
+            if (announce && to == null && from != null) {
+                transitionEvents.fireLeave(p, from);
+            }
+            return Transition.ALLOW;
         }
-        if (to != null && !to.equals(from)) {
-            PlotEnterEvent enter = new PlotEnterEvent(to, p);
+        if (!(plugin.isAdmin(p) || plugin.isBypassing(p)) && isEntryDenied(to, p)) {
+            EntryRules.Verdict verdict = entryVerdict(to, p);
+            return verdict == EntryRules.Verdict.DENY_BANNED
+                    ? Transition.DENY_BANNED
+                    : Transition.DENY_PRIVATE;
+        }
+        if (!announce) {
+            return Transition.ALLOW;
+        }
+        if (transitionEvents.fireEnter(p, to)) {
+            return Transition.DENY_VETOED;
+        }
+        if (from != null) {
+            transitionEvents.fireLeave(p, from);
+        }
+        return Transition.ALLOW;
+    }
+
+    private void denyTransition(Player p, Transition transition) {
+        if (transition == Transition.DENY_BANNED) {
+            sendPlotMessage(p, tr(p, "plot_banned_entry",
+                    "&c⛔ You are banned from entering this claim."));
+            return;
+        }
+        if (transition == Transition.DENY_PRIVATE) {
+            sendPlotMessage(p, tr(p, "plot_entry_denied",
+                    "&c⛔ Entry denied. This claim is private."));
+        }
+    }
+
+    private static final class BukkitTransitionEvents implements TransitionEvents {
+        @Override
+        public boolean fireEnter(Player player, Plot to) {
+            PlotEnterEvent enter = new PlotEnterEvent(to, player);
             Bukkit.getPluginManager().callEvent(enter);
             return enter.isCancelled();
         }
-        return false;
+
+        @Override
+        public void fireLeave(Player player, Plot from) {
+            Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, player));
+        }
     }
 
     /** Drops expired "deadline" entries (value <= now); expired == absent. */
@@ -1067,29 +1124,10 @@ public class ProtectionManager implements Listener {
 
         Plot from = plugin.store().getPlotAt(e.getFrom());
         Plot to = plugin.store().getPlotAt(e.getTo());
-        if (to == null || to.equals(from)) return;
-
-        if (to.isBanned(p.getUniqueId())) {
-            e.setCancelled(true);
-            sendEntryDenial(p, EntryRules.Verdict.DENY_BANNED);
-            return;
-        }
-
-        if (isEntryDenied(to, p)) {
-            e.setCancelled(true);
-            sendEntryDenial(p, EntryRules.Verdict.DENY_PRIVATE);
-            return;
-        }
-
-        if (from != null) {
-            Bukkit.getPluginManager().callEvent(new PlotLeaveEvent(from, p));
-        }
-
-        PlotEnterEvent enter = new PlotEnterEvent(to, p);
-        Bukkit.getPluginManager().callEvent(enter);
-        if (enter.isCancelled()) {
-            e.setCancelled(true);
-        }
+        Transition transition = guardTransition(p, from, to);
+        if (transition == Transition.ALLOW) return;
+        e.setCancelled(true);
+        denyTransition(p, transition);
     }
 
     /**
@@ -1110,13 +1148,10 @@ public class ProtectionManager implements Listener {
         }
 
         Plot plot = plugin.store().getPlotAt(e.getRespawnLocation());
-        if (plot == null) return;
-
-        if (entryVerdict(plot, p) != EntryRules.Verdict.ALLOW) {
-            e.setRespawnLocation(e.getRespawnLocation().getWorld().getSpawnLocation());
-            sendPlotMessage(p, tr(p, "plot_entry_denied",
-                    "&c⛔ Entry denied. This claim is private."));
-        }
+        Transition transition = guardTransition(p, null, plot);
+        if (transition == Transition.ALLOW) return;
+        e.setRespawnLocation(e.getRespawnLocation().getWorld().getSpawnLocation());
+        denyTransition(p, transition);
     }
 
     /**
@@ -1129,16 +1164,19 @@ public class ProtectionManager implements Listener {
         if (plugin.isAdmin(p) || plugin.isBypassing(p)) return;
 
         Plot plot = plugin.store().getPlotAt(p.getLocation());
-        if (plot == null || entryVerdict(plot, p) != EntryRules.Verdict.DENY_BANNED) return;
+        // Already standing here, so this is not a crossing: same denial as a
+        // walk-in, and no enter/leave. A private claim still does not eject
+        // on login — only a ban does.
+        if (guardTransition(p, null, plot, false) != Transition.DENY_BANNED) return;
 
         plugin.scheduler().runEntityLater(p, () -> {
             if (!p.isOnline()) return;
             Plot inside = plugin.store().getPlotAt(p.getLocation());
-            if (inside != null && entryVerdict(inside, p) == EntryRules.Verdict.DENY_BANNED) {
-                // Cross-region on Folia — must be the async-capable path, not sync teleport.
-                com.aegisguard.util.TeleportUtil.safeTeleportToCurrentWorldSpawn(plugin, p);
-                sendEntryDenial(p, EntryRules.Verdict.DENY_BANNED);
-            }
+            if (inside == null) return;
+            if (guardTransition(p, null, inside, false) != Transition.DENY_BANNED) return;
+            // Cross-region on Folia — must be the async-capable path, not sync teleport.
+            com.aegisguard.util.TeleportUtil.safeTeleportToCurrentWorldSpawn(plugin, p);
+            denyTransition(p, Transition.DENY_BANNED);
         }, null, 1L);
     }
 
@@ -1245,7 +1283,6 @@ public class ProtectionManager implements Listener {
 
         Plot from = plugin.store().getPlotAt(fromLoc);
         Plot to = plugin.store().getPlotAt(toLoc);
-        if (to == null || to.equals(from)) return;
 
         List<Player> riders = new ArrayList<>();
         for (Entity passenger : vehicle.getPassengers()) {
@@ -1254,6 +1291,14 @@ public class ProtectionManager implements Listener {
             }
         }
         if (riders.isEmpty()) return;
+
+        // Not entering a claim. Riding out into wilderness still leaves the plot.
+        if (to == null || to.equals(from)) {
+            for (Player rider : riders) {
+                guardTransition(rider, from, to);
+            }
+            return;
+        }
 
         List<Player> arenaBlocked = new ArrayList<>();
         List<Player> claimRiders = new ArrayList<>();
@@ -1280,7 +1325,9 @@ public class ProtectionManager implements Listener {
 
         if (arenaBlocked.isEmpty() && ejectIds.isEmpty()) {
             for (Player rider : claimRiders) {
-                if (fireTransitionEvents(rider, from, to)) {
+                Transition transition = guardTransition(rider, from, to);
+                if (transition != Transition.ALLOW) {
+                    denyTransition(rider, transition);
                     rewindCrossing(vehicle, List.of(rider), fromLoc);
                     return;
                 }
@@ -1299,7 +1346,7 @@ public class ProtectionManager implements Listener {
         }
         for (Player rider : claimRiders) {
             if (!ejectIds.contains(rider.getUniqueId())) continue;
-            sendEntryDenial(rider, verdicts.get(rider.getUniqueId()));
+            denyTransition(rider, transitionFor(verdicts.get(rider.getUniqueId())));
             ejected.add(rider);
         }
         rewindCrossing(vehicle, ejected, fromLoc);
@@ -1387,16 +1434,11 @@ public class ProtectionManager implements Listener {
     // UTIL
     // --------------------------------------------------
 
-    private void sendEntryDenial(Player p, EntryRules.Verdict verdict) {
+    private static Transition transitionFor(@Nullable EntryRules.Verdict verdict) {
         if (verdict == EntryRules.Verdict.DENY_BANNED) {
-            sendPlotMessage(p, tr(p, "plot_banned_entry",
-                    "&c⛔ You are banned from entering this claim."));
-            return;
+            return Transition.DENY_BANNED;
         }
-        if (verdict == EntryRules.Verdict.DENY_PRIVATE) {
-            sendPlotMessage(p, tr(p, "plot_entry_denied",
-                    "&c⛔ Entry denied. This claim is private."));
-        }
+        return Transition.DENY_PRIVATE;
     }
 
     private void sendPlotMessage(Player p, String msg) {

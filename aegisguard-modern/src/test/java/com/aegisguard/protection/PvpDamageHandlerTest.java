@@ -150,6 +150,17 @@ class PvpDamageHandlerTest {
     }
 
     @Test
+    void strangerInsideCannotHitAnotherStrangerInside() {
+        Player attacker = player(UUID.randomUUID(), inside);
+        Player victim = player(UUID.randomUUID(), new Location(world, 6, 64, 6));
+
+        EntityDamageByEntityEvent event = damage(victim, attacker, EntityDamageEvent.DamageCause.ENTITY_ATTACK);
+        protection.onEntityDamage(event);
+
+        verify(event).setCancelled(true);
+    }
+
+    @Test
     void fightInUnprotectedLandIsAllowed() {
         Player attacker = player(UUID.randomUUID(), outside);
         Player victim = player(UUID.randomUUID(), new Location(world, 120, 64, 120));

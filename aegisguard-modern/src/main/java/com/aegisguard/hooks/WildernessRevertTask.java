@@ -1,10 +1,10 @@
 package com.aegisguard.hooks;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.IDataStore; // Interface
 import com.aegisguard.data.SQLDataStore;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
 
 /**
  * WildernessRevertTask
@@ -19,6 +19,7 @@ import java.util.logging.Level;
 public class WildernessRevertTask implements Runnable {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final IDataStore dataStore; // Should always reference the interface
     private final boolean supported;
     private final long revertBeforeTimestamp;
@@ -26,11 +27,12 @@ public class WildernessRevertTask implements Runnable {
 
     public WildernessRevertTask(AegisGuard plugin, IDataStore dataStore) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Wilderness");
         this.dataStore = dataStore;
         
         // This feature ONLY works with SQLDataStore (for logging purposes)
         if (!(dataStore instanceof SQLDataStore)) {
-            plugin.getLogger().warning("Wilderness Revert is enabled, but SQL-backed storage is not active. This feature will remain disabled.");
+            log.warn("log_wilderness_no_sql", "Wilderness Revert is enabled, but SQL-backed storage is not active. This feature will remain disabled.");
             this.supported = false;
             this.revertBeforeTimestamp = 0;
             this.revertBatchSize = 0;
@@ -42,7 +44,7 @@ public class WildernessRevertTask implements Runnable {
         this.revertBeforeTimestamp = TimeUnit.HOURS.toMillis(hours);
         this.revertBatchSize = plugin.cfg().raw().getInt("wilderness_revert.revert_batch_size", 500);
         
-        plugin.getLogger().info("Wilderness Revert task enabled. Reverting changes older than " + hours + " hours.");
+        log.info("log_wilderness_enabled", "Wilderness Revert task enabled. Reverting changes older than {HOURS} hours.", "HOURS", String.valueOf(hours));
     }
 
     @Override
@@ -65,9 +67,7 @@ public class WildernessRevertTask implements Runnable {
             dataStore.revertWildernessBlocks(checkTime, revertBatchSize);
             
         } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE,
-                    "Wilderness revert batch failed; no successful completion was recorded for this batch.",
-                    e);
+            log.severe("log_wilderness_batch_failed", "Wilderness revert batch failed; no successful completion was recorded for this batch: {ERROR}", e);
         }
     }
 }

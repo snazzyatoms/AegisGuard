@@ -1,11 +1,13 @@
 package com.aegisguard.hooks;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Bukkit;
 
 public class MapHookManager {
 
     private final AegisGuard plugin;
+    private final Log log;
     private DynmapHook dynmap;
     private BlueMapHook blueMap;
     private Pl3xMapHook pl3xMap;
@@ -13,6 +15,7 @@ public class MapHookManager {
 
     public MapHookManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "MapHooks");
         initialize();
         scheduleSyncTask();
     }
@@ -74,7 +77,7 @@ public class MapHookManager {
                 }
             }, seconds, seconds);
         } catch (Throwable t) {
-            plugin.getLogger().fine("Map sync task not scheduled: " + t.getMessage());
+            log.fine("log_maphook_schedule_failed", "Map sync task not scheduled: {ERROR}", t);
         }
     }
 

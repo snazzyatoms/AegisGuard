@@ -1,5 +1,6 @@
 package com.aegisguard.hooks;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -80,9 +81,11 @@ public class MobBarrierTask implements Runnable {
     );
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public MobBarrierTask(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "MobBarrier");
     }
 
     @Override
@@ -175,10 +178,7 @@ public class MobBarrierTask implements Runnable {
             }
         } catch (Exception e) {
             // Log error but don't crash the task
-            plugin.getLogger().warning(
-                    "Error checking chunk at " + cx + ", " + cz +
-                    " in world " + world.getName() + ": " + e.getMessage()
-            );
+            log.warn("log_mobbarrier_chunk_failed", "Error checking chunk at {X}, {Z} in world {WORLD}: {ERROR}", e, "X", String.valueOf(cx), "Z", String.valueOf(cz), "WORLD", world.getName());
         }
     }
 

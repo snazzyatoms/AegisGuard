@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -46,7 +47,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.logging.Level;
 import java.util.Arrays;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.Threads;
@@ -102,6 +102,7 @@ public final class PlotBuildBackup implements BuildBackupService {
     static final int FOLIA_REGION_BLOCKS = 512;
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File folder;
     private final BuildBackupMetadataStore metadataStore;
     private final AtomicLong lastStorageWarningAt = new AtomicLong();
@@ -109,6 +110,7 @@ public final class PlotBuildBackup implements BuildBackupService {
 
     public PlotBuildBackup(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "PlotBackup");
         this.folder = new File(plugin.getDataFolder(), "plot-backups");
         this.metadataStore = new BuildBackupMetadataStore(folder);
     }
@@ -305,11 +307,9 @@ public final class PlotBuildBackup implements BuildBackupService {
         CaptureResult preview = preview(snapshot);
         if (preview != CaptureResult.QUEUED) {
             if (preview == CaptureResult.SKIPPED_VOLUME) {
-                plugin.getLogger().warning("[PlotBackup] Snapshot " + snapshot.getSnapshotId()
-                        + " exceeds max_volume; skipped build copy.");
+                log.warn("log_pbb_volume_skipped", "Snapshot {SNAPSHOT} exceeds max_volume; skipped build copy.", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             } else if (preview == CaptureResult.SKIPPED_WORLD) {
-                plugin.getLogger().warning("[PlotBackup] World not loaded; skipped build copy for "
-                        + snapshot.getSnapshotId());
+                log.warn("log_pbb_world_skipped", "World not loaded; skipped build copy for {SNAPSHOT}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             }
             return preview;
         }
@@ -368,8 +368,7 @@ public final class PlotBuildBackup implements BuildBackupService {
             result.complete(null);
         });
         if (!dispatch.accepted()) {
-            plugin.getLogger().severe("[PlotBackup] Could not clean incomplete build capture "
-                    + snapshotId + "; its files will fail manifest preflight and be quarantined later.");
+            log.severe("log_pbb_clean_failed", "Could not clean incomplete build capture {SNAPSHOT}; its files will fail manifest preflight and be quarantined later.", "SNAPSHOT", String.valueOf(snapshotId));
             result.complete(null);
         }
         return result;
@@ -505,14 +504,12 @@ public final class PlotBuildBackup implements BuildBackupService {
         if (snapshotId == null) return;
         if (plugin.getSnapshotManager() != null
                 && plugin.getSnapshotManager().protectedBuildSnapshotIds().contains(snapshotId)) {
-            plugin.getLogger().warning("[PlotBackup] Refused to delete restore-protected backup "
-                    + snapshotId);
+            log.warn("log_pbb_delete_protected", "Refused to delete restore-protected backup {SNAPSHOT}", "SNAPSHOT", String.valueOf(snapshotId));
             return;
         }
         AegisScheduler.DispatchResult dispatch = plugin.scheduler().runAsync(() -> deleteSchematicFiles(snapshotId));
         if (!dispatch.accepted()) {
-            plugin.getLogger().warning("[PlotBackup] Scheduler rejected backup cleanup for " + snapshotId
-                    + ": " + dispatch);
+            log.warn("log_pbb_cleanup_rejected", "Scheduler rejected backup cleanup for {SNAPSHOT}: {DISPATCH}", "SNAPSHOT", String.valueOf(snapshotId), "DISPATCH", String.valueOf(dispatch));
         }
     }
 
@@ -520,20 +517,20 @@ public final class PlotBuildBackup implements BuildBackupService {
         Threads.assertNotTickThread("PlotBuildBackup schematic delete");
         File file = schematicFile(snapshotId);
         if (file.exists() && !file.delete()) {
-            plugin.getLogger().warning("[PlotBackup] Could not delete " + file.getName());
+            log.warn("log_pbb_delete_failed", "Could not delete {FILE}", "FILE", file.getName());
         }
         File[] tiles = tileFiles(snapshotId);
         if (tiles != null) {
             for (File tile : tiles) {
                 if (tile.exists() && !tile.delete()) {
-                    plugin.getLogger().warning("[PlotBackup] Could not delete " + tile.getName());
+                    log.warn("log_pbb_delete_failed", "Could not delete {FILE}", "FILE", tile.getName());
                 }
             }
         }
         try {
             metadataStore.delete(snapshotId);
         } catch (IOException error) {
-            plugin.getLogger().warning("[PlotBackup] Could not delete metadata for " + snapshotId);
+            log.warn("log_pbb_meta_delete_failed", "Could not delete metadata for {SNAPSHOT}", "SNAPSHOT", String.valueOf(snapshotId));
         }
     }
 
@@ -614,13 +611,11 @@ public final class PlotBuildBackup implements BuildBackupService {
             AegisScheduler.DispatchResult dispatch = plugin.scheduler().runAsync(
                     () -> result.complete(writeClipboard(snapshot, clipboard, dest)));
             if (!dispatch.accepted()) {
-                plugin.getLogger().warning("[PlotBackup] Async scheduler rejected schematic write for "
-                        + snapshot.getSnapshotId() + ": " + dispatch);
+                log.warn("log_pbb_write_rejected", "Async scheduler rejected schematic write for {SNAPSHOT}: {DISPATCH}", "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()), "DISPATCH", String.valueOf(dispatch));
                 result.complete(false);
             }
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.WARNING, "[PlotBackup] Failed to capture builds for snapshot "
-                        + snapshot.getSnapshotId(), t);
+                log.warn("log_pbb_capture_failed", "Failed to capture builds for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
         });
@@ -633,26 +628,23 @@ public final class PlotBuildBackup implements BuildBackupService {
         File temp = new File(folder, dest.getName() + ".tmp");
         try {
             if (!folder.exists() && !folder.mkdirs()) {
-                plugin.getLogger().warning("[PlotBackup] Could not create plot-backups folder.");
+                log.warn("log_pbb_folder_failed", "Could not create plot-backups folder.");
                 return false;
             }
             try (ClipboardWriter writer = BuiltInClipboardFormat.SPONGE_SCHEMATIC.getWriter(new FileOutputStream(temp))) {
                 writer.write(clipboard);
             }
             moveAtomically(temp, dest);
-            plugin.getLogger().info("[PlotBackup] Saved schematic " + dest.getName()
-                    + " for plot " + snapshot.getPlotId());
+            log.info("log_pbb_saved", "Saved schematic {FILE} for plot {PLOT}", "FILE", dest.getName(), "PLOT", String.valueOf(snapshot.getPlotId()));
             return true;
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.WARNING, "[PlotBackup] Failed to write builds for snapshot "
-                    + snapshot.getSnapshotId(), t);
+            log.warn("log_pbb_write_failed", "Failed to write builds for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             return false;
         } finally {
             try {
                 Files.deleteIfExists(temp.toPath());
             } catch (IOException cleanupError) {
-                plugin.getLogger().warning("[PlotBackup] Could not clean temporary schematic "
-                        + temp.getName());
+                log.warn("log_pbb_temp_clean_failed", "Could not clean temporary schematic {FILE}", "FILE", temp.getName());
             }
         }
     }
@@ -674,8 +666,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                                 destMinX, destMinY, destMinZ, policy)));
                 if (!region.accepted()) result.complete(false);
             } catch (Throwable error) {
-                plugin.getLogger().log(Level.WARNING,
-                        "[PlotBackup] Failed to prepare " + file.getName(), error);
+                log.warn("log_pbb_prepare_failed", "Failed to prepare {FILE}: {ERROR}", error, "FILE", file.getName());
                 result.complete(false);
             }
         });
@@ -749,12 +740,10 @@ public final class PlotBuildBackup implements BuildBackupService {
                     }
                 }
             }
-            plugin.getLogger().info("[PlotBackup] Restored schematic for plot " + snapshot.getPlotId()
-                    + " from snapshot " + snapshot.getSnapshotId());
+            log.info("log_pbb_restored", "Restored schematic for plot {PLOT} from snapshot {SNAPSHOT}", "PLOT", String.valueOf(snapshot.getPlotId()), "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             return true;
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.WARNING, "[PlotBackup] Failed to restore builds for snapshot "
-                    + snapshot.getSnapshotId(), t);
+            log.warn("log_pbb_restore_failed", "Failed to restore builds for snapshot {SNAPSHOT}: {ERROR}", t, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
             return false;
         }
     }
@@ -866,8 +855,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                 saveMetadata(metadata);
                 result.complete(true);
             } catch (Throwable error) {
-                plugin.getLogger().log(Level.WARNING, "[PlotBackup] Could not persist build metadata for "
-                        + snapshot.getSnapshotId(), error);
+                log.warn("log_pbb_meta_failed", "Could not persist build metadata for {SNAPSHOT}: {ERROR}", error, "SNAPSHOT", String.valueOf(snapshot.getSnapshotId()));
                 result.complete(false);
             }
         });
@@ -1002,7 +990,7 @@ public final class PlotBuildBackup implements BuildBackupService {
             moveAtomically(file, destination);
             return true;
         } catch (IOException error) {
-            plugin.getLogger().warning("[PlotBackup] Could not quarantine " + file.getName());
+            log.warn("log_pbb_quarantine_failed", "Could not quarantine {FILE}", "FILE", file.getName());
             return false;
         }
     }

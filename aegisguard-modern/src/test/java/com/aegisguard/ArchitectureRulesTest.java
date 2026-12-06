@@ -480,7 +480,24 @@ class ArchitectureRulesTest {
             "com.aegisguard.network.",
             "com.aegisguard.migration.",
             "com.aegisguard.expansions.",
-            "com.aegisguard.groups."
+            "com.aegisguard.groups.",
+            "com.aegisguard.snapshots.",
+            "com.aegisguard.hooks.",
+            "com.aegisguard.util.",
+            "com.aegisguard.AegisGuard"
+    );
+
+    /**
+     * The logging layer itself keeps direct {@code getLogger()} access: {@code Log}
+     * wraps it, {@code ConsoleMessages} is the delegate it renders through,
+     * {@code TeleportUtil} is a {@code Plugin}-typed helper that cannot build a
+     * {@code Log}, and {@code Safe} only stores a plain {@code Logger}.
+     */
+    private static final Set<String> LOG_INFRA_EXCLUDED = Set.of(
+            "com.aegisguard.util.Log",
+            "com.aegisguard.util.ConsoleMessages",
+            "com.aegisguard.util.TeleportUtil",
+            "com.aegisguard.util.Safe"
     );
 
     @Test
@@ -492,6 +509,7 @@ class ArchitectureRulesTest {
                 String name = input.getName();
                 int nested = name.indexOf('$');
                 String outer = nested > 0 ? name.substring(0, nested) : name;
+                if (LOG_INFRA_EXCLUDED.contains(outer)) return false;
                 for (String prefix : LOG_CONVERTED_PREFIXES) {
                     if (outer.startsWith(prefix)) return true;
                 }

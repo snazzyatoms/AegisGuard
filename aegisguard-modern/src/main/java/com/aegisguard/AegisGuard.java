@@ -1,5 +1,6 @@
 package com.aegisguard;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.api.AegisGuardAPI;
 import com.aegisguard.api.internal.DefaultAegisGuardAPI;
 import com.aegisguard.admin.AdminCommand;
@@ -67,9 +68,9 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 public class AegisGuard extends JavaPlugin {
+    private Log log;
 
     // --- SINGLETON PATTERN ---
     private static AegisGuard instance;
@@ -374,7 +375,8 @@ public class AegisGuard extends JavaPlugin {
     public void onEnable() {
         instance = this;
         console = new ConsoleMessages(this);
-        com.aegisguard.util.Safe.configure(getLogger(),
+        this.log = Log.of(this, "Core");
+        com.aegisguard.util.Safe.configure(log.jul(),
                 () -> getConfig().getBoolean("debug.thread_checks", false));
 
         // --- 1) Folia detection (safe) ---
@@ -461,12 +463,12 @@ public class AegisGuard extends JavaPlugin {
             arenaSchematicService = new com.aegisguard.arena.ArenaSchematicService(this);
         } catch (Throwable t) {
             arenaSchematicService = null;
-            getLogger().info("[Arena] WorldEdit/FAWE not installed; instanced arena maps are unavailable.");
+            log.info("log_boot_arena_we_missing", "WorldEdit/FAWE not installed; instanced arena maps are unavailable.");
         }
         try {
             arenaWorldService.ensureWorld();
         } catch (Throwable t) {
-            getLogger().warning("[Arena] Arena world setup failed: " + t.getMessage());
+            log.warn("log_boot_arena_world_failed", "Arena world setup failed: {ERROR}", t);
         }
         allianceManager = new com.aegisguard.alliance.AllianceManager(this);
         allianceService = new com.aegisguard.alliance.AllianceService(this);
@@ -704,10 +706,7 @@ public class AegisGuard extends JavaPlugin {
             hooks.append("CoreProtect");
         }
         if (hooks.length() == 0) hooks.append("none");
-        getLogger().info("Ready: platform=" + (isFolia ? "Folia" : "Bukkit")
-                + " storage=" + (plotStore instanceof SQLDataStore ? "SQL" : "YML")
-                + " modules=" + enabled + "/" + com.aegisguard.config.Modules.Id.values().length
-                + " hooks=" + hooks);
+        log.info("log_boot_ready", "Ready: platform={PLATFORM} storage={STORAGE} modules={ENABLED}/{TOTAL} hooks={HOOKS}", "PLATFORM", isFolia ? "Folia" : "Bukkit", "STORAGE", plotStore instanceof SQLDataStore ? "SQL" : "YML", "ENABLED", String.valueOf(enabled), "TOTAL", String.valueOf(com.aegisguard.config.Modules.Id.values().length), "HOOKS", String.valueOf(hooks));
     }
 
     /**
@@ -769,7 +768,7 @@ public class AegisGuard extends JavaPlugin {
             dynamicCommands.add(name);
             dynamicCommands.add("aegisguard:" + name);
         } catch (Throwable t) {
-            getLogger().warning("Could not register /" + name + ": " + t.getMessage());
+            log.warn("log_boot_command_failed", "Could not register /{COMMAND}: {ERROR}", t, "COMMAND", name);
         }
     }
 
@@ -954,8 +953,7 @@ public class AegisGuard extends JavaPlugin {
         try {
             if (restoreRequestService != null) restoreRequestService.save();
         } catch (Throwable t) {
-            getLogger().warning("Failed to save restore requests: "
-                    + (t.getMessage() == null ? "" : t.getMessage()));
+            log.warn("log_shutdown_restore_requests_failed", "Failed to save restore requests: {ERROR}", t);
         }
 
         try {
@@ -975,37 +973,37 @@ public class AegisGuard extends JavaPlugin {
         try {
             if (beaconService != null) beaconService.save();
         } catch (Throwable t) {
-            getLogger().warning("Failed to save teleport beacons: " + (t.getMessage() == null ? "" : t.getMessage()));
+            log.warn("log_shutdown_beacons_failed", "Failed to save teleport beacons: {ERROR}", t);
         }
 
         try {
             if (caravanService != null) caravanService.save();
         } catch (Throwable t) {
-            getLogger().warning("Failed to save caravans: " + (t.getMessage() == null ? "" : t.getMessage()));
+            log.warn("log_shutdown_caravans_failed", "Failed to save caravans: {ERROR}", t);
         }
 
         try {
             if (gatheringService != null) gatheringService.save();
         } catch (Throwable t) {
-            getLogger().warning("Failed to save gatherings: " + (t.getMessage() == null ? "" : t.getMessage()));
+            log.warn("log_shutdown_gatherings_failed", "Failed to save gatherings: {ERROR}", t);
         }
 
         try {
             if (flightSkillService != null) flightSkillService.save();
         } catch (Throwable t) {
-            getLogger().warning("Failed to save flight skills: " + (t.getMessage() == null ? "" : t.getMessage()));
+            log.warn("log_shutdown_flight_failed", "Failed to save flight skills: {ERROR}", t);
         }
 
         try {
             if (seasonService != null) seasonService.save();
         } catch (Throwable t) {
-            getLogger().warning("Failed to save seasons: " + (t.getMessage() == null ? "" : t.getMessage()));
+            log.warn("log_shutdown_seasons_failed", "Failed to save seasons: {ERROR}", t);
         }
 
         try {
             if (arenaService != null) arenaService.save();
         } catch (Throwable t) {
-            getLogger().warning("Failed to save arena data: " + (t.getMessage() == null ? "" : t.getMessage()));
+            log.warn("log_shutdown_arena_failed", "Failed to save arena data: {ERROR}", t);
         }
 
         try {
@@ -1451,7 +1449,7 @@ public class AegisGuard extends JavaPlugin {
             try {
                 plotAuctionService.settleExpired();
             } catch (Throwable t) {
-                getLogger().warning("[Auctions] Settlement sweep failed: " + t.getMessage());
+                log.warn("log_auction_sweep_failed", "Settlement sweep failed: {ERROR}", t);
             }
         }, 100L, 1_200L);
     }
@@ -1489,8 +1487,7 @@ public class AegisGuard extends JavaPlugin {
     private void startScheduledSnapshotTask() {
         if (snapshotManager == null || !snapshotManager.isScheduledEnabled()) return;
         if (snapshotManager.usesUnifiedAutomaticServerZoneBackups()) {
-            getLogger().info("[Snapshots] Legacy server-zone schedule is configured but suppressed; "
-                    + "server zones are using the bounded automatic backup coordinator.");
+            log.info("log_snap_legacy_schedule", "Legacy server-zone schedule is configured but suppressed; server zones are using the bounded automatic backup coordinator.");
             return;
         }
         int minutes = snapshotManager.getScheduledIntervalMinutes();
@@ -1551,7 +1548,7 @@ public class AegisGuard extends JavaPlugin {
             try {
                 if (caravanService != null) caravanService.tick();
             } catch (Throwable t) {
-                getLogger().warning("Caravan tick error: " + (t.getMessage() == null ? "" : t.getMessage()));
+                log.warn("log_caravan_tick_failed", "Caravan tick error: {ERROR}", t);
             }
         }, period, period);
     }
@@ -1563,7 +1560,7 @@ public class AegisGuard extends JavaPlugin {
             try {
                 if (gatheringService != null) gatheringService.tick();
             } catch (Throwable t) {
-                getLogger().warning("Gathering tick error: " + (t.getMessage() == null ? "" : t.getMessage()));
+                log.warn("log_gathering_tick_failed", "Gathering tick error: {ERROR}", t);
             }
         }, period, period);
     }
@@ -1684,10 +1681,7 @@ public class AegisGuard extends JavaPlugin {
         try {
             loader.run();
         } catch (Throwable error) {
-            getLogger().log(Level.SEVERE,
-                    "Failed to load " + description + ". The related subsystem may be incomplete; "
-                            + "review its storage file and permissions before allowing related writes.",
-                    error);
+            log.severe("log_boot_loader_failed", "Failed to load {DESCRIPTION}. The related subsystem may be incomplete; review its storage file and permissions before allowing related writes: {ERROR}", error, "DESCRIPTION", description);
         }
     }
 

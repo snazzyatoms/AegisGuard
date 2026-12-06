@@ -1,5 +1,6 @@
 package com.aegisguard.util;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
@@ -24,6 +25,7 @@ import java.util.regex.Pattern;
 public class MessagesUtil {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     private String defaultStyle = "old_english";
 
@@ -36,6 +38,7 @@ public class MessagesUtil {
 
     public MessagesUtil(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Messages");
         reload();
     }
 
@@ -174,8 +177,7 @@ public class MessagesUtil {
         try {
             legacy = YamlConfiguration.loadConfiguration(legacyFile);
         } catch (Throwable t) {
-            plugin.getLogger().warning("Could not read legacy playerdata.yml for language migration: "
-                    + (t.getMessage() == null ? "" : t.getMessage()));
+            log.warn("log_messages_legacy_read_failed", "Could not read legacy playerdata.yml for language migration: {ERROR}", t);
             return;
         }
 
@@ -202,8 +204,7 @@ public class MessagesUtil {
             try {
                 plugin.saveConfig();
             } catch (Throwable t) {
-                plugin.getLogger().warning("Could not save migrated language preferences: "
-                        + (t.getMessage() == null ? "" : t.getMessage()));
+                log.warn("log_messages_prefs_save_failed", "Could not save migrated language preferences: {ERROR}", t);
             }
             final int count = migrated;
             plugin.console().info("log_player_prefs_loaded",
@@ -246,7 +247,7 @@ public class MessagesUtil {
     private String reportMissing(String key) {
         if (plugin.getConfig().getBoolean("localization.debug_missing_keys", false)
                 && key != null && loggedMissingKeys.add(key)) {
-            plugin.getLogger().warning("Missing language key: " + key);
+            log.warn("log_messages_missing_key", "Missing language key: {KEY}", "KEY", key);
         }
         return "&c[Missing: " + key + "]";
     }

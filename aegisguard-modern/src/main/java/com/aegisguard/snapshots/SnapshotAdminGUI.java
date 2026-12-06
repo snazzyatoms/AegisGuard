@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -38,6 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SnapshotAdminGUI {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     private static final int SNAPSHOTS_PER_PAGE = 36; // Slots 0-35; 36-38 are create actions
     private static final long RESTORE_CONFIRM_MS = 15_000L;
@@ -50,6 +52,7 @@ public class SnapshotAdminGUI {
 
     public SnapshotAdminGUI(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Snapshots");
         this.keyAction = new NamespacedKey(plugin, "aegis_action");
         this.keySnapshotId = new NamespacedKey(plugin, "aegis_snapshot_id");
         this.keyOperationId = new NamespacedKey(plugin, "aegis_operation_id");
@@ -141,7 +144,7 @@ public class SnapshotAdminGUI {
             snapshots = plugin.getSnapshotManager().getAllSnapshots();
         } catch (Throwable error) {
             snapshots = new ArrayList<>();
-            plugin.getLogger().warning("[SnapshotAdminGUI] getAllSnapshots failed: " + error.getMessage());
+            log.warn("log_snapadmin_list_failed", "getAllSnapshots failed: {ERROR}", error);
         }
         snapshots.sort(Comparator.comparingLong(ClaimSnapshot::getAgeMillis));
         final List<ClaimSnapshot> snapshotList = List.copyOf(snapshots);

@@ -1,5 +1,6 @@
 package com.aegisguard.snapshots;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.ChatColor;
@@ -40,10 +41,12 @@ public final class SelfRestoreService {
     }
 
     private final AegisGuard plugin;
+    private final Log log;
     private final com.aegisguard.util.CooldownMap<UUID> lastRestoreAt = new com.aegisguard.util.CooldownMap<>();
 
     SelfRestoreService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "SelfRestore");
     }
 
     /** {@code true} when owner restores must be filed for staff instead of run immediately. */
@@ -90,7 +93,7 @@ public final class SelfRestoreService {
      */
     public CompletableFuture<SnapshotManager.RestoreResult> run(UUID snapshotId, UUID playerId) {
         if (staffMode()) {
-            plugin.getLogger().warning("[SelfRestore] Blocked a direct self-restore while restore_mode is staff.");
+            log.warn("log_selfrestore_staff_blocked", "Blocked a direct self-restore while restore_mode is staff.");
             return CompletableFuture.completedFuture(null);
         }
         return execute(snapshotId, playerId);
@@ -152,8 +155,7 @@ public final class SelfRestoreService {
         if (snapshot == null || playerId == null
                 || !playerId.equals(snapshot.getOwner())
                 || (live != null && !live.isOwner(playerId))) {
-            plugin.getLogger().warning("[SelfRestore] Blocked a self-restore by a non-owner"
-                    + (playerId == null ? "" : " " + playerId) + " of snapshot " + snapshotId + ".");
+            log.warn("log_selfrestore_nonowner_blocked", "Blocked a self-restore by a non-owner{PLAYER} of snapshot {SNAPSHOT}.", "PLAYER", playerId == null ? "" : " " + playerId, "SNAPSHOT", String.valueOf(snapshotId));
             return CompletableFuture.completedFuture(new SnapshotManager.RestoreResult(
                     snapshotId, snapshot == null ? null : snapshot.getPlotId(),
                     SnapshotManager.RestoreStatus.FAILED, null,

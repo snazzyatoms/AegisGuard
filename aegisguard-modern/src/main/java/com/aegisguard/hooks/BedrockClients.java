@@ -1,10 +1,11 @@
 package com.aegisguard.hooks;
 
+import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.lang.reflect.Method;
 import java.util.UUID;
@@ -18,7 +19,7 @@ public final class BedrockClients {
 
     private static final ConcurrentHashMap<UUID, Boolean> CACHE = new ConcurrentHashMap<>();
 
-    private static volatile JavaPlugin plugin;
+    private static volatile AegisGuard plugin;
     private static volatile boolean floodgatePresent;
     private static volatile boolean geyserPresent;
     private static volatile Object floodgateApi;
@@ -29,7 +30,7 @@ public final class BedrockClients {
 
     private BedrockClients() {}
 
-    public static void bind(JavaPlugin host) {
+    public static void bind(AegisGuard host) {
         plugin = host;
         CACHE.clear();
         floodgatePresent = false;
@@ -41,7 +42,7 @@ public final class BedrockClients {
         geyserIsBedrock = null;
 
         if (host != null && !host.getConfig().getBoolean("gui.bedrock.detect", true)) {
-            host.getLogger().info("Bedrock client detection is disabled in config (gui.bedrock.detect).");
+            Log.of(host, "Bedrock").info("log_bedrock_disabled", "Bedrock client detection is disabled in config (gui.bedrock.detect).");
             return;
         }
 
@@ -80,13 +81,9 @@ public final class BedrockClients {
 
         if (host != null) {
             if (floodgatePresent || geyserPresent) {
-                host.getLogger().info("Bedrock players detected via "
-                        + (floodgatePresent ? "Floodgate" : "")
-                        + (floodgatePresent && geyserPresent ? " + " : "")
-                        + (geyserPresent ? "Geyser" : "")
-                        + ". Chest GUIs will use left-click and sneak-left for those clients.");
+                Log.of(host, "Bedrock").info("log_bedrock_detected", "Bedrock players detected via {PROVIDERS}. Chest GUIs will use left-click and sneak-left for those clients.", "PROVIDERS", (floodgatePresent ? "Floodgate" : "") + (floodgatePresent && geyserPresent ? " + " : "") + (geyserPresent ? "Geyser" : ""));
             } else {
-                host.getLogger().info("No Floodgate/Geyser found. GUI clicks stay Java-style until a Bedrock proxy is installed.");
+                Log.of(host, "Bedrock").info("log_bedrock_absent", "No Floodgate/Geyser found. GUI clicks stay Java-style until a Bedrock proxy is installed.");
             }
         }
     }

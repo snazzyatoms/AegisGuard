@@ -2,6 +2,7 @@ package com.aegisguard.util;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 /**
@@ -17,9 +18,11 @@ import java.util.function.LongSupplier;
  *       (and configurable) at check time.</li>
  * </ul>
  *
- * <p>Writes self-prune once the map exceeds its threshold: entries whose stored
- * value is older than {@code pruneHorizonMs} are indistinguishable from absent,
- * so dropping them is behavior-free.
+ * <p>Writes self-prune once the map exceeds its threshold. An entry is only
+ * dropped once its stored value is older than every window the map has ever
+ * observed (and never younger than {@code pruneHorizonMs}), so a live cooldown
+ * cannot be pruned away early — configured windows are tracked by the read and
+ * write calls themselves, not guessed at construction.
  */
 public final class CooldownMap<K> {
 
@@ -29,6 +32,8 @@ public final class CooldownMap<K> {
     private final int pruneThreshold;
     private final long pruneHorizonMs;
     private final LongSupplier clock;
+    /** Longest window/duration ever passed to a read or write — prunes never drop younger entries. */
+    private final AtomicLong maxObservedWindow = new AtomicLong();
 
     /** Threshold 256; entries may drop once their stored value is 60 s old. */
     public CooldownMap() {
@@ -53,6 +58,7 @@ public final class CooldownMap<K> {
      */
     public boolean tryAcquire(K id, long durationMs) {
         if (id == null || durationMs <= 0L) return true;
+        observe(durationMs);
         long now = clock.getAsLong();
         boolean[] granted = {false};
         entries.compute(id, (key, until) -> {
@@ -67,6 +73,7 @@ public final class CooldownMap<K> {
     /** Deadline convention: set the key's expiry to {@code now + durationMs}. */
     public void stamp(K id, long durationMs) {
         if (id == null) return;
+        observe(durationMs);
         entries.put(id, clock.getAsLong() + Math.max(0L, durationMs));
         maybePrune();
     }
@@ -89,6 +96,7 @@ public final class CooldownMap<K> {
     /** Last-used convention: ms until {@code mark + windowMs}, {@code 0} when free. */
     public long remaining(K id, long windowMs) {
         if (id == null || windowMs <= 0L) return 0L;
+        observe(windowMs);
         Long at = entries.get(id);
         if (at == null) return 0L;
         return Math.max(0L, at + windowMs - clock.getAsLong());
@@ -119,9 +127,15 @@ public final class CooldownMap<K> {
         return entries;
     }
 
+    private void observe(long windowMs) {
+        maxObservedWindow.accumulateAndGet(Math.max(0L, windowMs), Math::max);
+    }
+
     private void maybePrune() {
         if (entries.size() <= pruneThreshold) return;
-        long cutoff = clock.getAsLong() - pruneHorizonMs;
+        // Never prune an entry that could still be cooling: retention covers
+        // the largest window any caller has used, not just the static horizon.
+        long cutoff = clock.getAsLong() - Math.max(pruneHorizonMs, maxObservedWindow.get());
         entries.values().removeIf(value -> value == null || value <= cutoff);
     }
 }

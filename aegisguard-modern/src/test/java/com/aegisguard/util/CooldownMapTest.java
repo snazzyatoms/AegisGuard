@@ -123,20 +123,47 @@ class CooldownMapTest {
     @Test
     void pruneKeepsLiveEntriesAndDropsExpiredOnes() {
         ManualClock clock = new ManualClock();
-        // Threshold of 4 so the fifth write prunes; horizon 1_000ms.
+        // Threshold of 4; base horizon 1 s, but the caller reads live with a
+        // 60 s window — the observed window is what protects it.
         CooldownMap<UUID> map = new CooldownMap<>(4, 1_000L, clock);
 
         UUID live = UUID.randomUUID();
-        map.stamp(live, 60_000L);
-        for (int i = 0; i < 4; i++) {
-            map.stamp(UUID.randomUUID(), 500L); // all expire quickly
+        map.mark(live);
+        assertTrue(map.remaining(live, 60_000L) > 0L);
+        for (int i = 0; i < 3; i++) {
+            map.mark(UUID.randomUUID());
         }
-        clock.advance(2_000L); // the four short entries are now past expiry + horizon
+        clock.advance(30_000L); // everything is 30 s in — live still cooling
+        map.mark(UUID.randomUUID()); // size 5 > 4 — prune fires
 
-        map.stamp(UUID.randomUUID(), 60_000L); // triggers prune (size > 4)
+        assertTrue(map.isCooling(live, 60_000L),
+                "still-cooling marks survive pruning past the base horizon");
+        assertEquals(5, map.size(), "nothing is old enough to drop yet");
 
-        assertTrue(map.isCooling(live), "live deadline survives the prune");
-        assertEquals(2, map.size(), "live + newest remain; expired four dropped");
+        clock.advance(70_000L); // all marks now exceed the 60 s observed window
+        map.mark(UUID.randomUUID()); // prune again
+        assertEquals(1, map.size(), "every expired entry is dropped");
+    }
+
+    @Test
+    void pruneNeverDropsAnEntryInsideItsObservedWindow() {
+        ManualClock clock = new ManualClock();
+        // Tiny default horizon of 10 s — the 30-minute caller window must win.
+        CooldownMap<UUID> map = new CooldownMap<>(4, 10_000L, clock);
+
+        UUID protected_ = UUID.randomUUID();
+        map.mark(protected_);
+        // The caller reads with its configured 30-minute window once — that
+        // observation is what protects the mark for the full 30 minutes.
+        assertTrue(map.remaining(protected_, 30 * 60_000L) > 0L);
+
+        clock.advance(61_000L); // past the 10 s horizon, still inside 30 min
+        for (int i = 0; i < 5; i++) {
+            map.mark(UUID.randomUUID()); // fills past the threshold, triggers prune
+        }
+
+        assertTrue(map.remaining(protected_, 30 * 60_000L) > 0L,
+                "observed-window marks survive pruning while still cooling");
     }
 
     @Test

@@ -25,6 +25,7 @@ public class FakeDataStore implements IDataStore {
     private final List<UUID> saved = new ArrayList<>();
     private final List<UUID> removed = new ArrayList<>();
     private int dirtyMarks;
+    private boolean dirty;
 
     /** Every plotId passed to savePlot/savePlotSync, in order. */
     public List<UUID> saved() {
@@ -127,12 +128,13 @@ public class FakeDataStore implements IDataStore {
 
     @Override
     public boolean isDirty() {
-        return dirtyMarks > 0;
+        return dirty;
     }
 
     @Override
     public void setDirty(boolean dirty) {
         if (dirty) dirtyMarks++;
+        this.dirty = dirty;
     }
 
     @Override

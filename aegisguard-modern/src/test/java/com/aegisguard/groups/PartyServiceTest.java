@@ -529,6 +529,94 @@ class PartyServiceTest {
         verify(target).sendMessage(org.mockito.ArgumentMatchers.contains("invited you to their party"));
     }
 
+    /**
+     * Every member-facing notice in {@link PartyCommands} must reach the
+     * member through {@code sendMember}'s entity-thread dispatch — a direct
+     * {@code sendKey(member, ...)} would read/write that member's state on the
+     * sender's thread, which Folia forbids. The queued scheduler makes the
+     * routing observable: a wrongly-direct send would fire {@code sendMessage}
+     * before {@code drain()}, a dispatched one only lands after it.
+     */
+    @Test
+    void memberNoticesOnlyArriveViaEntityDispatch() {
+        Fixture fixture = new Fixture(temp.resolve("notify-paths"));
+        com.aegisguard.testkit.ImmediateScheduler.Queued queued =
+                com.aegisguard.testkit.ImmediateScheduler.queued();
+        AegisScheduler scheduler = queued.scheduler();
+        when(fixture.plugin.scheduler()).thenReturn(scheduler);
+        when(fixture.plugin.parties()).thenReturn(fixture.service);
+        PartyCommands commands = new PartyCommands(fixture.plugin);
+        Player ada = player(UUID.randomUUID(), "Ada");
+        Player bea = player(UUID.randomUUID(), "Bea");
+        Player cay = player(UUID.randomUUID(), "Cay");
+        Party party = fixture.service.createParty(ada, "Crew");
+        long expiry = System.currentTimeMillis() + 60_000L;
+        party.invite(bea.getUniqueId(), expiry);
+        party.invite(cay.getUniqueId(), expiry);
+        assertEquals(PartyService.JoinResult.JOINED, fixture.service.join(cay));
+        World world = mock(World.class);
+        captureAt(fixture.service, ada, world, 0, 64, 0);
+        captureAt(fixture.service, bea, world, 10, 64, 10);
+        captureAt(fixture.service, cay, world, 20, 64, 20);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            playersOnline(bukkit, ada, bea, cay);
+
+            // join — the roster hears about the new member on their own threads
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(bea, new String[] {"party", "accept"});
+            verify(ada, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(cay, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(ada), any(Runnable.class), any(Runnable.class));
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("joined the party"));
+            verify(cay).sendMessage(org.mockito.ArgumentMatchers.contains("joined the party"));
+
+            // ping — the pinger hears it directly; members get it dispatched
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(bea, new String[] {"party", "ping"});
+            verify(bea).sendMessage(org.mockito.ArgumentMatchers.contains("marked a spot"));
+            verify(ada, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(cay, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(ada), any(Runnable.class), any(Runnable.class));
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("marked a spot"));
+            verify(cay).sendMessage(org.mockito.ArgumentMatchers.contains("marked a spot"));
+
+            // rally — the leader's summon reaches members via their schedulers
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(ada, new String[] {"party", "rally"});
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("Rally point set"));
+            verify(bea, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(bea), any(Runnable.class), any(Runnable.class));
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(bea).sendMessage(org.mockito.ArgumentMatchers.contains("called a rally"));
+
+            // leave — remaining members are told on their own threads
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(bea, new String[] {"party", "leave"});
+            verify(bea).sendMessage(org.mockito.ArgumentMatchers.contains("left the party"));
+            verify(ada, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(ada), any(Runnable.class), any(Runnable.class));
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("left the party"));
+            verify(cay).sendMessage(org.mockito.ArgumentMatchers.contains("left the party"));
+
+            // disband — every member except the leader is dispatched the news
+            org.mockito.Mockito.clearInvocations(scheduler, ada, bea, cay);
+            commands.handleParty(ada, new String[] {"party", "disband"});
+            verify(ada).sendMessage(org.mockito.ArgumentMatchers.contains("disbanded"));
+            verify(cay, never()).sendMessage(org.mockito.ArgumentMatchers.anyString());
+            verify(scheduler).runEntity(eq(cay), any(Runnable.class), any(Runnable.class));
+            queued.drain();
+            verify(cay).sendMessage(org.mockito.ArgumentMatchers.contains("disbanded"));
+        }
+    }
+
     @Test
     void sidebarAndTrackerReadCapturedSnapshotsNeverTheLiveEntity() {
         Fixture fixture = new Fixture(temp.resolve("snapshot-only"));

@@ -1,6 +1,7 @@
 package com.aegisguard.data;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.flags.TriState;
 import com.aegisguard.scheduler.AegisScheduler;
@@ -41,6 +42,7 @@ import java.util.stream.Collectors;
 public class SQLDataStore implements IDataStore {
 
     private final AegisGuard plugin;
+    private final Log log;
     private HikariDataSource hikari;
 
     private final Map<UUID, Set<Plot>> plotsByOwner = new ConcurrentHashMap<>();
@@ -210,6 +212,7 @@ public class SQLDataStore implements IDataStore {
 
     public SQLDataStore(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Storage");
 
         this.dbExecutor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "AegisGuard-DB");
@@ -292,7 +295,8 @@ public class SQLDataStore implements IDataStore {
             cfg.addDataSourceProperty("prepStmtCacheSize", "250");
             cfg.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
 
-            plugin.getLogger().info("Connecting to MySQL/MariaDB (" + host + ":" + port + ", DB=" + database + ")...");
+            log.info("log_storage_sql_connecting", "Connecting to MySQL/MariaDB ({HOST}:{PORT}, DB={DATABASE})...",
+                    "HOST", host, "PORT", String.valueOf(port), "DATABASE", database);
         } else {
             String configured = db != null ? db.getString("file", "aegisguard.db") : "aegisguard.db";
             if (configured == null || configured.isBlank()) configured = "aegisguard.db";
@@ -307,7 +311,7 @@ public class SQLDataStore implements IDataStore {
             cfg.setDriverClassName("org.sqlite.JDBC");
             cfg.setMaximumPoolSize(1);
 
-            plugin.getLogger().info("Using local SQLite database file: " + file.getAbsolutePath());
+            log.info("log_storage_sqlite_file", "Using local SQLite database file: {FILE}", "FILE", file.getAbsolutePath());
         }
 
         this.hikari = new HikariDataSource(cfg);
@@ -477,7 +481,7 @@ public class SQLDataStore implements IDataStore {
             ensureColumn(s, "aegis_teleport_beacons", "linked_target", "VARCHAR(64)");
 
         } catch (SQLException e) {
-            plugin.getLogger().severe("Database Error: " + e.getMessage());
+            log.severe("log_storage_db_error", "Database Error: {ERROR}", e);
         }
     }
 
@@ -531,7 +535,8 @@ public class SQLDataStore implements IDataStore {
                 s.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
             }
         } catch (SQLException e) {
-            plugin.getLogger().warning("Could not verify/add column " + table + "." + column + ": " + e.getMessage());
+            log.warn("log_storage_column_verify_failed", "Could not verify/add column {TABLE}.{COLUMN}: {ERROR}",
+                    e, "TABLE", table, "COLUMN", column);
         }
     }
 
@@ -574,7 +579,8 @@ public class SQLDataStore implements IDataStore {
                 claim.setString(1, localServer);
                 claim.executeUpdate();
             } catch (SQLException e) {
-                plugin.getLogger().warning("Could not tag legacy plots with server '" + localServer + "': " + e.getMessage());
+                log.warn("log_storage_legacy_tag_failed", "Could not tag legacy plots with server '{SERVER}': {ERROR}",
+                        e, "SERVER", localServer);
             }
             try (Connection conn = hikari.getConnection();
                  PreparedStatement claim = conn.prepareStatement(
@@ -582,8 +588,9 @@ public class SQLDataStore implements IDataStore {
                 claim.setString(1, localServer);
                 claim.executeUpdate();
             } catch (SQLException e) {
-                plugin.getLogger().log(java.util.logging.Level.FINE,
-                        "Could not tag legacy wilderness rows with server '" + localServer + "': " + e.getMessage());
+                log.fine("log_storage_legacy_wild_tag_failed",
+                        "Could not tag legacy wilderness rows with server '{SERVER}': {ERROR}",
+                        e, "SERVER", localServer);
             }
         }
 
@@ -626,13 +633,12 @@ public class SQLDataStore implements IDataStore {
                     plotsById.put(plotId, plot);
                     plotCount++;
                 } catch (Exception ex) {
-                    plugin.getLogger().warning("Skipped invalid plot in DB.");
+                    log.warn("log_storage_invalid_plot_skipped", "Skipped invalid plot in DB.");
                 }
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE,
-                    "[Storage] SQL load failed", e);
+            log.severe("log_storage_sql_load_failed", "SQL load failed", e);
         }
 
         int zoneCount = 0;
@@ -679,8 +685,7 @@ public class SQLDataStore implements IDataStore {
             }
 
         } catch (SQLException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE,
-                    "[Storage] SQL load failed", e);
+            log.severe("log_storage_sql_load_failed", "SQL load failed", e);
         }
 
         try (Connection conn = hikari.getConnection();
@@ -710,8 +715,7 @@ public class SQLDataStore implements IDataStore {
                 } catch (Exception ignored) {}
             }
         } catch (SQLException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE,
-                    "[Storage] SQL load failed", e);
+            log.severe("log_storage_sql_load_failed", "SQL load failed", e);
         }
 
         try (Connection conn = hikari.getConnection();
@@ -727,8 +731,7 @@ public class SQLDataStore implements IDataStore {
                 } catch (Exception ignored) {}
             }
         } catch (SQLException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE,
-                    "[Storage] SQL load failed", e);
+            log.severe("log_storage_sql_load_failed", "SQL load failed", e);
         }
 
         int stallCount = 0;
@@ -765,8 +768,7 @@ public class SQLDataStore implements IDataStore {
                 } catch (Exception ignored) {}
             }
         } catch (SQLException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE,
-                    "[Storage] SQL load failed", e);
+            log.severe("log_storage_sql_load_failed", "SQL load failed", e);
         }
 
         try (Connection conn = hikari.getConnection();
@@ -787,11 +789,12 @@ public class SQLDataStore implements IDataStore {
                 } catch (Exception ignored) {}
             }
         } catch (SQLException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE,
-                    "[Storage] SQL load failed", e);
+            log.severe("log_storage_sql_load_failed", "SQL load failed", e);
         }
 
-        plugin.getLogger().info("Loaded " + plotCount + " plots, " + zoneCount + " zones, and " + stallCount + " stalls from Database.");
+        log.info("log_storage_loaded", "Loaded {PLOTS} plots, {ZONES} zones, and {STALLS} stalls from Database.",
+                "PLOTS", String.valueOf(plotCount), "ZONES", String.valueOf(zoneCount),
+                "STALLS", String.valueOf(stallCount));
         isDirty = false;
     }
 
@@ -831,8 +834,8 @@ public class SQLDataStore implements IDataStore {
         // Never write another backend's row — the owning server is the only
         // writer for its plots in a shared-DB network.
         if (isRemotePlot(plot)) {
-            plugin.getLogger().log(java.util.logging.Level.FINE,
-                    "Skipped save of remote plot " + plot.getPlotId() + " (owned by server '" + plot.getServer() + "')");
+            log.fine("log_storage_remote_save_skipped", "Skipped save of remote plot {PLOT} (owned by server '{SERVER}')",
+                    "PLOT", String.valueOf(plot.getPlotId()), "SERVER", plot.getServer());
             return;
         }
 
@@ -992,13 +995,15 @@ public class SQLDataStore implements IDataStore {
 
             } catch (SQLException e) {
                 try { conn.rollback(); } catch (SQLException ignored) {}
-                plugin.getLogger().severe("Failed to save plot " + plot.getPlotId() + ": " + e.getMessage());
+                log.severe("log_storage_plot_save_failed", "Failed to save plot {PLOT}: {ERROR}",
+                        e, "PLOT", String.valueOf(plot.getPlotId()));
                 throw new IllegalStateException("Failed to save plot " + plot.getPlotId(), e);
             } finally {
                 try { conn.setAutoCommit(auto); } catch (SQLException ignored) {}
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Failed to save plot " + plot.getPlotId() + ": " + e.getMessage());
+            log.severe("log_storage_plot_save_failed", "Failed to save plot {PLOT}: {ERROR}",
+                        e, "PLOT", String.valueOf(plot.getPlotId()));
             throw new IllegalStateException("Failed to save plot " + plot.getPlotId(), e);
         }
     }
@@ -1432,8 +1437,8 @@ public class SQLDataStore implements IDataStore {
                     ps.executeUpdate();
                 }
             } catch (SQLException error) {
-                plugin.getLogger().warning("Failed to remove plot " + plotId + " from SQL storage: "
-                        + error.getMessage());
+                log.warn("log_storage_plot_remove_failed", "Failed to remove plot {PLOT} from SQL storage: {ERROR}",
+                        error, "PLOT", String.valueOf(plotId));
             }
         });
 
@@ -1627,8 +1632,9 @@ public class SQLDataStore implements IDataStore {
             task.run();
             return;
         }
-        if (!result.accepted() && plugin.getLogger() != null) {
-            plugin.getLogger().warning("Banned-plot wipe was not scheduled (" + result + ")");
+        if (!result.accepted()) {
+            log.warn("log_storage_wipe_not_scheduled", "Banned-plot wipe was not scheduled ({RESULT})",
+                    "RESULT", String.valueOf(result));
         }
     }
 
@@ -1673,8 +1679,9 @@ public class SQLDataStore implements IDataStore {
                 ps.setString(9, configuredNetworkServerName());
                 ps.executeUpdate();
             } catch (SQLException error) {
-                plugin.getLogger().warning("Failed to persist wilderness restoration record at "
-                        + worldName + " " + x + "," + y + "," + z + ": " + error.getMessage());
+                log.warn("log_storage_wild_record_failed", "Failed to persist wilderness restoration record at "
+                        + "{WORLD} {X},{Y},{Z}: {ERROR}", error,
+                        "WORLD", worldName, "X", String.valueOf(x), "Y", String.valueOf(y), "Z", String.valueOf(z));
             }
         });
     }
@@ -1720,7 +1727,7 @@ public class SQLDataStore implements IDataStore {
 
             } catch (SQLException error) {
                 for (WildernessRevertRow row : rows) wildernessRevertsInFlight.remove(row.id());
-                plugin.getLogger().warning("Failed to read wilderness restoration records: " + error.getMessage());
+                log.warn("log_storage_wild_read_failed", "Failed to read wilderness restoration records: {ERROR}", error);
                 return;
             }
 
@@ -1750,9 +1757,10 @@ public class SQLDataStore implements IDataStore {
                 acknowledgeWildernessRevert(row.id());
             } catch (Throwable error) {
                 wildernessRevertsInFlight.remove(row.id());
-                plugin.getLogger().warning("Wilderness restoration failed at "
-                        + row.worldName() + " " + row.x() + "," + row.y() + "," + row.z()
-                        + ": " + error.getMessage());
+                log.warn("log_storage_wild_restore_failed", "Wilderness restoration failed at "
+                        + "{WORLD} {X},{Y},{Z}: {ERROR}", error,
+                        "WORLD", row.worldName(), "X", String.valueOf(row.x()),
+                        "Y", String.valueOf(row.y()), "Z", String.valueOf(row.z()));
             }
         });
     }
@@ -1764,8 +1772,8 @@ public class SQLDataStore implements IDataStore {
                 delete.setLong(1, id);
                 delete.executeUpdate();
             } catch (SQLException error) {
-                plugin.getLogger().warning("Restored wilderness block but could not acknowledge record "
-                        + id + ": " + error.getMessage());
+                log.warn("log_storage_wild_ack_failed", "Restored wilderness block but could not acknowledge record {ID}: {ERROR}",
+                        error, "ID", String.valueOf(id));
             } finally {
                 wildernessRevertsInFlight.remove(id);
             }
@@ -1929,7 +1937,8 @@ public class SQLDataStore implements IDataStore {
 
             // Final sync save-all (belt + suspenders)
             try { saveSync(); } catch (Throwable t) {
-                plugin.getLogger().severe("Final SQL save during shutdown failed: " + t);
+                log.severe("log_storage_final_save_failed", "Final SQL save during shutdown failed: {ERROR}",
+                    t, "ERROR", String.valueOf(t));
             }
 
             // Stop executor
@@ -1939,11 +1948,12 @@ public class SQLDataStore implements IDataStore {
             }
 
         } catch (Throwable t) {
-            plugin.getLogger().severe("SQL data store shutdown failed: " + t);
+            log.severe("log_storage_shutdown_failed", "SQL data store shutdown failed: {ERROR}",
+                t, "ERROR", String.valueOf(t));
         } finally {
             if (hikari != null && !hikari.isClosed()) {
                 try { hikari.close(); } catch (Throwable t) {
-                    plugin.getLogger().warning("Failed to close connection pool: " + t.getMessage());
+                    log.warn("log_storage_pool_close_failed", "Failed to close connection pool: {ERROR}", t);
                 }
             }
         }
@@ -1951,7 +1961,8 @@ public class SQLDataStore implements IDataStore {
 
     private void logDbFailure(String phase, Throwable t) {
         try {
-            plugin.getLogger().warning("Background DB job failed (" + phase + "): " + t);
+            log.warn("log_storage_db_job_failed", "Background DB job failed ({PHASE}): {ERROR}",
+                t, "PHASE", phase, "ERROR", String.valueOf(t));
         } catch (Throwable ignored) {
             // Logger unavailable; nothing else we can do.
         }

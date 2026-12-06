@@ -1,6 +1,7 @@
 package com.aegisguard.arena;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import com.aegisguard.data.Plot;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
@@ -58,6 +59,7 @@ import java.util.logging.Level;
 public final class ArenaSchematicService {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File folder;
     /** runId → paste future, only while a paste is in flight. */
     private final Map<UUID, CompletableFuture<Boolean>> pendingPastes = new ConcurrentHashMap<>();
@@ -67,6 +69,7 @@ public final class ArenaSchematicService {
 
     public ArenaSchematicService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Arena");
         this.folder = new File(plugin.getDataFolder(), "arena-schematics");
     }
 
@@ -151,8 +154,7 @@ public final class ArenaSchematicService {
                     result.complete(written);
                 });
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.WARNING,
-                        "[Arena] Schematic capture failed: " + dest.getName(), t);
+                log.warn("log_arena_schematic_capture_failed", "Schematic capture failed: {NAME}", t, "NAME", dest.getName());
                 result.complete(false);
             }
         });
@@ -187,8 +189,7 @@ public final class ArenaSchematicService {
             try {
                 clipboard = readClipboard(file);
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.WARNING,
-                        "[Arena] Could not read schematic " + file.getName(), t);
+                log.warn("log_arena_schematic_read_failed", "Could not read schematic {NAME}", t, "NAME", file.getName());
                 releaseSlot(run.getRunId());
                 future.complete(false);
                 return;
@@ -263,8 +264,7 @@ public final class ArenaSchematicService {
                     }
                 }
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.WARNING,
-                        "[Arena] Instance wipe failed at " + origin, t);
+                log.warn("log_arena_instance_wipe_failed", "Instance wipe failed at {ORIGIN}", t, "ORIGIN", String.valueOf(origin));
             } finally {
                 usedSlots.remove(slot);
             }
@@ -361,8 +361,7 @@ public final class ArenaSchematicService {
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.WARNING,
-                    "[Arena] Could not write schematic " + dest.getName(), t);
+            log.warn("log_arena_schematic_write_failed", "Could not write schematic {NAME}", t, "NAME", dest.getName());
             try { java.nio.file.Files.deleteIfExists(temp.toPath()); } catch (Exception ignored) {}
             return false;
         }
@@ -395,7 +394,7 @@ public final class ArenaSchematicService {
             }
             return true;
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.WARNING, "[Arena] Instance paste failed", t);
+            log.warn("log_arena_instance_paste_failed", "Instance paste failed", t);
             return false;
         }
     }

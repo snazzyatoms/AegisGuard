@@ -2,6 +2,7 @@ package com.aegisguard.arena;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -25,9 +26,11 @@ import java.util.UUID;
 public final class ArenaStagingService {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public ArenaStagingService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Arena");
     }
 
     /** Configured staging location, or null when unset/unloadable. */
@@ -79,7 +82,7 @@ public final class ArenaStagingService {
                     zonedArea = (maxX - minX + 1) * (maxZ - minZ + 1);
                 }
             } catch (Throwable t) {
-                plugin.getLogger().warning("[Arena] Staging zone claim failed: " + t.getMessage());
+                log.warn("log_arena_staging_zone_failed", "Staging zone claim failed: {ERROR}", t);
             }
         }
 

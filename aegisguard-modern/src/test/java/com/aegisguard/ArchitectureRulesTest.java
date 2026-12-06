@@ -447,6 +447,48 @@ class ArchitectureRulesTest {
     }
 
     /**
+     * #134 — per-subsystem logging routes through {@code util.Log}.
+     * Packages that have been converted must not call
+     * {@code JavaPlugin.getLogger()} at all — append each package prefix
+     * here as it converts.
+     */
+    private static final Set<String> LOG_CONVERTED_PREFIXES = Set.of(
+            "com.aegisguard.data.",
+            "com.aegisguard.arena."
+    );
+
+    @Test
+    void convertedPackagesDoNotCallGetLogger() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are in converted packages") {
+            @Override
+            public boolean test(JavaClass input) {
+                String name = input.getName();
+                int nested = name.indexOf('$');
+                String outer = nested > 0 ? name.substring(0, nested) : name;
+                for (String prefix : LOG_CONVERTED_PREFIXES) {
+                    if (outer.startsWith(prefix)) return true;
+                }
+                return false;
+            }
+        }).should(new ArchCondition<>("not call JavaPlugin.getLogger") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    if (!"getLogger".equals(call.getName())) return;
+                    String owner = call.getTargetOwner().getName();
+                    if ("com.aegisguard.AegisGuard".equals(owner)
+                            || "org.bukkit.plugin.java.JavaPlugin".equals(owner)
+                            || "org.bukkit.plugin.Plugin".equals(owner)) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                owner + ".getLogger — route through util.Log"));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
+    /**
      * #132 — GUI code must not swallow {@code Throwable}/{@code Exception}
      * catch-alls; best-effort work routes through {@code util.Safe} so failures
      * log once per context and Errors still propagate.

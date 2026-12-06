@@ -1,6 +1,7 @@
 package com.aegisguard.data;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.Threads;
@@ -39,6 +40,7 @@ import java.util.stream.Collectors;
 public class YMLDataStore implements IDataStore {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File file;
     private final DiskWriter diskWriter;
     private FileConfiguration config;
@@ -64,6 +66,7 @@ public class YMLDataStore implements IDataStore {
     /** Package seam so tests can record disk writes without changing callers. */
     YMLDataStore(AegisGuard plugin, DiskWriter diskWriter) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Storage");
         this.diskWriter = diskWriter;
         this.file = new File(plugin.getDataFolder(), "plots.yml");
     }
@@ -416,11 +419,11 @@ public class YMLDataStore implements IDataStore {
                     count++;
 
                 } catch (Exception e) {
-                    plugin.getLogger().warning("Failed to load plot: " + key);
+                    log.warn("log_storage_plot_load_failed", "Failed to load plot: {KEY}", "KEY", key);
                 }
             }
 
-            plugin.getLogger().info("Loaded " + count + " plots from YML.");
+            log.info("log_storage_yml_loaded", "Loaded {COUNT} plots from YML.", "COUNT", String.valueOf(count));
             isDirty = false;
         }
     }
@@ -478,8 +481,8 @@ public class YMLDataStore implements IDataStore {
             });
             accepted = result != null && result.accepted();
             if (!accepted) {
-                plugin.getLogger().warning("Plot flush was not scheduled (" + result
-                        + "); the next mutation will try again.");
+                log.warn("log_storage_flush_not_scheduled", "Plot flush was not scheduled ({RESULT}); "
+                        + "the next mutation will try again.", "RESULT", String.valueOf(result));
             }
         } finally {
             // runAsync can return FAILED without ever running the task. Leaving
@@ -1043,8 +1046,9 @@ public class YMLDataStore implements IDataStore {
             task.run();
             return;
         }
-        if (!result.accepted() && plugin.getLogger() != null) {
-            plugin.getLogger().warning("Banned-plot wipe was not scheduled (" + result + ")");
+        if (!result.accepted()) {
+            log.warn("log_storage_wipe_not_scheduled", "Banned-plot wipe was not scheduled ({RESULT})",
+                    "RESULT", String.valueOf(result));
         }
     }
 
@@ -1132,7 +1136,8 @@ public class YMLDataStore implements IDataStore {
     public void shutdown() {
         // Disable path: one synchronous flush so a clean shutdown is durable.
         try { saveSync(); } catch (Throwable t) {
-            plugin.getLogger().severe("Final YML save during shutdown failed: " + t);
+            log.severe("log_storage_yml_final_save_failed", "Final YML save during shutdown failed: {ERROR}",
+                    t, "ERROR", String.valueOf(t));
         }
     }
 }

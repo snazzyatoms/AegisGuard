@@ -1,6 +1,7 @@
 package com.aegisguard.arena;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -34,6 +35,7 @@ import java.util.UUID;
 public final class ArenaWorldService {
 
     private final AegisGuard plugin;
+    private final Log log;
     /** Folia cannot create worlds — warn once, then stay quiet. */
     private volatile boolean foliaWarned;
     /** A failed createWorld is not retried (avoids a warning every call). */
@@ -41,6 +43,7 @@ public final class ArenaWorldService {
 
     public ArenaWorldService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Arena");
     }
 
     public boolean isEnabled() {
@@ -71,9 +74,9 @@ public final class ArenaWorldService {
         if (plugin.isFolia()) {
             if (!foliaWarned) {
                 foliaWarned = true;
-                plugin.getLogger().warning("[Arena] Folia cannot create worlds at runtime — "
-                        + "arena world '" + name + "' was not found. Pre-create it on the "
-                        + "server or set arena.world.enabled: false.");
+                log.warn("log_arena_folia_world_blocked", "Folia cannot create worlds at runtime — "
+                        + "arena world '{NAME}' was not found. Pre-create it on the "
+                        + "server or set arena.world.enabled: false.", "NAME", name);
             }
             return null;
         }
@@ -90,14 +93,13 @@ public final class ArenaWorldService {
             World world = creator.createWorld();
             if (world != null) {
                 tune(world);
-                plugin.getLogger().info("[Arena] Dedicated arena world ready: " + name
-                        + " (" + gen + ")");
+                log.info("log_arena_world_ready", "Dedicated arena world ready: {NAME} ({GEN})",
+                        "NAME", name, "GEN", String.valueOf(gen));
             }
             return world;
         } catch (Throwable t) {
             createFailed = true;
-            plugin.getLogger().warning("[Arena] Could not create arena world '" + name
-                    + "': " + t.getMessage());
+            log.warn("log_arena_world_create_failed", "Could not create arena world '{NAME}': {ERROR}", t, "NAME", name);
             return null;
         }
     }
@@ -148,7 +150,7 @@ public final class ArenaWorldService {
                 plugin.selection().confirmClaim(player, true);
                 return findZonePlot(wname, minX, minZ, maxX, maxZ);
             } catch (Throwable t) {
-                plugin.getLogger().warning("[Arena] Selection zone failed: " + t.getMessage());
+                log.warn("log_arena_selection_zone_failed", "Selection zone failed: {ERROR}", t);
                 return null;
             }
         }
@@ -160,7 +162,7 @@ public final class ArenaWorldService {
             plugin.selection().confirmClaim(player, true); // server claim — no charge, zone flags
             return plugin.store().getPlotAt(player.getLocation());
         } catch (Throwable t) {
-            plugin.getLogger().warning("[Arena] Auto-zone failed: " + t.getMessage());
+            log.warn("log_arena_auto_zone_failed", "Auto-zone failed: {ERROR}", t);
             return null;
         }
     }

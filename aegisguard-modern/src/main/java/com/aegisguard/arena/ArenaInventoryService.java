@@ -1,6 +1,7 @@
 package com.aegisguard.arena;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.GameMode;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -24,10 +25,12 @@ import java.util.logging.Level;
 public final class ArenaInventoryService {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File invDir;
 
     public ArenaInventoryService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Arena");
         this.invDir = new File(plugin.getDataFolder(), "arena-inv");
         //noinspection ResultOfMethodCallIgnored
         this.invDir.mkdirs();
@@ -131,7 +134,8 @@ public final class ArenaInventoryService {
             }
             return true;
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "Failed to restore arena inventory snapshot " + path, e);
+            log.warn("log_arena_inventory_restore_failed", "Failed to restore arena inventory snapshot {PATH}",
+                    e, "PATH", String.valueOf(path));
             return false;
         }
     }

@@ -311,8 +311,6 @@ public class MyRentalsGUI {
             return;
         }
         plugin.territoryLife().renew(plot.getPlotId());
-        plot.setRentEndTime(contract.expiresAt());
-        plugin.store().savePlot(plot);
         plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(), "RENTAL_RENEWED",
                 "activity_detail_rental_renewed",
                 "Contract renewed for " + contract.termDays() + " day(s).",

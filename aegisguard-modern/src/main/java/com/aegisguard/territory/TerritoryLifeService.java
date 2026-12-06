@@ -84,7 +84,7 @@ public final class TerritoryLifeService implements Listener {
         public boolean reminderSent() { return reminderSent; }
         public boolean autoRenew() { return autoRenew; }
         public void setAutoRenew(boolean autoRenew) { this.autoRenew = autoRenew; }
-        public void extendFrom(long base) {
+        void extendFrom(long base) {
             expiresAt = Math.max(base, expiresAt) + termDays * 86_400_000L;
             reminderSent = false;
         }
@@ -416,7 +416,22 @@ public final class TerritoryLifeService implements Listener {
     public void renew(UUID plotId) {
         RentalContract contract = contracts.get(plotId);
         if (contract == null) return;
-        contract.extendFrom(System.currentTimeMillis());
+        com.aegisguard.data.Plot plot = plugin.store().getPlotById(plotId);
+        applyRenewal(plot, contract, System.currentTimeMillis());
+    }
+
+    /**
+     * The only code path allowed to extend a contract: extends the term AND
+     * keeps the plot's rent end time in lock-step, then persists both. Split
+     * once before and the two drifted apart — the auto-renewed renter was
+     * charged and then evicted in the same tick (#115).
+     */
+    void applyRenewal(com.aegisguard.data.Plot plot, RentalContract contract, long now) {
+        contract.extendFrom(now);
+        if (plot != null) {
+            plot.setRentEndTime(contract.expiresAt());
+            plugin.store().savePlot(plot);
+        }
         dirty = true;
     }
 
@@ -441,6 +456,9 @@ public final class TerritoryLifeService implements Listener {
         long now = System.currentTimeMillis();
         for (RentalContract contract : List.copyOf(contracts.values())) {
             if (contract == null || !contract.autoRenew() || contract.expiresAt() > now) continue;
+            // Orphan contract — the plot is gone; never charge the renter.
+            com.aegisguard.data.Plot plot = plugin.store().getPlotById(contract.plotId());
+            if (plot == null) continue;
             OfflinePlayer renter = Bukkit.getOfflinePlayer(contract.renterId());
             OfflinePlayer owner = Bukkit.getOfflinePlayer(contract.ownerId());
             if (!plugin.vault().has(renter, contract.rent())
@@ -457,8 +475,7 @@ public final class TerritoryLifeService implements Listener {
                         "&cAuto-renew payment failed. No time was added.", Vars.of());
                 continue;
             }
-            contract.extendFrom(now);
-            dirty = true;
+            applyRenewal(plot, contract, now);
             renewed++;
             queueNoticeKey(contract.renterId(), "rental_auto_renewed_renter",
                     "&aRental auto-renewed for &e{DAYS} day(s)&a.",

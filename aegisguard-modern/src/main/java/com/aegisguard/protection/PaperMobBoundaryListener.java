@@ -29,7 +29,7 @@ public final class PaperMobBoundaryListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHostileMove(EntityMoveEvent event) {
         if (!event.hasChangedBlock()
-                || !plugin.cfg().raw().getBoolean("mob_barrier.enabled", false)
+                || !plugin.cfg().isMobBarrierEnabled()
                 || !plugin.cfg().raw().getBoolean("mob_barrier.block_boundary_entry", true)) {
             return;
         }

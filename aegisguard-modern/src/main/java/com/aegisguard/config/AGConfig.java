@@ -115,9 +115,9 @@ public class AGConfig {
         config.addDefault("claim_blocks.enabled", true);
 
         // Starter blocks (primary)
-        config.addDefault("claim_blocks.starting_blocks", 1000L);
+        config.addDefault(ConfigKeys.STARTING_BLOCKS, ConfigKeys.STARTING_BLOCKS_DEFAULT);
         // Legacy alias (kept for older configs)
-        config.addDefault("claim_blocks.starter_amount", 1000L);
+        config.addDefault(ConfigKeys.STARTER_AMOUNT_LEGACY, ConfigKeys.STARTING_BLOCKS_DEFAULT);
 
         // Playtime earn (used by ClaimBlockTask)
         config.addDefault("claim_blocks.earn.playtime.enabled", true);
@@ -131,7 +131,7 @@ public class AGConfig {
 
         // First-claim limiter (optional; language packs include messages)
         config.addDefault("claim_blocks.first_claim_limit.enabled", true);
-        config.addDefault("claim_blocks.first_claim_limit.max_area", 2500L); // 50x50 default cap
+        config.addDefault(ConfigKeys.FIRST_CLAIM_MAX_AREA, ConfigKeys.FIRST_CLAIM_MAX_AREA_DEFAULT);
 
         // Group plots (1.2.6+)
         config.addDefault("group_plots.enabled", true);
@@ -160,8 +160,9 @@ public class AGConfig {
         // Tiny migration helper
         // -------------------------------
         // If server owners used the older key, map it to the newer one.
-        if (config.isSet("claim_blocks.starter_amount") && !config.isSet("claim_blocks.starting_blocks")) {
-            config.set("claim_blocks.starting_blocks", config.getLong("claim_blocks.starter_amount", 1000L));
+        if (config.isSet(ConfigKeys.STARTER_AMOUNT_LEGACY) && !config.isSet(ConfigKeys.STARTING_BLOCKS)) {
+            config.set(ConfigKeys.STARTING_BLOCKS,
+                    config.getLong(ConfigKeys.STARTER_AMOUNT_LEGACY, ConfigKeys.STARTING_BLOCKS_DEFAULT));
         }
 
         config.options().copyDefaults(true);
@@ -200,8 +201,8 @@ public class AGConfig {
         this.claimBlocksEnabled = config.getBoolean("claim_blocks.enabled", true);
 
         // Prefer starting_blocks (current), fall back to starter_amount (legacy)
-        long starter = config.getLong("claim_blocks.starting_blocks",
-                config.getLong("claim_blocks.starter_amount", 1000L));
+        long starter = config.getLong(ConfigKeys.STARTING_BLOCKS,
+                config.getLong(ConfigKeys.STARTER_AMOUNT_LEGACY, ConfigKeys.STARTING_BLOCKS_DEFAULT));
         this.claimBlocksStarterAmount = Math.max(0L, starter);
 
         this.claimBlocksPlaytimeEnabled = config.getBoolean("claim_blocks.earn.playtime.enabled", true);
@@ -214,7 +215,8 @@ public class AGConfig {
         this.claimBlocksLevelUpAmount = Math.max(0L, config.getLong("claim_blocks.earn.level_up.amount", 0L));
 
         this.firstClaimLimitEnabled = config.getBoolean("claim_blocks.first_claim_limit.enabled", true);
-        this.firstClaimLimitMaxArea = Math.max(0L, config.getLong("claim_blocks.first_claim_limit.max_area", 2500L));
+        this.firstClaimLimitMaxArea = Math.max(0L,
+                config.getLong(ConfigKeys.FIRST_CLAIM_MAX_AREA, ConfigKeys.FIRST_CLAIM_MAX_AREA_DEFAULT));
 
         // Protections
         this.pvpDefault = config.getBoolean("protections.pvp_protection", true);
@@ -325,6 +327,23 @@ public class AGConfig {
 
     public boolean isFirstClaimLimitEnabled() { return firstClaimLimitEnabled; }
     public long getFirstClaimLimitMaxArea() { return firstClaimLimitMaxArea; }
+
+    /**
+     * Global master switch for the active mob barrier ({@link ConfigKeys#MOB_BARRIER_ENABLED}).
+     * Read live so per-tick checks honor reloads; world overrides stay in
+     * {@code ProtectionManager.isMobBarrierEnabledForWorld}.
+     */
+    public boolean isMobBarrierEnabled() {
+        return config.getBoolean(ConfigKeys.MOB_BARRIER_ENABLED, ConfigKeys.MOB_BARRIER_ENABLED_DEFAULT);
+    }
+
+    /**
+     * Absolute maximum expansion radius ({@link ConfigKeys#EXPANSION_MAX_RADIUS_GLOBAL}).
+     * Horizon awakened expansions may exceed this via {@code horizons.max_radius_global}.
+     */
+    public int getExpansionMaxRadiusGlobal() {
+        return config.getInt(ConfigKeys.EXPANSION_MAX_RADIUS_GLOBAL, ConfigKeys.EXPANSION_MAX_RADIUS_GLOBAL_DEFAULT);
+    }
 
     // ======================================
     // --- Standard Getters ---

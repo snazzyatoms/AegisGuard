@@ -102,7 +102,7 @@ public class ClaimBlockManager {
 
     public long getTotalBlocks(UUID uuid) {
         ClaimBlockData user = getOrCreate(uuid);
-        long starter = plugin.cfg().raw().getLong("claim_blocks.starting_blocks", 1000);
+        long starter = plugin.cfg().getClaimBlocksStarterAmount();
         return starter + user.getEarnedBlocks() + user.getBonusBlocks() + user.getBoughtBlocks();
     }
 

@@ -422,8 +422,8 @@ public class SelectionService implements Listener {
             ClaimBlockData blocks = plugin.claimBlocks().getOrCreate(p.getUniqueId());
 
             // First claim limit
-            boolean starterEnabled = plugin.cfg().raw().getBoolean("claim_blocks.first_claim_limit.enabled", true);
-            int firstClaimLimit = plugin.cfg().raw().getInt("claim_blocks.first_claim_limit.max_area", 10000);
+            boolean starterEnabled = plugin.cfg().isFirstClaimLimitEnabled();
+            long firstClaimLimit = plugin.cfg().getFirstClaimLimitMaxArea();
 
             if (starterEnabled && !blocks.hasClaimedStarter() && ctx.area > firstClaimLimit) {
                 denyClaim(p, "first_claim_too_large", null,
@@ -487,7 +487,7 @@ public class SelectionService implements Listener {
 
         // Mark starter claim as used AFTER successful save
         if (!isServerClaim && claimBlocksEnabled) {
-            boolean starterEnabled = plugin.cfg().raw().getBoolean("claim_blocks.first_claim_limit.enabled", true);
+            boolean starterEnabled = plugin.cfg().isFirstClaimLimitEnabled();
             if (starterEnabled) {
                 ClaimBlockData blocks = plugin.claimBlocks().getOrCreate(p.getUniqueId());
                 if (!blocks.hasClaimedStarter()) {
@@ -617,8 +617,8 @@ public class SelectionService implements Listener {
 
             // The leader's first-claim cap applies here too — a group must not be
             // a way to claim a huge area before ever claiming a starter plot.
-            boolean starterEnabled = plugin.cfg().raw().getBoolean("claim_blocks.first_claim_limit.enabled", true);
-            int firstClaimLimit = plugin.cfg().raw().getInt("claim_blocks.first_claim_limit.max_area", 10000);
+            boolean starterEnabled = plugin.cfg().isFirstClaimLimitEnabled();
+            long firstClaimLimit = plugin.cfg().getFirstClaimLimitMaxArea();
             if (starterEnabled && ctx.area > firstClaimLimit && plugin.claimBlocks() != null
                     && !plugin.claimBlocks().getOrCreate(payer).hasClaimedStarter()) {
                 denyClaim(p, "first_claim_too_large", null,
@@ -667,7 +667,7 @@ public class SelectionService implements Listener {
             plugin.claimBlocks().invalidateOwnerCache(group.getLeader());
             // Mark the leader's starter claim as used, same as a personal claim.
             if (claimBlocksEnabled
-                    && plugin.cfg().raw().getBoolean("claim_blocks.first_claim_limit.enabled", true)) {
+                    && plugin.cfg().isFirstClaimLimitEnabled()) {
                 ClaimBlockData blocks = plugin.claimBlocks().getOrCreate(group.getLeader());
                 if (!blocks.hasClaimedStarter()) {
                     blocks.setClaimedStarter(true);

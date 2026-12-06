@@ -115,7 +115,7 @@ public final class StaffHealthCheck {
             findings.add(new Finding("MOB_BARRIER", "staff_health_mob_barrier",
                     "Mob barrier enabled={ENABLED}, hostile={HOSTILE}, passive={PASSIVE}, boss={BOSS}.",
                     Vars.of(
-                            "ENABLED", String.valueOf(plugin.getConfig().getBoolean("mob_barrier.enabled", true)),
+                            "ENABLED", String.valueOf(plugin.cfg().isMobBarrierEnabled()),
                             "HOSTILE", String.valueOf(plugin.getConfig().getBoolean("mob_barrier.protect_hostile", true)),
                             "PASSIVE", String.valueOf(plugin.getConfig().getBoolean("mob_barrier.protect_passive", false)),
                             "BOSS", String.valueOf(plugin.getConfig().getBoolean("mob_barrier.protect_boss", false))

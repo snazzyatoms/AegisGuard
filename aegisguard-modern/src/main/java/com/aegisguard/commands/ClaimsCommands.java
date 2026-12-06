@@ -137,7 +137,7 @@ final class ClaimsCommands extends CommandBase {
 
             // First claim limit check
             if (!blocks.getOrCreate(uuid).hasClaimedStarter() && !p.hasPermission("aegis.admin.bypass-limits")) {
-                long maxStarter = plugin.cfg().raw().getLong("claim_blocks.first_claim_limit.max_area", 1000);
+                long maxStarter = plugin.cfg().getFirstClaimLimitMaxArea();
                 if (area > maxStarter) {
                     sendKey(p, "claim_blocks_first_claim_limit",
                             "&c❌ First claim limit: max area &6{MAX}&c.",

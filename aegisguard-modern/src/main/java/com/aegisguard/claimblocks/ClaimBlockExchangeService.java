@@ -443,7 +443,7 @@ public class ClaimBlockExchangeService {
         UUID uuid = p.getUniqueId();
         ClaimBlockData cbd = mgr.getOrCreate(uuid);
 
-        long starter = plugin.cfg().raw().getLong("claim_blocks.starting_blocks", 0);
+        long starter = plugin.cfg().getClaimBlocksStarterAmount();
         long used = mgr.getUsedBlocks(uuid);
         long spent = mgr.getSpentBlocks(uuid);
 

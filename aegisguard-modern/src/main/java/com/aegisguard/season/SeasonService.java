@@ -1,6 +1,7 @@
 package com.aegisguard.season;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -18,6 +19,7 @@ import java.util.UUID;
  */
 public final class SeasonService {
     private final AegisGuard plugin;
+    private final Log log;
     private final File file;
     private String title = "";
     private String description = "";
@@ -26,6 +28,7 @@ public final class SeasonService {
 
     public SeasonService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Seasons");
         this.file = new File(plugin.getDataFolder(), "seasons.yml");
         load();
     }
@@ -197,7 +200,7 @@ public final class SeasonService {
             if (parent != null && !parent.exists()) parent.mkdirs();
             yaml.save(file);
         } catch (IOException error) {
-            plugin.getLogger().warning("Could not save seasons.yml: " + error.getMessage());
+            log.warn("log_season_save_failed", "Could not save seasons.yml: {ERROR}", error);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
@@ -38,6 +39,7 @@ import java.util.UUID;
 public class AdminPlotListGUI {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     // 45 plot slots (0-44) + 9 footer (45-53)
     private static final int PLOTS_PER_PAGE = 45;
@@ -48,6 +50,7 @@ public class AdminPlotListGUI {
 
     public AdminPlotListGUI(AegisGuard AegisGuard) {
         this.plugin = AegisGuard;
+        this.log = Log.of(AegisGuard, "AdminPlots");
         this.keyAction = new NamespacedKey(plugin, "aegis_action");
         this.keyPlotId = new NamespacedKey(plugin, "aegis_plot_id");
         this.keyPlotOwner = new NamespacedKey(plugin, "aegis_plot_owner");
@@ -102,7 +105,7 @@ public class AdminPlotListGUI {
                 allPlots = new ArrayList<>(plugin.store().getAllPlots());
             } catch (RuntimeException t) {
                 allPlots = new ArrayList<>();
-                plugin.getLogger().warning("[AdminPlotListGUI] Failed to read plots: " + t.getMessage());
+                log.warn("log_adminplots_read_failed", "Failed to read plots: {ERROR}", t);
             }
 
             if (ownerFilter != null) {

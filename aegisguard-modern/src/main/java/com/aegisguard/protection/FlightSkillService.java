@@ -2,6 +2,7 @@ package com.aegisguard.protection;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Log;
 import org.bukkit.GameMode;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -27,12 +28,14 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class FlightSkillService implements Listener {
     private final AegisGuard plugin;
+    private final Log log;
     private final Map<UUID, Long> expiresAt = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> previousFlight = new ConcurrentHashMap<>();
     private final File file;
 
     public FlightSkillService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "FlightSkills");
         this.file = new File(plugin.getDataFolder(), "flight-skills.yml");
         load();
     }
@@ -213,7 +216,7 @@ public final class FlightSkillService implements Listener {
             if (parent != null && !parent.exists()) parent.mkdirs();
             yaml.save(file);
         } catch (IOException error) {
-            plugin.getLogger().warning("Could not save flight-skills.yml: " + error.getMessage());
+            log.warn("log_flightskills_save_failed", "Could not save flight-skills.yml: {ERROR}", error);
         }
     }
 }

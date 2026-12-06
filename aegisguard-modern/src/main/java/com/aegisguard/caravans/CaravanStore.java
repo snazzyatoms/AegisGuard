@@ -2,6 +2,7 @@ package com.aegisguard.caravans;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.SQLDataStore;
+import com.aegisguard.util.Log;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -17,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * YAML is canonical ({@code caravans.yml}). SQL servers also dual-write a copy.
@@ -53,6 +53,7 @@ public final class CaravanStore {
                     " )";
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File file;
     private final Map<UUID, Caravan> caravans = new ConcurrentHashMap<>();
     private final Object ioLock = new Object();
@@ -60,6 +61,7 @@ public final class CaravanStore {
 
     public CaravanStore(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Caravans");
         this.file = new File(plugin.getDataFolder(), "caravans.yml");
     }
 
@@ -173,7 +175,7 @@ public final class CaravanStore {
                 yaml.save(file);
                 dirty = false;
             } catch (IOException error) {
-                plugin.getLogger().log(Level.WARNING, "Could not save caravans.yml", error);
+                log.warn("log_caravan_save_failed", "Could not save caravans.yml", error);
             }
             saveSqlAll();
         }
@@ -281,7 +283,7 @@ public final class CaravanStore {
                 try { conn.setAutoCommit(restoreAuto); } catch (Exception ignored) {}
             }
         } catch (Exception error) {
-            plugin.getLogger().log(Level.FINE, "Caravan SQL dual-write skipped: " + error.getMessage());
+            log.fine("log_caravan_sql_dualwrite_skip", "Caravan SQL dual-write skipped: {ERROR}", error);
         }
     }
 

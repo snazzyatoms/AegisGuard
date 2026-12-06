@@ -2,6 +2,7 @@ package com.aegisguard.visualization;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Log;
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.ProtocolLibrary;
 import com.comphenix.protocol.ProtocolManager;
@@ -35,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ProtocolLibBorderRenderer implements BorderRenderer {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final ProtocolManager protocolManager;
     private final Material borderMaterial;
     private final int yOffset;
@@ -44,6 +46,7 @@ public final class ProtocolLibBorderRenderer implements BorderRenderer {
 
     public ProtocolLibBorderRenderer(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Visuals");
         this.protocolManager = ProtocolLibrary.getProtocolManager();
         this.borderMaterial = resolveMaterial();
         this.yOffset = plugin.getConfig().getInt("visualization.protocol_lib.y_offset", 0);
@@ -120,7 +123,8 @@ public final class ProtocolLibBorderRenderer implements BorderRenderer {
                     try {
                         restoreRealBlock(player, world, pos);
                     } catch (Throwable t) {
-                        plugin.getLogger().fine("Could not restore border block at " + pos + ": " + t);
+                        log.fine("log_visual_border_restore_failed", "Could not restore border block at {POS}: {ERROR}",
+                        t, "POS", String.valueOf(pos));
                     }
                 }
             });
@@ -156,8 +160,9 @@ public final class ProtocolLibBorderRenderer implements BorderRenderer {
         try {
             protocolManager.sendServerPacket(player, packet);
         } catch (Exception e) {
-            plugin.getLogger().fine("Failed to send border packet to "
-                    + player.getName() + " at " + pos + ": " + e.getMessage());
+            log.fine("log_visual_border_send_failed",
+                    "Failed to send border packet to {PLAYER} at {POS}: {ERROR}",
+                    e, "PLAYER", player.getName(), "POS", String.valueOf(pos));
         }
     }
 

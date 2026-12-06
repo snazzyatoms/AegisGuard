@@ -1,5 +1,6 @@
 package com.aegisguard.notify;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -20,7 +21,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * Central manager for player notification preferences.
@@ -30,12 +30,14 @@ import java.util.logging.Level;
  */
 public class NotificationManager {
     private final AegisGuard plugin;
+    private final Log log;
     private final Map<UUID, PlayerNotificationSettings> settingsCache;
     private File dataFile;
     private volatile boolean dirty;
 
     public NotificationManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Notifications");
         this.settingsCache = new ConcurrentHashMap<>();
         this.dataFile = new File(plugin.getDataFolder(), "notifications.yml");
         this.dirty = false;
@@ -55,7 +57,7 @@ public class NotificationManager {
                 dataFile.getParentFile().mkdirs();
                 dataFile.createNewFile();
             } catch (IOException e) {
-                plugin.getLogger().log(Level.WARNING, "Could not create notifications.yml", e);
+                log.warn("log_notify_create_failed", "Could not create notifications.yml", e);
                 return;
             }
         }
@@ -174,7 +176,7 @@ public class NotificationManager {
             out.save(dataFile);
             dirty = false;
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save notifications.yml", e);
+            log.severe("log_notify_save_failed", "Could not save notifications.yml", e);
         }
     }
 

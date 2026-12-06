@@ -4,6 +4,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.hooks.DiscordWebhook;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.territory.PlotDeletionService;
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -28,9 +29,11 @@ import java.util.UUID;
 public class BannedPlayerListener implements Listener {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public BannedPlayerListener(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Bans");
     }
 
     /**
@@ -114,9 +117,10 @@ public class BannedPlayerListener implements Listener {
         PlotDeletionService deletion = plugin.plotDeletion();
         if (deletion != null) {
             deletion.delete(plot, PlotDeletionService.DeletionReason.BAN_WIPE, plot.getOwner());
-        } else if (plugin.getLogger() != null) {
-            plugin.getLogger().warning("[AegisGuard] Ban wipe could not delete plot " + plot.getPlotId()
-                    + ": deletion service unavailable");
+        } else {
+            log.warn("log_bans_delete_unavailable",
+                    "Ban wipe could not delete plot {PLOT}: deletion service unavailable",
+                    "PLOT", String.valueOf(plot.getPlotId()));
         }
     }
 
@@ -137,8 +141,10 @@ public class BannedPlayerListener implements Listener {
             task.run();
             return;
         }
-        if (!result.accepted() && plugin.getLogger() != null) {
-            plugin.getLogger().warning("Banned plot removal was not scheduled (" + result + ")");
+        if (!result.accepted()) {
+            log.warn("log_bans_removal_unscheduled",
+                    "Banned plot removal was not scheduled ({RESULT})",
+                    "RESULT", String.valueOf(result));
         }
     }
 

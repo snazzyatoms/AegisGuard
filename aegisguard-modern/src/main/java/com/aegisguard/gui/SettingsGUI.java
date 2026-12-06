@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
@@ -39,9 +40,11 @@ import java.util.UUID;
 public class SettingsGUI {
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public SettingsGUI(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "SettingsGUI");
     }
 
     /**
@@ -91,7 +94,7 @@ public class SettingsGUI {
             plugin.requestConfigSave();
             return true;
         } catch (RuntimeException t) {
-            Safe.run(() -> { plugin.getLogger().warning("[SettingsGUI] saveConfig failed: " + t.getMessage()); }, "SettingsGUI.getMessage");
+            Safe.run(() -> { log.warn("log_settings_save_config_failed", "saveConfig failed: {ERROR}", t); }, "SettingsGUI.getMessage");
             return false;
         }
     }
@@ -650,8 +653,9 @@ public class SettingsGUI {
     }
 
     private void preferenceFailure(Player player, Throwable error) {
-        plugin.getLogger().warning("Could not update notification preferences for "
-                + player.getName() + ": " + error.getMessage());
+        log.warn("log_settings_pref_update_failed",
+                "Could not update notification preferences for {PLAYER}: {ERROR}",
+                error, "PLAYER", player.getName());
         player.sendMessage(plugin.gui().tr(
                 player,
                 "notify_preference_save_failed",

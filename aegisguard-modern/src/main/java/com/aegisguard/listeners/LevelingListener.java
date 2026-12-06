@@ -1,5 +1,6 @@
 package com.aegisguard.listeners;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotLevelUpEvent;
@@ -29,12 +30,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class LevelingListener implements Listener {
     private final AegisGuard plugin;
+    private final Log log;
     private final Map<UUID, UUID> activePlotCache = new ConcurrentHashMap<>();
     private final Map<UUID, Set<PotionEffectType>> managedEffects = new ConcurrentHashMap<>();
     private final Map<UUID, Map<PotionEffectType, PotionEffect>> displacedEffects = new ConcurrentHashMap<>();
 
     public LevelingListener(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Leveling");
     }
 
     public void refresh(Player player, Plot plot) {
@@ -147,8 +150,9 @@ public final class LevelingListener implements Listener {
             return;
         }
         if (reward.startsWith("RADIUS:")) {
-            plugin.getLogger().warning("Ignored unsafe RADIUS ascension reward at level " + plot.getLevel()
-                    + "; use Frontier Expansion so overlap, pricing, and snapshots remain protected.");
+            log.warn("log_leveling_radius_reward_ignored",
+                    "Ignored unsafe RADIUS ascension reward at level {LEVEL}; use Frontier Expansion so overlap, pricing, and snapshots remain protected.",
+                    "LEVEL", String.valueOf(plot.getLevel()));
         }
     }
 

@@ -456,7 +456,19 @@ class ArchitectureRulesTest {
             "com.aegisguard.data.",
             "com.aegisguard.arena.",
             "com.aegisguard.economy.",
-            "com.aegisguard.market."
+            "com.aegisguard.market.",
+            "com.aegisguard.listeners.",
+            "com.aegisguard.protection.",
+            "com.aegisguard.gui.",
+            "com.aegisguard.beacon.",
+            "com.aegisguard.caravans.",
+            "com.aegisguard.gatherings.",
+            "com.aegisguard.guestpass.",
+            "com.aegisguard.season.",
+            "com.aegisguard.horizons.",
+            "com.aegisguard.notify.",
+            "com.aegisguard.scheduler.",
+            "com.aegisguard.visualization."
     );
 
     @Test

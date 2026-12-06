@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Bukkit;
@@ -40,9 +41,11 @@ public final class WorldControlsGUI {
     private static final int[] RUNTIME_SLOTS = {29, 30, 31, 32, 33};
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public WorldControlsGUI(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "WorldControls");
     }
 
     public static final class WorldControlsHolder implements InventoryHolder {
@@ -253,7 +256,8 @@ public final class WorldControlsGUI {
             plugin.effects().playConfirm(player);
         } catch (RuntimeException error) {
             if (previous != null) world.setGameRule(rule, previous);
-            plugin.getLogger().warning("Could not update game rule " + rule.getName() + " for " + world.getName() + ": " + error.getMessage());
+            log.warn("log_worldctrl_gamerule_failed", "Could not update game rule {RULE} for {WORLD}: {ERROR}",
+                error, "RULE", rule.getName(), "WORLD", world.getName());
             player.sendMessage(plugin.gui().tr(player, "world_controls_save_failed",
                     "&cThat world rule could not be saved. Please check the console."));
             plugin.effects().playError(player);
@@ -271,7 +275,8 @@ public final class WorldControlsGUI {
         } catch (RuntimeException error) {
             plugin.runConfigWrite(() -> plugin.getConfig().set(fullPath, previous));
             plugin.worldRules().reload();
-            plugin.getLogger().warning("Could not save world control " + fullPath + ": " + error.getMessage());
+            log.warn("log_worldctrl_save_failed", "Could not save world control {PATH}: {ERROR}",
+                error, "PATH", fullPath);
             player.sendMessage(plugin.gui().tr(
                     player,
                     "world_controls_save_failed",

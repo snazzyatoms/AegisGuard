@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.PlotBackendMigrator;
@@ -19,9 +20,10 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Admin confirmation menu for one-time plot-backend migrations (YML ↔ SQL). */
 public class StorageMigrateGUI {
     private final AegisGuard plugin;
+    private final Log log;
     private final Map<UUID, Boolean> returnToDoctor = new ConcurrentHashMap<>();
 
-    public StorageMigrateGUI(AegisGuard plugin) { this.plugin = plugin; }
+    public StorageMigrateGUI(AegisGuard plugin) { this.plugin = plugin; this.log = Log.of(plugin, "Migration"); }
 
     public static final class StorageMigrateHolder implements InventoryHolder {
         private final String pendingDirection;
@@ -155,7 +157,8 @@ public class StorageMigrateGUI {
                 plugin.runGlobalAsync(() -> {
                     String report = new PlotBackendMigrator(plugin).migrate(direction);
                     String safeReport = report == null ? "done" : report;
-                    plugin.getLogger().info("Storage migration (" + direction + "): " + safeReport);
+                    log.info("log_migrate_storage", "Storage migration ({DIRECTION}): {REPORT}",
+                        "DIRECTION", String.valueOf(direction), "REPORT", safeReport);
                     plugin.runMainGlobal(() -> {
                         String notice = GUIManager.color(tr(player, "storage_migrate_admin_notice",
                                 "&e[Storage] &f{REPORT} &7Remind players to re-check plot flags (safe zone, entry, etc.) after the backend switch.",

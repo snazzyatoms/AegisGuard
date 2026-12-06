@@ -1,17 +1,17 @@
 package com.aegisguard.scheduler;
 
+import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Log;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.lang.reflect.Method;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.logging.Level;
 
 /**
  * Single scheduling boundary for Bukkit/Paper/Purpur and Folia.
@@ -33,12 +33,14 @@ public final class AegisScheduler {
         }
     }
 
-    private final JavaPlugin plugin;
+    private final AegisGuard plugin;
+    private final Log log;
     private final boolean folia;
     private final AtomicBoolean accepting = new AtomicBoolean(true);
 
-    public AegisScheduler(JavaPlugin plugin, boolean folia) {
+    public AegisScheduler(AegisGuard plugin, boolean folia) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
+        this.log = Log.of(plugin, "Scheduler");
         this.folia = folia;
     }
 
@@ -206,7 +208,7 @@ public final class AegisScheduler {
                 cancel.invoke(task);
             }
         } catch (Throwable error) {
-            plugin.getLogger().log(Level.FINE, "Could not cancel scheduled task", error);
+            log.fine("log_scheduler_cancel_failed", "Could not cancel scheduled task", error);
         }
     }
 
@@ -238,7 +240,7 @@ public final class AegisScheduler {
     }
 
     private DispatchResult scheduleFailed(String domain, Throwable error) {
-        plugin.getLogger().log(Level.WARNING, "Failed to schedule " + domain + " work", error);
+        log.warn("log_scheduler_schedule_failed", "Failed to schedule {DOMAIN} work", error, "DOMAIN", domain);
         return DispatchResult.FAILED;
     }
 
@@ -247,7 +249,7 @@ public final class AegisScheduler {
         try {
             task.run();
         } catch (Throwable error) {
-            plugin.getLogger().log(Level.SEVERE, "Uncaught error in " + domain + " task", error);
+            log.severe("log_scheduler_task_error", "Uncaught error in {DOMAIN} task", error, "DOMAIN", domain);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.aegisguard.gui;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotLevelUpEvent;
@@ -36,9 +37,11 @@ public final class LevelingGUI {
     private enum Payment { MONEY, BLOCKS }
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public LevelingGUI(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Leveling");
     }
 
     public static final class LevelingHolder implements InventoryHolder {
@@ -332,7 +335,7 @@ public final class LevelingGUI {
             }
             plugin.store().savePlot(plot);
             Payouts.payOrQueue(plugin, player.getUniqueId(), cost, type, "Ascension rollback");
-            plugin.getLogger().severe("Ascension transaction rolled back for " + player.getName() + ": " + error.getMessage());
+            log.severe("log_leveling_ascension_rollback", "Ascension transaction rolled back for {PLAYER}: {ERROR}", error, "PLAYER", player.getName());
             send(player, "ascension_transaction_rollback", "&cAscension could not complete. Your payment was returned.", Vars.of());
             plugin.effects().playError(player);
             openHall(player, plot);

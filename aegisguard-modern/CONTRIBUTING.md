@@ -37,6 +37,7 @@ When a change touches Guest Pass expiry and revocation, Emergency Lockdown, Audi
 - Keep new gameplay behaviour opt-in or non-disruptive by default.
 - Add or update tests for every behaviour change.
 - Keep all language packs and GUI navigation in parity.
+- Recurring `start*Task` methods on `AegisGuard` only wire and schedule classes in `com.aegisguard.tasks` — put collection, eviction, charging, and notification logic in the task class (or a service), never inline in the scheduled lambda. `ArchitectureRulesTest` enforces this.
 - Use clear, focused commits and describe player-facing changes in the pull request.
 
 ## Reporting issues

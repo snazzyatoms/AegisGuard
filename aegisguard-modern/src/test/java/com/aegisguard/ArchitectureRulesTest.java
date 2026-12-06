@@ -231,6 +231,40 @@ class ArchitectureRulesTest {
         }).check(production);
     }
 
+    /**
+     * #128 — {@code AegisGuard} schedules task classes; business logic
+     * (charging, evicting, deleting plots) must live in services and
+     * {@code com.aegisguard.tasks}, not on the plugin class.
+     */
+    private static final Set<String> AGGREGATE_BANNED_CALLS = Set.of(
+            "com.aegisguard.data.IDataStore.removePlot",
+            "com.aegisguard.economy.VaultHook.charge",
+            "com.aegisguard.economy.VaultHook.deposit",
+            "com.aegisguard.data.Plot.clearRenter"
+    );
+
+    @Test
+    void pluginClassDoesNotRunBusinessLogic() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are AegisGuard itself") {
+            @Override
+            public boolean test(JavaClass input) {
+                return input.getName().equals(AegisGuard.class.getName());
+            }
+        }).should(new ArchCondition<>("not call charge/removePlot/clearRenter directly") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    String id = call.getTargetOwner().getName() + "." + call.getName();
+                    if (AGGREGATE_BANNED_CALLS.contains(id)) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                id + " — business logic belongs in tasks/ or a service, not AegisGuard"));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
     @Test
     void deprecatedSchedulerSpellingsStayFrozen() {
         FROZEN_DEPRECATED_SCHEDULER.check(productionClasses());

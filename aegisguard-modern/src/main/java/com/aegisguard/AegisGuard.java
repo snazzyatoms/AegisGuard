@@ -1,6 +1,5 @@
 package com.aegisguard;
 
-import com.aegisguard.util.Vars;
 import com.aegisguard.api.AegisGuardAPI;
 import com.aegisguard.api.internal.DefaultAegisGuardAPI;
 import com.aegisguard.admin.AdminCommand;
@@ -46,7 +45,6 @@ import com.aegisguard.selection.SelectionService;
 import com.aegisguard.listeners.WandSafetyListener;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.snapshots.SnapshotManager;
-import com.aegisguard.territory.RentalRenewal;
 import com.aegisguard.territory.TerritoryLifeService;
 import com.aegisguard.util.ConsoleMessages;
 import com.aegisguard.util.EffectUtil;
@@ -66,7 +64,6 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -196,7 +193,6 @@ public class AegisGuard extends JavaPlugin {
     private Object upkeepTask;
     // Throttles "upkeep due" notices to once per interval per plot — a failed
     // charge is retried every check but the owner is not spammed each time.
-    private final com.aegisguard.util.CooldownMap<java.util.UUID> lastUpkeepNoticeAt = new com.aegisguard.util.CooldownMap<>();
     private Object wildernessRevertTask;
     private Object mobBarrierTask;
     private Object claimBlockTask;
@@ -1289,123 +1285,17 @@ public class AegisGuard extends JavaPlugin {
         // or bunch a whole interval. Each plot is charged on its own due date.
         long checkTicks = Math.min(intervalTicks, 20L * 3600L);
 
+        com.aegisguard.tasks.UpkeepCollector upkeepCollector =
+                new com.aegisguard.tasks.UpkeepCollector(plotStore,
+                        com.aegisguard.tasks.PluginTaskPorts.upkeepSettings(this, intervalSeconds * 1000L),
+                        com.aegisguard.tasks.PluginTaskPorts.upkeepPorts(this));
         upkeepTask = runGlobalRepeating(() -> {
             try {
-                // Re-checked every cycle so a reload that turns the upkeep
-                // module off stops collection immediately (#113).
-                if (!modules().on(com.aegisguard.config.Modules.Id.UPKEEP)) return;
-                if (ecoManager == null) return;
-                if (!ecoManager.isVaultEnabled()) return;
-
-                double upkeep = getConfig().getDouble("upkeep.cost_per_plot",
-                        getConfig().getDouble("economy.upkeep.cost", 0.0));
-                if (upkeep <= 0) return;
-
-                long now = System.currentTimeMillis();
-                long intervalMs = intervalSeconds * 1000L;
-                long graceMs = Math.max(0L, getConfig().getLong("upkeep.grace_period_days", 7L)) * 86400_000L;
-                boolean unclaim = getConfig().getBoolean("upkeep.unclaim_on_fail",
-                        getConfig().getBoolean("economy.upkeep.unclaim_on_fail", false));
-
-                for (com.aegisguard.data.Plot plot : plotStore.getAllPlots()) {
-                    try {
-                        if (plot == null || plot.getOwner() == null) continue;
-                        // Server zones are admin-managed land — never taxed or unclaimed.
-                        if (plot.isServerZone()) continue;
-
-                        long lastPaid = plot.getLastUpkeepPayment();
-                        if (lastPaid <= 0L) {
-                            // Legacy/restored rows have no payment clock —
-                            // persist the start time once or every scan would
-                            // reset it and the plot could never become due
-                            // (#114). No charge on this first check.
-                            plot.setLastUpkeepPayment(now);
-                            plotStore.savePlot(plot);
-                            continue;
-                        }
-                        long overdueMs = now - lastPaid;
-                        if (overdueMs < intervalMs) continue; // not due yet
-
-                        boolean paid = vault() != null
-                                && vault().charge(Bukkit.getOfflinePlayer(plot.getOwner()), upkeep);
-
-                        if (paid) {
-                            plot.setLastUpkeepPayment(now);
-                            plotStore.savePlot(plot);
-                            continue;
-                        }
-
-                        // Failed charge — warn the owner, but only enforce the
-                        // penalty once payments have been missed longer than the
-                        // grace window (missed time counts from the due date).
-                        if (!lastUpkeepNoticeAt.isCooling(plot.getId(), intervalMs)) {
-                            lastUpkeepNoticeAt.mark(plot.getId());
-                            notifyUpkeepDue(plot, upkeep);
-                        }
-
-                        if (unclaim && overdueMs - intervalMs >= graceMs) {
-                            console().warning("log_upkeep_unclaim",
-                                    "Upkeep unpaid past grace — unclaiming plot {PLOT} (owner {OWNER})",
-                                    "PLOT", plot.getId().toString(),
-                                    "OWNER", String.valueOf(plot.getOwner()));
-                            plotDeletionService.delete(plot,
-                                    com.aegisguard.territory.PlotDeletionService.DeletionReason.UPKEEP, null);
-                        }
-                    } catch (Throwable t) {
-                        console().warning("log_upkeep_plot_error",
-                                "Upcharge failed for plot {PLOT}: {ERROR}",
-                                "PLOT", plot != null && plot.getId() != null ? plot.getId().toString() : "?",
-                                "ERROR", t.getMessage() == null ? "" : t.getMessage());
-                    }
-                }
+                upkeepCollector.runOnce(System.currentTimeMillis());
             } catch (Throwable t) {
                 console().warning("log_upkeep_error", "Upkeep task error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         }, checkTicks, checkTicks);
-    }
-
-    private void notifyUpkeepDue(com.aegisguard.data.Plot plot, double upkeepAmount) {
-        if (plot == null || notificationManager == null) return;
-        if (!getConfig().getBoolean("upkeep.notifications.enabled", true)) return;
-
-        String formatted = ecoManager != null && ecoManager.isVaultReady()
-                ? ecoManager.format(upkeepAmount, com.aegisguard.economy.CurrencyType.VAULT)
-                : String.format(Locale.US, "%.2f", upkeepAmount);
-
-        Map<String, String> placeholders = Vars.of(
-                "AMOUNT", formatted,
-                "CLAIM", resolveNotifyClaimName(plot)
-        );
-
-        notificationManager.notifyPlayer(
-                plot.getOwner(),
-                "notify_upkeep_title",
-                "&cUpkeep Due",
-                "notify_upkeep_due",
-                "&cUpkeep is due for {CLAIM}. Required amount: &6{AMOUNT}&c.",
-                placeholders
-        );
-
-        if (plot.isGroupPlot()) {
-            notificationManager.notifyPlotMembers(
-                    plot,
-                    plot.getOwner(),
-                    "notify_upkeep_title",
-                    "&cUpkeep Due",
-                    "notify_group_upkeep_due",
-                    "&e{CLAIM} has unpaid upkeep. Required amount: &6{AMOUNT}&e.",
-                    placeholders
-            );
-        }
-    }
-
-    private String resolveNotifyClaimName(com.aegisguard.data.Plot plot) {
-        if (plot == null) return "your claim";
-        if (plot.getEntryTitle() != null && !plot.getEntryTitle().isBlank()) return plot.getEntryTitle();
-        if (plot.getPlotName() != null && !plot.getPlotName().isBlank()) return plot.getPlotName();
-        if (plot.getGroupName() != null && !plot.getGroupName().isBlank()) return plot.getGroupName();
-        if (plot.getOwnerName() != null && !plot.getOwnerName().isBlank()) return plot.getOwnerName() + "'s claim";
-        return "your claim";
     }
 
     private void startWildernessRevertTask() {
@@ -1542,55 +1432,12 @@ public class AegisGuard extends JavaPlugin {
     private void startRentalExpiryTask() {
         if (!getConfig().getBoolean("full_plot_renting.enabled", true)) return;
 
-        rentalExpiryTask = runGlobalRepeating(() -> {
-            long now = System.currentTimeMillis();
-            if (territoryLifeService != null) territoryLifeService.retrySettlements();
-            // Auto-renew must move the plot end time before this loop. Eviction reads that field.
-            if (territoryLifeService != null) territoryLifeService.processAutoRenewals(now);
-            for (Plot plot : plotStore.getAllPlots()) {
-                if (plot == null || plot.getCurrentRenter() == null) continue;
-
-                TerritoryLifeService.RentalContract contract = territoryLifeService == null
-                        ? null : territoryLifeService.contract(plot.getPlotId());
-                long reminderWindow = Math.max(1L, getConfig().getLong("full_plot_renting.reminder_hours", 24L)) * 3_600_000L;
-                if (contract != null && !contract.reminderSent() && contract.expiresAt() > now
-                        && contract.expiresAt() - now <= reminderWindow) {
-                    territoryLifeService.queueNoticeKey(contract.renterId(), "rental_expire_soon_renter",
-                            "&eYour rental expires in less than {HOURS} hour(s). Use &b/ag rental renew&e.",
-                            Vars.of("HOURS", String.valueOf(Math.max(1L, (contract.expiresAt() - now) / 3_600_000L))));
-                    territoryLifeService.queueNoticeKey(contract.ownerId(), "rental_expire_soon_owner",
-                            "&eA plot rental expires soon. Plot: &f{PLOT}",
-                            Vars.of("PLOT", String.valueOf(plot.getPlotId())));
-                    territoryLifeService.markReminderSent(plot.getPlotId());
-                }
-                // The contract is the source of truth for the end time — the
-                // plot field is only a fallback so a missed sync can never
-                // evict a renter who just paid (#115).
-                if (RentalRenewal.stillWithinTerm(plot, now)
-                        || (contract != null && contract.expiresAt() > now)) continue;
-
-                UUID renterId = plot.getCurrentRenter();
-                UUID ownerId = plot.getOwner();
-                plot.clearRenter();
-                plotStore.savePlot(plot);
-
-                if (territoryLifeService != null) {
-                    TerritoryLifeService.RentalContract expired = territoryLifeService.removeContract(plot.getPlotId());
-                    territoryLifeService.refundDeposit(expired, "Rental deposit refund after expiry");
-                    territoryLifeService.logKey(plot.getPlotId(), null, "RENTAL_EXPIRED",
-                            "activity_detail_rental_expired", "Rental term expired normally.", Vars.of());
-                }
-
-                Player renter = Bukkit.getPlayer(renterId);
-                if (renter != null) {
-                    runMain(renter, () -> messages.send(renter, "market-rental-expired"));
-                }
-                Player owner = Bukkit.getPlayer(ownerId);
-                if (owner != null) {
-                    runMain(owner, () -> messages.send(owner, "market-owner-rental-expired"));
-                }
-            }
-        }, 20L, 1_200L);
+        com.aegisguard.tasks.RentalExpiryTask rentalExpiry =
+                new com.aegisguard.tasks.RentalExpiryTask(plotStore,
+                        com.aegisguard.tasks.PluginTaskPorts.rentalSettings(this),
+                        com.aegisguard.tasks.PluginTaskPorts.rentalPorts(this));
+        rentalExpiryTask = runGlobalRepeating(
+                () -> rentalExpiry.runOnce(System.currentTimeMillis()), 20L, 1_200L);
     }
 
     private void startAuctionSweepTask() {

@@ -513,5 +513,7 @@ public class AGConfig {
     public boolean isPl3xMapEnabled() { return pl3xmapEnabled; }
 
     public boolean isMergeEnabled() { return mergeEnabled; }
-    public double getMergeCost() { return config.getDouble("claims.merging.cost", 500.0); }
+    public double getMergeCost() {
+        return config.getDouble(ConfigKeys.CLAIMS_MERGING_COST, ConfigKeys.CLAIMS_MERGING_COST_DEFAULT);
+    }
 }

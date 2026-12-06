@@ -83,8 +83,10 @@ class PolishPackContractTest {
         assertTrue(config.contains("MANAGE_MEMBERS"));
         String rolesGui = Files.readString(JAVA_ROOT.resolve("gui/RolesGUI.java"));
         assertTrue(rolesGui.contains("equalsIgnoreCase(\"owner\")"));
-        assertTrue(rolesGui.contains("isAtMemberCapacity"));
         assertTrue(rolesGui.contains("setRoleNickname"));
+        // #133 — the capacity check lives in PlotMutationService now
+        String mutations = Files.readString(JAVA_ROOT.resolve("claim/PlotMutationService.java"));
+        assertTrue(mutations.contains("isAtMemberCapacity"));
     }
 
     @Test

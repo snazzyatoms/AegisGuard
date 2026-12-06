@@ -70,14 +70,16 @@ class OpenHouseContractTest {
         assertTrue(roles.contains("button_roles_lock"));
         assertTrue(roles.contains("button_roles_unlock"));
         assertTrue(roles.contains("button_roles_undo"));
-        assertTrue(roles.contains("lockMember"));
-        assertTrue(roles.contains("unlockMember"));
-        assertTrue(roles.contains("undoLastRoleChange"));
         assertTrue(roles.contains("peekLastRoleChange"));
         assertTrue(roles.contains("MEMBERS_PER_PAGE = 43"));
         assertTrue(roles.contains("roles_member_guest_pass_line"));
         assertTrue(roles.contains("getActiveGuestPass"));
         assertTrue(roles.contains("isMemberLocked"));
+        // #133 — lock/unlock/undo mutations live in PlotMutationService now
+        String mutations = Files.readString(JAVA.resolve("claim/PlotMutationService.java"));
+        assertTrue(mutations.contains("lockMember"));
+        assertTrue(mutations.contains("unlockMember"));
+        assertTrue(mutations.contains("undoLastRoleChange"));
         String pluginYml = Files.readString(RESOURCES.resolve("plugin.yml"));
         assertTrue(pluginYml.contains("aegis.gathering"));
     }

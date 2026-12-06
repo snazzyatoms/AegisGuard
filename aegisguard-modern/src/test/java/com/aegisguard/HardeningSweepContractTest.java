@@ -55,10 +55,8 @@ class HardeningSweepContractTest {
                 "role assignment must be gated by hierarchy");
         assertTrue(src.contains("editorPriority(editor, pl) > rolePriority(roleName, pl)"),
                 "editors must not grant roles at or above their own rank");
-
-        String gui = Files.readString(JAVA.resolve("gui/RolesGUI.java"));
-        assertTrue(gui.contains("plot.canAssignRole(player, newRole, plugin)"),
-                "RolesGUI must enforce the hierarchy before addPlayerRole");
+        // #133 — the GUI-side hierarchy check moved into PlotMutationService; the
+        // behavioral contract lives in PlotMutationServiceTest.setRoleRespectsHierarchy.
     }
 
     @Test

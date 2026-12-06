@@ -1,0 +1,170 @@
+package com.aegisguard.claim;
+
+import com.aegisguard.AegisGuard;
+import com.aegisguard.data.Plot;
+import com.aegisguard.flags.TriState;
+import com.aegisguard.protection.ProtectionPreset;
+import org.bukkit.entity.Player;
+
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * #133 — intent-level mutations for plot flags and member roles.
+ *
+ * <p>Each method re-checks the permission exactly as the GUI checked it,
+ * mutates the plot, persists ({@code savePlot} + {@code setDirty}, or the
+ * store-level role call that self-persists), writes the same audit entry the
+ * GUI wrote, and returns an {@link Outcome} the caller maps to the same
+ * player-facing message as before. No UI code lives here.
+ */
+public class PlotMutationService {
+
+    public enum Outcome { OK, NO_PERMISSION, UNKNOWN_FLAG, HIERARCHY_DENIED, CAPACITY_FULL, NO_CHANGE }
+
+    private final AegisGuard plugin;
+
+    public PlotMutationService(AegisGuard plugin) {
+        this.plugin = plugin;
+    }
+
+    // ------------------------------------------------------------------
+    // Flags (PlotFlagsGUI)
+    // ------------------------------------------------------------------
+
+    /** Toggles a plot protection flag; owner/manage-flags only. */
+    public Outcome setFlag(Player actor, Plot plot, String flagKey, boolean value) {
+        if (flagKey == null || flagKey.isBlank()) return Outcome.UNKNOWN_FLAG;
+        if (plot == null || !plot.canManageFlags(actor, plugin)) return Outcome.NO_PERMISSION;
+        Boolean stored = rawFlags(plot).get(flagKey.toLowerCase(Locale.ROOT));
+        if (stored != null && stored == value) return Outcome.NO_CHANGE;
+        plot.setFlag(flagKey, value);
+        persist(plot);
+        return Outcome.OK;
+    }
+
+    /** Applies a protection preset (multi-flag write); owner/manage-flags only. */
+    public Outcome applyPreset(Player actor, Plot plot, ProtectionPreset preset) {
+        if (preset == null) return Outcome.UNKNOWN_FLAG;
+        if (plot == null || !plot.canManageFlags(actor, plugin)) return Outcome.NO_PERMISSION;
+        preset.apply(plot);
+        persist(plot);
+        return Outcome.OK;
+    }
+
+    // ------------------------------------------------------------------
+    // Member roles (RolesGUI)
+    // ------------------------------------------------------------------
+
+    /** Assigns/changes a member's role; hierarchy-gated, capacity-checked. */
+    public Outcome setRole(Player actor, Plot plot, UUID member, String role) {
+        if (plot == null || member == null || role == null || role.isBlank()) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (!plot.canAssignRole(actor, role, plugin)) return Outcome.HIERARCHY_DENIED;
+
+        String existing = plot.getRole(member);
+        boolean alreadyCounted = existing != null
+                && !existing.isBlank()
+                && !existing.equalsIgnoreCase("visitor")
+                && !existing.equalsIgnoreCase("default")
+                && !existing.equalsIgnoreCase("none");
+        if (!alreadyCounted && plot.isAtMemberCapacity()) return Outcome.CAPACITY_FULL;
+
+        plugin.store().addPlayerRole(plot, member, role);
+        return Outcome.OK;
+    }
+
+    /** Removes a member's role; store call self-persists. */
+    public Outcome removeRole(Player actor, Plot plot, UUID member) {
+        if (plot == null || member == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot) || !plot.canModifyMember(actor, member, plugin)) {
+            return Outcome.NO_PERMISSION;
+        }
+        plugin.store().removePlayerRole(plot, member);
+        return Outcome.OK;
+    }
+
+    /** Undoes the last role change; audits as the GUI did. */
+    public Outcome undoRoleChange(Player actor, Plot plot) {
+        if (plot == null || !canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (!plot.undoLastRoleChange()) return Outcome.NO_CHANGE;
+        persist(plot);
+        audit(actor, plot, "Undid last role change");
+        return Outcome.OK;
+    }
+
+    /** Locks/unlocks a member; audits "lock {name}" / "unlock {name}". */
+    public Outcome setMemberLocked(Player actor, Plot plot, UUID member, String memberName, boolean locked) {
+        if (plot == null || member == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        boolean changed = locked ? plot.lockMember(member) : plot.unlockMember(member);
+        if (!changed) return Outcome.NO_CHANGE;
+        persist(plot);
+        audit(actor, plot, (locked ? "lock " : "unlock ") + (memberName == null ? "Unknown" : memberName));
+        return Outcome.OK;
+    }
+
+    /** Sets a per-role flag override (INHERIT/ALLOW/DENY); store call self-persists. */
+    public Outcome setRoleFlag(Player actor, Plot plot, UUID member, String role, String flagKey, TriState state) {
+        if (plot == null || member == null || role == null || flagKey == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot) || !plot.canModifyMember(actor, member, plugin)) {
+            return Outcome.NO_PERMISSION;
+        }
+        try {
+            plugin.store().setRoleFlagState(plot, role, flagKey, state);
+        } catch (NoSuchMethodError ignored) {}
+        return Outcome.OK;
+    }
+
+    /**
+     * Sets a member nickname. Returns {@code NO_PERMISSION} on guard failure,
+     * {@code NO_CHANGE} when the name was rejected (caller shows the invalid
+     * message), or {@code OK}; the applied value is readable via
+     * {@code plot.getRoleNickname(member)}.
+     */
+    public Outcome setRoleNickname(Player actor, Plot plot, UUID member, String nickname) {
+        if (plot == null || member == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot) || !plot.canModifyMember(actor, member, plugin)) {
+            return Outcome.NO_PERMISSION;
+        }
+        plot.setRoleNickname(member, nickname);
+        if (plot.getRoleNickname(member) == null) return Outcome.NO_CHANGE;
+        plugin.store().savePlot(plot);
+        return Outcome.OK;
+    }
+
+    /** Clears a member nickname; saves the plot (no dirty flag, as before). */
+    public Outcome clearRoleNickname(Player actor, Plot plot, UUID member) {
+        if (plot == null || member == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot) || !plot.canModifyMember(actor, member, plugin)) {
+            return Outcome.NO_PERMISSION;
+        }
+        plot.clearRoleNickname(member);
+        plugin.store().savePlot(plot);
+        return Outcome.OK;
+    }
+
+    // ------------------------------------------------------------------
+
+    private boolean canManage(Player actor, Plot plot) {
+        return actor != null && plot.canManage(actor, plugin);
+    }
+
+    private Map<String, Boolean> rawFlags(Plot plot) {
+        Map<String, Boolean> flags = plot.getFlags();
+        return flags == null ? Map.of() : flags;
+    }
+
+    private void persist(Plot plot) {
+        plugin.store().savePlot(plot);
+        plugin.store().setDirty(true);
+    }
+
+    private void audit(Player actor, Plot plot, String detail) {
+        if (plugin.audit() != null) {
+            plugin.audit().record(com.aegisguard.audit.AuditCategory.ROLE_CHANGE,
+                    actor, plot.getPlotName(), detail);
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package com.aegisguard.groups;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
@@ -18,11 +19,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 public class GroupManager {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File file;
     private final Map<UUID, PlotGroup> groupsById = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> playerToGroup = new ConcurrentHashMap<>();
@@ -33,6 +34,7 @@ public class GroupManager {
 
     public GroupManager(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Groups");
         this.file = new File(plugin.getDataFolder(), "groups.yml");
     }
 
@@ -105,7 +107,7 @@ public class GroupManager {
 
                     groupsById.put(groupId, group);
                 } catch (Exception ex) {
-                    plugin.getLogger().warning("Failed to load group " + key + ": " + ex.getMessage());
+                    log.warn("log_groups_load_failed", "Failed to load group {KEY}: {ERROR}", ex, "KEY", key);
                 }
             }
 
@@ -130,9 +132,7 @@ public class GroupManager {
             return true;
         } catch (IOException error) {
             storageReady = false;
-            plugin.getLogger().log(Level.SEVERE,
-                    "Could not prepare groups.yml; existing in-memory group state was retained and will not be replaced by an empty load.",
-                    error);
+            log.severe("log_groups_prepare_failed", "Could not prepare groups.yml; existing in-memory group state was retained and will not be replaced by an empty load: {ERROR}", error);
             return false;
         }
     }
@@ -142,8 +142,7 @@ public class GroupManager {
             if (!storageReady) {
                 if (!storageWriteWarningLogged) {
                     storageWriteWarningLogged = true;
-                    plugin.getLogger().severe("Refusing to save groups.yml because group storage did not "
-                            + "initialize successfully. Repair the data directory or file permissions first.");
+                    log.severe("log_groups_save_refused", "Refusing to save groups.yml because group storage did not initialize successfully. Repair the data directory or file permissions first.");
                 }
                 return;
             }
@@ -187,8 +186,7 @@ public class GroupManager {
                 data.save(file);
                 dirty = false;
             } catch (IOException ex) {
-                plugin.getLogger().log(Level.SEVERE,
-                        "Failed to save groups.yml. Group changes remain dirty and will be retried.", ex);
+                log.severe("log_groups_save_failed", "Failed to save groups.yml. Group changes remain dirty and will be retried: {ERROR}", ex);
             }
         }
     }

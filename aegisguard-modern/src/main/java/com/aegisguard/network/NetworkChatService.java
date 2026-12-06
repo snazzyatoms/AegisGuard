@@ -1,5 +1,6 @@
 package com.aegisguard.network;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.network.NetworkModels.NetworkEvent;
 import org.bukkit.Bukkit;
@@ -13,7 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.logging.Level;
 
 /**
  * Cross-server chat relay for plot / alliance / group / staff channels.
@@ -63,6 +63,7 @@ public final class NetworkChatService {
     private static final int MAX_DELIVERED_IDS = 1024;
 
     private final AegisGuard plugin;
+    private final Log log;
     private final AtomicLong cursor = new AtomicLong(-1L);
     private final Set<String> delivered = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
     private Object pollTask;
@@ -70,6 +71,7 @@ public final class NetworkChatService {
 
     public NetworkChatService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "NetworkChat");
     }
 
     private NetworkService net() {
@@ -195,8 +197,7 @@ public final class NetworkChatService {
                 long now = System.currentTimeMillis();
                 if (now - lastLagWarnAt >= 60_000L) {
                     lastLagWarnAt = now;
-                    plugin.getLogger().warning("[NetworkChat] Poll read the 500-event limit — this backend is " +
-                            "lagging the shared bus and could lose events to the prune horizon.");
+                    log.warn("log_netchat_lag", "Poll read the 500-event limit — this backend is lagging the shared bus and could lose events to the prune horizon.");
                 }
             }
             long max = from;
@@ -232,15 +233,13 @@ public final class NetworkChatService {
                 long now = System.currentTimeMillis();
                 if (now - lastVersionWarnAt >= 300_000L) {
                     lastVersionWarnAt = now;
-                    plugin.getLogger().warning("[NetworkChat] Skipped " + skippedVersions
-                            + " bus events with a protocol version newer than v"
-                            + NetworkStore.PROTOCOL_VERSION + " — update this backend.");
+                    log.warn("log_netchat_version_skip", "Skipped {COUNT} bus events with a protocol version newer than v{VERSION} — update this backend.", "COUNT", String.valueOf(skippedVersions), "VERSION", String.valueOf(NetworkStore.PROTOCOL_VERSION));
                     skippedVersions = 0;
                 }
             }
             maybePrune();
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.FINE, "[NetworkChat] poll failed: " + t.getMessage());
+            log.fine("log_netchat_poll_failed", "poll failed: {ERROR}", t);
         }
     }
 

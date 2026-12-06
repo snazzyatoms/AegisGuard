@@ -1,5 +1,6 @@
 package com.aegisguard.expansions;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.economy.CurrencyType;
@@ -30,12 +31,14 @@ import java.util.UUID;
 public class ExpansionInstantApprovalsGUI {
 
     private final AegisGuard plugin;
+    private final Log log;
     private static final int ENTRIES_PER_PAGE = 45;
 
     private final NamespacedKey keyAction;
 
     public ExpansionInstantApprovalsGUI(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Expansions");
         this.keyAction = new NamespacedKey(plugin, "aegis_action");
     }
 
@@ -81,7 +84,7 @@ public class ExpansionInstantApprovalsGUI {
             try {
                 entries.addAll(manager.getRecentInstantApprovals());
             } catch (Throwable t) {
-                plugin.getLogger().warning("[ExpansionInstantApprovalsGUI] getRecentInstantApprovals failed: " + t.getMessage());
+                log.warn("log_expadmin_approvals_failed", "getRecentInstantApprovals failed: {ERROR}", t);
             }
 
             int maxPages = (int) Math.ceil((double) entries.size() / ENTRIES_PER_PAGE);

@@ -1,5 +1,6 @@
 package com.aegisguard.network;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockData;
 import com.aegisguard.notify.PlayerNotificationSettings;
@@ -12,7 +13,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * Shared per-player data across the network: claim-block balances and
@@ -25,6 +25,7 @@ import java.util.logging.Level;
 public final class NetworkPlayerDataService {
 
     private final AegisGuard plugin;
+    private final Log log;
     /** In-memory blob cache for the players currently hosted on this backend. */
     private final Map<UUID, Map<String, String>> cache = new ConcurrentHashMap<>();
     private final Map<UUID, Long> pendingPush = new ConcurrentHashMap<>();
@@ -42,6 +43,7 @@ public final class NetworkPlayerDataService {
 
     public NetworkPlayerDataService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "NetworkData");
     }
 
     private NetworkService net() {
@@ -93,7 +95,7 @@ public final class NetworkPlayerDataService {
                 }
             }
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.FINE, "[NetworkData] shutdown flush failed: " + t.getMessage());
+            log.fine("log_netdata_flush_failed", "shutdown flush failed: {ERROR}", t);
         }
     }
 
@@ -141,14 +143,12 @@ public final class NetworkPlayerDataService {
                 // of the player's live row with near-empty defaults. Retry with
                 // backoff while the player stays read-only for shared data.
                 if (player.isOnline() && attempt < 6) {
-                    plugin.getLogger().warning("[NetworkData] shared-data pull failed for " + id
-                            + " (attempt " + attempt + ") — retrying: " + e.getMessage());
+                    log.warn("log_netdata_pull_retry", "shared-data pull failed for {PLAYER} (attempt {ATTEMPT}) — retrying: {ERROR}", e, "PLAYER", String.valueOf(id), "ATTEMPT", String.valueOf(attempt));
                     plugin.scheduler().runGlobalLater(
                             () -> { if (player.isOnline()) pullOnJoin(player, attempt + 1); },
                             20L * 5L * attempt);
                 } else {
-                    plugin.getLogger().warning("[NetworkData] shared-data pull failed for " + id
-                            + " — giving up; this backend stays read-only for that player's shared data.");
+                    log.warn("log_netdata_pull_gave_up", "shared-data pull failed for {PLAYER} — giving up; this backend stays read-only for that player's shared data.", "PLAYER", String.valueOf(id));
                 }
                 return;
             }
@@ -179,7 +179,7 @@ public final class NetworkPlayerDataService {
                     }, null, 40L);
                 }
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.FINE, "[NetworkData] pull failed for " + id + ": " + t.getMessage());
+                log.fine("log_netdata_pull_failed", "pull failed for {PLAYER}: {ERROR}", t, "PLAYER", String.valueOf(id));
             }
         });
     }
@@ -207,7 +207,7 @@ public final class NetworkPlayerDataService {
                 }
             }
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.FINE, "[NetworkData] claim apply failed: " + t.getMessage());
+            log.fine("log_netdata_claim_apply_failed", "claim apply failed: {ERROR}", t);
         }
 
         try {
@@ -244,7 +244,7 @@ public final class NetworkPlayerDataService {
                 if (touched) plugin.notifications().updateSettings(settings);
             }
         } catch (Throwable t) {
-            plugin.getLogger().log(Level.FINE, "[NetworkData] notify apply failed: " + t.getMessage());
+            log.fine("log_netdata_notify_apply_failed", "notify apply failed: {ERROR}", t);
         }
     }
 
@@ -339,7 +339,7 @@ public final class NetworkPlayerDataService {
             try {
                 if (saveConditional(id, blob)) lastPushedBlob.put(id, blob);
             } catch (Throwable t) {
-                plugin.getLogger().log(Level.FINE, "[NetworkData] push failed for " + id + ": " + t.getMessage());
+                log.fine("log_netdata_push_failed", "push failed for {PLAYER}: {ERROR}", t, "PLAYER", String.valueOf(id));
             }
         }
     }

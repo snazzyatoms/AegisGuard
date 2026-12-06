@@ -1,5 +1,6 @@
 package com.aegisguard.network;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.beacon.BeaconCharges;
 import com.aegisguard.data.SQLDataStore;
@@ -37,6 +38,7 @@ public final class NetworkService implements PluginMessageListener {
     public static final String BUNGEE_CHANNEL = "BungeeCord";
 
     private final AegisGuard plugin;
+    private final Log log;
     private final NetworkStore store;
 
     private volatile boolean networked;
@@ -55,6 +57,7 @@ public final class NetworkService implements PluginMessageListener {
 
     public NetworkService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Network");
         this.store = new NetworkStore(plugin);
     }
 
@@ -68,21 +71,19 @@ public final class NetworkService implements PluginMessageListener {
         String backend = resolveBackend();
         boolean sharedSql = "mysql".equals(backend) || "mariadb".equals(backend);
         if (!sharedSql) {
-            plugin.getLogger().warning("[Network] network.enabled requires storage backend 'mysql' or 'mariadb' " +
-                    "with the SAME database on every server (found '" + backend + "'). Network features disabled.");
+            log.warn("log_network_backend_required", "network.enabled requires storage backend 'mysql' or 'mariadb' with the SAME database on every server (found '{BACKEND}'). Network features disabled.", "BACKEND", backend);
             networked = false;
             return;
         }
         if (!(plugin.store() instanceof SQLDataStore)) {
-            plugin.getLogger().warning("[Network] network.enabled but the live data store is not SQLDataStore. Network features disabled.");
+            log.warn("log_network_store_not_sql", "network.enabled but the live data store is not SQLDataStore. Network features disabled.");
             networked = false;
             return;
         }
 
         String configured = plugin.getConfig().getString("network.server_name", "");
         if (configured == null || configured.isBlank()) {
-            plugin.getLogger().warning("[Network] network.enabled is true but network.server_name is empty. " +
-                    "Set it to this backend's name in the proxy config. Network features disabled.");
+            log.warn("log_network_name_empty", "network.enabled is true but network.server_name is empty. Set it to this backend's name in the proxy config. Network features disabled.");
             networked = false;
             return;
         }
@@ -95,13 +96,13 @@ public final class NetworkService implements PluginMessageListener {
             messenger.registerOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
             messenger.registerIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
         } catch (Throwable t) {
-            plugin.getLogger().warning("[Network] Failed to register plugin channels: " + t.getMessage());
+            log.warn("log_network_channels_failed", "Failed to register plugin channels: {ERROR}", t);
             networked = false;
             return;
         }
 
         networked = true;
-        plugin.getLogger().info("[Network] Online as '" + serverName + "' (" + displayName + ").");
+        log.info("log_network_online", "Online as '{NAME}' ({DISPLAY}).", "NAME", serverName, "DISPLAY", displayName);
 
         // Immediate + recurring heartbeat (SQL — always off the main thread).
         plugin.scheduler().runAsync(this::heartbeatNow);
@@ -216,10 +217,7 @@ public final class NetworkService implements PluginMessageListener {
                     try { plugin.scheduler().cancel(heartbeatTask); } catch (Throwable ignored) { }
                     heartbeatTask = null;
                 }
-                plugin.getLogger().severe("[Network] DUPLICATE SERVER NAME '" + serverName + "' — another live " +
-                        "backend already owns this identity (a different instance_id is heartbeating it). " +
-                        "This backend yielded and disabled networking. Give each server a unique " +
-                        "network.server_name matching the proxy config.");
+                log.severe("log_network_duplicate_name", "DUPLICATE SERVER NAME '{NAME}' — another live backend already owns this identity (a different instance_id is heartbeating it). This backend yielded and disabled networking. Give each server a unique network.server_name matching the proxy config.", "NAME", serverName);
                 return;
             }
             Long dbNow = store.dbNowMillis();
@@ -246,7 +244,7 @@ public final class NetworkService implements PluginMessageListener {
             publishArenaCatalog();
             verifyServerName();
         } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.FINE, "[Network] heartbeat failed: " + t.getMessage());
+            log.fine("log_network_heartbeat_failed", "heartbeat failed: {ERROR}", t);
         }
     }
 
@@ -265,8 +263,7 @@ public final class NetworkService implements PluginMessageListener {
             }
             store.publishArenas(serverName, arenas.networkCatalog());
         } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.FINE,
-                    "[Network] arena publish failed: " + t.getMessage());
+            log.fine("log_network_arena_publish_failed", "arena publish failed: {ERROR}", t);
         }
     }
 
@@ -279,7 +276,7 @@ public final class NetworkService implements PluginMessageListener {
                 warnOnVersionDrift(fresh);
             }
         } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.FINE, "[Network] server refresh failed: " + t.getMessage());
+            log.fine("log_network_server_refresh_failed", "server refresh failed: {ERROR}", t);
         }
     }
 
@@ -304,8 +301,7 @@ public final class NetworkService implements PluginMessageListener {
         long now = System.currentTimeMillis();
         if (now - lastVersionDriftWarnAt < 600_000L) return;
         lastVersionDriftWarnAt = now;
-        plugin.getLogger().warning("[Network] Version drift: " + own + " here vs " + drift
-                + " — unknown-protocol events are skipped until versions match.");
+        log.warn("log_network_version_drift", "Version drift: {OWN} here vs {DRIFT} — unknown-protocol events are skipped until versions match.", "OWN", own, "DRIFT", String.valueOf(drift));
     }
 
     // ------------------------------------------------------------------
@@ -322,8 +318,7 @@ public final class NetworkService implements PluginMessageListener {
             player.sendPluginMessage(plugin, BUNGEE_CHANNEL, out.toByteArray());
             return true;
         } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.FINE,
-                    "[Network] Connect send failed for " + player.getName() + ": " + t.getMessage());
+            log.fine("log_network_connect_failed", "Connect send failed for {PLAYER}: {ERROR}", t, "PLAYER", player.getName());
             return false;
         }
     }
@@ -344,13 +339,11 @@ public final class NetworkService implements PluginMessageListener {
                     out.writeUTF("GetServers");
                     carrier.sendPluginMessage(plugin, BUNGEE_CHANNEL, out.toByteArray());
                 } catch (Throwable t) {
-                    plugin.getLogger().log(java.util.logging.Level.FINE,
-                            "[Network] GetServers query failed: " + t.getMessage());
+                    log.fine("log_network_getservers_failed", "GetServers query failed: {ERROR}", t);
                 }
             });
         } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.FINE,
-                    "[Network] GetServers query failed: " + t.getMessage());
+            log.fine("log_network_getservers_failed", "GetServers query failed: {ERROR}", t);
         }
     }
 
@@ -389,9 +382,7 @@ public final class NetworkService implements PluginMessageListener {
                     // Connect — a case-only match is a misconfiguration, and
                     // hops would fail against the configured spelling. Adopt
                     // the proxy's exact spelling so Connect still works.
-                    plugin.getLogger().warning("[Network] network.server_name '" + serverName +
-                            "' differs only in case from the proxy's '" + caseOnlyMatch +
-                            "'. Proxies are case-sensitive — fix the config; using the proxy spelling until then.");
+                    log.warn("log_network_name_case", "network.server_name '{NAME}' differs only in case from the proxy's '{PROXY}'. Proxies are case-sensitive — fix the config; using the proxy spelling until then.", "NAME", serverName, "PROXY", caseOnlyMatch);
                     String wrongCase = serverName;
                     serverName = caseOnlyMatch;
                     // Remove the row heartbeats already wrote under the wrong-case
@@ -399,13 +390,11 @@ public final class NetworkService implements PluginMessageListener {
                     final String stale = wrongCase;
                     plugin.scheduler().runAsync(() -> store.deregisterServer(stale, instanceId));
                 } else if (!known) {
-                    plugin.getLogger().warning("[Network] Proxy does not list a server named '" + serverName +
-                            "'. Known servers: " + names + ". Fix network.server_name to match the proxy config.");
+                    log.warn("log_network_name_unknown", "Proxy does not list a server named '{NAME}'. Known servers: {SERVERS}. Fix network.server_name to match the proxy config.", "NAME", serverName, "SERVERS", String.valueOf(names));
                 }
             }
         } catch (Throwable t) {
-            plugin.getLogger().log(java.util.logging.Level.FINE,
-                    "[Network] Bad BungeeCord reply: " + t.getMessage());
+            log.fine("log_network_bad_reply", "Bad BungeeCord reply: {ERROR}", t);
         }
     }
 

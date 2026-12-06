@@ -1,5 +1,6 @@
 package com.aegisguard.network;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.SQLDataStore;
 import com.aegisguard.network.NetworkModels.NetworkArrival;
@@ -16,7 +17,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.logging.Level;
 
 /**
  * SQL access for the aegis_network_* tables. Every method borrows a pooled
@@ -36,9 +36,11 @@ public final class NetworkStore {
     public static final int MAX_EVENT_PAYLOAD_CHARS = 8192;
 
     private final AegisGuard plugin;
+    private final Log log;
 
     public NetworkStore(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "NetworkStore");
     }
 
     private Connection conn() throws SQLException {
@@ -458,9 +460,7 @@ public final class NetworkStore {
         // Publish-time size cap (#80.6): an oversized payload would never be
         // delivered anyway (receivers cap reads), so fail loudly here.
         if (payload == null || payload.length() > MAX_EVENT_PAYLOAD_CHARS) {
-            plugin.getLogger().warning("[NetworkStore] Dropped " + kind + " event: payload "
-                    + (payload == null ? "null" : payload.length() + " chars")
-                    + " exceeds " + MAX_EVENT_PAYLOAD_CHARS);
+            log.warn("log_netstore_event_dropped", "Dropped {KIND} event: payload {SIZE} exceeds {MAX}", "KIND", kind, "SIZE", payload == null ? "null" : payload.length() + " chars", "MAX", String.valueOf(MAX_EVENT_PAYLOAD_CHARS));
             return;
         }
         String sql = "INSERT INTO aegis_network_events (origin_server, kind, payload, created_at) " +
@@ -1100,10 +1100,9 @@ public final class NetworkStore {
         Long last = lastWarnAt.get(phase);
         if (last == null || now - last >= WARN_INTERVAL_MS) {
             lastWarnAt.put(phase, now);
-            plugin.getLogger().log(Level.WARNING,
-                    "[NetworkStore] " + phase + " failed (consecutive failures: " + failures + "): " + e.getMessage(), e);
+            log.warn("log_netstore_phase_failed", "{PHASE} failed (consecutive failures: {FAILURES}): {ERROR}", e, "PHASE", phase, "FAILURES", String.valueOf(failures));
         } else {
-            plugin.getLogger().log(Level.FINE, "[NetworkStore] " + phase + " failed: " + e.getMessage(), e);
+            log.fine("log_netstore_phase_failed_fine", "{PHASE} failed: {ERROR}", e, "PHASE", phase);
         }
     }
 

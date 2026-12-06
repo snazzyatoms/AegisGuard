@@ -1,5 +1,6 @@
 package com.aegisguard.audit;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import org.bukkit.entity.Player;
@@ -13,7 +14,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.logging.Level;
 
 /**
  * AuditService (Milestone 1 - Staff Audit Ledger)
@@ -34,6 +34,7 @@ import java.util.logging.Level;
 public class AuditService {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File file;
     private final AuditLedger ledger = new AuditLedger();
     private FileConfiguration data;
@@ -42,6 +43,7 @@ public class AuditService {
 
     public AuditService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Audit");
         this.file = new File(plugin.getDataFolder(), "audit-log.yml");
     }
 
@@ -81,9 +83,10 @@ public class AuditService {
         pruneIfNeeded();
 
         if (logToConsole()) {
-            plugin.getLogger().info("[Audit] " + category + " by " + entry.getActorName()
-                    + (entry.getTarget().isBlank() ? "" : " on " + entry.getTarget())
-                    + ": " + entry.getSummary());
+            log.info("log_audit_entry", "{CATEGORY} by {ACTOR}{TARGET}: {SUMMARY}",
+                    "CATEGORY", String.valueOf(category), "ACTOR", entry.getActorName(),
+                    "TARGET", entry.getTarget().isBlank() ? "" : " on " + entry.getTarget(),
+                    "SUMMARY", entry.getSummary());
         }
 
         if (plugin.getDiscord() != null) {
@@ -136,7 +139,7 @@ public class AuditService {
                 file.createNewFile();
             }
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to create audit-log.yml", e);
+            log.severe("log_audit_create_failed", "Failed to create audit-log.yml", e);
         }
 
         data = YamlConfiguration.loadConfiguration(file);
@@ -161,7 +164,7 @@ public class AuditService {
 
                     loaded.add(new AuditEntry(id, timestamp, category, actorId, actorName, target, summary));
                 } catch (Exception ex) {
-                    plugin.getLogger().log(Level.WARNING, "Skipping invalid audit entry: " + key, ex);
+                    log.warn("log_audit_entry_skip", "Skipping invalid audit entry: {KEY}", ex, "KEY", key);
                 }
             }
         }
@@ -191,7 +194,7 @@ public class AuditService {
             data.save(file);
             dirty = false;
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to save audit-log.yml", e);
+            log.severe("log_audit_save_failed", "Failed to save audit-log.yml", e);
         }
     }
 }

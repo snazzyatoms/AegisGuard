@@ -99,7 +99,7 @@ class PlotDeletionServiceTest {
             assertFalse(result.removed());
             assertSame(boom, result.error());
         }
-        verify(console, times(1)).warning(eq("log_plot_delete_failed"), anyString(),
+        verify(console, times(1)).plain(eq("log_plot_delete_failed"), anyString(),
                 any(String[].class));
     }
 

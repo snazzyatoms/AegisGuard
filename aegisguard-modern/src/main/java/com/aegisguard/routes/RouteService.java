@@ -1,5 +1,6 @@
 package com.aegisguard.routes;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.economy.Payouts;
@@ -22,7 +23,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * Milestone 6 - staff-authored routes with ordered checkpoints, player browse/progress, and
@@ -31,6 +31,7 @@ import java.util.logging.Level;
 public class RouteService {
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File routesFile;
     private final File progressFile;
     private final Map<UUID, Route> routes = new ConcurrentHashMap<>();
@@ -44,6 +45,7 @@ public class RouteService {
 
     public RouteService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Routes");
         this.routesFile = new File(plugin.getDataFolder(), "routes.yml");
         this.progressFile = new File(plugin.getDataFolder(), "routes-progress.yml");
     }
@@ -182,10 +184,10 @@ public class RouteService {
                 if (moneyHandled) any = true;
             } catch (Throwable error) {
                 moneyHandled = false;
-                plugin.getLogger().log(Level.SEVERE,
-                        "Failed to grant the money reward for route " + route.getId()
-                                + " to player " + player.getUniqueId() + ".",
-                        error);
+                log.severe("log_route_money_reward_failed",
+                        "Failed to grant the money reward for route {ROUTE} to player {PLAYER}.",
+                        error, "ROUTE", String.valueOf(route.getId()),
+                        "PLAYER", String.valueOf(player.getUniqueId()));
             }
         }
         if (route.getRewardClaimBlocks() > 0 && plugin.getClaimBlockManager() != null) {
@@ -193,10 +195,10 @@ public class RouteService {
                 plugin.getClaimBlockManager().addEarned(player.getUniqueId(), (long) route.getRewardClaimBlocks());
                 any = true;
             } catch (Throwable error) {
-                plugin.getLogger().log(Level.SEVERE,
-                        "Failed to grant the claim-block reward for route " + route.getId()
-                                + " to player " + player.getUniqueId() + ".",
-                        error);
+                log.severe("log_route_block_reward_failed",
+                        "Failed to grant the claim-block reward for route {ROUTE} to player {PLAYER}.",
+                        error, "ROUTE", String.valueOf(route.getId()),
+                        "PLAYER", String.valueOf(player.getUniqueId()));
             }
         }
 
@@ -300,7 +302,7 @@ public class RouteService {
                             r.getInt("reward_claim_blocks", 0)
                     ));
                 } catch (Exception ex) {
-                    plugin.getLogger().warning("Failed to load route " + key + ": " + ex.getMessage());
+                    log.warn("log_route_load_failed", "Failed to load route {KEY}: {ERROR}", ex, "KEY", key);
                 }
             }
             dirtyRoutes = false;
@@ -311,7 +313,7 @@ public class RouteService {
     private void saveRoutes() {
         synchronized (ioLock) {
             if (!routesStorageReady) {
-                plugin.getLogger().severe("Refusing to save routes.yml because route storage did not initialize successfully.");
+                log.severe("log_route_save_refused", "Refusing to save routes.yml because route storage did not initialize successfully.");
                 return;
             }
             if (!dirtyRoutes && routesFile.exists()) return;
@@ -342,7 +344,7 @@ public class RouteService {
                 out.save(routesFile);
                 dirtyRoutes = false;
             } catch (IOException e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not save routes.yml", e);
+                log.severe("log_route_save_failed", "Could not save routes.yml", e);
             }
         }
     }
@@ -380,7 +382,7 @@ public class RouteService {
                         progress.put(key(playerId, routeId), p);
                     }
                 } catch (Exception ex) {
-                    plugin.getLogger().warning("Failed to load route progress for " + playerKey + ": " + ex.getMessage());
+                    log.warn("log_route_progress_load_failed", "Failed to load route progress for {PLAYER}: {ERROR}", ex, "PLAYER", playerKey);
                 }
             }
             dirtyProgress = false;
@@ -390,7 +392,7 @@ public class RouteService {
     private void saveProgress() {
         synchronized (ioLock) {
             if (!progressStorageReady) {
-                plugin.getLogger().severe("Refusing to save routes-progress.yml because route-progress storage did not initialize successfully.");
+                log.severe("log_route_progress_save_refused", "Refusing to save routes-progress.yml because route-progress storage did not initialize successfully.");
                 return;
             }
             if (!dirtyProgress && progressFile.exists()) return;
@@ -406,7 +408,7 @@ public class RouteService {
                 out.save(progressFile);
                 dirtyProgress = false;
             } catch (IOException e) {
-                plugin.getLogger().log(Level.SEVERE, "Could not save routes-progress.yml", e);
+                log.severe("log_route_progress_save_failed", "Could not save routes-progress.yml", e);
             }
         }
     }
@@ -430,10 +432,9 @@ public class RouteService {
             }
             return true;
         } catch (IOException error) {
-            plugin.getLogger().log(Level.SEVERE,
-                    "Could not create or access " + file.getName()
-                            + ". Existing in-memory route data was retained and saves are disabled for this file.",
-                    error);
+            log.severe("log_route_file_access_failed",
+                    "Could not create or access {FILE}. Existing in-memory route data was retained and saves are disabled for this file.",
+                    error, "FILE", file.getName());
             return false;
         }
     }

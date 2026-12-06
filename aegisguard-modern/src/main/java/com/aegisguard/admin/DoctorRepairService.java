@@ -1,5 +1,6 @@
 package com.aegisguard.admin;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -113,6 +114,7 @@ public final class DoctorRepairService {
         Set<UUID> affected = new HashSet<>();
         Set<UUID> snapshotted = new HashSet<>();
         int refundedContracts = 0;
+        Log log = Log.of(plugin, "Doctor");
 
         Map<UUID, Plot> plots = new HashMap<>();
         for (Plot plot : safePlots(plugin)) if (plot != null) plots.putIfAbsent(plot.getPlotId(), plot);
@@ -131,22 +133,25 @@ public final class DoctorRepairService {
                         plot.setForSale(false, 0.0D);
                         if (plugin.auctions() != null
                                 && !plugin.auctions().clearAuction(plot, "Auction ended by Doctor repair")) {
-                            plugin.getLogger().warning("[Doctor] Skipped auction clear for plot "
-                                    + plot.getPlotId() + " — auction lock busy; will retry next scan.");
+                            log.warn("log_doctor_auction_clear_skip",
+                                    "Skipped auction clear for plot {PLOT} — auction lock busy; will retry next scan.",
+                                    "PLOT", String.valueOf(plot.getPlotId()));
                         }
                     } else if (plot.isForSale()) {
                         plot.setForRent(false, 0.0D);
                         plugin.territoryLife().clearOffer(plot.getPlotId());
                         if (plugin.auctions() != null
                                 && !plugin.auctions().clearAuction(plot, "Auction ended by Doctor repair")) {
-                            plugin.getLogger().warning("[Doctor] Skipped auction clear for plot "
-                                    + plot.getPlotId() + " — auction lock busy; will retry next scan.");
+                            log.warn("log_doctor_auction_clear_skip",
+                                    "Skipped auction clear for plot {PLOT} — auction lock busy; will retry next scan.",
+                                    "PLOT", String.valueOf(plot.getPlotId()));
                         }
                     } else if (plot.isForRent()) {
                         if (plugin.auctions() != null
                                 && !plugin.auctions().clearAuction(plot, "Auction ended by Doctor repair")) {
-                            plugin.getLogger().warning("[Doctor] Skipped auction clear for plot "
-                                    + plot.getPlotId() + " — auction lock busy; will retry next scan.");
+                            log.warn("log_doctor_auction_clear_skip",
+                                    "Skipped auction clear for plot {PLOT} — auction lock busy; will retry next scan.",
+                                    "PLOT", String.valueOf(plot.getPlotId()));
                         }
                     }
                     affected.add(plot.getPlotId());

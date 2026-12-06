@@ -59,7 +59,8 @@ class SeamlessUpgradeContractTest {
         assertTrue(migration.contains("Existing plots were left unchanged"));
         assertTrue(migration.contains("Doctor is not required"));
         assertTrue(migration.contains("getDescription().getVersion()"));
-        assertTrue(migration.contains("Upgraded to \" + version"));
+        assertTrue(migration.contains("Upgraded to {VERSION}")
+                || migration.contains("Upgraded to \" + version"));
         assertFalse(migration.contains("Upgraded to 1.4.0"));
         assertFalse(migration.contains("Upgraded to 1.3.0"));
         assertTrue(migration.contains("lastReport()"));

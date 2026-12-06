@@ -468,7 +468,15 @@ class ArchitectureRulesTest {
             "com.aegisguard.horizons.",
             "com.aegisguard.notify.",
             "com.aegisguard.scheduler.",
-            "com.aegisguard.visualization."
+            "com.aegisguard.visualization.",
+            "com.aegisguard.admin.",
+            "com.aegisguard.alliance.",
+            "com.aegisguard.audit.",
+            "com.aegisguard.claimblocks.",
+            "com.aegisguard.config.",
+            "com.aegisguard.territory.",
+            "com.aegisguard.routes.",
+            "com.aegisguard.language."
     );
 
     @Test

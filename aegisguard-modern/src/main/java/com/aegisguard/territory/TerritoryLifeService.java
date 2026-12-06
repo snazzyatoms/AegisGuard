@@ -1,5 +1,6 @@
 package com.aegisguard.territory;
 
+import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.economy.CurrencyType;
@@ -116,6 +117,7 @@ public final class TerritoryLifeService implements Listener {
     }
 
     private final AegisGuard plugin;
+    private final Log log;
     private final File file;
     private final Object ioLock = new Object();
     private final Map<UUID, RentalOffer> offers = new ConcurrentHashMap<>();
@@ -130,6 +132,7 @@ public final class TerritoryLifeService implements Listener {
 
     public TerritoryLifeService(AegisGuard plugin) {
         this.plugin = plugin;
+        this.log = Log.of(plugin, "Restore");
         this.file = new File(plugin.getDataFolder(), "territory-life.yml");
         load();
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -344,8 +347,10 @@ public final class TerritoryLifeService implements Listener {
             double indexedHeld = indexed == null ? 0.0D : indexed.heldDeposit();
             double held = Math.max(zone.getHeldDeposit(), indexedHeld);
             if (held > 0.0D && renter == null) {
-                plugin.getLogger().warning("[Restore] Zone " + zone.getName() + " on plot " + plot.getPlotId()
-                        + " holds " + held + " with no renter; leaving the deposit in place.");
+                log.warn("log_restore_zone_deposit_held",
+                        "Zone {ZONE} on plot {PLOT} holds {HELD} with no renter; leaving the deposit in place.",
+                        "ZONE", zone.getName(), "PLOT", String.valueOf(plot.getPlotId()),
+                        "HELD", String.valueOf(held));
                 continue;
             }
             zone.takeHeldDeposit();
@@ -397,8 +402,9 @@ public final class TerritoryLifeService implements Listener {
                 // index with zero would destroy it.
                 if (held > 0.0D && zone.getStoredRenter() == null) {
                     if (key != null) kept.add(key);
-                    plugin.getLogger().warning("[Restore] Zone deposit index " + key
-                            + " still holds " + held + " with no renter; leaving it in place.");
+                    log.warn("log_restore_zone_index_held",
+                            "Zone deposit index {KEY} still holds {HELD} with no renter; leaving it in place.",
+                            "KEY", key, "HELD", String.valueOf(held));
                     continue;
                 }
                 zone.clearHeldDeposit();

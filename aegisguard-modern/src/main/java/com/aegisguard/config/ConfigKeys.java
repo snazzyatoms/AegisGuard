@@ -31,4 +31,8 @@ public final class ConfigKeys {
     /** Absolute maximum expansion radius. config.yml ships 200. */
     public static final String EXPANSION_MAX_RADIUS_GLOBAL = "expansions.max_radius_global";
     public static final int EXPANSION_MAX_RADIUS_GLOBAL_DEFAULT = 200;
+
+    /** ClaimBlocks price to merge two claims. config.yml ships 500. */
+    public static final String CLAIMS_MERGING_COST = "claims.merging.cost";
+    public static final double CLAIMS_MERGING_COST_DEFAULT = 500.0D;
 }

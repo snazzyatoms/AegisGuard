@@ -26,7 +26,8 @@ class ConfigFallbackAuditTest {
             ConfigKeys.FIRST_CLAIM_MAX_AREA,
             ConfigKeys.STARTING_BLOCKS,
             ConfigKeys.MOB_BARRIER_ENABLED,
-            ConfigKeys.EXPANSION_MAX_RADIUS_GLOBAL);
+            ConfigKeys.EXPANSION_MAX_RADIUS_GLOBAL,
+            ConfigKeys.CLAIMS_MERGING_COST);
 
     @Test
     void noRawReadsOfMigratedKeysOutsideConfigPackage() throws IOException {

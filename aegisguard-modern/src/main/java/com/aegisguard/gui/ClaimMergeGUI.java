@@ -385,8 +385,7 @@ public class ClaimMergeGUI {
     }
 
     private long mergeCost() {
-        return Math.max(0L, plugin.getConfig().getLong("claims.merging.cost",
-                (long) plugin.getConfig().getDouble("claims.merging.cost", 0.0D)));
+        return Math.max(0L, (long) plugin.cfg().getMergeCost());
     }
 
     private Plot find(UUID id) {

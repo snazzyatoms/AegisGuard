@@ -58,6 +58,13 @@ class ConfigDefaultsTest {
     }
 
     @Test
+    void mergeCostMatchesShippedValue() throws Exception {
+        assertEquals(500.0D, configOver(shipped()).getMergeCost());
+        assertEquals(500.0D, configOver(new YamlConfiguration()).getMergeCost());
+        assertEquals(500.0D, ConfigKeys.CLAIMS_MERGING_COST_DEFAULT);
+    }
+
+    @Test
     void legacyStarterAliasStillMigrates() throws Exception {
         YamlConfiguration legacy = new YamlConfiguration();
         legacy.set(ConfigKeys.STARTER_AMOUNT_LEGACY, 777L);

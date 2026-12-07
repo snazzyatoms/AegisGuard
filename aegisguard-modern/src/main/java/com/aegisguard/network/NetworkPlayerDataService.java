@@ -4,6 +4,7 @@ import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockData;
 import com.aegisguard.notify.PlayerNotificationSettings;
+import com.aegisguard.util.Safe;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ public final class NetworkPlayerDataService {
 
     public void stop() {
         if (flushTask != null) {
-            try { plugin.scheduler().cancel(flushTask); } catch (Exception ignored) { }
+            Safe.run(() -> plugin.scheduler().cancel(flushTask), "NetworkPlayerDataService.stop");
             flushTask = null;
         }
         shutdownFlush();
@@ -210,13 +211,13 @@ public final class NetworkPlayerDataService {
             log.fine("log_netdata_claim_apply_failed", "claim apply failed: {ERROR}", t);
         }
 
-        try {
+        Safe.run(() -> {
             String style = fields.get("pref.style");
             if (style != null && !style.isBlank() && plugin.codex() != null) {
                 String applied = style;
                 plugin.runMain(player, () -> plugin.codex().setPlayerStyle(player, applied));
             }
-        } catch (Exception ignored) { }
+        }, "NetworkPlayerDataService.applyStyle");
 
         try {
             if (plugin.notifications() != null) {
@@ -275,11 +276,11 @@ public final class NetworkPlayerDataService {
     }
 
     private void collect(UUID playerId, Map<String, String> fields) {
-        try {
+        Safe.run(() -> {
             NetworkService n = net();
             if (n != null) fields.putIfAbsent("last_server", n.serverName());
-        } catch (Exception ignored) { }
-        try {
+        }, "NetworkPlayerDataService.collectServerName");
+        Safe.run(() -> {
             if (plugin.getClaimBlockManager() != null) {
                 // getCached, not getOrCreate — fabricating an empty ledger here
                 // would write zeros over a live shared row.
@@ -296,9 +297,9 @@ public final class NetworkPlayerDataService {
                     fields.put("claim.lots", lots == null ? "" : String.join(",", lots));
                 }
             }
-        } catch (Exception ignored) { }
+        }, "NetworkPlayerDataService.collectClaim");
 
-        try {
+        Safe.run(() -> {
             if (plugin.notifications() != null) {
                 PlayerNotificationSettings s = plugin.notifications().getSettings(playerId);
                 fields.put("notify.mode", String.valueOf(s.getMode()));
@@ -306,9 +307,9 @@ public final class NetworkPlayerDataService {
                 fields.put("notify.admin_updates", String.valueOf(s.isAdminUpdatesEnabled()));
                 fields.put("notify.arrival", String.valueOf(s.getPreferredArrival()));
             }
-        } catch (Exception ignored) { }
+        }, "NetworkPlayerDataService.collectNotify");
 
-        try {
+        Safe.run(() -> {
             if (plugin.codex() != null) {
                 Player online = plugin.getServer().getPlayer(playerId);
                 if (online != null) {
@@ -316,7 +317,7 @@ public final class NetworkPlayerDataService {
                     if (style != null && !style.isBlank()) fields.put("pref.style", style);
                 }
             }
-        } catch (Exception ignored) { }
+        }, "NetworkPlayerDataService.collectStyle");
     }
 
     /** Immediately update one preference key + queue the write. */
@@ -393,9 +394,9 @@ public final class NetworkPlayerDataService {
         collect(playerId, fields);
         String blob = encode(fields);
         plugin.scheduler().runAsync(() -> {
-            try {
+            Safe.run(() -> {
                 if (saveConditional(playerId, blob)) lastPushedBlob.put(playerId, blob);
-            } catch (Exception ignored) { }
+            }, "NetworkPlayerDataService.pushNow");
         });
     }
 

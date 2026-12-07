@@ -3,6 +3,7 @@ package com.aegisguard.groups;
 import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.ConfigurationSection;
@@ -174,13 +175,13 @@ public class GroupManager {
                 }
             }
 
-            try {
+            Safe.run(() -> {
                 if (plugin.networkSocial() != null) {
                     for (PlotGroup group : groupsById.values()) {
                         plugin.networkSocial().pushGroup(group);
                     }
                 }
-            } catch (Exception ignored) { }
+            }, "GroupManager.syncPush");
 
             try {
                 data.save(file);
@@ -358,11 +359,11 @@ public class GroupManager {
                 applyGroupPlotRole(group, member, false);
             }
         }
-        try {
+        Safe.run(() -> {
             if (plugin.networkSocial() != null) {
                 plugin.networkSocial().deleteGroup(group.getId());
             }
-        } catch (Exception ignored) { }
+        }, "GroupManager.deleteGroup");
         dirty = true;
     }
 

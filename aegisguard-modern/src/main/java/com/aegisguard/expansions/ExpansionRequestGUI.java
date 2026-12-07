@@ -6,6 +6,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.horizons.HorizonRank;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -499,12 +500,10 @@ public class ExpansionRequestGUI {
         // Manager sends localized success/failure messages.
         // We just provide correct feedback and navigation.
         plugin.runEntityLater(player, () -> {
-            boolean pending = false;
-            try {
-                pending = plugin.getExpansionRequestManager().hasPendingRequest(player.getUniqueId());
-            } catch (Exception ignored) {
-                // defensive: older builds might not expose hasPendingRequest
-            }
+            // defensive: older builds might not expose hasPendingRequest
+            boolean pending = Safe.get(
+                    () -> plugin.getExpansionRequestManager().hasPendingRequest(player.getUniqueId()),
+                    false, "ExpansionRequestGUI.hasPending");
 
             Plot refreshed = plugin.store().getPlotAt(player.getLocation());
             int afterRadius = getRadius(refreshed);
@@ -948,14 +947,12 @@ public class ExpansionRequestGUI {
 
         // Always block if a pending request exists (even if the server switched modes mid-flight).
         if (plugin.getExpansionRequestManager() != null) {
-            try {
-                if (plugin.getExpansionRequestManager().hasPendingRequest(player.getUniqueId())) {
-                    plugin.msg().send(player, "expansion_exists");
-                    plugin.effects().playError(player);
-                    return false;
-                }
-            } catch (Exception ignored) {
-                // defensive: older builds might not expose hasPendingRequest
+            // defensive: older builds might not expose hasPendingRequest
+            if (Safe.get(() -> plugin.getExpansionRequestManager().hasPendingRequest(player.getUniqueId()),
+                    false, "ExpansionRequestGUI.hasPending")) {
+                plugin.msg().send(player, "expansion_exists");
+                plugin.effects().playError(player);
+                return false;
             }
         }
 
@@ -967,15 +964,11 @@ public class ExpansionRequestGUI {
     // -----------------------------
 
     private ApprovalMode getApprovalMode() {
-        String raw = null;
-        try {
-            raw = plugin.getConfig().getString(
-                    "expansions.approval.mode",
-                    plugin.getConfig().getString("expansions.approval_mode", "QUEUE")
-            );
-        } catch (Exception ignored) {
-            // If config path changes in older forks, stay safe.
-        }
+        // If config path changes in older forks, stay safe.
+        String raw = Safe.get(() -> plugin.getConfig().getString(
+                "expansions.approval.mode",
+                plugin.getConfig().getString("expansions.approval_mode", "QUEUE")),
+                null, "ExpansionRequestGUI.approvalMode");
 
         if (raw == null) return ApprovalMode.QUEUE;
         String s = raw.trim().toUpperCase(Locale.ROOT);
@@ -1035,12 +1028,11 @@ public class ExpansionRequestGUI {
         if (plot.isGroupPlot()) {
             String groupName = null;
             if (plugin.getGroupManager() != null) {
-                try {
+                // Older forks may not expose full group metadata.
+                groupName = Safe.get(() -> {
                     com.aegisguard.groups.PlotGroup group = plugin.getGroupManager().getGroup(plot.getGroupId());
-                    if (group != null) groupName = group.getName();
-                } catch (Exception ignored) {
-                    // Older forks may not expose full group metadata.
-                }
+                    return group != null ? group.getName() : null;
+                }, null, "ExpansionRequestGUI.groupName");
             }
             if (groupName != null && !groupName.isBlank()) {
                 return tr(player, "expansion_plot_type_group_named", "&bGroup Plot &8({GROUP})", vars("GROUP", groupName));

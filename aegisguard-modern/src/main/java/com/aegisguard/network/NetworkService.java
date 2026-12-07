@@ -6,6 +6,7 @@ import com.aegisguard.beacon.BeaconCharges;
 import com.aegisguard.data.SQLDataStore;
 import com.aegisguard.network.NetworkModels.NetworkArrival;
 import com.aegisguard.network.NetworkModels.NetworkServer;
+import com.aegisguard.util.Safe;
 import com.google.common.io.ByteArrayDataInput;
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
@@ -113,20 +114,20 @@ public final class NetworkService implements PluginMessageListener {
     public void stop() {
         networked = false;
         if (heartbeatTask != null) {
-            try { plugin.scheduler().cancel(heartbeatTask); } catch (Exception ignored) { }
+            Safe.run(() -> plugin.scheduler().cancel(heartbeatTask), "NetworkService.stop.heartbeat");
             heartbeatTask = null;
         }
-        try {
+        Safe.run(() -> {
             // Instance-conditional delete — after a duplicate-name conflict this
             // is a no-op, so we never remove the surviving backend's row.
             store.deregisterServer(serverName, instanceId);
             if (!nameConflicted) store.clearOwnArenas(serverName);
-        } catch (Exception ignored) { }
-        try {
+        }, "NetworkService.deregister");
+        Safe.run(() -> {
             var messenger = plugin.getServer().getMessenger();
             messenger.unregisterIncomingPluginChannel(plugin, BUNGEE_CHANNEL, this);
             messenger.unregisterOutgoingPluginChannel(plugin, BUNGEE_CHANNEL);
-        } catch (Exception ignored) { }
+        }, "NetworkService.unregisterChannels");
     }
 
     public NetworkStore store() {
@@ -214,7 +215,7 @@ public final class NetworkService implements PluginMessageListener {
                 nameConflicted = true;
                 networked = false;
                 if (heartbeatTask != null) {
-                    try { plugin.scheduler().cancel(heartbeatTask); } catch (Exception ignored) { }
+                    Safe.run(() -> plugin.scheduler().cancel(heartbeatTask), "NetworkService.heartbeatConflict");
                     heartbeatTask = null;
                 }
                 log.severe("log_network_duplicate_name", "DUPLICATE SERVER NAME '{NAME}' — another live backend already owns this identity (a different instance_id is heartbeating it). This backend yielded and disabled networking. Give each server a unique network.server_name matching the proxy config.", "NAME", serverName);

@@ -91,27 +91,26 @@ public class EffectUtil {
 
     public void playClaimSuccess(Player p) {
         play(p, claimSuccessSound, 1.0f, 1.2f);
-        try {
-            // "Happy" Explosion
+        // "Happy" Explosion
+        Safe.run(() -> {
             spawnParticle(p, "VILLAGER_HAPPY", p.getLocation().add(0, 2, 0), 15, 0.5, 0.5, 0.5, 0);
             spawnParticle(p, "FIREWORKS_SPARK", p.getLocation().add(0, 2, 0), 10, 0.5, 0.5, 0.5, 0.1);
-        } catch (Exception ignored) {}
+        }, "EffectUtil.playClaimSuccess");
     }
 
     public void playUnclaim(Player p) {
         play(p, unclaimSound, 1.0f, 0.8f);
-        try {
-            spawnParticle(p, "SMOKE_LARGE", p.getLocation().add(0, 1, 0), 20, 0.5, 0.5, 0.5, 0.05);
-        } catch (Exception ignored) {}
+        Safe.run(() -> spawnParticle(p, "SMOKE_LARGE", p.getLocation().add(0, 1, 0), 20, 0.5, 0.5, 0.5, 0.05),
+                "EffectUtil.playUnclaim");
     }
 
     public void playTeleport(Player p) {
         // "Enderman" Style Teleport
         playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
-        try {
+        Safe.run(() -> {
             p.spawnParticle(Particle.PORTAL, p.getLocation().add(0, 1, 0), 40, 0.5, 1.0, 0.5, 0.5);
             p.spawnParticle(Particle.DRAGON_BREATH, p.getLocation(), 10, 0.2, 0.1, 0.2, 0.05);
-        } catch (Exception ignored) {}
+        }, "EffectUtil.playTeleport");
     }
 
     // --- PROTECTION & REGION EFFECTS ---
@@ -134,16 +133,15 @@ public class EffectUtil {
         float pitch = (float) plugin.getConfig().getDouble(base + "_pitch",
                 plugin.getConfig().getDouble(def + "_pitch", 1.0));
 
-        try {
+        // Silently fail if config has invalid enum names
+        Safe.run(() -> {
             if (soundName != null) {
                 playSound(p, loc, Sound.valueOf(soundName.toUpperCase()), volume, pitch);
             }
             if (particleName != null) {
                 spawnParticle(p, particleName, loc.add(0.5, 1.2, 0.5), 5, 0.2, 0.2, 0.2, 0.05);
             }
-        } catch (Exception ignored) {
-            // Silently fail if config has invalid enum names
-        }
+        }, "EffectUtil.playCustom");
     }
 
     public void playCustomEffect(Player p, String effectName, Location loc) {
@@ -159,14 +157,14 @@ public class EffectUtil {
         String soundKey = plugin.getConfig().getString(base + ".sound");
         String particleKey = plugin.getConfig().getString(base + ".particle");
 
-        try {
+        Safe.run(() -> {
             if (soundKey != null) {
                 playSound(p, loc, Sound.valueOf(soundKey.toUpperCase()), 1.0f, 1.0f);
             }
             if (particleKey != null) {
                 spawnParticle(p, particleKey, loc.add(0.5, 1, 0.5), 20, 0.5, 0.5, 0.5, 0.1);
             }
-        } catch (Exception ignored) {}
+        }, "EffectUtil.playForKey");
     }
 
     // --- INTERNAL HELPER ---
@@ -187,10 +185,7 @@ public class EffectUtil {
 
     public void playSound(Player player, Location location, Sound sound, float volume, float soundPitch) {
         if (player == null || location == null || sound == null || !plugin.isSoundEnabled(player)) return;
-        try {
-            player.playSound(location, sound, volume, soundPitch);
-        } catch (Exception ignored) {
-        }
+        Safe.run(() -> player.playSound(location, sound, volume, soundPitch), "EffectUtil.playSound");
     }
 
     private void spawnParticle(Player player, String name, Location location, int count,

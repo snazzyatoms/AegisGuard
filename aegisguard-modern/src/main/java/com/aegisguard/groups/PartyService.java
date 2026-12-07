@@ -4,6 +4,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.arena.ArenaParty;
 import com.aegisguard.util.CooldownMap;
 import com.aegisguard.util.Threads;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -321,13 +322,13 @@ public final class PartyService implements Listener {
         if (csv != null) {
             for (String entry : csv.split(",")) {
                 String[] parts = entry.split("~");
-                try {
+                Safe.run(() -> {
                     UUID id = UUID.fromString(parts[0]);
                     String name = parts.length > 1 ? parts[1] : "?";
                     boolean on = parts.length > 2 && "1".equals(parts[2]);
                     memberIds.add(id);
                     remotePresence.put(id, new RemoteMember(name, origin, on, System.currentTimeMillis()));
-                } catch (Exception ignored) { }
+                }, "PartyService.applyRemoteMember");
             }
         }
         if (memberIds.isEmpty()) {
@@ -533,10 +534,10 @@ public final class PartyService implements Listener {
         Threads.assertOwns(member);
         memberNames.put(member.getUniqueId(), member.getName());
         memberHealth.put(member.getUniqueId(), member.getHealth());
-        try {
+        Safe.run(() -> {
             java.net.URL skin = member.getPlayerProfile().getTextures().getSkin();
             if (skin != null) memberSkins.put(member.getUniqueId(), skin.toString());
-        } catch (Exception ignored) { }
+        }, "PartyService.captureSkin");
         if (!isHidden(member.getUniqueId())) {
             lastPositions.put(member.getUniqueId(), member.getLocation().clone());
         }
@@ -589,10 +590,8 @@ public final class PartyService implements Listener {
 
     /** Localized HUD fragment (action bar text goes through the codex like chat). */
     private String hudKey(Player viewer, String key, String fallback) {
-        try {
-            if (plugin.gui() != null) return plugin.gui().tr(viewer, key, fallback);
-        } catch (Exception ignored) { }
-        return fallback;
+        if (plugin.gui() == null) return fallback;
+        return Safe.get(() -> plugin.gui().tr(viewer, key, fallback), fallback, "PartyService.hudKey");
     }
 
     /** 8-sector arrow for the bearing from viewer to target, relative to the viewer's yaw. */
@@ -630,10 +629,8 @@ public final class PartyService implements Listener {
 
     /** A short column of light at the ping — spawned on the ping's own region tick. */
     private void spawnPingBeam(org.bukkit.Location point) {
-        try {
-            point.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, point, 30,
-                    0.25, 4.5, 0.25, 0.005);
-        } catch (Exception ignored) { }
+        Safe.run(() -> point.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, point, 30,
+                0.25, 4.5, 0.25, 0.005), "PartyService.pingBeam");
     }
 
     /** All online member UUIDs of the player's party (for notifications). */
@@ -680,11 +677,11 @@ public final class PartyService implements Listener {
     /** Persists once, then clears all parties (plugin disable / module off). */
     public void shutdown() {
         if (syncTicker != null) {
-            try { plugin.scheduler().cancel(syncTicker); } catch (Exception ignored) { }
+            Safe.run(() -> plugin.scheduler().cancel(syncTicker), "PartyService.shutdown.sync");
             syncTicker = null;
         }
         if (trackerTicker != null) {
-            try { plugin.scheduler().cancel(trackerTicker); } catch (Exception ignored) { }
+            Safe.run(() -> plugin.scheduler().cancel(trackerTicker), "PartyService.shutdown.tracker");
             trackerTicker = null;
         }
         synchronized (this) {

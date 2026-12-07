@@ -1,6 +1,7 @@
 package com.aegisguard.util;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -59,7 +60,8 @@ public final class OfflinePlayers {
         if (online != null) return online;
         try {
             return Bukkit.getOfflinePlayerIfCached(name); // Paper — never does I/O
-        } catch (Exception ignored) {
+        } catch (Exception | LinkageError e) {
+            Safe.note("OfflinePlayers.cached", e);
             // Spigot lacks getOfflinePlayerIfCached — the blocking lookup is our
             // only option off-thread, so report "not cached" here.
             return null;

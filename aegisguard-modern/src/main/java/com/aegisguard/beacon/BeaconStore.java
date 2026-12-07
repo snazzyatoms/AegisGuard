@@ -3,6 +3,7 @@ package com.aegisguard.beacon;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.SQLDataStore;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -12,6 +13,7 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -220,17 +222,13 @@ public final class BeaconStore {
 
     private TeleportBeacon readSection(ConfigurationSection section, String key) {
         if (section == null) return null;
-        UUID id;
-        try {
-            id = UUID.fromString(key);
-        } catch (Exception ignored) {
-            return null;
-        }
+        UUID id = Safe.get(() -> UUID.fromString(key), null, "BeaconStore.readSection.id");
+        if (id == null) return null;
         TeleportBeacon beacon = new TeleportBeacon(id);
-        try {
+        Safe.run(() -> {
             String plot = section.getString("plot");
             if (plot != null && !plot.isBlank()) beacon.setPlotId(UUID.fromString(plot));
-        } catch (Exception ignored) {}
+        }, "BeaconStore.readSection.plot");
         applyCoords(beacon, section.getString("world"),
                 section.getInt("x"), section.getInt("y"), section.getInt("z"),
                 (float) section.getDouble("yaw"), (float) section.getDouble("pitch"));
@@ -238,10 +236,10 @@ public final class BeaconStore {
         beacon.setPadMaterial(mat == null ? Material.LODESTONE : mat);
         beacon.setName(section.getString("name", "Beacon"));
         beacon.setPurpose(TeleportBeacon.Purpose.parse(section.getString("purpose")));
-        try {
+        Safe.run(() -> {
             String linked = section.getString("linked");
             if (linked != null && !linked.isBlank()) beacon.setLinkedBeaconId(UUID.fromString(linked));
-        } catch (Exception ignored) {}
+        }, "BeaconStore.readSection.linked");
         beacon.setLinkedTarget(section.getString("linked_target"));
         beacon.setCustomModelData(section.getInt("custom_model_data", 0));
         beacon.setEnabled(section.getBoolean("enabled", true));
@@ -299,10 +297,10 @@ public final class BeaconStore {
             // claim untagged rows exactly like aegis_plots does.
             try (Statement alter = conn.createStatement()) {
                 ensureServerColumn(alter);
-            } catch (Exception ignored) { /* column already exists */ }
+            } catch (SQLException e) { /* column already exists */ Safe.note("BeaconStore.ensureServerColumn", e); }
             try (Statement alter = conn.createStatement()) {
                 alter.execute("ALTER TABLE aegis_teleport_beacons ADD COLUMN linked_target VARCHAR(64)");
-            } catch (Exception ignored) { /* column already exists */ }
+            } catch (SQLException e) { /* column already exists */ Safe.note("BeaconStore.addLinkedTargetColumn", e); }
             String local = networkServerName();
             if (local != null) {
                 try (PreparedStatement claim = conn.prepareStatement(
@@ -329,7 +327,9 @@ public final class BeaconStore {
                 dirty = true;
                 save();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Safe.note("BeaconStore.loadSqlFallback", e);
+        }
     }
 
     private void saveSqlAll() {
@@ -344,7 +344,7 @@ public final class BeaconStore {
                 }
                 try (Statement alter = conn.createStatement()) {
                     ensureServerColumn(alter);
-                } catch (Exception ignored) { /* column already exists */ }
+                } catch (SQLException e) { /* column already exists */ Safe.note("BeaconStore.ensureServerColumn", e); }
                 // Scoped wipe: on a shared DB only this backend's rows are
                 // rewritten — other servers' pads must survive every save.
                 String local = networkServerName();
@@ -381,10 +381,10 @@ public final class BeaconStore {
                 }
                 conn.commit();
             } catch (Exception inner) {
-                try { conn.rollback(); } catch (Exception ignored) {}
+                try { conn.rollback(); } catch (SQLException e) { Safe.note("BeaconStore.saveSqlAll.rollback", e); }
                 throw inner;
             } finally {
-                try { conn.setAutoCommit(restoreAuto); } catch (Exception ignored) {}
+                try { conn.setAutoCommit(restoreAuto); } catch (SQLException e) { Safe.note("BeaconStore.saveSqlAll.autoCommit", e); }
             }
         } catch (Exception error) {
             log.fine("log_beacon_sql_dualwrite_skip", "Beacon SQL dual-write skipped: {ERROR}", error);

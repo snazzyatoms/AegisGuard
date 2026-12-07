@@ -8,6 +8,7 @@ import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.ClaimPricingCalculator;  // ✅ NEW: Fair Pricing Calculator
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
 import com.aegisguard.economy.Payouts;
+import com.aegisguard.util.Safe;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import java.lang.reflect.Method;
@@ -199,16 +200,15 @@ final class ClaimsCommands extends CommandBase {
     }
 
     void handleQuickClaim(Player p, String[] args) {
-        boolean enabled = true;
-        int defRadius = 5;
-        int maxRadius = 25;
-        try {
-            if (plugin.cfg() != null) {
-                enabled = plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true);
-                defRadius = plugin.cfg().raw().getInt("claims.quick_claim.default_radius", 5);
-                maxRadius = plugin.cfg().raw().getInt("claims.quick_claim.max_radius", 25);
-            }
-        } catch (Exception ignored) {}
+        boolean enabled = plugin.cfg() == null
+                || Safe.get(() -> plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true),
+                        true, "ClaimsCommands.quickClaim.enabled");
+        int defRadius = plugin.cfg() == null ? 5
+                : Safe.get(() -> plugin.cfg().raw().getInt("claims.quick_claim.default_radius", 5),
+                        5, "ClaimsCommands.quickClaim.defaultRadius");
+        int maxRadius = plugin.cfg() == null ? 25
+                : Safe.get(() -> plugin.cfg().raw().getInt("claims.quick_claim.max_radius", 25),
+                        25, "ClaimsCommands.quickClaim.maxRadius");
         if (!enabled) {
             sendKey(p, "quickclaim_disabled", "&cQuick-Claim is disabled on this server.");
             plugin.effects().playError(p);
@@ -318,7 +318,9 @@ final class ClaimsCommands extends CommandBase {
                 Method isEnabled = mgr.getClass().getMethod("isEnabled");
                 Object enabled = isEnabled.invoke(mgr);
                 if (enabled instanceof Boolean b && !b) return false;
-            } catch (Exception ignored) {}
+            } catch (ReflectiveOperationException e) {
+                Safe.note("ClaimsCommands.hookEnabled", e);
+            }
 
             try {
                 Method getPol = mgr.getClass().getMethod("getOverlapPolicy");
@@ -326,7 +328,9 @@ final class ClaimsCommands extends CommandBase {
                 if (pol != null && "AEGIS_WINS".equalsIgnoreCase(pol.toString())) {
                     return false;
                 }
-            } catch (Exception ignored) {}
+            } catch (ReflectiveOperationException e) {
+                Safe.note("ClaimsCommands.overlapPolicy", e);
+            }
 
             Location a = getSelectionCorner(p, true);
             Location b = getSelectionCorner(p, false);
@@ -336,7 +340,8 @@ final class ClaimsCommands extends CommandBase {
                     Method isProt = mgr.getClass().getMethod("isProtectedElsewhere", Location.class);
                     Object result = isProt.invoke(mgr, p.getLocation());
                     return result instanceof Boolean bb && bb;
-                } catch (Exception ignored) {
+                } catch (ReflectiveOperationException e) {
+                    Safe.note("ClaimsCommands.isProtectedElsewhere", e);
                     return false;
                 }
             }
@@ -351,17 +356,20 @@ final class ClaimsCommands extends CommandBase {
                 Method areaMethod = mgr.getClass().getMethod("isAreaProtectedElsewhere", String.class, int.class, int.class, int.class, int.class);
                 Object result = areaMethod.invoke(mgr, world, x1, z1, x2, z2);
                 return result instanceof Boolean bb && bb;
-            } catch (Exception ignored) {
+            } catch (ReflectiveOperationException e) {
+                Safe.note("ClaimsCommands.areaProtectedProbe", e);
                 try {
                     Method isProt = mgr.getClass().getMethod("isProtectedElsewhere", Location.class);
                     Object result = isProt.invoke(mgr, p.getLocation());
                     return result instanceof Boolean bb && bb;
-                } catch (Exception ignored2) {
+                } catch (ReflectiveOperationException e2) {
+                    Safe.note("ClaimsCommands.isProtectedElsewhere", e2);
                     return false;
                 }
             }
 
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Safe.note("ClaimsCommands.isSelectionProtectedElsewhere", e);
             return false;
         }
     }
@@ -379,7 +387,9 @@ final class ClaimsCommands extends CommandBase {
                 Method m = sel.getClass().getMethod(name, Player.class);
                 Object out = m.invoke(sel, p);
                 if (out instanceof Location loc) return loc;
-            } catch (Exception ignored) {}
+            } catch (ReflectiveOperationException e) {
+                Safe.note("ClaimsCommands.selectionProbe", e);
+            }
         }
 
         for (String name : candidates) {
@@ -387,7 +397,9 @@ final class ClaimsCommands extends CommandBase {
                 Method m = sel.getClass().getMethod(name, UUID.class);
                 Object out = m.invoke(sel, p.getUniqueId());
                 if (out instanceof Location loc) return loc;
-            } catch (Exception ignored) {}
+            } catch (ReflectiveOperationException e) {
+                Safe.note("ClaimsCommands.selectionProbeUuid", e);
+            }
         }
 
         return null;

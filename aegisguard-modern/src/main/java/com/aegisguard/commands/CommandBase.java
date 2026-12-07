@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
 import com.aegisguard.groups.PlotGroup;
+import com.aegisguard.util.Safe;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import java.util.*;
@@ -31,7 +32,7 @@ public abstract class CommandBase {
             return applyPlaceholders(fallback, placeholders);
         }
 
-        try {
+        return Safe.get(() -> {
             String value = plugin.codex().tr(sender, key, placeholders);
 
             // IMPORTANT: CodexEngine returns the key if missing.
@@ -40,9 +41,7 @@ public abstract class CommandBase {
             }
 
             return value;
-        } catch (Exception ignored) {
-            return applyPlaceholders(fallback, placeholders);
-        }
+        }, applyPlaceholders(fallback, placeholders), "CommandBase.tr");
     }
 
     protected void sendKey(CommandSender sender, String key, String fallback) {

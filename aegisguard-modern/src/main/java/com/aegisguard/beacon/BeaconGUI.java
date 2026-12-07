@@ -7,6 +7,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.gui.GuiClicks;
 import com.aegisguard.gui.HubOriginHolder;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
@@ -1196,16 +1197,16 @@ public final class BeaconGUI {
     private void glow(ItemStack item) {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return;
-        try {
+        Safe.run(() -> {
             Enchantment ench = Enchantment.getByName("UNBREAKING");
             if (ench == null) ench = Enchantment.getByName("DURABILITY");
             if (ench != null) meta.addEnchant(ench, 1, true);
-        } catch (Exception ignored) {}
+        }, "BeaconGUI.glow");
         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         item.setItemMeta(meta);
     }
 
     private UUID parseUuid(String raw) {
-        try { return UUID.fromString(raw); } catch (Exception ignored) { return null; }
+        return Safe.get(() -> UUID.fromString(raw), null, "BeaconGUI.parseUuid");
     }
 }

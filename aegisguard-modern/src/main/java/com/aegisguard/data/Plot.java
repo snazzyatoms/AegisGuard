@@ -9,6 +9,7 @@ import com.aegisguard.guestpass.GuestPass;
 import com.aegisguard.guestpass.GuestPassMode;
 import com.aegisguard.guestpass.GuestPassPreset;
 import com.aegisguard.profile.PlotNotice;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -365,11 +366,11 @@ public class Plot {
         int centerX = (x1 + x2) / 2;
         int centerZ = (z1 + z2) / 2;
         int fallbackY = 64;
-        try {
+        Integer spawnY = Safe.get(() -> {
             Location worldSpawn = w.getSpawnLocation();
-            if (worldSpawn != null) fallbackY = worldSpawn.getBlockY();
-        } catch (Exception ignored) {
-        }
+            return worldSpawn == null ? null : worldSpawn.getBlockY();
+        }, null, "Plot.getCenter");
+        if (spawnY != null) fallbackY = spawnY;
         int y = TeleportUtil.highestBlockYOr(w, centerX, centerZ, fallbackY) + 1;
         return new Location(w, centerX + 0.5, y, centerZ + 0.5);
     }
@@ -618,13 +619,13 @@ public class Plot {
                     rejected++;
                     continue;
                 }
-                try {
+                boolean ok = Safe.get(() -> {
                     UUID id = UUID.fromString(parts[0]);
                     String label = new String(Base64.getDecoder().decode(parts[1]), StandardCharsets.UTF_8);
                     parsed.put(id, label);
-                } catch (Exception ignored) {
-                    rejected++;
-                }
+                    return true;
+                }, false, "Plot.deserializeGuestLabels");
+                if (!ok) rejected++;
             }
         }
         if (!serialized.isBlank() && parsed.isEmpty() && rejected > 0) {
@@ -1138,11 +1139,10 @@ public class Plot {
                     List.of("aegis.serverzone.manage", "aegis.staff.co_owner"))) {
                 return true;
             }
-            try {
-                if (aegis.getConfig().getBoolean("admin.trust_operators", true) && player.isOp()) {
-                    return true;
-                }
-            } catch (Exception ignored) {}
+            if (Safe.get(() -> aegis.getConfig().getBoolean("admin.trust_operators", true) && player.isOp(),
+                    false, "Plot.canManage.trustOps")) {
+                return true;
+            }
             return false;
         }
 
@@ -1163,12 +1163,11 @@ public class Plot {
         if (player == null || aegis == null) return false;
 
         List<String> permissions = fallback;
-        try {
-            List<String> configured = aegis.getConfig().getStringList(path);
-            if (configured != null && !configured.isEmpty()) {
-                permissions = configured;
-            }
-        } catch (Exception ignored) {}
+        List<String> configured = Safe.get(() -> aegis.getConfig().getStringList(path), null,
+                "Plot.hasAnyPermission.config");
+        if (configured != null && !configured.isEmpty()) {
+            permissions = configured;
+        }
 
         if (permissions == null || permissions.isEmpty()) return false;
         for (String permission : permissions) {
@@ -1338,7 +1337,8 @@ public class Plot {
             float yaw = parts.length > 4 ? Float.parseFloat(parts[4]) : 0F;
             float pitch = parts.length > 5 ? Float.parseFloat(parts[5]) : 0F;
             this.spawnLocation = new Location(w, x, y, z, yaw, pitch);
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            Safe.note("Plot.setSpawnLocation.parse", e);
             this.spawnLocation = null;
         }
     }
@@ -1634,7 +1634,9 @@ public class Plot {
                 // Never count server-down / crash gaps as active playtime.
                 pass.pauseAfterLoad();
                 guestPasses.put(playerId, pass);
-            } catch (Exception ignored) {}
+            } catch (RuntimeException e) {
+                Safe.note("Plot.loadGuestPasses", e);
+            }
         }
     }
 
@@ -1911,7 +1913,8 @@ public class Plot {
                 allianceAccess.setVehicles(loaded.isVehicles());
                 allianceAccess.setFriendlyPvp(loaded.isFriendlyPvp());
             }
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            Safe.note("Plot.deserializeAllianceAccess", e);
             clearAllianceAccess();
         }
     }
@@ -1997,7 +2000,9 @@ public class Plot {
                 long createdAt = Long.parseLong(parts[3]);
                 String text = new String(Base64.getDecoder().decode(parts[4]), StandardCharsets.UTF_8);
                 noticeboard.add(new PlotNotice(id, authorId, authorName, createdAt, text));
-            } catch (Exception ignored) {}
+            } catch (RuntimeException e) {
+                Safe.note("Plot.deserializeNoticeboard", e);
+            }
         }
     }
 

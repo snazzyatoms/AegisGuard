@@ -8,6 +8,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.notify.PlayerNotificationSettings;
 import com.aegisguard.travel.SafeTravelResult;
 import com.aegisguard.travel.SafeTravelService;
+import com.aegisguard.util.Safe;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -49,11 +50,9 @@ public final class BeaconService {
     public BeaconCharges charges() { return charges; }
 
     public boolean isEnabled() {
-        try {
-            return plugin.modules().on(Modules.Id.TELEPORT_BEACONS);
-        } catch (Exception ignored) {
-            return plugin.getConfig().getBoolean("teleport_beacons.enabled", true);
-        }
+        return Safe.get(() -> plugin.modules().on(Modules.Id.TELEPORT_BEACONS),
+                plugin.getConfig().getBoolean("teleport_beacons.enabled", true),
+                "BeaconService.isEnabled");
     }
 
     public void load() { store.load(); }
@@ -136,12 +135,14 @@ public final class BeaconService {
         if (meta != null) {
             String name = "&bAegis Beacon Pad";
             List<String> lore = List.of("&7Place this on your claim,", "&7then sneak-right-click to bind.");
-            try {
-                if (plugin.gui() != null) {
-                    name = plugin.gui().tr(player, "beacon_item_name", name);
-                    lore = plugin.gui().trList(player, "beacon_item_lore", lore);
-                }
-            } catch (Exception ignored) {}
+            if (plugin.gui() != null) {
+                String defName = name;
+                List<String> defLore = lore;
+                name = Safe.get(() -> plugin.gui().tr(player, "beacon_item_name", defName), defName,
+                        "BeaconService.padName");
+                lore = Safe.get(() -> plugin.gui().trList(player, "beacon_item_lore", defLore), defLore,
+                        "BeaconService.padLore");
+            }
             meta.setDisplayName(org.bukkit.ChatColor.translateAlternateColorCodes('&', name));
             List<String> colored = new ArrayList<>();
             for (String line : lore) colored.add(org.bukkit.ChatColor.translateAlternateColorCodes('&', line));
@@ -323,12 +324,11 @@ public final class BeaconService {
 
     /** Localized actionbar text for the unbound-pad hint (null-safe for Codex absence). */
     public String getBindHint(Player player) {
-        try {
-            if (plugin.gui() != null) {
-                return plugin.gui().tr(player, "beacon_bind_hint",
-                        "&eSneak-right-click to bind this pad as a beacon.");
-            }
-        } catch (Exception ignored) {}
+        if (plugin.gui() != null) {
+            return Safe.get(() -> plugin.gui().tr(player, "beacon_bind_hint",
+                    "&eSneak-right-click to bind this pad as a beacon."),
+                    "&eSneak-right-click to bind this pad as a beacon.", "BeaconService.bindHint");
+        }
         return "&eSneak-right-click to bind this pad as a beacon.";
     }
 
@@ -995,10 +995,10 @@ public final class BeaconService {
             center.getWorld().spawnParticle(Particle.END_ROD, center.clone().add(0, 0.2, 0),
                     6, 0.2, 0.35, 0.2, 0.01);
         };
-        try {
+        Safe.run(() -> {
             if (plugin.scheduler() != null) plugin.scheduler().runAt(center, fx);
             else fx.run();
-        } catch (Exception ignored) {}
+        }, "BeaconService.sparkle");
     }
 
     /**
@@ -1028,7 +1028,7 @@ public final class BeaconService {
     }
 
     private void flash(Player player, Location dest) {
-        try {
+        Safe.run(() -> {
             Location here = player.getLocation();
             Runnable originFx = () -> {
                 if (here.getWorld() != null) {
@@ -1047,7 +1047,7 @@ public final class BeaconService {
                 originFx.run();
                 destFx.run();
             }
-        } catch (Exception ignored) {}
+        }, "BeaconService.travelFx");
     }
 
     public void send(Player player, String key, String fallback) {
@@ -1056,31 +1056,24 @@ public final class BeaconService {
 
     public void send(Player player, String key, String fallback, Map<String, String> vars) {
         if (player == null) return;
-        String msg = null;
-        try {
-            if (plugin.msg() != null) {
-                msg = plugin.msg().get(player, key, vars);
-            }
-        } catch (Exception ignored) {}
+        String msg = Safe.get(() -> plugin.msg() != null ? plugin.msg().get(player, key, vars) : null,
+                null, "BeaconService.send.lookup");
         if (msg == null || msg.isBlank() || msg.equalsIgnoreCase(key) || msg.contains("[Missing")) {
             msg = fallback;
             for (var e : vars.entrySet()) msg = msg.replace("{" + e.getKey() + "}", e.getValue());
             msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
             String prefix = "&8[&bAegisGuard&8]&r ";
-            try {
-                if (plugin.msg() != null) {
-                    String px = plugin.msg().get(player, "prefix");
-                    if (px != null && !px.isBlank() && !px.equalsIgnoreCase("prefix")) prefix = px;
-                }
-            } catch (Exception ignored) {}
+            String px = Safe.get(() -> plugin.msg() != null ? plugin.msg().get(player, "prefix") : null,
+                    null, "BeaconService.send.prefix");
+            if (px != null && !px.isBlank() && !px.equalsIgnoreCase("prefix")) prefix = px;
             player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', prefix) + msg);
             return;
         }
-        try {
+        boolean sent = Safe.get(() -> {
             plugin.msg().send(player, key, vars);
-        } catch (Exception ignored) {
-            player.sendMessage(msg);
-        }
+            return true;
+        }, false, "BeaconService.send.deliver");
+        if (!sent) player.sendMessage(msg);
     }
 
     public void cyclePurpose(TeleportBeacon beacon) {

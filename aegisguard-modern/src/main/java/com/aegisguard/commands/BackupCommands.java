@@ -6,6 +6,7 @@ import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.snapshots.ClaimSnapshot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -58,9 +59,7 @@ final class BackupCommands extends CommandBase {
 
     private boolean enabled() {
         boolean on = plugin.getConfig().getBoolean("self_backup.enabled", true);
-        try {
-            on = on && plugin.modules().on(Modules.Id.SELF_BACKUP);
-        } catch (Exception ignored) { }
+        on = on && Safe.get(() -> plugin.modules().on(Modules.Id.SELF_BACKUP), true, "BackupCommands.enabled");
         return on;
     }
 
@@ -106,7 +105,7 @@ final class BackupCommands extends CommandBase {
     /** Tab-complete for /ag backup: subcommands, then this plot's restore-point ids. */
     List<String> complete(CommandSender sender, String[] args) {
         if (args == null || args.length < 2) return List.of();
-        try {
+        return Safe.get(() -> {
             if (args.length == 2) {
                 List<String> options = new ArrayList<>(BACKUP_SUBCOMMANDS);
                 options.add("cancel");
@@ -116,10 +115,8 @@ final class BackupCommands extends CommandBase {
             if (args.length == 3 && isRestoreVerb(args[1]) && sender instanceof Player player) {
                 return partial(args[2], restorePointNames(player));
             }
-        } catch (Exception ignored) {
             return List.of();
-        }
-        return List.of();
+        }, List.of(), "BackupCommands.complete");
     }
 
     // ------------------------------------------------------------ create
@@ -168,7 +165,8 @@ final class BackupCommands extends CommandBase {
             future.whenComplete((snapshot, error) ->
                     settleCreate(p, playerId, plotId, plot, label, cost, bill, snapshot, error));
             handedOff = true;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Safe.note("BackupCommands.createBackup", e);
             sendKey(p, "backup_failed", "&cThe backup could not be saved.");
         } finally {
             if (!handedOff) releaseCreate(playerId, plotId);

@@ -50,6 +50,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.Arrays;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.Threads;
+import com.aegisguard.util.Safe;
 
 /**
  * Optional WorldEdit/FAWE schematic copy of a plot AABB, stored beside claim-data snapshots.
@@ -465,6 +466,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                             }
                         });
                         } catch (Exception error) {
+                            Safe.note("PlotBuildBackup.restoreResult", error);
                             result.complete(new TrackedRestoreResult(RestoreQueueResult.FAILED,
                                     completed, failed, Set.of()));
                         }
@@ -472,6 +474,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                     if (!async.accepted()) result.complete(new TrackedRestoreResult(
                             RestoreQueueResult.SCHEDULER_REJECTED, completed, failed, Set.of()));
                 } catch (Exception error) {
+                    Safe.note("PlotBuildBackup.restoreResult", error);
                     result.complete(new TrackedRestoreResult(RestoreQueueResult.FAILED,
                             completed, failed, Set.of()));
                 }
@@ -771,7 +774,8 @@ public final class PlotBuildBackup implements BuildBackupService {
                 org.bukkit.block.data.BlockData after;
                 try {
                     after = BukkitAdapter.adapt(block);
-                } catch (Exception | LinkageError ignored) {
+                } catch (Exception | LinkageError e) {
+                    Safe.note("PlotBuildBackup.adaptBlock", e);
                     after = live.getBlockData();
                 }
                 plugin.blockChanges().logChange(live.getLocation(), before, after);
@@ -1099,6 +1103,7 @@ public final class PlotBuildBackup implements BuildBackupService {
                         : metadata.withLastRestoreOperation(operationId));
                 result.complete(true);
             } catch (Exception error) {
+                Safe.note("PlotBuildBackup.metaOp", error);
                 result.complete(false);
             }
         });

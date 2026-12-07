@@ -8,6 +8,7 @@ import com.aegisguard.guestpass.GuestPass;
 import com.aegisguard.guestpass.GuestPassPreset;
 import com.aegisguard.util.EffectUtil;
 import com.aegisguard.util.Text;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -38,12 +39,9 @@ public final class GatheringService {
     public GatheringStore store() { return store; }
 
     public boolean isEnabled() {
-        try {
-            return plugin.modules().on(Modules.Id.GATHERINGS)
-                    && plugin.getConfig().getBoolean("gatherings.enabled", true);
-        } catch (Exception ignored) {
-            return plugin.getConfig().getBoolean("gatherings.enabled", true);
-        }
+        return Safe.get(() -> plugin.modules().on(Modules.Id.GATHERINGS)
+                        && plugin.getConfig().getBoolean("gatherings.enabled", true),
+                plugin.getConfig().getBoolean("gatherings.enabled", true), "GatheringService.isEnabled");
     }
 
     /** Whether {@code playerId} holds a host-level role on {@code plot}. */
@@ -246,16 +244,12 @@ public final class GatheringService {
                     10, 40, 10);
         }
         String broadcast = "&6" + gathering.plotName() + " &7is holding an Open House.";
-        try {
-            if (plugin.msg() != null) {
-                String key = plugin.msg().get(host, "gathering_broadcast");
-                if (key != null && !key.isBlank() && !key.equalsIgnoreCase("gathering_broadcast")) {
-                    broadcast = key.replace("{PLOT}", gathering.plotName())
-                            .replace("{HOST}", gathering.hostName())
-                            .replace("{MINUTES}", String.valueOf(minutes));
-                }
-            }
-        } catch (Exception ignored) {
+        String tmpl = Safe.get(() -> plugin.msg() != null ? plugin.msg().get(host, "gathering_broadcast") : null,
+                null, "GatheringService.broadcastMsg");
+        if (tmpl != null && !tmpl.isBlank() && !tmpl.equalsIgnoreCase("gathering_broadcast")) {
+            broadcast = tmpl.replace("{PLOT}", gathering.plotName())
+                    .replace("{HOST}", gathering.hostName())
+                    .replace("{MINUTES}", String.valueOf(minutes));
         }
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (host != null && online.getUniqueId().equals(host.getUniqueId())) continue;

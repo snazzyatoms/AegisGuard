@@ -1452,6 +1452,7 @@ public class ProtectionManager implements Listener {
             try {
                 TeleportUtil.safeTeleport(plugin, entity, target).whenComplete((ok, err) -> finished.run());
             } catch (Exception error) {
+                Safe.note("ProtectionManager.rewind", error);
                 finished.run();
             }
         };

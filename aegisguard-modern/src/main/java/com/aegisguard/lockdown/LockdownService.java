@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
 import com.aegisguard.snapshots.ClaimSnapshot.SnapshotType;
+import com.aegisguard.util.Safe;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
@@ -63,10 +64,9 @@ public class LockdownService {
 
         if (plugin.getSnapshotManager() != null
                 && plugin.getConfig().getBoolean("snapshots.auto_snapshot.before_lockdown", true)) {
-            try {
-                plugin.getSnapshotManager().createSnapshot(plot, SnapshotType.PRE_LOCKDOWN,
-                        "Before Emergency Lockdown by " + actorName, actorId);
-            } catch (Exception ignored) {}
+            Safe.run(() -> plugin.getSnapshotManager().createSnapshot(plot, SnapshotType.PRE_LOCKDOWN,
+                    "Before Emergency Lockdown by " + actorName, actorId),
+                    "LockdownService.preSnapshot");
         }
 
         plot.setLockdown(true, actorId, actorName, expiresAt, resolvedMode);
@@ -84,7 +84,7 @@ public class LockdownService {
                     "Activated Emergency Lockdown (" + resolvedMode
                             + (durationMinutes > 0 ? ", " + durationMinutes + "m" : ", manual") + ").");
         }
-        try {
+        Safe.run(() -> {
             if (plugin.getNotificationManager() != null) {
                 java.util.LinkedHashSet<java.util.UUID> targets = new java.util.LinkedHashSet<>();
                 if (plot.getOwner() != null) targets.add(plot.getOwner());
@@ -97,7 +97,7 @@ public class LockdownService {
                             Vars.of("PLOT", plotLabel(plot)));
                 }
             }
-        } catch (Exception ignored) {}
+        }, "LockdownService.notifyLockdown");
         return null;
     }
 

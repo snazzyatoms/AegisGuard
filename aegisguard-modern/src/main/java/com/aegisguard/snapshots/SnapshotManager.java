@@ -80,6 +80,7 @@ public class SnapshotManager {
             Class.forName("com.sk89q.worldedit.WorldEdit", false, plugin.getClass().getClassLoader());
             worldEditPresent = true;
         } catch (Exception | LinkageError unavailable) {
+            Safe.note("SnapshotManager.worldEditProbe", unavailable);
             worldEditPresent = false;
         }
         if ("native".equals(engine)) {

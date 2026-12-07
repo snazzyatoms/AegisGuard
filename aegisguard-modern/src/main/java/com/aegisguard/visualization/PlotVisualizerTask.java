@@ -2,6 +2,7 @@ package com.aegisguard.visualization;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -61,7 +62,8 @@ public class PlotVisualizerTask implements Runnable {
         }
         try {
             return new ProtocolLibBorderRenderer(plugin);
-        } catch (NoClassDefFoundError | Exception ignored) {
+        } catch (NoClassDefFoundError | Exception e) {
+            Safe.note("PlotVisualizerTask.packetRenderer", e);
             return new NoOpBorderRenderer();
         }
     }

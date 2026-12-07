@@ -1,6 +1,7 @@
 package com.aegisguard.hooks;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Safe;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
@@ -63,7 +64,8 @@ public final class CoreProtectHook implements BlockChangeLogger {
                     "log_coreprotect_log_failed",
                     "CoreProtect log call failed: {ERROR}",
                     "ERROR", detail == null ? "" : detail));
-        } catch (Exception | LinkageError ignored) {
+        } catch (Exception | LinkageError e) {
+            Safe.note("CoreProtectHook.bind", e);
             return BlockChangeLogger.inactive();
         }
     }
@@ -85,7 +87,8 @@ public final class CoreProtectHook implements BlockChangeLogger {
             Method placement = findLogMethod(api.getClass(), "logPlacement");
             if (removal == null || placement == null) return BlockChangeLogger.inactive();
             return new CoreProtectHook(api, removal, placement, sanitizeUser(configuredUser), warn);
-        } catch (Exception | LinkageError ignored) {
+        } catch (Exception | LinkageError e) {
+            Safe.note("CoreProtectHook.create", e);
             return BlockChangeLogger.inactive();
         }
     }
@@ -123,7 +126,8 @@ public final class CoreProtectHook implements BlockChangeLogger {
             return result instanceof Boolean enabled && enabled;
         } catch (NoSuchMethodException ignored) {
             return true;
-        } catch (Exception | LinkageError ignored) {
+        } catch (Exception | LinkageError e) {
+            Safe.note("CoreProtectHook.apiEnabled", e);
             return false;
         }
     }
@@ -136,7 +140,8 @@ public final class CoreProtectHook implements BlockChangeLogger {
             return true;
         } catch (NoSuchMethodException ignored) {
             return true;
-        } catch (Exception | LinkageError ignored) {
+        } catch (Exception | LinkageError e) {
+            Safe.note("CoreProtectHook.apiVersion", e);
             return false;
         }
     }

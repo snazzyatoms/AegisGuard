@@ -2,6 +2,7 @@ package com.aegisguard.listeners;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.selection.SelectionService;
+import com.aegisguard.util.Safe;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -55,9 +56,7 @@ public class StarterKitListener implements Listener {
         if (!isStarterNote(dropped.getItemStack())) return;
 
         dropped.remove();
-        try {
-            plugin.effects().playToggle(event.getPlayer());
-        } catch (Exception ignored) {}
+        Safe.run(() -> plugin.effects().playToggle(event.getPlayer()), "StarterKitListener.dropFx");
     }
 
     private void giveStarterItems(Player player) {
@@ -175,19 +174,11 @@ public class StarterKitListener implements Listener {
     }
 
     private String tr(Player player, String key, String fallback) {
-        try {
-            return plugin.gui().tr(player, key, fallback);
-        } catch (Exception ignored) {
-            return fallback;
-        }
+        return Safe.get(() -> plugin.gui().tr(player, key, fallback), fallback, "StarterKitListener.tr");
     }
 
     private List<String> trList(Player player, String key, List<String> fallback) {
-        try {
-            return plugin.gui().trList(player, key, fallback);
-        } catch (Exception ignored) {
-            return fallback;
-        }
+        return Safe.get(() -> plugin.gui().trList(player, key, fallback), fallback, "StarterKitListener.trList");
     }
 
     private List<String> colorize(List<String> lines) {

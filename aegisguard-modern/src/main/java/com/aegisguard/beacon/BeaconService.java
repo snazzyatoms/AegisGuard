@@ -371,6 +371,7 @@ public final class BeaconService {
             if (type.isAir()) return false;
             return isPadMaterial(type) || type == dest.getPadMaterial();
         } catch (Exception foliaRegion) {
+            Safe.note("BeaconService.destinationReady", foliaRegion);
             // Distant regions on Folia cannot be read here; Safe Travel still
             // resolves a standable spot at teleport time.
             return true;

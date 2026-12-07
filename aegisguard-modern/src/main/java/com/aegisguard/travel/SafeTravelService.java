@@ -3,6 +3,7 @@ package com.aegisguard.travel;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.TeleportUtil;
+import com.aegisguard.util.Safe;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -333,7 +334,7 @@ public final class SafeTravelService implements Listener {
                                 ? result.remainingSeconds()
                                 : settings.getConfirmationSeconds()))
         );
-        try {
+        Safe.run(() -> {
             if (plugin.msg() != null) {
                 plugin.msg().send(player, result.messageKey(), vars);
             } else {
@@ -343,19 +344,19 @@ public final class SafeTravelService implements Listener {
                 }
                 player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
             }
-        } catch (Exception ignored) {}
-        try {
+        }, "SafeTravelService.failMsg");
+        Safe.run(() -> {
             if (plugin.effects() != null) plugin.effects().playError(player);
-        } catch (Exception ignored) {}
+        }, "SafeTravelService.failFx");
 
         // Respect travel-failure notification preference when present.
-        try {
+        Safe.run(() -> {
             if (plugin.getNotificationManager() != null
                     && !plugin.getNotificationManager().getSettings(player).isTravelNotificationsEnabled()) {
                 // Message already sent above for clear failure feedback on the travel action itself.
                 // Preference is honored for non-action spam paths elsewhere.
             }
-        } catch (Exception ignored) {}
+        }, "SafeTravelService.notifyPref");
         return result;
     }
 

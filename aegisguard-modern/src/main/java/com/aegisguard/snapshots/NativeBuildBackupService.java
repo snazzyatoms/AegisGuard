@@ -11,6 +11,7 @@ import com.aegisguard.snapshots.PlotBuildBackup.IntegrityStatus;
 import com.aegisguard.snapshots.PlotBuildBackup.RestoreQueueResult;
 import com.aegisguard.snapshots.PlotBuildBackup.StorageReport;
 import com.aegisguard.snapshots.PlotBuildBackup.TrackedRestoreResult;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -628,6 +629,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                                 }
                             });
                         } catch (Exception error) {
+                            Safe.note("NativeBuildBackupService.restoreResult", error);
                             result.complete(new TrackedRestoreResult(RestoreQueueResult.FAILED,
                                     completed, failed, Set.of()));
                         }
@@ -635,6 +637,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                     if (!async.accepted()) result.complete(new TrackedRestoreResult(
                             RestoreQueueResult.SCHEDULER_REJECTED, completed, failed, Set.of()));
                 } catch (Exception error) {
+                    Safe.note("NativeBuildBackupService.restoreResult", error);
                     result.complete(new TrackedRestoreResult(RestoreQueueResult.FAILED,
                             completed, failed, Set.of()));
                 }
@@ -1094,6 +1097,7 @@ public final class NativeBuildBackupService implements BuildBackupService {
                         : metadata.withLastRestoreOperation(operationId));
                 result.complete(true);
             } catch (Exception error) {
+                Safe.note("NativeBuildBackupService.metaOp", error);
                 result.complete(false);
             }
         });

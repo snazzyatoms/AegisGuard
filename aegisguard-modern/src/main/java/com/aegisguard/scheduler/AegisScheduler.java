@@ -2,6 +2,7 @@ package com.aegisguard.scheduler;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -217,16 +218,19 @@ public final class AegisScheduler {
         if (!accepting.compareAndSet(true, false)) return;
         try {
             Bukkit.getScheduler().cancelTasks(plugin);
-        } catch (Exception | LinkageError ignored) {
+        } catch (Exception | LinkageError e) {
+            Safe.note("AegisScheduler.shutdownBukkit", e);
         }
         if (folia) {
             try {
                 Bukkit.getGlobalRegionScheduler().cancelTasks(plugin);
-            } catch (Exception | LinkageError ignored) {
+            } catch (Exception | LinkageError e) {
+                Safe.note("AegisScheduler.shutdownGlobal", e);
             }
             try {
                 Bukkit.getAsyncScheduler().cancelTasks(plugin);
-            } catch (Exception | LinkageError ignored) {
+            } catch (Exception | LinkageError e) {
+                Safe.note("AegisScheduler.shutdownAsync", e);
             }
         }
     }

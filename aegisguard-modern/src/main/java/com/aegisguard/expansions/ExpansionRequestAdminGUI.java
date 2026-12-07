@@ -172,6 +172,7 @@ public class ExpansionRequestAdminGUI {
                 try {
                     req = manager.getRequest(requesterId);
                 } catch (Exception t) {
+                    Safe.note("ExpansionRequestAdminGUI.getRequest", t);
                     req = null;
                 }
                 // Re-validate: only true pending queue items are actionable.

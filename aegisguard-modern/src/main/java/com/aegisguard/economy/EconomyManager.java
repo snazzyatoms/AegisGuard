@@ -3,6 +3,7 @@ package com.aegisguard.economy;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockManager;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
@@ -395,7 +396,9 @@ public class EconomyManager {
                 Method m = v.getClass().getMethod(methodName, Player.class);
                 Object out = m.invoke(v, p);
                 return asDouble(out);
-            } catch (Exception | LinkageError ignored) { }
+            } catch (Exception | LinkageError e) {
+                Safe.note("EconomyManager.balance", e);
+            }
         }
         return -1;
     }
@@ -403,7 +406,7 @@ public class EconomyManager {
     private double asDouble(Object o) {
         if (o == null) return -1;
         if (o instanceof Number n) return n.doubleValue();
-        try { return Double.parseDouble(String.valueOf(o)); } catch (Exception | LinkageError ignored) { }
+        try { return Double.parseDouble(String.valueOf(o)); } catch (Exception | LinkageError e) { Safe.note("EconomyManager.asDouble", e); }
         return -1;
     }
 

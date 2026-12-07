@@ -2,6 +2,7 @@ package com.aegisguard.hooks;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
@@ -56,7 +57,8 @@ public final class BedrockClients {
                     floodgatePrefix = apiClass.getMethod("getPlayerPrefix");
                 } catch (NoSuchMethodException ignored) {}
                 floodgatePresent = floodgateApi != null && floodgateIsPlayer != null;
-            } catch (Exception | LinkageError ignored) {
+            } catch (Exception | LinkageError e) {
+                Safe.note("BedrockClients.floodgate", e);
                 floodgatePresent = false;
             }
         }
@@ -74,7 +76,8 @@ public final class BedrockClients {
                     geyserIsBedrock = null;
                 }
                 geyserPresent = geyserApi != null;
-            } catch (Exception | LinkageError ignored) {
+            } catch (Exception | LinkageError e) {
+                Safe.note("BedrockClients.geyser", e);
                 geyserPresent = false;
             }
         }
@@ -121,13 +124,17 @@ public final class BedrockClients {
             try {
                 Object result = floodgateIsPlayer.invoke(floodgateApi, id);
                 if (Boolean.TRUE.equals(result)) return true;
-            } catch (Exception | LinkageError ignored) {}
+            } catch (Exception | LinkageError e) {
+                Safe.note("BedrockClients.floodgatePlayer", e);
+            }
         }
         if (geyserApi != null && geyserIsBedrock != null) {
             try {
                 Object result = geyserIsBedrock.invoke(geyserApi, id);
                 if (Boolean.TRUE.equals(result)) return true;
-            } catch (Exception | LinkageError ignored) {}
+            } catch (Exception | LinkageError e) {
+                Safe.note("BedrockClients.geyserPlayer", e);
+            }
         }
         if (floodgatePresent && floodgatePrefix != null) {
             try {
@@ -136,7 +143,9 @@ public final class BedrockClients {
                     String name = player.getName();
                     if (name != null && name.startsWith(pfx)) return true;
                 }
-            } catch (Exception | LinkageError ignored) {}
+            } catch (Exception | LinkageError e) {
+                Safe.note("BedrockClients.floodgatePrefix", e);
+            }
         }
         return false;
     }

@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.guestpass.GuestPass;
+import com.aegisguard.util.Safe;
 import org.bukkit.entity.Player;
 
 import java.util.Locale;
@@ -133,12 +134,9 @@ public final class DenialGuidance {
     }
 
     private static boolean isThrottled(AegisGuard plugin, Player player, String key) {
-        boolean repeatEnabled = true;
-        try {
-            if (plugin.getNotificationManager() != null) {
-                repeatEnabled = plugin.getNotificationManager().getSettings(player.getUniqueId()).isRepeatNotificationsEnabled();
-            }
-        } catch (Exception ignored) {}
+        boolean repeatEnabled = Safe.get(() -> plugin.getNotificationManager() != null
+                        && plugin.getNotificationManager().getSettings(player.getUniqueId()).isRepeatNotificationsEnabled(),
+                true, "DenialGuidance.throttle");
         if (repeatEnabled) return false;
 
         long now = System.currentTimeMillis();
@@ -172,12 +170,9 @@ public final class DenialGuidance {
     }
 
     private static String fallbackLabel(Player player, AegisGuard plugin, String key, String fallback) {
-        try {
-            if (plugin.codex() != null) {
-                String tr = plugin.codex().tr(player, key);
-                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) return tr;
-            }
-        } catch (Exception ignored) {}
+        String tr = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(player, key) : null,
+                null, "DenialGuidance.label");
+        if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) return tr;
         return fallback;
     }
 }

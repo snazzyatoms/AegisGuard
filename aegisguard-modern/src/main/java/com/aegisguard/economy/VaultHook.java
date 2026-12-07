@@ -2,6 +2,7 @@ package com.aegisguard.economy;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -230,7 +231,8 @@ public class VaultHook implements Listener {
             if (value != null) {
                 return String.valueOf(value);
             }
-        } catch (Exception ignored) {
+        } catch (Exception | LinkageError e) {
+            Safe.note("VaultHook.providerName", e);
         }
 
         return provider.getClass().getSimpleName();
@@ -398,7 +400,8 @@ public class VaultHook implements Listener {
             try {
                 Object value = getNameMethod.invoke(provider);
                 return value != null ? String.valueOf(value) : provider.getClass().getSimpleName();
-            } catch (Exception ignored) {
+            } catch (Exception | LinkageError e) {
+                Safe.note("VaultHook.backendName", e);
                 return provider.getClass().getSimpleName();
             }
         }
@@ -496,7 +499,8 @@ public class VaultHook implements Listener {
             try {
                 Object value = errorMessageField.get(response);
                 return value != null ? String.valueOf(value) : null;
-            } catch (Exception ignored) {
+            } catch (Exception | LinkageError e) {
+                Safe.note("VaultHook.transactionError", e);
                 return null;
             }
         }

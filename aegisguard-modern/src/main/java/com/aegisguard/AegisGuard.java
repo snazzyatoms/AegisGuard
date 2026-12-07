@@ -52,6 +52,7 @@ import com.aegisguard.util.EffectUtil;
 import com.aegisguard.util.MessagesUtil;
 import com.aegisguard.visualization.WandEquipListener;
 import com.aegisguard.world.WorldRulesManager;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.PluginCommand;
@@ -775,10 +776,10 @@ public class AegisGuard extends JavaPlugin {
     /** Remove CommandMap aliases on disable so /reload leaves no stale commands. */
     private void unregisterAliasCommands() {
         if (dynamicCommands.isEmpty()) return;
-        try {
+        Safe.run(() -> {
             var known = getServer().getCommandMap().getKnownCommands();
             for (String key : dynamicCommands) known.remove(key);
-        } catch (Exception ignored) { }
+        }, "AegisGuard.unregisterAliases");
         dynamicCommands.clear();
     }
 
@@ -873,9 +874,8 @@ public class AegisGuard extends JavaPlugin {
     @Override
     public void onDisable() {
         // Expose the API facade to other plugins until shutdown begins.
-        try {
-            getServer().getServicesManager().unregister(AegisGuardAPI.class, api);
-        } catch (Exception ignored) { }
+        Safe.run(() -> getServer().getServicesManager().unregister(AegisGuardAPI.class, api),
+                "AegisGuard.unregisterApi");
         // Cancel tasks safely
         cancelRecurringTasks();
         if (snapshotManager != null) snapshotManager.shutdownOperations();
@@ -885,11 +885,11 @@ public class AegisGuard extends JavaPlugin {
         if (plotChatService != null) plotChatService.clearAll();
         if (webAdminService != null) webAdminService.shutdown();
         // Flush shared player data + stop channels before the SQL pool closes.
-        try {
+        Safe.run(() -> {
             if (networkPlayerDataService != null) networkPlayerDataService.stop();
             if (networkChatService != null) networkChatService.stop();
             if (networkService != null) networkService.stop();
-        } catch (Exception ignored) { }
+        }, "AegisGuard.stopNetwork");
         unregisterAliasCommands();
         if (platformScheduler != null) platformScheduler.shutdown();
 
@@ -1603,7 +1603,9 @@ public class AegisGuard extends JavaPlugin {
                             || hn.startsWith("com.aegisguard.succession")) {
                         p.closeInventory();
                     }
-                } catch (Exception ignored) {}
+                } catch (RuntimeException e) {
+                    Safe.note("AegisGuard.closeOpenGuis", e);
+                }
             });
         }
     }

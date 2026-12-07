@@ -134,8 +134,8 @@ public final class DenialGuidance {
     }
 
     private static boolean isThrottled(AegisGuard plugin, Player player, String key) {
-        boolean repeatEnabled = Safe.get(() -> plugin.getNotificationManager() != null
-                        && plugin.getNotificationManager().getSettings(player.getUniqueId()).isRepeatNotificationsEnabled(),
+        boolean repeatEnabled = plugin.getNotificationManager() == null || Safe.get(
+                () -> plugin.getNotificationManager().getSettings(player.getUniqueId()).isRepeatNotificationsEnabled(),
                 true, "DenialGuidance.throttle");
         if (repeatEnabled) return false;
 

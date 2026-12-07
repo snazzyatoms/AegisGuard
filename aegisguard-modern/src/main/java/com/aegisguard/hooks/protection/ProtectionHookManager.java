@@ -150,7 +150,9 @@ public class ProtectionHookManager {
         for (ProtectionHook h : hooks) {
             try {
                 if (h != null && h.isActive()) ids.add(h.id());
-            } catch (Exception | LinkageError ignored) {}
+            } catch (Exception | LinkageError e) {
+                Safe.note("ProtectionHookManager.activeIds", e);
+            }
         }
         return ids;
     }

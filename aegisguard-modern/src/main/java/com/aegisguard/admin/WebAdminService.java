@@ -5,6 +5,7 @@ import com.aegisguard.audit.AuditEntry;
 import com.aegisguard.audit.AuditService;
 import com.aegisguard.data.Plot;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
@@ -268,7 +269,8 @@ public final class WebAdminService {
             } catch (Exception t) {
                 try {
                     sendJson(exchange, 500, "{\"error\":\"internal error\"}");
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Safe.note("WebAdminService.errorResponse", e);
                 }
             }
         }

@@ -6,6 +6,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.groups.PlotGroup;
 import com.aegisguard.util.Text;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.configuration.ConfigurationSection;
@@ -209,11 +210,11 @@ public class NotificationManager {
         settingsCache.put(settings.getPlayerUUID(), settings);
         dirty = true;
         saveDataAsync();
-        try {
+        Safe.run(() -> {
             if (plugin.networkPlayerData() != null) {
                 plugin.networkPlayerData().push(settings.getPlayerUUID());
             }
-        } catch (Exception ignored) { }
+        }, "NotificationManager.pushSettings");
     }
 
     /**
@@ -530,13 +531,9 @@ public class NotificationManager {
     }
 
     private String translate(Player player, String key, String fallback, Map<String, String> placeholders) {
-        String value = null;
-        try {
-            if (plugin.codex() != null) {
-                value = plugin.codex().tr(player, key, placeholders == null ? Vars.of() : placeholders);
-            }
-        } catch (Exception ignored) {
-        }
+        String value = Safe.get(() -> plugin.codex() != null
+                ? plugin.codex().tr(player, key, placeholders == null ? Vars.of() : placeholders) : null,
+                null, "NotificationManager.translate");
 
         if (value == null || value.isBlank() || key.equalsIgnoreCase(value.trim())) {
             value = applyPlaceholders(fallback, placeholders);

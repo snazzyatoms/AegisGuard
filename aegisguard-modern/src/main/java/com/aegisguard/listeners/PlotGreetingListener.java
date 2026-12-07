@@ -5,6 +5,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.notify.NotificationMode;
 import com.aegisguard.notify.PlayerNotificationSettings;
 import com.aegisguard.util.Text;
+import com.aegisguard.util.Safe;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -113,12 +114,10 @@ public class PlotGreetingListener implements Listener {
         UUID uuid = player.getUniqueId();
 
         // ✅ Preferred source: NotificationManager (single truth)
-        try {
-            if (plugin.getNotificationManager() != null) {
-                PlayerNotificationSettings s = plugin.getNotificationManager().getSettings(uuid);
-                if (s != null) return s;
-            }
-        } catch (Exception ignored) {}
+        PlayerNotificationSettings s = Safe.get(() -> plugin.getNotificationManager() != null
+                ? plugin.getNotificationManager().getSettings(uuid) : null,
+                null, "PlotGreetingListener.settings");
+        if (s != null) return s;
 
         // Fallback: read config directly (keeps compatibility)
         String base = "player_notifications.players." + uuid;

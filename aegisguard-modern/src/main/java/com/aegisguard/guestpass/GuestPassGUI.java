@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.Pager;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -153,10 +154,8 @@ public class GuestPassGUI implements Listener {
     }
 
     private String t(Player p, String key, Map<String, String> vars, String fallback) {
-        String raw = null;
-        try {
-            if (plugin.codex() != null) raw = plugin.codex().tr(p, key, vars);
-        } catch (Exception ignored) {}
+        String raw = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(p, key, vars) : null,
+                null, "GuestPassGUI.t");
 
         String out = (raw == null || raw.isBlank() || raw.equalsIgnoreCase(key))
                 ? (fallback == null ? "" : fallback)

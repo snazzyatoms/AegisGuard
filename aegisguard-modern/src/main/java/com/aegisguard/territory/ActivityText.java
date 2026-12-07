@@ -2,6 +2,7 @@ package com.aegisguard.territory;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Safe;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -82,14 +83,9 @@ public final class ActivityText {
                                  String key, Map<String, String> placeholders) {
         if (plugin == null || plugin.codex() == null || key == null || key.isBlank()) return null;
         Map<String, String> ph = placeholders == null ? Collections.emptyMap() : placeholders;
-        try {
-            if (viewer instanceof Player player) {
-                return plugin.codex().tr(player, key, ph);
-            }
-            return plugin.codex().tr(key, ph);
-        } catch (Exception ignored) {
-            return null;
-        }
+        return Safe.get(() -> viewer instanceof Player player
+                ? plugin.codex().tr(player, key, ph)
+                : plugin.codex().tr(key, ph), null, "ActivityText.lookup");
     }
 
     private static String escape(String value) {

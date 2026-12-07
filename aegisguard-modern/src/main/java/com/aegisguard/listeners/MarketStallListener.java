@@ -4,6 +4,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.MarketStall;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
+import com.aegisguard.util.Safe;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -334,10 +335,8 @@ public class MarketStallListener implements Listener {
 
     private Location inventoryLocation(org.bukkit.inventory.Inventory inventory) {
         if (inventory == null) return null;
-        try {
-            Location loc = inventory.getLocation();
-            if (loc != null) return loc;
-        } catch (Exception ignored) {}
+        Location loc = Safe.get(() -> inventory.getLocation(), null, "MarketStallListener.invLocation");
+        if (loc != null) return loc;
         org.bukkit.inventory.InventoryHolder holder = inventory.getHolder();
         if (holder instanceof org.bukkit.block.Container container) {
             return container.getLocation();

@@ -8,6 +8,7 @@ import com.aegisguard.economy.Payouts;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -772,15 +773,9 @@ public final class TerritoryLifeService implements Listener {
         Player online = Bukkit.getPlayer(playerId);
         String message = null;
         if (plugin.codex() != null) {
-            try {
-                if (online != null && online.isOnline()) {
-                    message = plugin.codex().tr(online, key, ph);
-                } else {
-                    message = plugin.codex().tr(key, ph);
-                }
-            } catch (Exception ignored) {
-                message = null;
-            }
+            message = Safe.get(() -> (online != null && online.isOnline())
+                    ? plugin.codex().tr(online, key, ph)
+                    : plugin.codex().tr(key, ph), null, "TerritoryLifeService.message");
         }
         if (message == null || message.isBlank() || message.equals(key)) {
             message = fallback == null ? "" : fallback;

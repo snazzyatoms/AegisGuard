@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.gui.HubOriginHolder;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -332,11 +333,11 @@ public class RoutesGUI {
     private void glow(ItemStack item) {
         var meta = item.getItemMeta();
         if (meta == null) return;
-        try {
+        Safe.run(() -> {
             var ench = org.bukkit.enchantments.Enchantment.getByName("UNBREAKING");
             if (ench == null) ench = org.bukkit.enchantments.Enchantment.getByName("DURABILITY");
             if (ench != null) meta.addEnchant(ench, 1, true);
-        } catch (Exception ignored) {}
+        }, "RoutesGUI.glow");
         meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
         item.setItemMeta(meta);
     }

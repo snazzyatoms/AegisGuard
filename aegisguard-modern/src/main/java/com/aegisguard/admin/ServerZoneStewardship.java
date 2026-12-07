@@ -3,6 +3,7 @@ package com.aegisguard.admin;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
+import com.aegisguard.util.Safe;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
@@ -33,7 +34,8 @@ public final class ServerZoneStewardship {
         plot.setRole(actorId, "steward");
         try {
             plugin.store().addPlayerRole(plot, actorId, "steward");
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            Safe.note("ServerZoneStewardship.grantSteward", e);
             plugin.store().savePlotSync(plot);
         }
 

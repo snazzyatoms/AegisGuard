@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
 import com.aegisguard.util.Text;
+import com.aegisguard.util.Safe;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -19,11 +20,8 @@ public final class VisualPresence {
     private VisualPresence() {}
 
     public static boolean enabled(AegisGuard plugin) {
-        try {
-            return plugin.modules().on(Modules.Id.VISUAL_PRESENCE);
-        } catch (Exception ignored) {
-            return true;
-        }
+        return Safe.get(() -> plugin.modules().on(Modules.Id.VISUAL_PRESENCE), true,
+                "VisualPresence.enabled");
     }
 
     public static void showEntry(AegisGuard plugin, Player player, Plot plot) {
@@ -97,14 +95,12 @@ public final class VisualPresence {
 
     private static String tr(AegisGuard plugin, Player player, String key, String fallback, Map<String, String> placeholders) {
         String value = fallback;
-        try {
-            if (plugin.codex() != null) {
-                String translated = plugin.codex().tr(player, key, placeholders);
-                if (translated != null && !translated.isBlank() && !translated.equalsIgnoreCase(key)) {
-                    value = translated;
-                }
-            }
-        } catch (Exception ignored) {}
+        String translated = Safe.get(() -> plugin.codex() != null
+                ? plugin.codex().tr(player, key, placeholders) : null,
+                null, "VisualPresence.tr");
+        if (translated != null && !translated.isBlank() && !translated.equalsIgnoreCase(key)) {
+            value = translated;
+        }
         if (placeholders != null) {
             for (Map.Entry<String, String> entry : placeholders.entrySet()) {
                 value = value.replace("{" + entry.getKey() + "}", entry.getValue() == null ? "" : entry.getValue());

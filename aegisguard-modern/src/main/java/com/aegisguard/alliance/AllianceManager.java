@@ -2,6 +2,7 @@ package com.aegisguard.alliance;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -259,11 +260,11 @@ public class AllianceManager {
             playerToAlliance.remove(member);
         }
         alliancesById.remove(alliance.getId());
-        try {
+        Safe.run(() -> {
             if (plugin.networkSocial() != null) {
                 plugin.networkSocial().deleteAlliance(alliance.getId());
             }
-        } catch (Exception ignored) { }
+        }, "AllianceManager.deleteAlliance");
         dirty = true;
         saveAsync();
         return null;
@@ -384,13 +385,13 @@ public class AllianceManager {
                     out.set(base + ".invites." + entry.getKey(), entry.getValue());
                 }
             }
-            try {
+            Safe.run(() -> {
                 if (plugin.networkSocial() != null) {
                     for (Alliance alliance : alliancesById.values()) {
                         plugin.networkSocial().pushAlliance(alliance);
                     }
                 }
-            } catch (Exception ignored) { }
+            }, "AllianceManager.pushAll");
             try {
                 out.save(file);
                 dirty = false;

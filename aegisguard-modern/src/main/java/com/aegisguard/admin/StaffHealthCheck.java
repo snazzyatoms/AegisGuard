@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.guestpass.GuestPass;
 import com.aegisguard.snapshots.ClaimSnapshot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.World;
@@ -152,6 +153,7 @@ public final class StaffHealthCheck {
                                     unsafeDestinations.incrementAndGet();
                                 }
                             } catch (Exception checkError) {
+                                Safe.note("StaffHealthCheck.destinationCheck", checkError);
                                 unsafeDestinations.incrementAndGet();
                             } finally {
                                 checked.complete(null);
@@ -285,10 +287,8 @@ public final class StaffHealthCheck {
             return plugin.gui().tr(player, key, fallback, ph);
         }
         if (plugin != null && plugin.codex() != null) {
-            try {
-                String value = plugin.codex().tr(key, ph);
-                if (value != null && !value.isBlank() && !value.equals(key)) return value;
-            } catch (Exception ignored) {}
+            String value = Safe.get(() -> plugin.codex().tr(key, ph), null, "StaffHealthCheck.tr");
+            if (value != null && !value.isBlank() && !value.equals(key)) return value;
         }
         String out = fallback == null ? "" : fallback;
         for (Map.Entry<String, String> entry : ph.entrySet()) {

@@ -1,5 +1,6 @@
 package com.aegisguard.api;
 
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +26,8 @@ public final class AegisGuardProvider {
             Method method = plugin.getClass().getMethod("getApi");
             Object value = method.invoke(plugin);
             return (value instanceof AegisGuardAPI api) ? api : null;
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Safe.note("AegisGuardProvider.resolve", e);
             return null;
         }
     }

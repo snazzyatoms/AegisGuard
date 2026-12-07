@@ -3,6 +3,7 @@ package com.aegisguard.audit;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -288,47 +289,43 @@ public class AuditAdminGUI {
 
     private void tagAction(ItemStack item, String action) {
         if (item == null || action == null || action.isBlank()) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Exception ignored) { }
+        }, "AuditAdminGUI.tagAction");
     }
 
     private String getAction(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String value = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return value == null ? null : value.trim().toLowerCase(Locale.ROOT);
-        } catch (Exception ignored) {
-            return null;
-        }
+        }, null, "AuditAdminGUI.getAction");
     }
 
     private void tagEntryId(ItemStack item, UUID id) {
         if (item == null || id == null) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyEntryId, PersistentDataType.STRING, id.toString());
             item.setItemMeta(meta);
-        } catch (Exception ignored) { }
+        }, "AuditAdminGUI.tagEntryId");
     }
 
     private UUID getEntryId(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String value = meta.getPersistentDataContainer().get(keyEntryId, PersistentDataType.STRING);
             if (value == null || value.isBlank()) return null;
             return UUID.fromString(value);
-        } catch (Exception ignored) {
-            return null;
-        }
+        }, null, "AuditAdminGUI.getEntryId");
     }
 
     // --- Misc helpers ---

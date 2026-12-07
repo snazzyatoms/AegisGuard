@@ -4,6 +4,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -148,17 +149,14 @@ public final class PlotDeletionService {
     private boolean onLegalThread(Plot plot) {
         try {
             if (Bukkit.isPrimaryThread()) return true;
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
             // No server registered (unit tests) — treat as off the tick thread.
+            Safe.note("PlotDeletionService.legalThread", e);
         }
         AegisScheduler scheduler = plugin.scheduler();
         if (scheduler == null || !scheduler.isFolia()) return false;
-        World world;
-        try {
-            world = plot.getWorldName() == null ? null : Bukkit.getWorld(plot.getWorldName());
-        } catch (Exception ignored) {
-            return false;
-        }
+        World world = Safe.get(() -> plot.getWorldName() == null ? null : Bukkit.getWorld(plot.getWorldName()),
+                null, "PlotDeletionService.world");
         if (world == null) return false;
         return scheduler.owns(new Location(world, plot.getX1(), 64, plot.getZ1()));
     }

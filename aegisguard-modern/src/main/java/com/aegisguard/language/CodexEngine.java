@@ -2,6 +2,7 @@ package com.aegisguard.language;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -552,18 +553,16 @@ public class CodexEngine {
         final String styleFinal = style;
         plugin.runConfigWrite(() -> plugin.getConfig().set(PLAYER_STYLE_PATH + "." + id, styleFinal));
 
-        try {
+        Safe.run(() -> {
             if (plugin.networkPlayerData() != null) {
-                plugin.networkPlayerData().set(id, "pref.style", style);
+                plugin.networkPlayerData().set(id, "pref.style", styleFinal);
             }
-        } catch (Exception ignored) { }
+        }, "CodexEngine.pushStyle");
 
-        try {
-            // Bukkit's live YamlConfiguration is not safe to serialize while
-            // another thread may be reading or mutating it. Keep config saves
-            // on the server/global thread (Paper/Folia compatible).
-            plugin.requestConfigSave();
-        } catch (Exception ignored) {}
+        // Bukkit's live YamlConfiguration is not safe to serialize while
+        // another thread may be reading or mutating it. Keep config saves
+        // on the server/global thread (Paper/Folia compatible).
+        Safe.run(() -> plugin.requestConfigSave(), "CodexEngine.requestConfigSave");
 
         return true;
     }
@@ -829,7 +828,8 @@ public class CodexEngine {
         if (jarPath == null || jarPath.isBlank()) return false;
         try (InputStream in = plugin.getResource(jarPath)) {
             return in != null;
-        } catch (Exception ignored) {
+        } catch (java.io.IOException e) {
+            Safe.note("CodexEngine.hasBundledResource", e);
             return false;
         }
     }
@@ -848,9 +848,7 @@ public class CodexEngine {
             parent.mkdirs();
         }
 
-        try {
-            plugin.saveResource(resourcePath, false);
-        } catch (Exception ignored) {}
+        Safe.run(() -> plugin.saveResource(resourcePath, false), "CodexEngine.saveResource");
     }
 
     private YamlConfiguration loadYamlIfExists(File f) {

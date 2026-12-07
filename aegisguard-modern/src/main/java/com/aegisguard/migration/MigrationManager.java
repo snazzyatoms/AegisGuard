@@ -3,6 +3,7 @@ package com.aegisguard.migration;
 import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -1125,11 +1126,9 @@ public class MigrationManager {
     private String ownerName(UUID owner) {
         if (owner == null) return "Unknown";
         if (com.aegisguard.data.Plot.SERVER_OWNER_UUID.equals(owner)) return "Server";
-        try {
-            String name = Bukkit.getOfflinePlayer(owner).getName();
-            if (name != null && !name.isBlank()) return name;
-        } catch (Exception ignored) {
-        }
+        String name = Safe.get(() -> Bukkit.getOfflinePlayer(owner).getName(), null,
+                "MigrationManager.ownerName");
+        if (name != null && !name.isBlank()) return name;
         return "Unknown";
     }
 

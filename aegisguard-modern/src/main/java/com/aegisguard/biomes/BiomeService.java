@@ -2,6 +2,7 @@ package com.aegisguard.biomes;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -65,12 +66,10 @@ public class BiomeService {
         try {
             return Biome.valueOf(normalized);
         } catch (IllegalArgumentException ignored) {}
-        try {
+        return Safe.get(() -> {
             NamespacedKey key = NamespacedKey.minecraft(normalized.toLowerCase(Locale.ROOT));
             return Registry.BIOME.get(key);
-        } catch (Exception ignored) {
-            return null;
-        }
+        }, null, "BiomeService.resolve");
     }
 
     public boolean isAllowed(String name) {

@@ -16,6 +16,7 @@ import com.aegisguard.snapshots.RestoreOperation;
 import com.aegisguard.snapshots.RestorePreview;
 import com.aegisguard.snapshots.RestoreScope;
 import com.aegisguard.territory.TerritoryLifeService;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.NamespacedKey;
@@ -1941,11 +1942,8 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         if (sender instanceof Player player) {
             message = plugin.gui().tr(player, key, fallback, placeholders);
         } else if (plugin.codex() != null) {
-            try {
-                message = plugin.codex().tr(key, placeholders == null ? Vars.of() : placeholders);
-            } catch (Exception ignored) {
-                message = null;
-            }
+            message = Safe.get(() -> plugin.codex().tr(key, placeholders == null ? Vars.of() : placeholders),
+                    null, "AdminCommand.sendLocalized");
             if (message == null || message.isBlank() || message.equals(key)) {
                 message = fallback;
                 if (placeholders != null) {

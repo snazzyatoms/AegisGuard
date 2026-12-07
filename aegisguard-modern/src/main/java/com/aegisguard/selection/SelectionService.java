@@ -9,6 +9,7 @@ import com.aegisguard.groups.PlotGroup;
 import com.aegisguard.hooks.DiscordWebhook;
 import com.aegisguard.hooks.protection.ProtectionHookManager;
 import com.aegisguard.listeners.WandSafetyListener;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -541,8 +542,9 @@ public class SelectionService implements Listener {
                 embed.setColor(isServerClaim ? Color.CYAN : Color.GREEN);
 
                 plugin.getDiscord().send(embed);
-            } catch (Exception ignored) {
-                // Keep silent: discord must never break claims.
+            } catch (Exception e) {
+                // Discord must never break claims.
+                Safe.note("SelectionService.discordClaim", e);
             }
         }
         return true;
@@ -765,11 +767,7 @@ public class SelectionService implements Listener {
         if (p.hasPermission("aegis.admin.bypass") || p.hasPermission("aegis.admin.bypass-limits")) {
             return true;
         }
-        try {
-            return plugin.isAdmin(p);
-        } catch (Exception ignored) {
-            return false;
-        }
+        return Safe.get(() -> plugin.isAdmin(p), false, "SelectionService.claimLimitBypass");
     }
 
     /**
@@ -778,7 +776,7 @@ public class SelectionService implements Listener {
      */
     private void denyClaim(Player p, String key, Map<String, String> placeholders, String hintKey, String hintFallback) {
         if (p == null) return;
-        try {
+        Safe.run(() -> {
             if (plugin.msg() != null) {
                 if (placeholders != null && !placeholders.isEmpty()) {
                     plugin.msg().send(p, key, placeholders);
@@ -786,14 +784,10 @@ public class SelectionService implements Listener {
                     plugin.msg().send(p, key);
                 }
             }
-        } catch (Exception ignored) {}
+        }, "SelectionService.send");
         if (hintFallback != null && !hintFallback.isBlank()) {
-            String hint = hintFallback;
-            try {
-                if (plugin.gui() != null) {
-                    hint = plugin.gui().tr(p, hintKey, hintFallback);
-                }
-            } catch (Exception ignored) {}
+            String hint = Safe.get(() -> plugin.gui() != null ? plugin.gui().tr(p, hintKey, hintFallback) : hintFallback,
+                    hintFallback, "SelectionService.hintFallback");
             if (hint != null && !hint.isBlank()) {
                 p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', hint));
             }

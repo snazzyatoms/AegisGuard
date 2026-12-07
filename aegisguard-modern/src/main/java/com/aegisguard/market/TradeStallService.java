@@ -6,6 +6,7 @@ import com.aegisguard.data.MarketStall;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.economy.Payouts;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -87,12 +88,11 @@ public class TradeStallService {
 
     public CurrencyType getDefaultCurrency() {
         String raw = plugin.getConfig().getString("market_stalls.currencies.default", "VAULT");
-        try {
-            CurrencyType parsed = CurrencyType.valueOf(raw.trim().toUpperCase(Locale.ROOT));
-            if (parsed == CurrencyType.VAULT || parsed == CurrencyType.CLAIM_BLOCKS) {
-                if (isCurrencyAllowed(parsed)) return parsed;
-            }
-        } catch (Exception ignored) {}
+        CurrencyType parsed = Safe.get(() -> CurrencyType.valueOf(raw.trim().toUpperCase(Locale.ROOT)),
+                null, "TradeStallService.defaultCurrency");
+        if (parsed == CurrencyType.VAULT || parsed == CurrencyType.CLAIM_BLOCKS) {
+            if (isCurrencyAllowed(parsed)) return parsed;
+        }
         if (isCurrencyAllowed(CurrencyType.CLAIM_BLOCKS)) return CurrencyType.CLAIM_BLOCKS;
         return CurrencyType.VAULT;
     }

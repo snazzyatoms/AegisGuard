@@ -6,6 +6,7 @@ import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.territory.PlotDeletionService;
 import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.event.EventHandler;
@@ -80,7 +81,8 @@ public class BannedPlayerListener implements Listener {
             for (OfflinePlayer player : Bukkit.getBannedPlayers()) {
                 if (player != null && player.getUniqueId() != null) ids.add(player.getUniqueId());
             }
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            Safe.note("BannedPlayerListener.sweep", e);
             return;
         }
         int count = BannedPlotSweeper.sweep(ids, plugin.store(), this::deletePlot, this::onGlobalRegion);

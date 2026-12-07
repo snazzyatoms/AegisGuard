@@ -3,6 +3,7 @@ package com.aegisguard.admin;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.migration.MigrationManager;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 
 import java.io.IOException;
@@ -35,12 +36,9 @@ public final class AdminDiagnostics {
         long serverZones = allPlots.stream().filter(Plot::isServerZone).count();
         long marketPlots = allPlots.stream().filter(p -> p.isForSale() || p.isForRent() || p.isForAuction()).count();
 
-        List<MigrationManager.SourcePlugin> migrationSources = List.of();
-        try {
-            if (plugin.migration() != null) {
-                migrationSources = plugin.migration().getAvailableSources();
-            }
-        } catch (Exception ignored) {}
+        List<MigrationManager.SourcePlugin> migrationSources = plugin.migration() == null ? List.of()
+                : Safe.get(() -> plugin.migration().getAvailableSources(), List.of(),
+                        "AdminDiagnostics.migrationSources");
 
         StringBuilder out = new StringBuilder();
         out.append("AegisGuard Doctor Report\n");
@@ -112,26 +110,19 @@ public final class AdminDiagnostics {
     }
 
     private static Collection<Plot> safePlots(AegisGuard plugin) {
-        try {
-            return plugin.store() == null ? List.of() : plugin.store().getAllPlots();
-        } catch (Exception ignored) {
-            return List.of();
-        }
+        return Safe.get(() -> plugin.store() == null ? List.of() : plugin.store().getAllPlots(),
+                List.of(), "AdminDiagnostics.safePlots");
     }
 
     private static boolean bool(AegisGuard plugin, String path, boolean fallback) {
-        try {
-            return plugin.getConfig().getBoolean(path, fallback);
-        } catch (Exception ignored) {
-            return fallback;
-        }
+        return Safe.get(() -> plugin.getConfig().getBoolean(path, fallback), fallback,
+                "AdminDiagnostics.bool");
     }
 
     private static List<String> list(AegisGuard plugin, String path, List<String> fallback) {
-        try {
-            List<String> values = plugin.getConfig().getStringList(path);
-            if (values != null && !values.isEmpty()) return values;
-        } catch (Exception ignored) {}
+        List<String> values = Safe.get(() -> plugin.getConfig().getStringList(path), null,
+                "AdminDiagnostics.list");
+        if (values != null && !values.isEmpty()) return values;
         return fallback;
     }
 }

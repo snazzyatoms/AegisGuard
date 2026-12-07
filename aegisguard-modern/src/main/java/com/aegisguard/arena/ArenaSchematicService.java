@@ -364,7 +364,7 @@ public final class ArenaSchematicService {
         } catch (Exception t) {
             log.warn("log_arena_schematic_write_failed", "Could not write schematic {NAME}", t, "NAME", dest.getName());
             try { java.nio.file.Files.deleteIfExists(temp.toPath()); }
-            catch (java.io.IOException e) { Safe.note("ArenaSchematicService.cleanupTemp", e); }
+            catch (java.io.IOException | SecurityException e) { Safe.note("ArenaSchematicService.cleanupTemp", e); }
             return false;
         }
     }

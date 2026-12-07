@@ -9,6 +9,7 @@ import com.aegisguard.hooks.protection.HookAction;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.CompatParticle;
 import com.aegisguard.util.TeleportUtil;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -188,11 +189,9 @@ public class ProtectionManager implements Listener {
      * This prevents “double-cancels”, conflicting behavior, and message spam.
      */
     private boolean shouldYieldToExternalProtection(Location loc, Player actor, HookAction action) {
-        try {
-            if (plugin.protectionHooks() != null) {
-                return plugin.protectionHooks().shouldBypass(loc, actor, action);
-            }
-        } catch (Exception ignored) {
+        if (plugin.protectionHooks() != null) {
+            return Safe.get(() -> plugin.protectionHooks().shouldBypass(loc, actor, action),
+                    false, "ProtectionManager.shouldYield");
         }
         return false;
     }
@@ -202,14 +201,10 @@ public class ProtectionManager implements Listener {
     // --------------------------------------------------
 
     private String tr(Player player, String key, String fallback) {
-        try {
-            if (plugin.codex() != null) {
-                String value = plugin.codex().tr(player, key);
-                if (value != null && !value.trim().isEmpty()) {
-                    return value;
-                }
-            }
-        } catch (Exception ignored) {
+        String value = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(player, key) : null,
+                null, "ProtectionManager.tr");
+        if (value != null && !value.trim().isEmpty()) {
+            return value;
         }
         return fallback;
     }
@@ -807,11 +802,11 @@ public class ProtectionManager implements Listener {
         }
         // Arena PVP runs: fighters in the same active PVP-mode run may hit
         // each other regardless of the floor plot's pvp flag.
-        try {
-            if (attacker != null && plugin.arena() != null && plugin.arena().isArenaPvpAllowed(attacker, victim)) {
-                return false;
-            }
-        } catch (Exception ignored) {}
+        if (attacker != null && plugin.arena() != null
+                && Safe.get(() -> plugin.arena().isArenaPvpAllowed(attacker, victim),
+                        false, "ProtectionManager.arenaPvp")) {
+            return false;
+        }
 
         Plot victimPlot = plotAt(victimLoc);
         Plot attackerPlot = plotAt(attribution.origin());
@@ -1299,10 +1294,8 @@ public class ProtectionManager implements Listener {
 
     private static Location inventoryLocation(Inventory inventory) {
         if (inventory == null) return null;
-        try {
-            Location loc = inventory.getLocation();
-            if (loc != null) return loc;
-        } catch (Exception ignored) {}
+        Location loc = Safe.get(() -> inventory.getLocation(), null, "ProtectionManager.invLocation");
+        if (loc != null) return loc;
         org.bukkit.inventory.InventoryHolder holder = inventory.getHolder();
         if (holder instanceof org.bukkit.block.Container container) {
             return container.getLocation();
@@ -1533,7 +1526,7 @@ public class ProtectionManager implements Listener {
             return;
         }
 
-        try {
+        Safe.run(() -> {
             if (plugin.cfg().raw().getBoolean("mob_barrier.remove_particles", true)) {
                 Particle particle = CompatParticle.match("SMOKE_NORMAL");
                 if (particle != null) {
@@ -1548,8 +1541,7 @@ public class ProtectionManager implements Listener {
                 }
             }
             entity.remove();
-        } catch (Exception ignored) {
-        }
+        }, "ProtectionManager.removeHostileMob");
     }
 
     public void queueProtectedHostileRemoval(Entity entity) {

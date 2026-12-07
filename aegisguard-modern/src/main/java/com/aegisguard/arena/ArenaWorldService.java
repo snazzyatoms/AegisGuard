@@ -3,6 +3,7 @@ package com.aegisguard.arena;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -105,10 +106,9 @@ public final class ArenaWorldService {
     }
 
     private void tune(World world) {
-        try {
-            world.setKeepSpawnInMemory(
-                    plugin.getConfig().getBoolean("arena.world.keep_spawn_loaded", false));
-        } catch (Exception ignored) { }
+        Safe.run(() -> world.setKeepSpawnInMemory(
+                plugin.getConfig().getBoolean("arena.world.keep_spawn_loaded", false)),
+                "ArenaWorldService.tune");
     }
 
     /**

@@ -6,6 +6,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.gui.GuiClicks;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -762,47 +763,43 @@ public class SnapshotAdminGUI {
 
     private void tagAction(ItemStack item, String action) {
         if (item == null || action == null || action.isBlank()) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Exception ignored) {}
+        }, "SnapshotAdminGUI.tagAction");
     }
 
     private String getAction(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String v = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Exception ignored) {
-            return null;
-        }
+        }, null, "SnapshotAdminGUI.getAction");
     }
 
     private void tagSnapshotId(ItemStack item, UUID id) {
         if (item == null || id == null) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keySnapshotId, PersistentDataType.STRING, id.toString());
             item.setItemMeta(meta);
-        } catch (Exception ignored) {}
+        }, "SnapshotAdminGUI.tagSnapshotId");
     }
 
     private UUID getSnapshotId(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String s = meta.getPersistentDataContainer().get(keySnapshotId, PersistentDataType.STRING);
             if (s == null || s.isBlank()) return null;
             return UUID.fromString(s);
-        } catch (Exception ignored) {
-            return null;
-        }
+        }, null, "SnapshotAdminGUI.getSnapshotId");
     }
 
     private void tagOperationId(ItemStack item, UUID id) {

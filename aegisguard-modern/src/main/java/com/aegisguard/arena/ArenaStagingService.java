@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -179,9 +180,7 @@ public final class ArenaStagingService {
             plugin.arena().teleportPlayerAllowed(player, staging);
             plugin.msg().send(player, "arena_staging_return", Vars.of("ARENA", arenaId));
             plugin.msg().send(player, "arena_staging_hint");
-            try {
-                plugin.gui().arena().open(player);
-            } catch (Exception ignored) {}
+            Safe.run(() -> plugin.gui().arena().open(player), "ArenaStagingService.openGui");
         });
     }
 }

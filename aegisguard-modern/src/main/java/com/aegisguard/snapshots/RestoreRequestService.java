@@ -6,6 +6,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
 import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -484,16 +485,9 @@ public final class RestoreRequestService {
 
     /** Ledger text is resolved from the language packs, then stored on the audit row. */
     private String ledger(String key, String fallback, Map<String, String> placeholders) {
-        String msg = apply(fallback, placeholders);
-        try {
-            if (plugin.codex() != null) {
-                String tr = plugin.codex().tr(key, placeholders);
-                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) msg = tr;
-            }
-        } catch (Exception ignored) {
-            msg = apply(fallback, placeholders);
-        }
-        return msg;
+        String tr = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(key, placeholders) : null,
+                null, "RestoreRequestService.ledger");
+        return (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) ? tr : apply(fallback, placeholders);
     }
 
     private void audit(Player actor, RestoreRequest request, String summary) {
@@ -541,20 +535,14 @@ public final class RestoreRequestService {
 
     private void sendKey(CommandSender sender, String key, String fallback, Map<String, String> placeholders) {
         if (sender == null) return;
-        String msg = fallback;
-        try {
-            if (plugin.codex() != null) {
-                String tr = sender instanceof Player player
-                        ? plugin.codex().tr(player, key, placeholders)
-                        : plugin.codex().tr(key, placeholders);
-                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) msg = tr;
-                else msg = apply(fallback, placeholders);
-            } else {
-                msg = apply(fallback, placeholders);
-            }
-        } catch (Exception ignored) {
-            msg = apply(fallback, placeholders);
-        }
+        String tr = Safe.get(() -> {
+            if (plugin.codex() == null) return null;
+            return sender instanceof Player player
+                    ? plugin.codex().tr(player, key, placeholders)
+                    : plugin.codex().tr(key, placeholders);
+        }, null, "RestoreRequestService.send");
+        String msg = (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key))
+                ? tr : apply(fallback, placeholders);
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
     }
 

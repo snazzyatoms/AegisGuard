@@ -7,6 +7,7 @@ import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
 import com.aegisguard.groups.PartyService;
 import com.aegisguard.groups.PlotGroup;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -41,11 +42,7 @@ public final class PlotChatService {
     }
 
     public boolean isEnabled() {
-        try {
-            return plugin.modules().on(Modules.Id.PLOT_CHAT);
-        } catch (Exception ignored) {
-            return true;
-        }
+        return Safe.get(() -> plugin.modules().on(Modules.Id.PLOT_CHAT), true, "PlotChatService.isEnabled");
     }
 
     public boolean isAllianceChatEnabled() {
@@ -421,9 +418,7 @@ public final class PlotChatService {
 
     public boolean canStaffChat(Player player) {
         if (player == null) return false;
-        try {
-            if (player.hasPermission(PERM_STAFF)) return true;
-        } catch (Exception ignored) {}
+        if (Safe.get(() -> player.hasPermission(PERM_STAFF), false, "PlotChatService.staffPerm")) return true;
         return plugin.isAdmin(player);
     }
 
@@ -557,11 +552,11 @@ public final class PlotChatService {
     }
 
     private void relay(String channel, String label, Player speaker, Set<UUID> members, String message) {
-        try {
+        Safe.run(() -> {
             if (plugin.networkChat() != null) {
                 plugin.networkChat().relay(channel, label, speaker, members, message);
             }
-        } catch (Exception ignored) { }
+        }, "PlotChatService.relay");
     }
 
     /**
@@ -646,12 +641,9 @@ public final class PlotChatService {
     }
 
     private String translate(Player player, String key, String fallback) {
-        try {
-            if (plugin.codex() != null) {
-                String value = plugin.codex().tr(player, key, Vars.of());
-                if (value != null && !value.isBlank() && !value.equalsIgnoreCase(key)) return value;
-            }
-        } catch (Exception ignored) {}
+        String value = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(player, key, Vars.of()) : null,
+                null, "PlotChatService.translate");
+        if (value != null && !value.isBlank() && !value.equalsIgnoreCase(key)) return value;
         return fallback;
     }
 

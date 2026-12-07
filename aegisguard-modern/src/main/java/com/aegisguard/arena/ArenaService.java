@@ -7,6 +7,7 @@ import com.aegisguard.arena.preset.LavaDungeonPreset;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.util.Text;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -1099,7 +1100,9 @@ public final class ArenaService {
                             && !part.isSnapshotRestored()) {
                         inventoryService.restoreFromFile(player, part.getSnapshotPath());
                     }
-                } catch (Exception ignored) {}
+                } catch (RuntimeException restoreError) {
+                    Safe.note("ArenaService.lobbyJoinRollback", restoreError);
+                }
                 run.getParticipants().remove(playerId);
                 playerToRun.remove(playerId, runId);
             }
@@ -1158,7 +1161,7 @@ public final class ArenaService {
         if (!any && hudTicker != null) {
             synchronized (hudTickerLock) {
                 if (hudTicker != null) {
-                    try { plugin.scheduler().cancel(hudTicker); } catch (Exception ignored) { }
+                    Safe.run(() -> plugin.scheduler().cancel(hudTicker), "ArenaService.hudTicker");
                     hudTicker = null;
                 }
             }
@@ -1203,7 +1206,7 @@ public final class ArenaService {
         if (!any && lobbyTicker != null) {
             synchronized (lobbyTickerLock) {
                 if (lobbyTicker != null) {
-                    try { plugin.scheduler().cancel(lobbyTicker); } catch (Exception ignored) { }
+                    Safe.run(() -> plugin.scheduler().cancel(lobbyTicker), "ArenaService.lobbyTicker");
                     lobbyTicker = null;
                 }
             }
@@ -1531,8 +1534,9 @@ public final class ArenaService {
             double next = Math.max(1.0D, max.getBaseValue() * mult);
             max.setBaseValue(next);
             living.setHealth(Math.min(next, max.getValue()));
-        } catch (Exception ignored) {
+        } catch (Exception | LinkageError e) {
             // Attribute API variance across versions
+            Safe.note("ArenaService.applyHealthScale", e);
         }
     }
 
@@ -2425,8 +2429,9 @@ public final class ArenaService {
             AttributeInstance max = player.getAttribute(Attribute.GENERIC_MAX_HEALTH);
             double maxHp = max == null ? 20.0D : max.getValue();
             player.setHealth(Math.min(maxHp, Math.max(1.0D, player.getHealth())));
-        } catch (Exception ignored) {
+        } catch (Exception | LinkageError e) {
             // Paper version variance
+            Safe.note("ArenaService.stripEffects", e);
         }
         if (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE) {
             // leave gamemode; spectator transition can be applied by caller later
@@ -2702,10 +2707,8 @@ public final class ArenaService {
             ArenaLeaderboardRecord.Board board =
                     ArenaLeaderboardRecord.Board.valueOf(String.valueOf(map.get("board")));
             String arenaId = String.valueOf(map.get("arenaId"));
-            ArenaMode mode = ArenaMode.PVE_WAVES;
-            try {
-                mode = ArenaMode.valueOf(String.valueOf(map.get("mode")));
-            } catch (Exception ignored) {}
+            ArenaMode mode = Safe.get(() -> ArenaMode.valueOf(String.valueOf(map.get("mode"))),
+                    ArenaMode.PVE_WAVES, "ArenaService.boardMode");
             List<UUID> members = new ArrayList<>();
             Object rawMembers = map.get("members");
             if (rawMembers instanceof List<?> list) {

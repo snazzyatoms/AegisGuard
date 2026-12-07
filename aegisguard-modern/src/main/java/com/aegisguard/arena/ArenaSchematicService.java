@@ -3,6 +3,7 @@ package com.aegisguard.arena;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
@@ -362,7 +363,8 @@ public final class ArenaSchematicService {
             return true;
         } catch (Exception t) {
             log.warn("log_arena_schematic_write_failed", "Could not write schematic {NAME}", t, "NAME", dest.getName());
-            try { java.nio.file.Files.deleteIfExists(temp.toPath()); } catch (Exception ignored) {}
+            try { java.nio.file.Files.deleteIfExists(temp.toPath()); }
+            catch (java.io.IOException e) { Safe.note("ArenaSchematicService.cleanupTemp", e); }
             return false;
         }
     }

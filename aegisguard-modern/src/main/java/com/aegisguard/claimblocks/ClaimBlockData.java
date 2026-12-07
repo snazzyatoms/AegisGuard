@@ -1,5 +1,6 @@
 package com.aegisguard.claimblocks;
 
+import com.aegisguard.util.Safe;
 import java.util.*;
 
 /**
@@ -345,7 +346,9 @@ public class ClaimBlockData {
                 if (amt <= 0) continue;
 
                 sellLockLots.addLast(new SellLockLot(type, at, amt));
-            } catch (Exception ignored) {}
+            } catch (RuntimeException e) {
+                Safe.note("ClaimBlockData.deserializeLots", e);
+            }
         }
 
         pruneLotsIfNeeded();

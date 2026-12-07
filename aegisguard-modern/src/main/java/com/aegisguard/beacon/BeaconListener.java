@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.data.Plot;
+import com.aegisguard.util.Safe;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -63,20 +64,16 @@ public final class BeaconListener implements Listener {
     }
 
     private boolean hasBlockingInventory(Player player) {
-        try {
+        return Safe.get(() -> {
             InventoryType type = player.getOpenInventory().getType();
             return type != InventoryType.CRAFTING && type != InventoryType.CREATIVE;
-        } catch (Exception ignored) {
-            return true;
-        }
+        }, true, "BeaconListener.hasBlockingInventory");
     }
 
     private boolean hasBeaconConfirmOpen(Player player) {
-        try {
+        return Safe.get(() -> {
             return player.getOpenInventory().getTopInventory().getHolder() instanceof BeaconGUI.ConfirmHolder;
-        } catch (Exception ignored) {
-            return false;
-        }
+        }, false, "BeaconListener.hasBeaconConfirmOpen");
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

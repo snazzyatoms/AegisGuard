@@ -10,6 +10,7 @@ import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
 import com.aegisguard.groups.PlotGroup;
 import com.aegisguard.selection.SelectionService;
 import com.aegisguard.territory.TerritoryLifeService;
+import com.aegisguard.util.Safe;
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -451,14 +452,14 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
         sendKey(sender, "help_header", "&bAegisGuard Help");
 
         List<String> helpLines = new ArrayList<>();
-        try {
+        Safe.run(() -> {
             if (plugin.codex() != null) {
                 List<String> lines = plugin.codex().trList(sender, "help_lines");
                 if (lines != null) helpLines.addAll(lines);
                 List<String> extra = plugin.codex().trList(sender, "help_lines_extra");
                 if (extra != null) helpLines.addAll(extra);
             }
-        } catch (Exception ignored) {}
+        }, "AegisCommand.sendHelp");
 
         if (category != null && !category.isBlank()) {
             String cat = category.toLowerCase(Locale.ROOT);
@@ -758,9 +759,9 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
         if (meta != null) {
             String name = tr(p, "wand_item_name", "&bAegis Scepter");
             List<String> lore = Collections.emptyList();
-            try {
-                if (plugin.codex() != null) lore = plugin.codex().trList(p, "wand_item_lore");
-            } catch (Exception ignored) {}
+            List<String> codexLore = Safe.get(() -> plugin.codex() != null
+                    ? plugin.codex().trList(p, "wand_item_lore") : null, null, "AegisCommand.scepterLore");
+            if (codexLore != null) lore = codexLore;
 
             if (lore == null || lore.isEmpty()) {
                 lore = Arrays.asList("&7Left/Right-click: Select corners");

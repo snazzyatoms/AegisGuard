@@ -6,6 +6,7 @@ import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.flags.TriState;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.Threads;
+import com.aegisguard.util.Safe;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.bukkit.Bukkit;
@@ -681,7 +682,9 @@ public class SQLDataStore implements IDataStore {
                     parent.addZone(zone);
                     zonesByKey.put(zoneStorageKey(parent, zone), zone);
                     zoneCount++;
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    Safe.note("SQLDataStore.loadZones.row", e);
+                }
             }
 
         } catch (SQLException e) {
@@ -712,7 +715,9 @@ public class SQLDataStore implements IDataStore {
                     zone.setFlag("guest_interact", rs.getBoolean("guest_interact"));
                     zone.setFlag("guest_containers", rs.getBoolean("guest_containers"));
                     zone.setFlag("guest_build", rs.getBoolean("guest_build"));
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    Safe.note("SQLDataStore.loadZoneMeta.row", e);
+                }
             }
         } catch (SQLException e) {
             log.severe("log_storage_sql_load_failed", "SQL load failed", e);
@@ -728,7 +733,9 @@ public class SQLDataStore implements IDataStore {
                     String guest = rs.getString("guest_uuid");
                     if (guest == null || guest.isBlank()) continue;
                     zone.addGuest(UUID.fromString(guest));
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    Safe.note("SQLDataStore.loadZoneGuests.row", e);
+                }
             }
         } catch (SQLException e) {
             log.severe("log_storage_sql_load_failed", "SQL load failed", e);
@@ -765,7 +772,9 @@ public class SQLDataStore implements IDataStore {
                     parent.addStall(stall);
                     stallsById.put(plotId + ":" + stall.getStorageKey(), stall);
                     stallCount++;
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    Safe.note("SQLDataStore.loadStalls.row", e);
+                }
             }
         } catch (SQLException e) {
             log.severe("log_storage_sql_load_failed", "SQL load failed", e);
@@ -786,7 +795,9 @@ public class SQLDataStore implements IDataStore {
                                     rs.getInt("bundle_amount")
                             )
                     );
-                } catch (Exception ignored) {}
+                } catch (Exception e) {
+                    Safe.note("SQLDataStore.loadStallListings.row", e);
+                }
             }
         } catch (SQLException e) {
             log.severe("log_storage_sql_load_failed", "SQL load failed", e);
@@ -1233,7 +1244,9 @@ public class SQLDataStore implements IDataStore {
                     case "lockdownActivatedBy" -> lockdownActivatedBy[0] = value;
                     case "lockdownActivatedByName" -> lockdownActivatedByName[0] = value;
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Safe.note("SQLDataStore.loadLockdownFlags", e);
+            }
         }
 
         if (lockdownActive[0]) {
@@ -1587,7 +1600,8 @@ public class SQLDataStore implements IDataStore {
             for (org.bukkit.OfflinePlayer player : Bukkit.getBannedPlayers()) {
                 if (player != null && player.getUniqueId() != null) banned.add(player.getUniqueId());
             }
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            Safe.note("SQLDataStore.removeBannedPlots", e);
             return;
         }
         // PlotDeleteEvent is fired by removeAllPlots on the calling thread.
@@ -1614,11 +1628,7 @@ public class SQLDataStore implements IDataStore {
     }
 
     private boolean onTickThread() {
-        try {
-            return Bukkit.isPrimaryThread();
-        } catch (Exception ignored) {
-            return true;
-        }
+        return Safe.get(() -> Bukkit.isPrimaryThread(), true, "SQLDataStore.onTickThread");
     }
 
     private void scheduleOnGlobalRegion(Runnable task) {
@@ -1963,7 +1973,8 @@ public class SQLDataStore implements IDataStore {
         try {
             log.warn("log_storage_db_job_failed", "Background DB job failed ({PHASE}): {ERROR}",
                 t, "PHASE", phase, "ERROR", String.valueOf(t));
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            Safe.note("SQLDataStore.logDbFailure", e);
             // Logger unavailable; nothing else we can do.
         }
     }

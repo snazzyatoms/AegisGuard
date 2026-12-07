@@ -6,6 +6,7 @@ import com.aegisguard.api.events.PlotDeleteEvent;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.Threads;
 import com.aegisguard.flags.TriState;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -194,7 +195,9 @@ public class YMLDataStore implements IDataStore {
                                     UUID u = UUID.fromString(pUuid);
                                     if (u.equals(ownerId)) continue; // owner should not be a role entry
                                     plot.setRole(u, roles.getString(pUuid));
-                                } catch (Exception ignored) {}
+                                } catch (RuntimeException e) {
+                                    Safe.note("YMLDataStore.loadRoles", e);
+                                }
                             }
                         }
                     }
@@ -207,7 +210,9 @@ public class YMLDataStore implements IDataStore {
                                     UUID u = UUID.fromString(pUuid);
                                     if (u.equals(ownerId)) continue;
                                     plot.setRoleNickname(u, nicks.getString(pUuid));
-                                } catch (Exception ignored) {}
+                                } catch (RuntimeException e) {
+                                    Safe.note("YMLDataStore.loadRoleNicknames", e);
+                                }
                             }
                         }
                     }
@@ -240,7 +245,7 @@ public class YMLDataStore implements IDataStore {
                     }
                     if (sec.isList("locked-members")) {
                         for (String raw : sec.getStringList("locked-members")) {
-                            try { plot.lockMember(UUID.fromString(raw)); } catch (Exception ignored) {}
+                            Safe.run(() -> plot.lockMember(UUID.fromString(raw)), "YMLDataStore.loadLockedMembers");
                         }
                     }
 
@@ -1024,7 +1029,8 @@ public class YMLDataStore implements IDataStore {
             for (OfflinePlayer player : Bukkit.getBannedPlayers()) {
                 if (player != null && player.getUniqueId() != null) banned.add(player.getUniqueId());
             }
-        } catch (Exception ignored) {
+        } catch (RuntimeException e) {
+            Safe.note("YMLDataStore.removeBannedPlots", e);
             return;
         }
         // PlotDeleteEvent is synchronous. A region or async caller must not

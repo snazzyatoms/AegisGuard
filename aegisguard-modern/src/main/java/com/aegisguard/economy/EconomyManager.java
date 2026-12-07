@@ -36,7 +36,8 @@ public class EconomyManager {
      *        followed by that refund would mint money.
      */
     public boolean has(Player p, double amount, CurrencyType type, ChargeMode mode) {
-        if (p == null) return false;
+        // NaN/Infinity must never reach the bypass or provider paths.
+        if (p == null || !Double.isFinite(amount)) return false;
         if (mode == ChargeMode.SINK && p.hasPermission("aegis.admin.bypass")) return true;
         if (amount <= 0) return true;
         if (type == null) return false;
@@ -79,7 +80,8 @@ public class EconomyManager {
      *        would mint money.
      */
     public boolean withdraw(Player p, double amount, CurrencyType type, ChargeMode mode) {
-        if (p == null) return false;
+        // NaN/Infinity must never reach the bypass or provider paths.
+        if (p == null || !Double.isFinite(amount)) return false;
         if (mode == ChargeMode.SINK && p.hasPermission("aegis.admin.bypass")) return true;
         if (amount <= 0) return true;
         if (type == null) return false;
@@ -264,13 +266,13 @@ public class EconomyManager {
     }
 
     public boolean hasVaultMoney(Player p, double amount) {
-        if (p == null) return false;
+        if (p == null || !Double.isFinite(amount)) return false;
         if (amount <= 0) return true;
         return isVaultReady() && plugin.vault().has(p, amount);
     }
 
     public boolean withdrawVaultMoney(Player p, double amount) {
-        if (p == null) return false;
+        if (p == null || !Double.isFinite(amount)) return false;
         if (amount <= 0) return true;
         return isVaultReady() && plugin.vault().charge(p, amount);
     }

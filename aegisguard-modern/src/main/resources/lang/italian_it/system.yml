@@ -1320,6 +1320,7 @@ claim_notify_target_not_found: '&cGiocatore non trovato.'
 # --- 1.4.0 plot biomes + admin plot lookup ---
 biome_not_in_plot: '&cResta dentro la tua proprietà per cambiarne il bioma.'
 biome_unavailable: '&cI biomi di proprietà non sono disponibili su questo server.'
+biome_world_unavailable: '&cIl mondo di questa proprietà non è caricato — riprova più tardi.'
 biome_already_active: '&eQuel bioma è già attivo qui.'
 biome_applying: '&eApplicazione di {BIOME} alla tua proprietà...'
 biome_applied: '&aLa tua proprietà ora usa il bioma {BIOME}.'

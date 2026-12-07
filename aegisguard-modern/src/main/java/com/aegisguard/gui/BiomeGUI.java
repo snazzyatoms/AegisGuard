@@ -153,6 +153,14 @@ public class BiomeGUI {
             return;
         }
 
+        // BiomeService.apply silently returns when the world is unloaded —
+        // reject here so the charge below can never be eaten.
+        if (plot.getWorld() == null || Bukkit.getWorld(plot.getWorld()) == null) {
+            plugin.msg().send(player, "biome_world_unavailable");
+            plugin.effects().playError(player);
+            return;
+        }
+
         double cost = plugin.biomes().costPerChange();
         if (cost > 0 && !plugin.isAdmin(player)) {
             if (!plugin.eco().withdraw(player, cost, CurrencyType.VAULT, ChargeMode.SINK)) {

@@ -1313,6 +1313,7 @@ claim_notify_target_not_found: '&cNie znaleziono gracza.'
 # --- 1.4.0 plot biomes + admin plot lookup ---
 biome_not_in_plot: '&cStań w swojej działce, aby zmienić jej biom.'
 biome_unavailable: '&cBiomy działek są niedostępne na tym serwerze.'
+biome_world_unavailable: '&cŚwiat tej działki nie jest załadowany — spróbuj ponownie później.'
 biome_already_active: '&eTen biom jest już tutaj aktywny.'
 biome_applying: '&eStosowanie biomu {BIOME} do Twojej działki...'
 biome_applied: '&aTwoja działka używa teraz biomu {BIOME}.'

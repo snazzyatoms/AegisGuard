@@ -677,19 +677,28 @@ public class PlotFlagsGUI {
     private void togglePaid(Player p, Plot plot, String flag, double cost) {
         boolean enabled = plot.getFlag(flag, false);
 
-        if (!enabled && cost > 0 && !plugin.isAdmin(p)) {
+        // SINK withdraw returns true for aegis.admin.bypass without charging, so
+        // bypass holders skip the call entirely — refunding them later would mint money.
+        boolean charged = false;
+        if (!enabled && cost > 0 && !plugin.isAdmin(p) && !p.hasPermission("aegis.admin.bypass")) {
             if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT, ChargeMode.SINK)) {
                 plugin.msg().send(p, "need_vault",
                         Vars.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)));
                 plugin.effects().playError(p);
                 return;
             }
+            charged = true;
         }
 
         if (plugin.plotMutations().setFlag(p, plot, flag, !enabled)
                 == com.aegisguard.claim.PlotMutationService.Outcome.OK) {
             plugin.effects().playConfirm(p);
         } else {
+            // setFlag rejected after a real charge — pay it back rather than eat the money.
+            if (charged) {
+                com.aegisguard.economy.Payouts.payOrQueue(plugin, p.getUniqueId(), cost,
+                        "flag toggle refund: " + flag);
+            }
             plugin.effects().playError(p);
         }
     }

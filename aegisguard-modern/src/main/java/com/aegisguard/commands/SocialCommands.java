@@ -255,6 +255,10 @@ final class SocialCommands extends CommandBase {
                     sendKey(p, "group_amount_invalid", "&cAmount must be a valid number.");
                     return;
                 }
+                if (!Double.isFinite(amount)) {
+                    sendKey(p, "group_amount_invalid", "&cAmount must be a valid number.");
+                    return;
+                }
                 if (amount <= 0.0D) {
                     sendKey(p, "group_amount_positive", "&cAmount must be greater than 0.");
                     return;

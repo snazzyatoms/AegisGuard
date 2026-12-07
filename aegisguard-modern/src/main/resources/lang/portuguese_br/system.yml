@@ -1310,6 +1310,7 @@ claim_notify_target_not_found: '&cJogador não encontrado.'
 # --- 1.4.0 plot biomes + admin plot lookup ---
 biome_not_in_plot: '&cFique dentro do seu terreno para mudar o bioma.'
 biome_unavailable: '&cBiomas de terreno indisponíveis neste servidor.'
+biome_world_unavailable: '&cO mundo desse terreno não está carregado — tente novamente mais tarde.'
 biome_already_active: '&eEsse bioma já está ativo aqui.'
 biome_applying: '&eAplicando {BIOME} ao seu terreno...'
 biome_applied: '&aSeu terreno agora usa o bioma {BIOME}.'

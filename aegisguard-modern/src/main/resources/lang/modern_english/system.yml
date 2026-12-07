@@ -1306,6 +1306,7 @@ claim_notify_target_not_found: '&cPlayer not found.'
 # --- 1.4.0 plot biomes + admin plot lookup ---
 biome_not_in_plot: '&cStand inside your claim to change its biome.'
 biome_unavailable: '&cPlot biomes are unavailable on this server.'
+biome_world_unavailable: '&cThat claim''s world is not loaded right now — try again later.'
 biome_already_active: '&eThat biome is already active here.'
 biome_applying: '&eApplying {BIOME} to your claim...'
 biome_applied: '&aYour claim now uses the {BIOME} biome.'

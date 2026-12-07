@@ -1321,6 +1321,7 @@ claim_notify_target_not_found: '&cJoueur introuvable.'
 # --- 1.4.0 plot biomes + admin plot lookup ---
 biome_not_in_plot: '&cRestez dans votre parcelle pour changer son biome.'
 biome_unavailable: '&cLes biomes de parcelle sont indisponibles sur ce serveur.'
+biome_world_unavailable: '&cLe monde de cette parcelle n''est pas chargé — réessayez plus tard.'
 biome_already_active: '&eCe biome est déjà actif ici.'
 biome_applying: '&eApplication de {BIOME} à votre parcelle...'
 biome_applied: '&aVotre parcelle utilise désormais le biome {BIOME}.'

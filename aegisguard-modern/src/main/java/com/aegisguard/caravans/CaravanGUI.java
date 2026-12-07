@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.gui.HubOriginHolder;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -384,11 +385,7 @@ public final class CaravanGUI {
     }
 
     private UUID parseUuid(String raw) {
-        try {
-            return UUID.fromString(raw);
-        } catch (Exception ignored) {
-            return null;
-        }
+        return Safe.get(() -> UUID.fromString(raw), null, "CaravanGUI.parseUuid");
     }
 
     private String t(Player player, String key, String fallback) {

@@ -7,6 +7,7 @@ import com.aegisguard.hooks.protection.impl.GriefPreventionHook;
 import com.aegisguard.hooks.protection.impl.ResidenceHook;
 import com.aegisguard.hooks.protection.impl.TownyHook;
 import com.aegisguard.hooks.protection.impl.WorldGuardHook;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -56,11 +57,8 @@ public class ProtectionHookManager {
 
     public OverlapPolicy getOverlapPolicy() {
         String raw = plugin.getConfig().getString("hooks.protection_compat.overlap_policy", "EXTERNAL_WINS");
-        try {
-            return OverlapPolicy.valueOf(raw.trim().toUpperCase());
-        } catch (Exception ignored) {
-            return OverlapPolicy.EXTERNAL_WINS;
-        }
+        return Safe.get(() -> OverlapPolicy.valueOf(raw.trim().toUpperCase()),
+                OverlapPolicy.EXTERNAL_WINS, "ProtectionHookManager.overlapPolicy");
     }
 
     public boolean isPluginHookEnabled(String id) {

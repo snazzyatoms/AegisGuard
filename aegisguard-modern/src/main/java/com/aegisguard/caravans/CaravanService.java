@@ -8,6 +8,7 @@ import com.aegisguard.beacon.TeleportBeacon;
 import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
 import com.aegisguard.gui.GUIManager;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
@@ -41,12 +42,9 @@ public final class CaravanService {
     public CaravanStore store() { return store; }
 
     public boolean isEnabled() {
-        try {
-            return plugin.modules().on(Modules.Id.CARAVANS)
-                    && plugin.getConfig().getBoolean("caravans.enabled", true);
-        } catch (Exception ignored) {
-            return plugin.getConfig().getBoolean("caravans.enabled", true);
-        }
+        return Safe.get(() -> plugin.modules().on(Modules.Id.CARAVANS)
+                        && plugin.getConfig().getBoolean("caravans.enabled", true),
+                plugin.getConfig().getBoolean("caravans.enabled", true), "CaravanService.isEnabled");
     }
 
     public void load() { store.load(); }
@@ -547,15 +545,12 @@ public final class CaravanService {
         if (dest == null) return;
         var loc = dest.toStandLocation();
         if (loc == null || loc.getWorld() == null) return;
-        Runnable fx = () -> {
-            try {
-                loc.getWorld().spawnParticle(Particle.HEART, loc, 8, 0.4D, 0.3D, 0.4D, 0.01D);
-            } catch (Exception ignored) {}
-        };
-        try {
+        Runnable fx = () -> Safe.run(() -> loc.getWorld().spawnParticle(Particle.HEART, loc, 8, 0.4D, 0.3D, 0.4D, 0.01D),
+                "CaravanService.sparkleFx");
+        Safe.run(() -> {
             if (plugin.scheduler() != null) plugin.scheduler().runAt(loc, fx);
             else fx.run();
-        } catch (Exception ignored) {}
+        }, "CaravanService.sparkle");
     }
 
     private String gateMessage(String key) {
@@ -574,14 +569,11 @@ public final class CaravanService {
     public void send(Player player, String key, String fallback, Map<String, String> vars) {
         if (player == null) return;
         String msg = fallback;
-        try {
-            if (plugin.gui() != null) {
-                String translated = plugin.gui().tr(player, key, fallback, vars);
-                if (translated != null && !translated.isBlank() && !translated.equalsIgnoreCase(key)) {
-                    msg = translated;
-                }
-            }
-        } catch (Exception ignored) {}
+        String translated = Safe.get(() -> plugin.gui() != null ? plugin.gui().tr(player, key, fallback, vars) : null,
+                null, "CaravanService.gateMessage");
+        if (translated != null && !translated.isBlank() && !translated.equalsIgnoreCase(key)) {
+            msg = translated;
+        }
         for (var entry : vars.entrySet()) {
             msg = msg.replace("{" + entry.getKey() + "}", entry.getValue());
         }

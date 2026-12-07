@@ -2,6 +2,7 @@ package com.aegisguard.claimblocks;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.ChatColor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -291,9 +292,8 @@ public class ClaimBlockExchangeService {
      */
     private String formatMoney(double amount) {
         if (plugin.vault() != null) {
-            try {
-                return plugin.vault().format(amount);
-            } catch (Exception ignored) {}
+            String v = Safe.get(() -> plugin.vault().format(amount), null, "ClaimBlockExchangeService.formatMoney");
+            if (v != null) return v;
         }
         return String.format("$%.2f", amount);
     }
@@ -741,10 +741,9 @@ public class ClaimBlockExchangeService {
         if (!useVault || !vaultEnabled) return false;
         if (plugin.vault() == null) return false;
 
-        try {
-            boolean enabled = plugin.vault().isEnabled();
-            if (!enabled) return false;
-        } catch (Exception ignored) {}
+        if (!Safe.get(() -> plugin.vault().isEnabled(), false, "ClaimBlockExchangeService.vaultEnabled")) {
+            return false;
+        }
 
         // If require_vault_provider is true, we rely on vault wrapper being honest.
         // If your VaultHook has a stronger check (provider != null), add it there.
@@ -904,7 +903,9 @@ public class ClaimBlockExchangeService {
                     }
 
                     cache.put(uuid, st);
-                } catch (Exception ignored) {}
+                } catch (RuntimeException e) {
+                    Safe.note("ClaimBlockExchangeService.loadStats", e);
+                }
             }
         }
     }
@@ -976,14 +977,13 @@ public class ClaimBlockExchangeService {
         if (!s.auditConsole) return;
         if (p == null) return;
 
-        try {
-            log.info("log_exchange_side",
+        Safe.run(() -> log.info("log_exchange_side",
                     "{SIDE} {BLOCKS} blocks by {PLAYER} ({UUID}) money={MONEY} world={WORLD}",
                     "SIDE", side, "BLOCKS", String.valueOf(blocks), "PLAYER", p.getName(),
                     "UUID", String.valueOf(p.getUniqueId()),
                     "MONEY", String.format(Locale.ROOT, "%.2f", money),
-                    "WORLD", p.getWorld() != null ? p.getWorld().getName() : "unknown");
-        } catch (Exception ignored) {}
+                    "WORLD", p.getWorld() != null ? p.getWorld().getName() : "unknown"),
+                "ClaimBlockExchangeService.logExchange");
     }
 
     private String color(String s) {

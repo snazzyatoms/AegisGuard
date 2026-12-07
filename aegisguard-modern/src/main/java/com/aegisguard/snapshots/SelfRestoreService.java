@@ -3,6 +3,7 @@ package com.aegisguard.snapshots;
 import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Safe;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -176,18 +177,11 @@ public final class SelfRestoreService {
     }
 
     private void sendKey(CommandSender sender, String key, String fallback, Map<String, String> placeholders) {
-        String msg = fallback;
-        try {
-            if (plugin.codex() != null && sender instanceof Player player) {
-                String tr = plugin.codex().tr(player, key, placeholders);
-                if (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key)) msg = tr;
-                else msg = apply(fallback, placeholders);
-            } else {
-                msg = apply(fallback, placeholders);
-            }
-        } catch (Exception ignored) {
-            msg = apply(fallback, placeholders);
-        }
+        String tr = Safe.get(() -> (plugin.codex() != null && sender instanceof Player player)
+                ? plugin.codex().tr(player, key, placeholders) : null,
+                null, "SelfRestoreService.send");
+        String msg = (tr != null && !tr.isBlank() && !tr.equalsIgnoreCase(key))
+                ? tr : apply(fallback, placeholders);
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
     }
 

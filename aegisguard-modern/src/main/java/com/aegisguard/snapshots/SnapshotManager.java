@@ -6,6 +6,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.market.PlotAuctionService;
 import com.aegisguard.snapshots.ClaimSnapshot.SnapshotType;
+import com.aegisguard.util.Safe;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -1415,7 +1416,8 @@ public class SnapshotManager {
                     UUID triggeredBy = null;
                     String actorStr = data.getString(path + ".triggeredBy", "");
                     if (!actorStr.isEmpty()) {
-                        try { triggeredBy = UUID.fromString(actorStr); } catch (Exception ignored) {}
+                        triggeredBy = Safe.get(() -> UUID.fromString(actorStr), null,
+                                "SnapshotManager.loadTriggeredBy");
                     }
                     
                     Map<String, Boolean> flags = new HashMap<>();
@@ -1686,11 +1688,9 @@ public class SnapshotManager {
     }
 
     private boolean shouldOverwriteRoles() {
-        try {
-            return plugin.cfg() != null && !plugin.cfg().raw().getBoolean("snapshots.restore.protect_roles", true);
-        } catch (Exception ignored) {
-            return false;
-        }
+        return Safe.get(() -> plugin.cfg() != null
+                        && !plugin.cfg().raw().getBoolean("snapshots.restore.protect_roles", true),
+                false, "SnapshotManager.shouldOverwriteRoles");
     }
 
     private static void restoreMembersAndRoles(Plot plot, ClaimSnapshot snapshot, boolean overwriteRoles) {

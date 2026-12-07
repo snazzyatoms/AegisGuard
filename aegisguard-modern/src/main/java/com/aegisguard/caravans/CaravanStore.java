@@ -3,6 +3,7 @@ package com.aegisguard.caravans;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.SQLDataStore;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -11,6 +12,7 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -183,12 +185,8 @@ public final class CaravanStore {
 
     private Caravan readSection(ConfigurationSection section, String key) {
         if (section == null) return null;
-        UUID id;
-        try {
-            id = UUID.fromString(key);
-        } catch (Exception ignored) {
-            return null;
-        }
+        UUID id = Safe.get(() -> UUID.fromString(key), null, "CaravanStore.readSection.id");
+        if (id == null) return null;
         Caravan caravan = new Caravan(id);
         caravan.setOwnerId(parseUuid(section.getString("owner")));
         caravan.setOwnerName(section.getString("owner_name", "Unknown"));
@@ -218,11 +216,7 @@ public final class CaravanStore {
 
     private UUID parseUuid(String raw) {
         if (raw == null || raw.isBlank()) return null;
-        try {
-            return UUID.fromString(raw);
-        } catch (Exception ignored) {
-            return null;
-        }
+        return Safe.get(() -> UUID.fromString(raw), null, "CaravanStore.parseUuid");
     }
 
     private Connection sqlConnection() {
@@ -247,7 +241,9 @@ public final class CaravanStore {
                 dirty = true;
                 save();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Safe.note("CaravanStore.loadSqlFallback", e);
+        }
     }
 
     private void saveSqlAll() {
@@ -277,10 +273,10 @@ public final class CaravanStore {
                 }
                 conn.commit();
             } catch (Exception inner) {
-                try { conn.rollback(); } catch (Exception ignored) {}
+                try { conn.rollback(); } catch (SQLException e) { Safe.note("CaravanStore.saveSqlAll.rollback", e); }
                 throw inner;
             } finally {
-                try { conn.setAutoCommit(restoreAuto); } catch (Exception ignored) {}
+                try { conn.setAutoCommit(restoreAuto); } catch (SQLException e) { Safe.note("CaravanStore.saveSqlAll.autoCommit", e); }
             }
         } catch (Exception error) {
             log.fine("log_caravan_sql_dualwrite_skip", "Caravan SQL dual-write skipped: {ERROR}", error);

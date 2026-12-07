@@ -3,6 +3,7 @@ package com.aegisguard.claimblocks;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -543,7 +544,9 @@ public class ClaimBlockManager {
                         }
 
                         cache.put(uuid, cbd);
-                    } catch (Exception ignored) {}
+                    } catch (RuntimeException e) {
+                        Safe.note("ClaimBlockManager.loadEntry", e);
+                    }
                 }
             }
             dirty = false;
@@ -581,13 +584,13 @@ public class ClaimBlockManager {
 
             // Network (BungeeCord): mirror balances into the shared player-data
             // row when networking is on. push() dedupes unchanged blobs.
-            try {
+            Safe.run(() -> {
                 if (plugin.networkPlayerData() != null) {
                     for (UUID owner : snap.keySet()) {
                         plugin.networkPlayerData().push(owner);
                     }
                 }
-            } catch (Exception ignored) { }
+            }, "ClaimBlockManager.networkPush");
 
             try { data.save(file); }
             catch (IOException e) {

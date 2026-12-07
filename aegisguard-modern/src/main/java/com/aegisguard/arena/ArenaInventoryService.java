@@ -2,6 +2,7 @@ package com.aegisguard.arena;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
+import com.aegisguard.util.Safe;
 import org.bukkit.GameMode;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -102,8 +103,9 @@ public final class ArenaInventoryService {
             try {
                 AttributeInstance maxAttr = player.getAttribute(Attribute.GENERIC_MAX_HEALTH);
                 if (maxAttr != null) maxHp = maxAttr.getValue();
-            } catch (Exception ignored) {
+            } catch (Exception | LinkageError e) {
                 // Paper version variance
+                Safe.note("ArenaInventoryService.maxHealth", e);
             }
             player.setHealth(Math.min(maxHp, Math.max(1.0D, yaml.getDouble("health", 20.0D))));
             player.setFoodLevel(yaml.getInt("food", 20));

@@ -2,6 +2,7 @@ package com.aegisguard.groups;
 
 import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -150,9 +151,7 @@ public final class PartyMapRenderer extends MapRenderer {
     }
 
     private void drawCursor(MapCanvas canvas, int px, int pz, BufferedImage icon) {
-        try {
-            canvas.drawImage(px, pz, icon);
-        } catch (Exception ignored) { }
+        Safe.run(() -> canvas.drawImage(px, pz, icon), "PartyMapRenderer.drawCursor");
     }
 
     /** Kick an async skin fetch once per member; failures back off instead of retrying per frame. */
@@ -175,8 +174,9 @@ public final class PartyMapRenderer extends MapRenderer {
                 } else {
                     faceRetryAt.stamp(memberId, FACE_RETRY_MS);
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
                 faceRetryAt.stamp(memberId, FACE_RETRY_MS);
+                Safe.note("PartyMapRenderer.fetchFace", e);
             } finally {
                 faceLoading.remove(memberId);
             }

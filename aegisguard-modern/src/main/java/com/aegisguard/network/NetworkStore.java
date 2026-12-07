@@ -6,6 +6,7 @@ import com.aegisguard.data.SQLDataStore;
 import com.aegisguard.network.NetworkModels.NetworkArrival;
 import com.aegisguard.network.NetworkModels.NetworkEvent;
 import com.aegisguard.network.NetworkModels.NetworkServer;
+import com.aegisguard.util.Safe;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -782,7 +783,7 @@ public final class NetworkStore {
                 markOk();
                 return SaveResult.WROTE;
             } catch (SQLException inner) {
-                try { c.rollback(); } catch (Exception ignored) { }
+                try { c.rollback(); } catch (SQLException e) { Safe.note("NetworkStore.rollback", e); }
                 throw inner;
             } finally {
                 c.setAutoCommit(prevAuto);
@@ -1005,7 +1006,7 @@ public final class NetworkStore {
                 markOk();
                 return SaveResult.WROTE;
             } catch (SQLException inner) {
-                try { c.rollback(); } catch (Exception ignored) { }
+                try { c.rollback(); } catch (SQLException e) { Safe.note("NetworkStore.rollback", e); }
                 throw inner;
             } finally {
                 c.setAutoCommit(prevAuto);

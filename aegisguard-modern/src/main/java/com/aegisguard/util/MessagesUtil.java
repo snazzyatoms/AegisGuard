@@ -72,10 +72,8 @@ public class MessagesUtil {
     }
 
     public List<String> getList(Player player, String key) {
-        List<String> list = null;
-        try {
-            if (plugin.codex() != null) list = plugin.codex().trList(player, key);
-        } catch (Exception ignored) {}
+        List<String> list = Safe.get(() -> plugin.codex() != null ? plugin.codex().trList(player, key) : null,
+                null, "MessagesUtil.getList");
 
         if (list == null || list.isEmpty()) return Collections.emptyList();
 
@@ -218,27 +216,21 @@ public class MessagesUtil {
     // ----------------------------
 
     private String getRawForPlayer(Player player, String key) {
-        try {
-            if (plugin.codex() != null) {
-                String v = plugin.codex().tr(player, key);
-                if (v != null && !v.trim().isEmpty() && !v.trim().equalsIgnoreCase(key)) {
-                    return v;
-                }
-            }
-        } catch (Exception ignored) {}
+        String v = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(player, key) : null,
+                null, "MessagesUtil.rawForPlayer");
+        if (v != null && !v.trim().isEmpty() && !v.trim().equalsIgnoreCase(key)) {
+            return v;
+        }
 
         return reportMissing(key);
     }
 
     private String getRawForDefault(String key) {
-        try {
-            if (plugin.codex() != null) {
-                String v = plugin.codex().tr(key);
-                if (v != null && !v.trim().isEmpty() && !v.trim().equalsIgnoreCase(key)) {
-                    return v;
-                }
-            }
-        } catch (Exception ignored) {}
+        String v = Safe.get(() -> plugin.codex() != null ? plugin.codex().tr(key) : null,
+                null, "MessagesUtil.rawForDefault");
+        if (v != null && !v.trim().isEmpty() && !v.trim().equalsIgnoreCase(key)) {
+            return v;
+        }
 
         return reportMissing(key);
     }

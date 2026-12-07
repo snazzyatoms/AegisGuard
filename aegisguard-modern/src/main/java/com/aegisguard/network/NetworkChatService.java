@@ -3,6 +3,7 @@ package com.aegisguard.network;
 import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.network.NetworkModels.NetworkEvent;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -106,7 +107,7 @@ public final class NetworkChatService {
 
     public void stop() {
         if (pollTask != null) {
-            try { plugin.scheduler().cancel(pollTask); } catch (Exception ignored) { }
+            Safe.run(() -> plugin.scheduler().cancel(pollTask), "NetworkChatService.stop");
             pollTask = null;
         }
         delivered.clear();
@@ -404,7 +405,7 @@ public final class NetworkChatService {
         long now = System.currentTimeMillis();
         if (now - lastPrune < 60_000L) return;
         lastPrune = now;
-        try { net().store().pruneEvents(300_000L); } catch (Exception ignored) { }
+        Safe.run(() -> net().store().pruneEvents(300_000L), "NetworkChatService.maybePrune");
     }
 
     // ------------------------------------------------------------------

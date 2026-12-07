@@ -80,11 +80,7 @@ public final class Threads {
     }
 
     private static boolean isTickThread() {
-        try {
-            return Bukkit.isPrimaryThread();
-        } catch (Exception ignored) {
-            return false;
-        }
+        return Safe.get(() -> Bukkit.isPrimaryThread(), false, "Threads.isTickThread");
     }
 
     private static void violate(String what) {

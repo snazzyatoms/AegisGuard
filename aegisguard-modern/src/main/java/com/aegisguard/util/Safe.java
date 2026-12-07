@@ -55,13 +55,14 @@ public final class Safe {
     /**
      * Logs {@code e} once per {@code context} — for catch blocks that must
      * handle a checked exception (reflection, IO) the narrow way instead of
-     * swallowing {@code Throwable}.
+     * swallowing {@code Throwable}, or for optional-integration boundaries
+     * that deliberately tolerate {@link LinkageError}.
      */
-    public static void note(String context, Exception e) {
+    public static void note(String context, Throwable e) {
         logOnce(context, e);
     }
 
-    private static void logOnce(String context, Exception e) {
+    private static void logOnce(String context, Throwable e) {
         boolean first = seen.size() < MAX_CONTEXTS && seen.add(context);
         if (!first) return;
         String msg = "[" + context + "] " + e.getClass().getSimpleName()

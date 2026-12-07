@@ -9,6 +9,7 @@ import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.economy.Payouts;
 import com.aegisguard.snapshots.ClaimSnapshot;
 import com.aegisguard.snapshots.SnapshotManager;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -887,11 +888,7 @@ public class ExpansionRequestManager {
         if (s.equals("QUEUE") || s.equals("ADMIN") || s.equals("MANUAL")) {
             return ApprovalMode.QUEUE;
         }
-        try {
-            return ApprovalMode.valueOf(s);
-        } catch (Exception ignored) {
-            return null;
-        }
+        return Safe.get(() -> ApprovalMode.valueOf(s), null, "ExpansionRequestManager.parseMode");
     }
 
     private boolean isAuditEnabled() {
@@ -1133,12 +1130,9 @@ public class ExpansionRequestManager {
 
                     // Backwards compatibility: older files won't have status
                     String statusStr = data.getString(path + ".status", "PENDING");
-                    ExpansionRequest.Status status;
-                    try {
-                        status = ExpansionRequest.Status.valueOf(statusStr.toUpperCase(Locale.ROOT));
-                    } catch (Exception ignored) {
-                        status = ExpansionRequest.Status.PENDING;
-                    }
+                    ExpansionRequest.Status status = Safe.get(
+                            () -> ExpansionRequest.Status.valueOf(statusStr.toUpperCase(Locale.ROOT)),
+                            ExpansionRequest.Status.PENDING, "ExpansionRequestManager.loadStatus");
 
                     ExpansionRequest req = new ExpansionRequest(
                             reqId,
@@ -1183,25 +1177,20 @@ public class ExpansionRequestManager {
                     long decisionTs = data.getLong(path + ".decisionTimestamp", timestamp);
 
                     String statusStr = data.getString(path + ".status", "PENDING");
-                    ExpansionRequest.Status status;
-                    try {
-                        status = ExpansionRequest.Status.valueOf(statusStr.toUpperCase(Locale.ROOT));
-                    } catch (Exception ignored) {
-                        status = ExpansionRequest.Status.PENDING;
-                    }
+                    ExpansionRequest.Status status = Safe.get(
+                            () -> ExpansionRequest.Status.valueOf(statusStr.toUpperCase(Locale.ROOT)),
+                            ExpansionRequest.Status.PENDING, "ExpansionRequestManager.loadStatus");
 
                     String actorTypeStr = data.getString(path + ".actorType", "UNKNOWN");
-                    ActorType actorType;
-                    try {
-                        actorType = ActorType.valueOf(actorTypeStr.toUpperCase(Locale.ROOT));
-                    } catch (Exception ignored) {
-                        actorType = ActorType.UNKNOWN;
-                    }
+                    ActorType actorType = Safe.get(
+                            () -> ActorType.valueOf(actorTypeStr.toUpperCase(Locale.ROOT)),
+                            ActorType.UNKNOWN, "ExpansionRequestManager.loadActorType");
 
                     UUID actor = null;
                     String actorStr = data.getString(path + ".actor", "");
                     if (actorStr != null && !actorStr.isBlank()) {
-                        try { actor = UUID.fromString(actorStr); } catch (Exception ignored) { }
+                        actor = Safe.get(() -> UUID.fromString(actorStr), null,
+                                "ExpansionRequestManager.loadActor");
                     }
 
                     String note = data.getString(path + ".note", "");

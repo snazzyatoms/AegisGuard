@@ -5,6 +5,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.gui.GUIManager;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -294,24 +295,22 @@ public class ExpansionInstantApprovalsGUI {
 
     private void tagAction(ItemStack item, String action) {
         if (item == null || action == null || action.isBlank()) return;
-        try {
+        Safe.run(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return;
             meta.getPersistentDataContainer().set(keyAction, PersistentDataType.STRING, action.trim().toLowerCase(Locale.ROOT));
             item.setItemMeta(meta);
-        } catch (Exception ignored) {}
+        }, "ExpansionInstantApprovalsGUI.tagAction");
     }
 
     private String getAction(ItemStack item) {
         if (item == null) return null;
-        try {
+        return Safe.get(() -> {
             ItemMeta meta = item.getItemMeta();
             if (meta == null) return null;
             String v = meta.getPersistentDataContainer().get(keyAction, PersistentDataType.STRING);
             return v == null ? null : v.trim().toLowerCase(Locale.ROOT);
-        } catch (Exception ignored) {
-            return null;
-        }
+        }, null, "ExpansionInstantApprovalsGUI.getAction");
     }
 
     private void sendSystem(Player p, String key, String fallback) {

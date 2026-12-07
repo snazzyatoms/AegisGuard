@@ -3,6 +3,7 @@ package com.aegisguard.groups;
 import com.aegisguard.util.Log;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -219,10 +220,10 @@ public final class PartyMapService implements Listener {
 
     private void detach(int mapId) {
         attached.remove(mapId);
-        try {
+        Safe.run(() -> {
             MapView view = Bukkit.getMap(mapId);
             if (view != null) view.removeRenderer(renderer);
-        } catch (Exception ignored) { }
+        }, "PartyMapService.detach");
     }
 
     private void remember(Player player, int mapId) {

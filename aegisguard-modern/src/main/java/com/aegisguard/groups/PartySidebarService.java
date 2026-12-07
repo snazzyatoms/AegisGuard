@@ -2,6 +2,7 @@ package com.aegisguard.groups;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Criteria;
@@ -65,12 +66,12 @@ public final class PartySidebarService {
     public boolean toggle(Player player) {
         if (player == null) return true;
         if (!scoreboardsSupported()) {
-            try {
-                if (plugin.msg() != null) {
-                    plugin.msg().send(player, "party_sidebar_unavailable");
-                    return true;
-                }
-            } catch (Exception ignored) { }
+            boolean sent = Safe.get(() -> {
+                if (plugin.msg() == null) return false;
+                plugin.msg().send(player, "party_sidebar_unavailable");
+                return true;
+            }, false, "PartySidebarService.unavailableMsg");
+            if (sent) return true;
             player.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&',
                     "&7The party sidebar is not available on this server — try &f/ag party info&7."));
             return true;
@@ -129,7 +130,7 @@ public final class PartySidebarService {
     /** Stop the loop and clear every board we set (plugin disable). */
     public void shutdown() {
         if (ticker != null) {
-            try { plugin.scheduler().cancel(ticker); } catch (Exception ignored) { }
+            Safe.run(() -> plugin.scheduler().cancel(ticker), "PartySidebarService.shutdown");
             ticker = null;
         }
         for (Player p : Bukkit.getOnlinePlayers()) clearBoard(p);
@@ -230,7 +231,7 @@ public final class PartySidebarService {
 
     /** Same-world distance from the viewer. Caller is on the viewer's entity thread. */
     private String distanceSuffix(Player viewer, UUID id) {
-        try {
+        return Safe.get(() -> {
             org.bukkit.Location target = parties.positionOf(id);
             org.bukkit.Location from = viewer.getLocation();
             if (target == null || from.getWorld() == null || target.getWorld() == null
@@ -240,9 +241,7 @@ public final class PartySidebarService {
             int dist = (int) Math.round(from.distance(target));
             return " " + tr(viewer, "party_sidebar_distance", "&8{DIST}m",
                     Vars.of("DIST", String.valueOf(dist)));
-        } catch (Exception ignored) {
-            return "";
-        }
+        }, "", "PartySidebarService.distance");
     }
 
     /** Localized sidebar fragment via the codex (falls back to English when absent). */
@@ -251,10 +250,9 @@ public final class PartySidebarService {
     }
 
     private String tr(Player viewer, String key, String fallback, Map<String, String> placeholders) {
-        try {
-            if (plugin.gui() != null) return plugin.gui().tr(viewer, key, fallback, placeholders);
-        } catch (Exception ignored) { }
-        return fallback;
+        if (plugin.gui() == null) return fallback;
+        return Safe.get(() -> plugin.gui().tr(viewer, key, fallback, placeholders), fallback,
+                "PartySidebarService.tr");
     }
 
     /** Applies (or updates) the sidebar on the viewer's entity thread. */

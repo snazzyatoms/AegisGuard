@@ -273,6 +273,11 @@ public class AegisGuard extends JavaPlugin {
     public NotificationManager notifications() { return notificationManager; }
     public GroupManager getGroupManager() { return groupManager; }
     public GroupManager groups() { return groupManager; }
+    private com.aegisguard.groups.GroupTreasury groupTreasury;
+    public com.aegisguard.groups.GroupTreasury groupTreasury() {
+        if (groupTreasury == null) groupTreasury = new com.aegisguard.groups.GroupTreasury(this);
+        return groupTreasury;
+    }
     public MarketBridgeManager marketBridges() { return marketBridgeManager; }
     public MarketBridgeManager getMarketBridgeManager() { return marketBridgeManager; }
     public TradeStallService tradeStalls() { return tradeStallService; }

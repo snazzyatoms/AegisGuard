@@ -471,6 +471,9 @@ group_free_claim_created: '&aFrēo starter-clǣm is ġeworht for &e{GROUP}&a. Ge
 group_paid_claim_created: '&aGemǣn clǣm is ġeworht for &e{GROUP}&a mid &6{AMOUNT}&a fram þǣm horde.'
 group_disband_plot_exists: '&cÞis gemǣnscipe āh ǣr clǣm. Unclaim hit oððe flȳme hit ǣr tōslītinge.'
 group_disbanded: '&eÞū tōslitest &6{GROUP}&e.'
+group_disband_treasury_confirm: '&eThe group coffer holds &6{AMOUNT}&e. ''Tis paid to the leader when disbanded — run &f/ag group disband confirm &eto proceed.'
+group_treasury_refunded: '&a{AMOUNT} &afrom the &e{GROUP} &acoffer hath been returned.'
+group_treasury_moved: '&e{AMOUNT} &ehath returned to the group coffer.'
 notify_group_title: '&6Gemǣn Tīdung'
 notify_claim_title: '&bClǣm Tīdung'
 notify_upkeep_title: '&cGafol Scyld'
@@ -1859,6 +1862,8 @@ log_groups_prepare_failed: 'Could not prepare groups.yml; existing in-memory gro
 log_groups_save_refused: 'Refusing to save groups.yml because group storage did not initialize successfully. Repair the data directory or file permissions first.'
 log_groups_save_failed: 'Failed to save groups.yml. Group changes remain dirty and will be retried: {ERROR}'
 log_groups_reload_dirty: 'Group reload refused: unsaved changes exist. Save first via reloadPreservingChanges() instead of dropping data.'
+log_restore_treasury_kept: 'Restore kept the live treasury balance ({LIVE}); the snapshot held {SNAPSHOT}.'
+log_groups_treasury_destroyed: 'Destroyed group treasury of {AMOUNT} for {GROUP} ({PLOT}, {REASON}) per group_plots.treasury.on_dissolve=DESTROY.'
 log_partymap_skin_shutdown: 'Party map skin client did not stop within 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

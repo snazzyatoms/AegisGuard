@@ -414,6 +414,16 @@ final class SocialCommands extends CommandBase {
                     sendKey(p, "group_disband_plot_exists", "&cThis group already owns a plot. Unclaim or migrate it before disbanding.");
                     return;
                 }
+                if (group.getTreasuryBalance() > 0.0D
+                        && !(args.length > 2 && "confirm".equalsIgnoreCase(args[2]))) {
+                    sendKey(p, "group_disband_treasury_confirm",
+                            "&eThe group treasury holds &6{AMOUNT}&e. It is paid to the leader on disband — run &f/ag group disband confirm &eto proceed.",
+                            Vars.of("AMOUNT", plugin.eco() == null
+                                    ? String.valueOf(group.getTreasuryBalance())
+                                    : plugin.eco().format(group.getTreasuryBalance(), CurrencyType.VAULT)));
+                    return;
+                }
+                plugin.groupTreasury().settleOnDisband(group);
                 notifyGroup(
                         group,
                         p.getUniqueId(),

@@ -3838,6 +3838,9 @@ group_paid_claim_created: '&aCreato il grafico di gruppo per &e{GROUP}&a utilizz
 group_disband_plot_exists: '&cQuesto gruppo possiede già un terreno. Annulla la richiesta o esegui la migrazione prima dello
   scioglimento.'
 group_disbanded: '&eGruppo sciolto &6{GROUP}&e.'
+group_disband_treasury_confirm: '&eLa tesoreria del gruppo contiene &6{AMOUNT}&e. Verra'' versata al capo allo scioglimento — esegui &f/ag group disband confirm &eper procedere.'
+group_treasury_refunded: '&a{AMOUNT} &adalla tesoreria di &e{GROUP} &ae'' stato rimborsato.'
+group_treasury_moved: '&e{AMOUNT} &ee'' stato riportato nella tesoreria del gruppo.'
 notify_group_title: '&6Aggiornamento gruppo'
 notify_claim_title: '&bAggiornamento claim'
 notify_upkeep_title: '&cManutenzione dovuta'
@@ -6644,6 +6647,8 @@ log_groups_prepare_failed: 'groups.yml non preparabile; lo stato dei gruppi in m
 log_groups_save_refused: 'Salvataggio di groups.yml rifiutato perche lo storage dei gruppi non si e inizializzato correttamente. Riparare prima la directory dati o i permessi dei file.'
 log_groups_save_failed: 'Salvataggio di groups.yml fallito. Le modifiche ai gruppi restano in sospeso e verranno ritentate: {ERROR}'
 log_groups_reload_dirty: 'Ricarica gruppi rifiutata: esistono modifiche non salvate. Salvare prima tramite reloadPreservingChanges().'
+log_restore_treasury_kept: 'Il ripristino ha mantenuto il saldo attuale della tesoreria ({LIVE}); lo snapshot conteneva {SNAPSHOT}.'
+log_groups_treasury_destroyed: 'Tesoreria di gruppo di {AMOUNT} distrutta per {GROUP} ({PLOT}, {REASON}) secondo group_plots.treasury.on_dissolve=DESTROY.'
 log_partymap_skin_shutdown: 'Il client skin della mappa party non si e fermato entro 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

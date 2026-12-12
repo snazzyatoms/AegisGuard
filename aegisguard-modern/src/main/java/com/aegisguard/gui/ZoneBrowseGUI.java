@@ -379,7 +379,7 @@ public class ZoneBrowseGUI {
         if (plot == null || amount <= 0.0D) return true;
 
         if (plot.isGroupPlot()) {
-            plot.setTreasuryBalance(plot.getTreasuryBalance() + amount);
+            plot.addTreasuryFunds(amount);
             PlotGroup group = plugin.groups() == null ? null : plugin.groups().getGroup(plot.getGroupId());
             if (group != null) {
                 // Additive: a plot's balance must never overwrite the group's treasury.

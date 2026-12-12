@@ -125,6 +125,12 @@ public final class PlotDeletionService {
 
     private Result deleteNow(Plot plot, DeletionReason reason) {
         if (plugin.store() == null) return Result.SKIPPED;
+        // Group treasury is real Vault money — settle it before the row goes
+        // away so it is paid back or moved, never dropped (#183).
+        if (plot.isGroupPlot() && plot.getTreasuryBalance() > 0.0D && plugin.groupTreasury() != null) {
+            Safe.run(() -> plugin.groupTreasury().settleOnPlotDeletion(plot, reason),
+                    "PlotDeletionService.settleTreasury");
+        }
         try {
             plugin.store().removePlot(plot.getOwner(), plot.getPlotId());
         } catch (Exception t) {

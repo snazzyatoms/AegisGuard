@@ -309,32 +309,31 @@ public final class LevelingGUI {
             return;
         }
 
-        // Locked re-check + commit: between validateExpansion and here a
-        // cross-region claim could have landed (#186). Refund the REFUNDABLE
-        // charge if the footprint is no longer free.
-        if (expanded != null) {
-            int buffer = plugin.cfg().raw().getInt("expansions.buffer_zone", 5);
-            boolean free = com.aegisguard.claim.ClaimLocks.withWorldLock(plot.getWorld(), () -> {
-                if (com.aegisguard.claim.ClaimLocks.overlapsWithBuffer(plugin.store(), plot, plot.getWorld(),
-                        expanded.x1, expanded.z1, expanded.x2, expanded.z2, buffer)) return false;
-                plugin.store().updatePlotBounds(plot, expanded.x1, expanded.z1, expanded.x2, expanded.z2);
-                return true;
-            });
-            if (!free) {
-                Payouts.payOrQueue(plugin, player.getUniqueId(), cost, type, "Ascension overlap refund");
-                send(player, "level_up_fail_overlap", "&cThe new boundary would overlap another plot.", Vars.of());
-                plugin.effects().playError(player);
-                return;
-            }
-        }
-
         int oldLevel = plot.getLevel();
         int oldX1 = plot.getX1();
         int oldZ1 = plot.getZ1();
         int oldX2 = plot.getX2();
         int oldZ2 = plot.getZ2();
         try {
-            plot.setLevel(nextLevel);
+            // Locked re-check + commit: between validateExpansion and here a
+            // cross-region claim could have landed (#186). Refund the
+            // REFUNDABLE charge if the footprint is no longer free; a throwing
+            // commit falls into the catch and restores the old bounds.
+            if (expanded != null) {
+                int buffer = plugin.cfg().raw().getInt("expansions.buffer_zone", 5);
+                boolean free = com.aegisguard.claim.ClaimLocks.withWorldLock(plot.getWorld(), () -> {
+                    if (com.aegisguard.claim.ClaimLocks.overlapsWithBuffer(plugin.store(), plot, plot.getWorld(),
+                            expanded.x1, expanded.z1, expanded.x2, expanded.z2, buffer)) return false;
+                    plugin.store().updatePlotBounds(plot, expanded.x1, expanded.z1, expanded.x2, expanded.z2);
+                    return true;
+                });
+                if (!free) {
+                    Payouts.payOrQueue(plugin, player.getUniqueId(), cost, type, "Ascension overlap refund");
+                    send(player, "level_up_fail_overlap", "&cThe new boundary would overlap another plot.", Vars.of());
+                    plugin.effects().playError(player);
+                    return;
+                }
+            }
             plot.setLevel(nextLevel);
             plugin.store().savePlot(plot);
             if (plugin.getClaimBlockManager() != null) {

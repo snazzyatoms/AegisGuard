@@ -303,6 +303,34 @@ class ArchitectureRulesTest {
     }
 
     /**
+     * #184 — the Plot Status upkeep button must route through
+     * {@code UpkeepPrepay}'s rules (owner-only charge, prepay cap, cooldown)
+     * instead of calling {@code VaultHook.charge} directly.
+     */
+    @Test
+    void plotStatusGuiDoesNotChargeVaultDirectly() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are PlotStatusGUI") {
+            @Override
+            public boolean test(JavaClass input) {
+                return input.getName().equals("com.aegisguard.gui.PlotStatusGUI");
+            }
+        }).should(new ArchCondition<>("not call VaultHook charge/deposit directly") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    String id = call.getTargetOwner().getName() + "." + call.getName();
+                    if (id.startsWith("com.aegisguard.economy.VaultHook.charge")
+                            || id.startsWith("com.aegisguard.economy.VaultHook.deposit")) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                id + " — early upkeep payments belong in UpkeepPrepay"));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
+    /**
      * #186 — every path that makes a plot take land must commit inside
      * {@code ClaimLocks.withWorldLock}; new {@code updatePlotBounds}/{@code addPlot}
      * callers fail the build until the locking discipline is reviewed.

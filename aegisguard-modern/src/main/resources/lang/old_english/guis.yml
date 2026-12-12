@@ -2285,6 +2285,7 @@ visit_discover_filter_lore:
 - '&7Cycle: All / Featured / Sale / Rent / Category'
 plot_status_upkeep_cost: '&7Cost: &6{COST}'
 plot_status_upkeep_paid: '&7Last paid: &f{TIME}'
+plot_status_upkeep_paid_through: '&7Paid through: &f{TIME}'
 settlements_inbox_title: '&6Pending Payments'
 settlements_empty_name: '&7No Pending Payments'
 settlements_empty_lore:

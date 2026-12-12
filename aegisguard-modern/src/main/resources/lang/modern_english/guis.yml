@@ -2495,6 +2495,7 @@ storage_migrate_unavailable: '&cStorage migration is unavailable.'
 plot_status_upkeep_name: '&6Upkeep'
 plot_status_upkeep_cost: '&7Cost: &6{COST}'
 plot_status_upkeep_paid: '&7Last paid: &f{TIME}'
+plot_status_upkeep_paid_through: '&7Paid through: &f{TIME}'
 settlements_inbox_title: '&6Pending Payments'
 settlements_empty_name: '&7No Pending Payments'
 settlements_empty_lore:

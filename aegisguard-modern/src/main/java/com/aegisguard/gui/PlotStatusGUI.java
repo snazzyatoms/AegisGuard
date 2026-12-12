@@ -199,16 +199,20 @@ public class PlotStatusGUI {
                 || plugin.getConfig().getBoolean("economy.upkeep.enabled", false))) {
             double cost = plugin.getConfig().getDouble("upkeep.cost_per_plot",
                     plugin.getConfig().getDouble("economy.upkeep.cost", 0.0D));
+            long now = System.currentTimeMillis();
+            com.aegisguard.tasks.UpkeepPrepay prepay = plugin.upkeepPrepay();
+            long paidThrough = prepay.paidThrough(plot);
+            java.util.List<String> upkeepLore = new java.util.ArrayList<>();
+            upkeepLore.add(tr(player, "plot_status_upkeep_cost", null, "&7Cost: &6{COST}",
+                    Vars.of("COST", plugin.eco().format(cost, com.aegisguard.economy.CurrencyType.VAULT))));
+            upkeepLore.add(tr(player, "plot_status_upkeep_paid_through", null, "&7Paid through: &f{TIME}",
+                    Vars.of("TIME", formatPlayerTime(player, paidThrough > 0L ? paidThrough : now))));
+            if (prepay.canExtend(plot, now)) {
+                upkeepLore.add(tr(player, "plot_status_upkeep_click", null, "&eClick to pay early."));
+            }
             inv.setItem(23, GUIManager.createItem(Material.GOLD_NUGGET,
                     tr(player, "plot_status_upkeep_name", null, "&6Upkeep"),
-                    colorList(List.of(
-                            tr(player, "plot_status_upkeep_cost", null, "&7Cost: &6{COST}",
-                                    Vars.of("COST", plugin.eco().format(cost, com.aegisguard.economy.CurrencyType.VAULT))),
-                            tr(player, "plot_status_upkeep_paid", null, "&7Last paid: &f{TIME}",
-                                    Vars.of("TIME", new java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.ROOT)
-                                            .format(new java.util.Date(plot.getLastUpkeepPayment())))),
-                            tr(player, "plot_status_upkeep_click", null, "&eClick to pay early.")
-                    ))));
+                    colorList(upkeepLore)));
         } else {
             addSectionFrame(player, inv, Material.ORANGE_STAINED_GLASS_PANE,
                     "plot_status_section_actions_name", "&6Owner Actions",
@@ -274,32 +278,53 @@ public class PlotStatusGUI {
             return;
         }
         if (e.getSlot() == 23) {
-            boolean upkeepOn = plugin.getConfig().getBoolean("upkeep.enabled", true)
-                    || plugin.getConfig().getBoolean("economy.upkeep.enabled", false);
+            boolean upkeepOn = plugin.modules().on(com.aegisguard.config.Modules.Id.UPKEEP)
+                    && (plugin.getConfig().getBoolean("upkeep.enabled", true)
+                    || plugin.getConfig().getBoolean("economy.upkeep.enabled", false));
             if (!upkeepOn) return;
-            if (!plotCanManage(player, holder.getPlot())) {
-                sendSystem(player, "no_perm", null, "&cYou cannot manage this plot.");
-                plugin.effects().playError(player);
-                return;
+            Plot upkeepPlot = holder.getPlot();
+            long now = System.currentTimeMillis();
+            com.aegisguard.tasks.UpkeepPrepay.Result result =
+                    plugin.upkeepPrepay().prepay(upkeepPlot, player.getUniqueId(), now);
+            switch (result) {
+                case COOLDOWN -> plugin.effects().playError(player);
+                case DISABLED -> {
+                    sendSystem(player, "upkeep_prepay_disabled", null, "&cEarly upkeep payment is not available.");
+                    plugin.effects().playError(player);
+                }
+                case NOT_OWNER -> {
+                    sendSystem(player, "upkeep_prepay_not_owner", null, "&cOnly the plot owner can pay upkeep early.");
+                    plugin.effects().playError(player);
+                }
+                case NOT_DUE -> {
+                    sendSystem(player, "upkeep_prepay_not_due", null, "&eUpkeep is already paid through &f{TIME}&e.",
+                            Vars.of("TIME", formatPlayerTime(player, plugin.upkeepPrepay().paidThrough(upkeepPlot))));
+                    plugin.effects().playError(player);
+                }
+                case CHARGE_FAILED -> {
+                    sendSystem(player, "upkeep_pay_failed", null, "&cUnable to collect upkeep payment.");
+                    plugin.effects().playError(player);
+                }
+                case SUCCESS -> {
+                    plugin.territoryLife().logKey(upkeepPlot.getPlotId(), player.getUniqueId(), "UPKEEP_PAID_EARLY",
+                            "activity_detail_upkeep_paid",
+                            "Early upkeep payment collected.",
+                            Vars.of("AMOUNT", String.valueOf(plugin.getConfig().getDouble("upkeep.cost_per_plot",
+                                    plugin.getConfig().getDouble("economy.upkeep.cost", 0.0D)))));
+                    sendSystem(player, "upkeep_pay_success", null, "&aUpkeep payment collected.");
+                    plugin.effects().playConfirm(player);
+                    open(player, upkeepPlot, holder.getReturnWalkthroughPage());
+                }
             }
-            double cost = plugin.getConfig().getDouble("upkeep.cost_per_plot",
-                    plugin.getConfig().getDouble("economy.upkeep.cost", 0.0D));
-            if (cost <= 0.0D || plugin.vault() == null || holder.getPlot().getOwner() == null
-                    || !plugin.vault().charge(org.bukkit.Bukkit.getOfflinePlayer(holder.getPlot().getOwner()), cost)) {
-                sendSystem(player, "upkeep_pay_failed", null, "&cUnable to collect upkeep payment.");
-                plugin.effects().playError(player);
-                return;
-            }
-            holder.getPlot().setLastUpkeepPayment(System.currentTimeMillis());
-            plugin.store().savePlot(holder.getPlot());
-            plugin.territoryLife().logKey(holder.getPlot().getPlotId(), player.getUniqueId(), "UPKEEP_PAID_EARLY",
-                    "activity_detail_upkeep_paid",
-                    "Early upkeep payment collected: " + cost + ".",
-                    Vars.of("AMOUNT", String.valueOf(cost)));
-            sendSystem(player, "upkeep_pay_success", null, "&aUpkeep payment collected.");
-            plugin.effects().playConfirm(player);
-            open(player, holder.getPlot(), holder.getReturnWalkthroughPage());
         }
+    }
+
+    /** Time stamps in the clicking player's own locale (#184). */
+    private static String formatPlayerTime(Player player, long epochMs) {
+        java.util.Locale locale = player != null && player.locale() != null
+                ? player.locale() : java.util.Locale.getDefault();
+        return new java.text.SimpleDateFormat("MMM d, HH:mm", locale)
+                .format(new java.util.Date(epochMs));
     }
 
     private boolean plotCanManage(Player player, Plot plot) {
@@ -625,6 +650,11 @@ public class PlotStatusGUI {
     }
 
     private void sendSystem(Player player, String key, String legacyKey, String fallback) {
+        sendSystem(player, key, legacyKey, fallback, null);
+    }
+
+    private void sendSystem(Player player, String key, String legacyKey, String fallback,
+                            java.util.Map<String, String> vars) {
         String msg = safeSystemGet(player, key);
         if (msg.isBlank() && legacyKey != null) msg = safeSystemGet(player, legacyKey);
 
@@ -633,6 +663,7 @@ public class PlotStatusGUI {
         if (msg.isBlank() && legacyKey != null) msg = safeGuiGet(player, legacyKey);
 
         if (msg.isBlank()) msg = (fallback == null ? "" : fallback);
+        if (vars != null) msg = apply(msg, vars);
         player.sendMessage(GUIManager.color(msg));
     }
 

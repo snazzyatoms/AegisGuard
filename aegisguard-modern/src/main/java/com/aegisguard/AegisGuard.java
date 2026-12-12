@@ -278,6 +278,20 @@ public class AegisGuard extends JavaPlugin {
         if (groupTreasury == null) groupTreasury = new com.aegisguard.groups.GroupTreasury(this);
         return groupTreasury;
     }
+    private com.aegisguard.tasks.UpkeepPrepay upkeepPrepay;
+    public com.aegisguard.tasks.UpkeepPrepay upkeepPrepay() {
+        if (upkeepPrepay == null) {
+            long intervalMs = Math.max(1L, getConfig().getLong("upkeep.check_interval_hours",
+                    getConfig().getLong("economy.upkeep.interval_hours", 24L))) * 3_600_000L;
+            upkeepPrepay = new com.aegisguard.tasks.UpkeepPrepay(plotStore,
+                    com.aegisguard.tasks.PluginTaskPorts.upkeepSettings(this, intervalMs),
+                    com.aegisguard.tasks.PluginTaskPorts.upkeepPorts(this),
+                    this,
+                    () -> getConfig().getBoolean("upkeep.allow_manager_prepay", false),
+                    () -> Math.max(1, getConfig().getInt("upkeep.max_prepaid_periods", 1)));
+        }
+        return upkeepPrepay;
+    }
     public MarketBridgeManager marketBridges() { return marketBridgeManager; }
     public MarketBridgeManager getMarketBridgeManager() { return marketBridgeManager; }
     public TradeStallService tradeStalls() { return tradeStallService; }

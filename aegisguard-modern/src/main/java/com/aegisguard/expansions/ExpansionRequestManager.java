@@ -808,44 +808,44 @@ public class ExpansionRequestManager {
         int cZ = (oldPlot.getZ1() + oldPlot.getZ2()) / 2;
 
         int buffer = plugin.cfg().raw().getInt("expansions.buffer_zone", 5);
-        int r = newRadius + buffer;
 
-        int x1 = cX - r;
-        int z1 = cZ - r;
-        int x2 = cX + r;
-        int z2 = cZ + r;
-
-        return plugin.store().isAreaOverlapping(oldPlot, oldPlot.getWorld(), x1, z1, x2, z2);
+        return com.aegisguard.claim.ClaimLocks.overlapsWithBuffer(plugin.store(), oldPlot,
+                oldPlot.getWorld(), cX - newRadius, cZ - newRadius, cX + newRadius, cZ + newRadius, buffer);
     }
 
     /**
      * Applies expansion safely:
-     * - Re-check overlap (excluding the plot itself)
-     * - Only mutates store after the overlap check passes
+     * - Re-check overlap (excluding the plot itself) and commit under the
+     *   per-world claim lock so a concurrent cross-region claim can't pass
+     *   its own scan in between (#186)
      */
-    private boolean applyExpansion(Plot oldPlot, int newRadius) {
+    boolean applyExpansion(Plot oldPlot, int newRadius) {
         if (newRadius <= 0) return false;
 
-        // Re-check overlap at approval time
-        if (isOverlapping(oldPlot, newRadius)) return false;
+        boolean committed = com.aegisguard.claim.ClaimLocks.withWorldLock(oldPlot.getWorld(), () -> {
+            // Re-check overlap at approval time — inside the lock this time.
+            if (isOverlapping(oldPlot, newRadius)) return false;
 
-        int cX = (oldPlot.getX1() + oldPlot.getX2()) / 2;
-        int cZ = (oldPlot.getZ1() + oldPlot.getZ2()) / 2;
+            int cX = (oldPlot.getX1() + oldPlot.getX2()) / 2;
+            int cZ = (oldPlot.getZ1() + oldPlot.getZ2()) / 2;
 
-        int x1 = cX - newRadius;
-        int z1 = cZ - newRadius;
-        int x2 = cX + newRadius;
-        int z2 = cZ + newRadius;
+            int x1 = cX - newRadius;
+            int z1 = cZ - newRadius;
+            int x2 = cX + newRadius;
+            int z2 = cZ + newRadius;
 
-        // Atomic bounds update — index-new-then-flip inside the store, so the
-        // plot never appears as wilderness to other regions, and no
-        // PlotDeleteEvent fires for a plot that isn't actually deleted.
-        plugin.store().updatePlotBounds(oldPlot, x1, z1, x2, z2);
+            // Atomic bounds update — index-new-then-flip inside the store, so the
+            // plot never appears as wilderness to other regions, and no
+            // PlotDeleteEvent fires for a plot that isn't actually deleted.
+            plugin.store().updatePlotBounds(oldPlot, x1, z1, x2, z2);
+            return true;
+        });
+        if (!committed) return false;
+
         plugin.store().setDirty(true);
         if (plugin.claimBlocks() != null) {
             plugin.claimBlocks().invalidateOwnerCache(oldPlot.getOwner());
         }
-
         return true;
     }
 

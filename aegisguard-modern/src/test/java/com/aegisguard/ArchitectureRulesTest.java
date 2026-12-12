@@ -20,6 +20,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -323,6 +324,49 @@ class ArchitectureRulesTest {
                             || id.startsWith("com.aegisguard.economy.VaultHook.deposit")) {
                         events.add(SimpleConditionEvent.violated(call,
                                 id + " — early upkeep payments belong in UpkeepPrepay"));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
+    /**
+     * #186 — every path that makes a plot take land must commit inside
+     * {@code ClaimLocks.withWorldLock}; new {@code updatePlotBounds}/{@code addPlot}
+     * callers fail the build until the locking discipline is reviewed.
+     */
+    private static final Set<String> LAND_COMMIT_CALLERS = Set.of(
+            "com.aegisguard.selection.SelectionService",
+            "com.aegisguard.expansions.ExpansionRequestManager",
+            "com.aegisguard.gui.LevelingGUI",
+            "com.aegisguard.gui.ClaimMergeGUI",
+            "com.aegisguard.admin.AdminCommand",
+            "com.aegisguard.claim.ClaimLocks"
+    );
+
+    private static final List<String> LAND_COMMIT_PREFIXES = List.of(
+            "com.aegisguard.data.",
+            "com.aegisguard.snapshots.",
+            "com.aegisguard.migration."
+    );
+
+    @Test
+    void landTakingCommitsStayInsideClaimLocks() {
+        JavaClasses production = productionClasses();
+        classes().that().areNotInterfaces().should(new ArchCondition<>(
+                "call updatePlotBounds/addPlot only from ClaimLocks-reviewed callers") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                boolean allowed = LAND_COMMIT_CALLERS.contains(item.getName())
+                        || LAND_COMMIT_PREFIXES.stream().anyMatch(p -> item.getName().startsWith(p));
+                if (allowed) return;
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    String owner = call.getTargetOwner().getName();
+                    String name = call.getName();
+                    if (owner.startsWith("com.aegisguard.data.")
+                            && ("updatePlotBounds".equals(name) || "addPlot".equals(name))) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                owner + "." + name + " — land commits belong inside ClaimLocks.withWorldLock"));
                     }
                 });
             }

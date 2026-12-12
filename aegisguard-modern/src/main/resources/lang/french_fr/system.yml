@@ -474,6 +474,9 @@ group_free_claim_created: '&aCréation du terrain de démarrage gratuit pour &e{
 group_paid_claim_created: '&aCréation du terrain de groupe pour &e{GROUP}&a en utilisant &6{AMOUNT}&a de la trésorerie.'
 group_disband_plot_exists: '&cCe groupe possède déjà un terrain. Annulez la claim ou migrez-le avant de le dissoudre.'
 group_disbanded: '&eGroupe dissous &6{GROUP}&e.'
+group_disband_treasury_confirm: '&eLa tresorerie du groupe contient &6{AMOUNT}&e. Elle sera versee au chef lors de la dissolution — lancez &f/ag group disband confirm &epour continuer.'
+group_treasury_refunded: '&a{AMOUNT} &ade la tresorerie de &e{GROUP} &avous a ete rembourse.'
+group_treasury_moved: '&e{AMOUNT} &ea ete replace dans la tresorerie du groupe.'
 notify_group_title: '&6Mise à jour du groupe'
 notify_claim_title: '&bMise à jour de la claim'
 notify_upkeep_title: '&cEntretien dû'
@@ -1906,6 +1909,8 @@ log_groups_prepare_failed: 'groups.yml n''a pas pu etre prepare ; l''etat des gr
 log_groups_save_refused: 'Sauvegarde de groups.yml refusee car le stockage des groupes ne s''est pas initialise correctement. Reparer d''abord le repertoire de donnees ou les permissions de fichiers.'
 log_groups_save_failed: 'Echec de la sauvegarde de groups.yml. Les changements de groupes restent en attente et seront reessayes : {ERROR}'
 log_groups_reload_dirty: 'Rechargement des groupes refuse : des changements non sauvegardes existent. Utilisez reloadPreservingChanges() qui sauvegarde d''abord.'
+log_restore_treasury_kept: 'La restauration a conserve le solde de tresorerie actuel ({LIVE}) ; l''instantane contenait {SNAPSHOT}.'
+log_groups_treasury_destroyed: 'Tresorerie de groupe de {AMOUNT} detruite pour {GROUP} ({PLOT}, {REASON}) selon group_plots.treasury.on_dissolve=DESTROY.'
 log_partymap_skin_shutdown: 'Le client de skins de carte de partie ne s''est pas arrete en 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

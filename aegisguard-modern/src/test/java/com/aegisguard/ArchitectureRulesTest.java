@@ -587,6 +587,46 @@ class ArchitectureRulesTest {
     }
 
     /**
+     * #183 — treasury balances are money. Only {@code GroupTreasury}
+     * (settlement), {@code SocialCommands} (deposit / claim move), and the
+     * data stores (load) may assign them; {@code SnapshotManager} notably must
+     * not, because restoring an old balance mints or destroys Vault money.
+     */
+    private static final Set<String> TREASURY_WRITER_ALLOW = Set.of(
+            "com.aegisguard.groups.GroupTreasury",
+            "com.aegisguard.commands.SocialCommands",
+            "com.aegisguard.data.YMLDataStore",
+            "com.aegisguard.data.SQLDataStore"
+    );
+
+    @Test
+    void treasuryBalancesOnlyWrittenBySettlementPaths() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are outside the treasury writers") {
+            @Override
+            public boolean test(JavaClass input) {
+                String name = input.getName();
+                int nested = name.indexOf('$');
+                return !TREASURY_WRITER_ALLOW.contains(name)
+                        && !(nested > 0 && TREASURY_WRITER_ALLOW.contains(name.substring(0, nested)));
+            }
+        }).should(new ArchCondition<>("not call setTreasuryBalance") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    String owner = call.getTargetOwner().getName();
+                    if ("setTreasuryBalance".equals(call.getName())
+                            && ("com.aegisguard.data.Plot".equals(owner)
+                            || "com.aegisguard.groups.PlotGroup".equals(owner))) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                owner + ".setTreasuryBalance — treasury money settles through GroupTreasury"));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
+    /**
      * #132 — GUI code must not swallow {@code Throwable}/{@code Exception}
      * catch-alls; best-effort work routes through {@code util.Safe} so failures
      * log once per context and Errors still propagate.

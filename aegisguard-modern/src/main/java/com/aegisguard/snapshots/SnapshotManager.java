@@ -689,7 +689,15 @@ public class SnapshotManager {
                         }
                     }
                 }
+                double liveTreasury = plot.getTreasuryBalance();
                 restorePlotState(plot, snapshot, operation.scopes(), shouldOverwriteRoles());
+                if (RestoreScope.normalize(operation.scopes()).contains(RestoreScope.IDENTITY_AND_BOUNDS)
+                        && Math.abs(snapshot.getTreasuryBalance() - liveTreasury) > 0.0001D) {
+                    log.info("log_restore_treasury_kept",
+                            "Restore kept the live treasury balance ({LIVE}); the snapshot held {SNAPSHOT}.",
+                            "LIVE", String.valueOf(liveTreasury),
+                            "SNAPSHOT", String.valueOf(snapshot.getTreasuryBalance()));
+                }
                 restoreTerritoryState(plot, snapshot, operation.scopes());
                 plugin.store().reindexPlot(plot);
                 plugin.store().setDirty(true);
@@ -1647,7 +1655,8 @@ public class SnapshotManager {
             plot.setPlotStatus(snapshot.getPlotStatus());
             plot.setServerWarp(snapshot.isServerWarp());
             plot.setGroupPlot(snapshot.isGroupPlot());
-            plot.setTreasuryBalance(snapshot.getTreasuryBalance());
+            // Treasury is live Vault money — a restore never rewinds it
+            // (same treatment #116 gave auction/rental/zone escrow).
             plot.setGroupId(snapshot.getGroupId());
             plot.setGroupName(snapshot.getGroupName());
         } else if (scopes.contains(RestoreScope.PRESENTATION)) {

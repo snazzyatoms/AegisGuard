@@ -350,7 +350,8 @@ class SnapshotManagerTest {
         assertEquals("trusted", plot.getPlayerRoles().get(trustedMember));
         assertFalse(plot.getPlayerRoles().containsKey(intruder), "Roles granted after the snapshot must not survive rollback");
         assertFalse(plot.isBanned(laterBannedPlayer), "Bans added after the snapshot must not survive rollback");
-        assertEquals(100.0D, plot.getTreasuryBalance());
+        assertEquals(0.0D, plot.getTreasuryBalance(),
+                "Treasury is live Vault money, not restorable state — restoring the old balance would mint or destroy it");
     }
 
     @Test

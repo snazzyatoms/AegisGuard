@@ -293,7 +293,7 @@ final class SocialCommands extends CommandBase {
                     notifyLowTreasuryIfNeeded(group, linkedPlot, null);
                 } else {
                     group.addTreasuryFunds(amount);
-                    plugin.groups().setDirty(true);
+                    plugin.groups().saveAsync();
                     String newBalance = plugin.eco().format(group.getTreasuryBalance(), CurrencyType.VAULT);
                     sendKey(p, "group_deposit_success",
                             "&aDeposited &e{AMOUNT} &ainto the group treasury. New balance: &e{BALANCE}",
@@ -363,14 +363,14 @@ final class SocialCommands extends CommandBase {
                         return;
                     }
                     charged = cost;
-                    plugin.groups().setDirty(true);
+                    plugin.groups().saveAsync();
                 }
 
                 Plot newPlot = plugin.selection().confirmGroupClaim(p, group);
                 if (newPlot == null) {
                     if (charged > 0.0D) {
                         group.addTreasuryFunds(charged);
-                        plugin.groups().setDirty(true);
+                        plugin.groups().saveAsync();
                     }
                     return;
                 }
@@ -389,7 +389,7 @@ final class SocialCommands extends CommandBase {
                 plugin.groups().attachPlot(group, newPlot);
                 newPlot.setTreasuryBalance(group.getTreasuryBalance());
                 group.setTreasuryBalance(0.0D);
-                plugin.groups().setDirty(true);
+                plugin.groups().saveAsync();
                 plugin.store().savePlot(newPlot);
                 notifyGroup(
                         group,

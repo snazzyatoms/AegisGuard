@@ -384,7 +384,7 @@ public class ZoneBrowseGUI {
             if (group != null) {
                 // Additive: a plot's balance must never overwrite the group's treasury.
                 group.addTreasuryFunds(amount);
-                plugin.groups().setDirty(true);
+                plugin.groups().saveAsync();
             }
             return true;
         }

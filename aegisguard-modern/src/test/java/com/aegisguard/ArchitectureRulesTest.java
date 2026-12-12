@@ -533,6 +533,60 @@ class ArchitectureRulesTest {
     }
 
     /**
+     * #182 — unsaved group state must never be dropped by a reload. Mutators
+     * mark work via {@code GroupManager.saveAsync()}; only {@code GroupManager}
+     * itself may touch {@code setDirty}, and the raw {@code load()} is reserved
+     * for {@code AegisGuard} boot — {@code reloadAegisGuard} must use
+     * {@code reloadPreservingChanges()} instead.
+     */
+    @Test
+    void groupStateWritesGoThroughSaveAsync() {
+        JavaClasses production = productionClasses();
+
+        classes().that(new DescribedPredicate<>("are outside GroupManager") {
+            @Override
+            public boolean test(JavaClass input) {
+                return !"com.aegisguard.groups.GroupManager".equals(input.getName());
+            }
+        }).should(new ArchCondition<>("not call GroupManager.setDirty") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    if ("com.aegisguard.groups.GroupManager".equals(call.getTargetOwner().getName())
+                            && "setDirty".equals(call.getName())) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                "GroupManager.setDirty — use saveAsync() so the change reaches disk"));
+                    }
+                });
+            }
+        }).check(production);
+
+        classes().that(new DescribedPredicate<>("are outside GroupManager") {
+            @Override
+            public boolean test(JavaClass input) {
+                return !"com.aegisguard.groups.GroupManager".equals(input.getName());
+            }
+        }).should(new ArchCondition<>("not call GroupManager.load except boot") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    if (!"com.aegisguard.groups.GroupManager".equals(call.getTargetOwner().getName())
+                            || !"load".equals(call.getName())) return;
+                    // AegisGuard.onEnable is the boot path; every other caller —
+                    // including AegisGuard.reloadAegisGuard — must use
+                    // reloadPreservingChanges() so unsaved work flushes first.
+                    boolean bootCaller = "com.aegisguard.AegisGuard".equals(item.getName())
+                            && !"reloadAegisGuard".equals(call.getOrigin().getName());
+                    if (!bootCaller) {
+                        events.add(SimpleConditionEvent.violated(call,
+                                "GroupManager.load — reload must go through reloadPreservingChanges()"));
+                    }
+                });
+            }
+        }).check(production);
+    }
+
+    /**
      * #132 — GUI code must not swallow {@code Throwable}/{@code Exception}
      * catch-alls; best-effort work routes through {@code util.Safe} so failures
      * log once per context and Errors still propagate.

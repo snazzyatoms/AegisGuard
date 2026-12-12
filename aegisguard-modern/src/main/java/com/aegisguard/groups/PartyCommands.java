@@ -330,7 +330,7 @@ public final class PartyCommands extends CommandBase {
     }
 
     private void showInfo(Player p, PartyService parties) {
-        PartyService.PartyView view = parties.viewFor(p.getUniqueId());
+        PartyService.PartyView view = parties.viewFor(p);
         if (view == null) {
             sendKey(p, "party_info_none",
                     "&7No party. &f/ag party create&7 to start one, or accept an invite.");

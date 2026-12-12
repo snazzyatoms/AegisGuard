@@ -577,6 +577,13 @@ public final class CaravanService {
         for (var entry : vars.entrySet()) {
             msg = msg.replace("{" + entry.getKey() + "}", entry.getValue());
         }
-        player.sendMessage(GUIManager.color("&8[&bAegisGuard&8]&r " + msg));
+        player.sendMessage(GUIManager.color(prefix(player) + msg));
+    }
+
+    private String prefix(Player player) {
+        String px = Safe.get(() -> plugin.msg() == null ? null : plugin.msg().get(player, "prefix"),
+                null, "CaravanService.prefix");
+        return (px == null || px.isBlank() || px.equalsIgnoreCase("prefix"))
+                ? "&8[&bAegisGuard&8]&r " : px;
     }
 }

@@ -3,6 +3,7 @@ package com.aegisguard.commands;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.groups.PartyService;
 import com.aegisguard.groups.PlotGroup;
 import org.bukkit.entity.Player;
 import java.util.*;
@@ -268,8 +269,9 @@ final class ChatCommands extends CommandBase {
             }
             return;
         }
-        String label = plugin.parties() == null || plugin.parties().viewFor(p.getUniqueId()) == null
-                ? "Party" : plugin.parties().viewFor(p.getUniqueId()).title();
+        PartyService.PartyView view = plugin.parties() == null ? null : plugin.parties().viewFor(p);
+        String label = view == null
+                ? plugin.gui().tr(p, "party_label", "Party") : view.title();
         switch (chat.toggleParty(p)) {
             case ON -> sendKey(p, "party_chat_on",
                     "&aParty chat on for &f{PARTY}&a. Your chat stays with your crew.",
@@ -511,15 +513,17 @@ final class ChatCommands extends CommandBase {
         }
         if (mode == null) {
             sendKey(p, "notify_mode_invalid",
-                "&cInvalid mode: &7" + args[2] + "\n" +
-                "&eValid modes: &7chat, actionbar, title"
+                "&cInvalid mode: &7{MODE}\n" +
+                "&eValid modes: &7chat, actionbar, title",
+                Vars.of("MODE", args[2])
             );
             plugin.effects().playError(p);
             return;
         }
 
         plugin.getNotificationManager().setMode(p.getUniqueId(), mode);
-        sendKey(p, "notify_mode_set", "&aNotification mode set to: &b" + mode.getDisplayName());
+        sendKey(p, "notify_mode_set", "&aNotification mode set to: &b{MODE}",
+                Vars.of("MODE", mode.getDisplayName()));
         plugin.effects().playConfirm(p);
     }
 

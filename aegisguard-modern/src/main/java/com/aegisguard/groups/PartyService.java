@@ -5,6 +5,7 @@ import com.aegisguard.arena.ArenaParty;
 import com.aegisguard.util.CooldownMap;
 import com.aegisguard.util.Threads;
 import com.aegisguard.util.Safe;
+import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -129,7 +130,7 @@ public final class PartyService implements Listener {
         if (leader == null) return null;
         Party existing = partyByPlayer.get(leader.getUniqueId());
         if (existing != null) return existing;
-        Party party = new Party(leader.getUniqueId(), cleanName(name, leader.getName()));
+        Party party = new Party(leader.getUniqueId(), cleanName(name));
         parties.put(party.getPartyId(), party);
         partyByPlayer.put(leader.getUniqueId(), party);
         refreshSidebar();
@@ -145,14 +146,25 @@ public final class PartyService implements Listener {
 
     /** Unified snapshot for the sidebar: general party, else arena party. */
     public PartyView viewFor(UUID playerId) {
+        return viewFor(null, playerId);
+    }
+
+    /** Same as {@link #viewFor(UUID)} but renders the title in {@code viewer}'s language. */
+    public PartyView viewFor(Player viewer) {
+        return viewFor(viewer, viewer == null ? null : viewer.getUniqueId());
+    }
+
+    private PartyView viewFor(Player viewer, UUID playerId) {
+        if (playerId == null) return null;
         Party party = partyByPlayer.get(playerId);
         if (party != null) {
-            return new PartyView(title(party), party.getLeaderId(), party.getMembers());
+            return new PartyView(title(viewer, party), party.getLeaderId(), party.getMembers());
         }
         if (plugin.arena() != null) {
             ArenaParty arena = plugin.arena().getParty(playerId);
             if (arena != null && arena.size() > 1) {
-                return new PartyView("Arena Party", arena.getLeaderId(), arena.getMembers());
+                return new PartyView(tr(viewer, "party_arena_label", "Arena Party", Vars.of()),
+                        arena.getLeaderId(), arena.getMembers());
             }
         }
         return null;
@@ -658,16 +670,37 @@ public final class PartyService implements Listener {
         refreshSidebar();
     }
 
-    private String title(Party party) {
+    private String title(Player viewer, Party party) {
         String name = party.getName();
-        return (name == null || name.isBlank()) ? "Party" : name;
+        if (name != null && !name.isBlank()) return name;
+        // The default label is rendered, never persisted, so each viewer sees
+        // it in their own language (#189).
+        return tr(viewer, "party_default_name", "{PLAYER}'s Party",
+                Vars.of("PLAYER", displayName(party.getLeaderId())));
     }
 
-    private String cleanName(String name, String fallback) {
-        if (name == null || name.isBlank()) return fallback + "'s Party";
+    /** Null means "no custom name" — the translated default is rendered at display time. */
+    private String cleanName(String name) {
+        if (name == null) return null;
         String stripped = name.replaceAll("[^\\p{L}\\p{N} _'-]", "").trim();
-        return stripped.isEmpty() ? fallback + "'s Party"
+        return stripped.isEmpty() ? null
                 : stripped.substring(0, Math.min(stripped.length(), 24));
+    }
+
+    /** Player's pack when a viewer is known, otherwise the server default pack. */
+    private String tr(Player viewer, String key, String fallback, Map<String, String> vars) {
+        if (viewer != null && plugin.gui() != null) {
+            return plugin.gui().tr(viewer, key, fallback, vars);
+        }
+        String msg = Safe.get(() -> plugin.msg() == null ? null : plugin.msg().get(key, vars),
+                null, "PartyService.tr");
+        if (msg == null || msg.isBlank()) {
+            msg = fallback;
+            for (Map.Entry<String, String> e : vars.entrySet()) {
+                msg = msg.replace("{" + e.getKey() + "}", e.getValue());
+            }
+        }
+        return msg;
     }
 
     private void refreshSidebar() {
@@ -703,10 +736,23 @@ public final class PartyService implements Listener {
     // Persistence — parties.yml. Writes are atomic; a bad load blocks every later write,
     // including the flush on disable.
 
+    /**
+     * Pre-#189 saves persisted the rendered "{@code <leader>'s Party}" English
+     * default as the party name. Rows matching that pattern load as unnamed so
+     * the translated default takes over at display time.
+     */
+    private String loadedName(PartyRosterStore.StoredParty row) {
+        String name = row.name();
+        if (name == null || name.isBlank()) return null;
+        String leader = displayName(row.leader());
+        if (!"?".equals(leader) && name.equals(leader + "'s Party")) return null;
+        return name;
+    }
+
     private void applyLoaded(PartyRosterStore.LoadResult result) {
         if (result == null || result.status() != PartyRosterStore.Status.LOADED) return;
         for (PartyRosterStore.StoredParty row : result.parties()) {
-            Party party = new Party(row.leader(), row.name(), row.id());
+            Party party = new Party(row.leader(), loadedName(row), row.id());
             for (UUID member : row.members()) party.addMember(member);
             if (party.isEmpty()) continue;
             parties.put(party.getPartyId(), party);

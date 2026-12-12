@@ -297,8 +297,8 @@ public class MyRentalsGUI {
         if (!plugin.eco().withdraw(player, contract.rent(), CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
             plugin.effects().playError(player);
             send(player, "rental_contract_need_funds",
-                    "&cYou need {AMOUNT} to renew."
-                            .replace("{AMOUNT}", plugin.eco().format(contract.rent(), CurrencyType.VAULT)));
+                    "&cYou need {AMOUNT} to renew.",
+                    Vars.of("AMOUNT", plugin.eco().format(contract.rent(), CurrencyType.VAULT)));
             open(player);
             return;
         }
@@ -321,8 +321,8 @@ public class MyRentalsGUI {
                 Vars.of("DAYS", Integer.toString(contract.termDays())));
         plugin.effects().playConfirm(player);
         send(player, "rental_contract_renewed",
-                "&aRental renewed for &e{DAYS} day(s)&a."
-                        .replace("{DAYS}", Integer.toString(contract.termDays())));
+                "&aRental renewed for &e{DAYS} day(s)&a.",
+                Vars.of("DAYS", Integer.toString(contract.termDays())));
         open(player);
     }
 
@@ -468,8 +468,8 @@ public class MyRentalsGUI {
                 plugin.territoryLife().addSettlement(player.getUniqueId(), held, "Zone deposit refund on leave");
             } else {
                 send(player, "zone_deposit_refunded",
-                        "&aZone deposit refunded: &6{DEPOSIT}"
-                                .replace("{DEPOSIT}", plugin.eco().format(held, CurrencyType.VAULT)));
+                        "&aZone deposit refunded: &6{DEPOSIT}",
+                        Vars.of("DEPOSIT", plugin.eco().format(held, CurrencyType.VAULT)));
             }
         }
         plugin.territoryLife().clearZoneDeposit(plot.getPlotId(), zone.getName());
@@ -537,5 +537,9 @@ public class MyRentalsGUI {
 
     private void send(Player player, String key, String fallback) {
         player.sendMessage(GUIManager.color(tr(player, key, fallback)));
+    }
+
+    private void send(Player player, String key, String fallback, java.util.Map<String, String> vars) {
+        player.sendMessage(GUIManager.color(plugin.gui().tr(player, key, fallback, vars)));
     }
 }

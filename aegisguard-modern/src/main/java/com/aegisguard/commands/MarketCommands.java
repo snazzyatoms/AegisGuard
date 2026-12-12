@@ -241,7 +241,10 @@ final class MarketCommands extends CommandBase {
         double maximumDeposit = Math.max(0.0D,
                 plugin.cfg().raw().getDouble("full_plot_renting.maximum_deposit", 1_000_000.0D));
         if (days < 1 || days > maximumDays || !Double.isFinite(deposit) || deposit < 0.0D || deposit > maximumDeposit) {
-            sendMsg(p, "&cDays must be 1-" + maximumDays + " and deposit must be 0-" + maximumDeposit + ".");
+            sendKey(p, "market_rent_term_invalid",
+                    "&cDays must be 1-{MAX_DAYS} and deposit must be 0-{MAX_DEPOSIT}.",
+                    Vars.of("MAX_DAYS", String.valueOf(maximumDays),
+                            "MAX_DEPOSIT", String.valueOf(maximumDeposit)));
             return;
         }
 
@@ -250,8 +253,10 @@ final class MarketCommands extends CommandBase {
         plugin.store().savePlot(plot);
         sendKey(p, "market-for-rent", "&a✔ Claim listed for rent at &6{PRICE}&a per term.", Vars.of(
                 "PRICE", plugin.eco().format(price, CurrencyType.VAULT)));
-        sendMsg(p, "&7Term: &b" + days + " day(s) &8| &7Deposit: &6"
-                + plugin.eco().format(deposit, CurrencyType.VAULT));
+        sendKey(p, "market_rent_term_line",
+                "&7Term: &b{DAYS} day(s) &8| &7Deposit: &6{DEPOSIT}",
+                Vars.of("DAYS", String.valueOf(days),
+                        "DEPOSIT", plugin.eco().format(deposit, CurrencyType.VAULT)));
         plugin.territoryLife().logKey(plot.getPlotId(), p.getUniqueId(), "RENTAL_LISTED",
                 "activity_detail_rental_listed",
                 "Listed for " + price + ", deposit=" + deposit + ", term=" + days + " day(s).",
@@ -393,7 +398,8 @@ final class MarketCommands extends CommandBase {
                     visible ? "&aThis plot is visible in discovery." : "&eThis plot is hidden from discovery.");
             return;
         }
-        sendMsg(player, "&e/ag discover &7| &e/ag discover favorites &7| &e/ag discover category <name> &7| &e/ag discover visibility <on|off>");
+        sendKey(player, "discover_usage",
+                "&e/ag discover &7| &e/ag discover favorites &7| &e/ag discover category <name> &7| &e/ag discover visibility <on|off>");
     }
 
     void handleFavorite(Player player) {

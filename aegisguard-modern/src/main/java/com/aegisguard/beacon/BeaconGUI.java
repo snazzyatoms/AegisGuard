@@ -338,7 +338,8 @@ public final class BeaconGUI {
         plugin.store().savePlot(plot);
         plugin.store().setDirty(true);
         sendSystem(player, "arrival_set",
-                "&a✔ Public arrival set to &f" + mode.name().toLowerCase(java.util.Locale.ROOT) + "&a for this plot.");
+                "&a✔ Public arrival set to &f{MODE}&a for this plot.",
+                Vars.of("MODE", mode.name().toLowerCase(java.util.Locale.ROOT)));
         plugin.effects().playConfirm(player);
         openArrival(player);
     }
@@ -368,6 +369,12 @@ public final class BeaconGUI {
 
     private void sendSystem(Player player, String key, String fallback) {
         String msg = t(player, key, fallback);
+        if (msg == null || msg.isBlank()) return;
+        player.sendMessage(GUIManager.color(msg));
+    }
+
+    private void sendSystem(Player player, String key, String fallback, Map<String, String> vars) {
+        String msg = t(player, key, fallback, vars);
         if (msg == null || msg.isBlank()) return;
         player.sendMessage(GUIManager.color(msg));
     }

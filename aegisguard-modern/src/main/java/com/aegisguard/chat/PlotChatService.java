@@ -327,14 +327,14 @@ public final class PlotChatService {
         String template = translate(speaker, "party_chat_format",
                 "&8[&d{PARTY}&8] &f{PLAYER}&7: &f{MESSAGE}");
         return ChatColor.translateAlternateColorCodes('&', template
-                .replace("{PARTY}", label == null ? "Party" : label)
+                .replace("{PARTY}", label == null ? translate(speaker, "party_label", "Party") : label)
                 .replace("{PLAYER}", speaker.getName())
                 .replace("{MESSAGE}", message));
     }
 
     private PartyService.PartyView resolvePartyView(Player speaker) {
         if (speaker == null || plugin.parties() == null) return null;
-        return plugin.parties().viewFor(speaker.getUniqueId());
+        return plugin.parties().viewFor(speaker);
     }
 
     public SendResult sendStaff(Player speaker, String rawMessage) {

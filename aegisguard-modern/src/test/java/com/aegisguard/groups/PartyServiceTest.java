@@ -1,6 +1,7 @@
 package com.aegisguard.groups;
 
 import com.aegisguard.AegisGuard;
+import com.aegisguard.gui.GUIManager;
 import com.aegisguard.network.NetworkChatService;
 import com.aegisguard.network.NetworkService;
 import com.aegisguard.scheduler.AegisScheduler;
@@ -42,6 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -740,6 +743,48 @@ class PartyServiceTest {
                 java.nio.file.Path.of("src/main/resources/config.yml"));
         assertFalse(config.contains("health names still work"));
         assertTrue(config.contains("own region thread"));
+    }
+
+
+    /**
+     * #189: a party with no custom name must render its default title in the
+     * viewing player's language and must never be persisted into the party data.
+     */
+    @Test
+    void defaultPartyTitleRendersInEachViewersLanguage() {
+        Fixture fixture = new Fixture(temp.resolve("i18n-title"));
+        Player englishViewer = player(UUID.randomUUID(), "Leader");
+        Player frenchViewer = player(UUID.randomUUID(), "Frenchie");
+        Party party = fixture.service.createParty(englishViewer, null);
+        assertNotNull(party);
+        assertNull(party.getName());
+        // Both viewers must be members — viewFor returns null for outsiders.
+        party.invite(frenchViewer.getUniqueId(), System.currentTimeMillis() + 60_000L);
+        assertEquals(PartyService.JoinResult.JOINED, fixture.service.join(frenchViewer));
+
+        // GUIManager's static init touches Bukkit.getItemFactory() — hold a
+        // static Bukkit mock open while the class is instrumented.
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getItemFactory)
+                    .thenReturn(mock(org.bukkit.inventory.ItemFactory.class));
+            org.bukkit.OfflinePlayer offline = mock(org.bukkit.OfflinePlayer.class);
+            when(offline.getName()).thenReturn("Leader");
+            bukkit.when(() -> Bukkit.getOfflinePlayer(englishViewer.getUniqueId()))
+                    .thenReturn(offline);
+            GUIManager gui = mock(GUIManager.class);
+            when(gui.tr(any(Player.class), eq("party_default_name"), anyString(), anyMap()))
+                    .thenAnswer(invocation -> {
+                        Map<String, String> vars = invocation.getArgument(3);
+                        return invocation.getArgument(0) == frenchViewer
+                                ? "Groupe de " + vars.get("PLAYER")
+                                : vars.get("PLAYER") + "'s Party";
+                    });
+            when(fixture.plugin.gui()).thenReturn(gui);
+
+            assertEquals("Groupe de Leader", fixture.service.viewFor(frenchViewer).title());
+            assertEquals("Leader's Party", fixture.service.viewFor(englishViewer).title());
+        }
+        assertNull(party.getName());
     }
 
     private static void seedCaches(PartyService service, Player member) throws Exception {

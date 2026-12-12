@@ -218,10 +218,10 @@ public class MigrationManager {
 
         return CompletableFuture.supplyAsync(() -> {
             try {
-                sendMsg(sender, "&6Starting migration from &e" + source.getDisplayName() + "&6...");
+                sendKey(sender, "migration_starting", "SOURCE", source.getDisplayName());
 
                 if (options.dryRun) {
-                    sendMsg(sender, "&e⚠ DRY RUN MODE - No changes will be made");
+                    sendKey(sender, "migration_dry_run_notice");
                 }
 
                 List<MigrationClaim> claims = switch (source) {
@@ -232,7 +232,7 @@ public class MigrationManager {
                 };
 
                 result.totalFound = claims.size();
-                sendMsg(sender, "&7Found &f" + result.totalFound + "&7 claims to process...");
+                sendKey(sender, "migration_found_claims", "TOTAL", String.valueOf(result.totalFound));
 
                 // Process claims
                 int processed = 0;
@@ -241,7 +241,7 @@ public class MigrationManager {
 
                     // Progress update every 50 claims
                     if (processed % 50 == 0) {
-                        sendMsg(sender, "&7Processing... &f" + processed + "/" + result.totalFound);
+                        sendKey(sender, "migration_processing", "CURRENT", String.valueOf(processed), "TOTAL", String.valueOf(result.totalFound));
                     }
 
                     // Apply filters
@@ -297,12 +297,12 @@ public class MigrationManager {
 
                 // Log errors if any
                 if (!result.errors.isEmpty() && result.errors.size() <= 10) {
-                    sendMsg(sender, "&cErrors encountered:");
+                    sendKey(sender, "migration_errors_header");
                     for (String error : result.errors) {
-                        sendMsg(sender, "&7- " + error);
+                        sendKey(sender, "migration_error_line", "ERROR", String.valueOf(error));
                     }
                 } else if (!result.errors.isEmpty()) {
-                    sendMsg(sender, "&c" + result.errors.size() + " errors occurred. Check console for details.");
+                    sendKey(sender, "migration_errors_logged", "COUNT", String.valueOf(result.errors.size()));
                     for (String error : result.errors) {
                         log.warn("log_migration_import_error", "{ERROR}", "ERROR", error);
                     }
@@ -336,7 +336,7 @@ public class MigrationManager {
         if (gpDataFolder.exists()) {
             File claimsFolder = new File(gpDataFolder, "ClaimData");
             if (claimsFolder.exists() && claimsFolder.isDirectory()) {
-                sendMsg(sender, "&7Loading GriefPrevention claims from YAML...");
+                sendKey(sender, "migration_gp_loading_yaml");
                 claims.addAll(loadGPYamlClaims(claimsFolder));
             }
 
@@ -358,7 +358,7 @@ public class MigrationManager {
             FileConfiguration cfg = YamlConfiguration.loadConfiguration(gpConfig);
             String dbUrl = cfg.getString("GriefPrevention.Database.URL");
             if (dbUrl != null && !dbUrl.isEmpty() && dbUrl.contains("mysql")) {
-                sendMsg(sender, "&7Loading GriefPrevention claims from MySQL...");
+                sendKey(sender, "migration_gp_loading_mysql");
                 String user = cfg.getString("GriefPrevention.Database.UserName", "");
                 String pass = cfg.getString("GriefPrevention.Database.Password", "");
                 claims.addAll(loadGPDatabaseClaims(dbUrl, user, pass));
@@ -587,14 +587,14 @@ public class MigrationManager {
 
         File gdFolder = new File(plugin.getDataFolder().getParentFile(), "GriefDefender");
         if (!gdFolder.exists()) {
-            sendMsg(sender, "&cGriefDefender data folder not found!");
+            sendKey(sender, "migration_gd_folder_missing");
             return claims;
         }
 
         // Check for HOCON files (default storage)
         File claimsFolder = new File(gdFolder, "worlds");
         if (claimsFolder.exists()) {
-            sendMsg(sender, "&7Loading GriefDefender claims from HOCON...");
+            sendKey(sender, "migration_gd_loading_hocon");
             claims.addAll(loadGDHoconClaims(claimsFolder));
         }
 
@@ -604,7 +604,7 @@ public class MigrationManager {
             try {
                 String content = Files.readString(gdConfig.toPath());
                 if (content.contains("storage-method=mysql") || content.contains("storage-method=mariadb")) {
-                    sendMsg(sender, "&7Loading GriefDefender claims from database...");
+                    sendKey(sender, "migration_gd_loading_db");
                     claims.addAll(loadGDDatabaseClaims(gdFolder));
                 }
             } catch (IOException ignored) {}
@@ -816,14 +816,14 @@ public class MigrationManager {
 
         File landsFolder = new File(plugin.getDataFolder().getParentFile(), "Lands");
         if (!landsFolder.exists()) {
-            sendMsg(sender, "&cLands data folder not found!");
+            sendKey(sender, "migration_lands_folder_missing");
             return claims;
         }
 
         // Lands stores data in lands/<uuid>.yml
         File dataFolder = new File(landsFolder, "lands");
         if (dataFolder.exists()) {
-            sendMsg(sender, "&7Loading Lands claims from YAML...");
+            sendKey(sender, "migration_lands_loading_yaml");
             claims.addAll(loadLandsYamlClaims(dataFolder));
         }
 

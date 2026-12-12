@@ -648,7 +648,6 @@ public class SelectionService implements Listener {
         plot.setGroupPlot(true);
         // Start the plot treasury empty — seeding it with the group's balance
         // double-counts the same funds once per group plot.
-        plot.setTreasuryBalance(0.0D);
         plot.setGroupId(group.getId());
         plot.setGroupName(group.getName());
         plot.setMaxMembers(Math.max(plot.getMaxMembers(), group.size()));

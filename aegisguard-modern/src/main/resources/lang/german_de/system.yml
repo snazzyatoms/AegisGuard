@@ -479,6 +479,9 @@ group_paid_claim_created: '&aErstellte den Gruppenplot für &e{GROUP}&a mit &6{A
 group_disband_plot_exists: '&cDiese Gruppe besitzt bereits ein Grundstück. Heben Sie den Claim auf oder migrieren Sie es,
   bevor Sie es auflösen.'
 group_disbanded: '&eAufgelöste Gruppe &6{GROUP}&e.'
+group_disband_treasury_confirm: '&eDie Gruppenkasse enthaelt &6{AMOUNT}&e. Sie wird beim Aufloesen an den Anfuehrer ausgezahlt — &f/ag group disband confirm &eausfuehren zum Fortfahren.'
+group_treasury_refunded: '&a{AMOUNT} &aaus der Kasse von &e{GROUP} &awurde zurueckerstattet.'
+group_treasury_moved: '&e{AMOUNT} &ewurde zurueck in die Gruppenkasse verschoben.'
 notify_group_title: '&6Gruppenaktualisierung'
 notify_claim_title: '&bAnspruchsaktualisierung'
 notify_upkeep_title: '&cUnterhalt fällig'
@@ -1914,6 +1917,9 @@ log_groups_prepare_failed: 'groups.yml konnte nicht vorbereitet werden; vorhande
 log_groups_save_refused: 'Speichern von groups.yml verweigert, da der Gruppen-Speicher nicht erfolgreich initialisiert wurde. Zuerst Datenverzeichnis oder Dateirechte reparieren.'
 log_groups_save_failed: 'groups.yml konnte nicht gespeichert werden. Gruppen-Aenderungen bleiben dirty und werden erneut versucht: {ERROR}'
 log_groups_reload_dirty: 'Gruppen-Reload verweigert: Es gibt ungespeicherte Aenderungen. Zuerst ueber reloadPreservingChanges() speichern.'
+log_restore_treasury_kept: 'Wiederherstellung behielt den aktuellen Kassenstand ({LIVE}); der Snapshot enthielt {SNAPSHOT}.'
+log_groups_treasury_destroyed: 'Gruppenkasse von {AMOUNT} fuer {GROUP} vernichtet ({PLOT}, {REASON}) gemaess group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_mirror_cleared: 'Gespiegelte Gruppenkasse von {AMOUNT} auf {GROUP} geloescht — das verknuepfte Grundstueck enthielt das Geld bereits.'
 log_partymap_skin_shutdown: 'Party-Map-Skin-Client stoppte nicht innerhalb von 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

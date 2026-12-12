@@ -466,6 +466,9 @@ group_free_claim_created: '&aUtworzono bezpłatną działkę startową dla &e{GR
 group_paid_claim_created: '&aUtworzono wykres grupowy dla &e{GROUP}&a przy użyciu &6{AMOUNT}&a ze skarbca.'
 group_disband_plot_exists: '&cTa grupa posiada już działkę. Anuluj odebranie lub przenieś go przed rozwiązaniem.'
 group_disbanded: '&eRozwiązana grupa &6{GROUP}&e.'
+group_disband_treasury_confirm: '&eSkarbiec grupy zawiera &6{AMOUNT}&e. Zostanie wyplacony liderowi przy rozwiazaniu — wpisz &f/ag group disband confirm &eaby kontynuowac.'
+group_treasury_refunded: '&aZwrocono &6{AMOUNT} &aze skarbca &e{GROUP}&a.'
+group_treasury_moved: '&ePrzeniesiono &6{AMOUNT} &ez powrotem do skarbca grupy.'
 notify_group_title: '&6Aktualizacja grupy'
 notify_claim_title: '&bAktualizacja działki'
 notify_upkeep_title: '&cUtrzymanie wymagane'
@@ -1899,6 +1902,9 @@ log_groups_prepare_failed: 'Nie udalo sie przygotowac groups.yml; istniejacy sta
 log_groups_save_refused: 'Odmowa zapisu groups.yml, poniewaz magazyn grup nie zainicjalizowal sie poprawnie. Najpierw naprawic katalog danych lub uprawnienia plikow.'
 log_groups_save_failed: 'Zapis groups.yml nie powiodl sie. Zmiany grup pozostaja do zapisu i beda ponawiane: {ERROR}'
 log_groups_reload_dirty: 'Przeladowanie grup odrzucone: istnieja niezapisane zmiany. Najpierw zapisz przez reloadPreservingChanges().'
+log_restore_treasury_kept: 'Przywracanie zachowalo aktualny stan skarbca ({LIVE}); migawka zawierala {SNAPSHOT}.'
+log_groups_treasury_destroyed: 'Skarbiec grupy o wartosci {AMOUNT} zniszczony dla {GROUP} ({PLOT}, {REASON}) zgodnie z group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_mirror_cleared: 'Sklonowany skarbiec grupy {AMOUNT} na {GROUP} wyzerowany — powiazana dzialka przechowywala juz te pieniadze.'
 log_partymap_skin_shutdown: 'Klient skinow mapy party nie zatrzymal sie w 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

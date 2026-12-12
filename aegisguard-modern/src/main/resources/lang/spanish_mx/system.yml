@@ -457,6 +457,9 @@ group_free_claim_created: '&aSe creó la parcela starter gratis para &e{GROUP}&a
 group_paid_claim_created: '&aSe creó la parcela grupal para &e{GROUP}&a usando &6{AMOUNT}&a del tesoro.'
 group_disband_plot_exists: '&cEste grupo ya tiene una parcela. Desreclámala o migra su estado antes de disolverlo.'
 group_disbanded: '&eSe disolvió el grupo &6{GROUP}&e.'
+group_disband_treasury_confirm: '&eLa tesoreria del grupo contiene &6{AMOUNT}&e. Se pagara al lider al disolver — ejecuta &f/ag group disband confirm &epara continuar.'
+group_treasury_refunded: '&aSe devolvieron &6{AMOUNT} &ade la tesoreria de &e{GROUP}&a.'
+group_treasury_moved: '&eSe movieron &6{AMOUNT} &ede vuelta a la tesoreria del grupo.'
 notify_group_title: '&6Actualización del Grupo'
 notify_claim_title: '&bActualización de Parcela'
 notify_upkeep_title: '&cMantenimiento Pendiente'
@@ -1898,6 +1901,9 @@ log_groups_prepare_failed: 'No se pudo preparar groups.yml; el estado de grupos 
 log_groups_save_refused: 'Guardado de groups.yml rechazado porque el almacenamiento de grupos no se inicializo correctamente. Reparar primero el directorio de datos o los permisos de archivo.'
 log_groups_save_failed: 'Fallo al guardar groups.yml. Los cambios de grupos quedan pendientes y se reintentaran: {ERROR}'
 log_groups_reload_dirty: 'Recarga de grupos rechazada: hay cambios sin guardar. Guarda primero con reloadPreservingChanges().'
+log_restore_treasury_kept: 'La restauracion conservo el saldo actual de la tesoreria ({LIVE}); la instantanea tenia {SNAPSHOT}.'
+log_groups_treasury_destroyed: 'Tesoreria de grupo de {AMOUNT} destruida para {GROUP} ({PLOT}, {REASON}) segun group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_mirror_cleared: 'Tesoreria de grupo duplicada de {AMOUNT} limpiada en {GROUP} — la parcela vinculada ya tenia ese dinero.'
 log_partymap_skin_shutdown: 'El cliente de skins del mapa de party no se detuvo en 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

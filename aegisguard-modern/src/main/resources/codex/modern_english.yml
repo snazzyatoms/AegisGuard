@@ -3822,6 +3822,9 @@ group_free_claim_created: '&aCreated the free starter plot for &e{GROUP}&a. Prot
 group_paid_claim_created: '&aCreated the group plot for &e{GROUP}&a using &6{AMOUNT}&a from the treasury.'
 group_disband_plot_exists: '&cThis group already owns a plot. Unclaim or migrate it before disbanding.'
 group_disbanded: '&eDisbanded group &6{GROUP}&e.'
+group_disband_treasury_confirm: '&eThe group treasury holds &6{AMOUNT}&e. It is paid to the leader on disband — run &f/ag group disband confirm &eto proceed.'
+group_treasury_refunded: '&aReturned &6{AMOUNT} &afrom the &e{GROUP} &atreasury.'
+group_treasury_moved: '&eMoved &6{AMOUNT} &eback to the group treasury.'
 notify_group_title: '&6Group Update'
 notify_claim_title: '&bClaim Update'
 notify_upkeep_title: '&cUpkeep Due'
@@ -6596,6 +6599,9 @@ log_groups_prepare_failed: 'Could not prepare groups.yml; existing in-memory gro
 log_groups_save_refused: 'Refusing to save groups.yml because group storage did not initialize successfully. Repair the data directory or file permissions first.'
 log_groups_save_failed: 'Failed to save groups.yml. Group changes remain dirty and will be retried: {ERROR}'
 log_groups_reload_dirty: 'Group reload refused: unsaved changes exist. Save first via reloadPreservingChanges() instead of dropping data.'
+log_restore_treasury_kept: 'Restore kept the live treasury balance ({LIVE}); the snapshot held {SNAPSHOT}.'
+log_groups_treasury_destroyed: 'Destroyed group treasury of {AMOUNT} for {GROUP} ({PLOT}, {REASON}) per group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_mirror_cleared: 'Cleared mirrored group treasury of {AMOUNT} on {GROUP} — the linked plot already held that money.'
 log_partymap_skin_shutdown: 'Party map skin client did not stop within 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

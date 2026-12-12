@@ -1168,6 +1168,17 @@ group_plots:
     # Warn group members when treasury balance reaches or drops below this value.
     low_treasury_threshold: 250.0
 
+  treasury:
+    # What happens to pooled treasury money when it can no longer sit on the
+    # group or its plot (disband, group-plot deletion):
+    #   REFUND_LEADER  - pay it back to the group leader (queued via
+    #                    Settlements when they are offline). Default; money is
+    #                    never deleted silently.
+    #   RETURN_TO_GROUP - on plot deletion, move it back onto the group when
+    #                    the group still exists; otherwise refund the leader.
+    #   DESTROY        - drop it (the legacy behavior). Not recommended.
+    on_dissolve: REFUND_LEADER
+
 
 # ==============================================================================
 # Claim snapshots and rollback

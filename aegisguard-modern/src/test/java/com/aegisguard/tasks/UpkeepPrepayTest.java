@@ -116,6 +116,8 @@ class UpkeepPrepayTest {
     void secondImmediateClickHitsCooldown() {
         UUID owner = UUID.randomUUID();
         Plot plot = plot(owner, NOW - INTERVAL_MS / 2);
+        // Cap high enough that the click-cooldown is what refuses the repeat.
+        maxPeriods.set(5);
         assertEquals(UpkeepPrepay.Result.SUCCESS, prepay.prepay(plot, owner, clock.get()));
         assertEquals(UpkeepPrepay.Result.COOLDOWN, prepay.prepay(plot, owner, clock.addAndGet(500L)));
         assertEquals(1, ports.charges);
@@ -179,6 +181,19 @@ class UpkeepPrepayTest {
         assertEquals(NOW - INTERVAL_MS / 2, plot.getLastUpkeepPayment(),
                 "a failed charge must not move the payment clock");
         verify(store, never()).savePlot(plot);
+    }
+
+    @Test
+    void rejectedClicksDoNotConsumeTheOwnerCooldown() {
+        UUID owner = UUID.randomUUID();
+        Plot plot = plot(owner, NOW - INTERVAL_MS / 2);
+        UUID visitor = UUID.randomUUID();
+        // A visitor spam-clicking Plot Status must not burn the plot's
+        // prepay cooldown — only an authorized payer's real attempt may.
+        for (int i = 0; i < 5; i++) {
+            assertEquals(UpkeepPrepay.Result.NOT_OWNER, prepay.prepay(plot, visitor, NOW));
+        }
+        assertEquals(UpkeepPrepay.Result.SUCCESS, prepay.prepay(plot, owner, NOW));
     }
 
     @Test

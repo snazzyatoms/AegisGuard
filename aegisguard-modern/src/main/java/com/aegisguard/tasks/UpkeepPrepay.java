@@ -89,8 +89,6 @@ public final class UpkeepPrepay {
         if (!settings.moduleOn() || plot.isServerZone()) return Result.DISABLED;
         double cost = settings.costPerPlot();
         if (cost <= 0.0D || !ports.vaultReady()) return Result.DISABLED;
-        if (!recentClicks.tryAcquire(plot.getPlotId(), CLICK_COOLDOWN_MS)) return Result.COOLDOWN;
-
         UUID charged;
         if (plot.isOwner(payer)) {
             charged = plot.getOwner();
@@ -103,6 +101,9 @@ public final class UpkeepPrepay {
         }
         if (charged == null) return Result.DISABLED;
         if (!canExtend(plot, now)) return Result.NOT_DUE;
+        // Reserve the click only once the payer is authorized and the plot can
+        // extend — rejected clicks must not consume the owner's cooldown.
+        if (!recentClicks.tryAcquire(plot.getPlotId(), CLICK_COOLDOWN_MS)) return Result.COOLDOWN;
 
         if (!ports.charge(charged, cost)) return Result.CHARGE_FAILED;
 

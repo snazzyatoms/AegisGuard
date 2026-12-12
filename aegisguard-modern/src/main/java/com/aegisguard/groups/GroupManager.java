@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class GroupManager {
 
@@ -30,6 +31,12 @@ public class GroupManager {
     private volatile Map<UUID, UUID> playerToGroup = new ConcurrentHashMap<>();
     private final Object ioLock = new Object();
     private volatile boolean dirty;
+    /**
+     * Bumped by {@link #saveAsync()} — the funnel every mutation passes
+     * through — so {@link #load()} can tell the live state changed while it
+     * was parsing and refuse to publish a stale snapshot over it.
+     */
+    private final AtomicLong mutationStamp = new AtomicLong();
     private volatile boolean storageReady;
     private volatile boolean storageWriteWarningLogged;
 
@@ -56,6 +63,7 @@ public class GroupManager {
             }
             if (!prepareStorageFile()) return;
 
+            long stampAtStart = mutationStamp.get();
             FileConfiguration data = YamlConfiguration.loadConfiguration(file);
             Map<UUID, PlotGroup> loadedGroups = new ConcurrentHashMap<>();
             Map<UUID, UUID> loadedPlayers = new ConcurrentHashMap<>();
@@ -122,6 +130,16 @@ public class GroupManager {
                 }
             }
 
+            // A mutation that landed while parsing already marked the live
+            // state dirty and queued a save; publishing the freshly-parsed
+            // snapshot over it would roll that change back, so keep the live
+            // maps and let the queued save persist them.
+            if (dirty || mutationStamp.get() != stampAtStart) {
+                dirty = true;
+                log.warn("log_groups_reload_dirty",
+                        "Group reload overlapped a live group mutation; kept in-memory state — the queued save persists it.");
+                return;
+            }
             groupsById = loadedGroups;
             playerToGroup = loadedPlayers;
             dirty = false;
@@ -224,6 +242,7 @@ public class GroupManager {
     }
 
     public void saveAsync() {
+        mutationStamp.incrementAndGet();
         dirty = true;
         plugin.runGlobalAsync(this::save);
     }
@@ -266,12 +285,13 @@ public class GroupManager {
     public void mergeNetworkGroup(UUID id, String name, UUID leader, String chatTitle,
                                   long createdAt, java.util.Set<UUID> members) {
         if (id == null) return;
+        boolean changed = false;
         PlotGroup group = groupsById.get(id);
         if (group == null) {
             group = new PlotGroup(id, name == null ? "Group" : name,
                     leader, createdAt <= 0 ? System.currentTimeMillis() : createdAt);
             groupsById.put(id, group);
-            saveAsync();
+            changed = true;
         }
         if (name != null && !name.isBlank()) group.setName(name);
         if (chatTitle != null) group.setChatTitle(chatTitle);
@@ -281,6 +301,7 @@ public class GroupManager {
             if (members == null || !members.contains(existing)) {
                 group.removeMember(existing);
                 playerToGroup.remove(existing);
+                changed = true;
             }
         }
         if (members != null) {
@@ -288,15 +309,21 @@ public class GroupManager {
                 if (member == null) continue;
                 if (!group.isMember(member)) {
                     group.addMember(member, createdAt);
-                    saveAsync();
+                    changed = true;
                 }
                 playerToGroup.put(member, id);
             }
         }
         if (leader != null) {
-            if (!group.isMember(leader)) group.addMember(leader, group.getCreatedAt());
+            if (!group.isMember(leader)) {
+                group.addMember(leader, group.getCreatedAt());
+                changed = true;
+            }
             playerToGroup.put(leader, id);
         }
+        // One persist for the whole roster merge — a saveAsync per member
+        // would schedule N full groups.yml rewrites plus network pushes.
+        if (changed) saveAsync();
     }
 
     public boolean isInGroup(UUID playerId) {

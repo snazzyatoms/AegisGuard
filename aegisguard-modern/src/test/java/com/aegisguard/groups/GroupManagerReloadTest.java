@@ -98,6 +98,28 @@ class GroupManagerReloadTest {
     }
 
     @Test
+    void networkMergePersistsOnceForWholeRoster() {
+        Fixture fixture = new Fixture(temp.resolve("merge"));
+        UUID groupId = UUID.randomUUID();
+        UUID leader = UUID.randomUUID();
+        java.util.Set<UUID> roster = new java.util.HashSet<>();
+        roster.add(leader);
+        for (int i = 0; i < 5; i++) roster.add(UUID.randomUUID());
+
+        int before = fixture.asyncRuns.get();
+        fixture.manager.mergeNetworkGroup(groupId, "Net", leader, null,
+                System.currentTimeMillis(), roster);
+
+        assertEquals(1, fixture.asyncRuns.get() - before,
+                "A roster merge must persist once, not once per member");
+        PlotGroup group = fixture.manager.getGroup(groupId);
+        assertNotNull(group);
+        for (UUID member : roster) {
+            assertTrue(group.isMember(member));
+        }
+    }
+
+    @Test
     void createdGroupsSurviveReloadWithoutExplicitSave() {
         Fixture fixture = new Fixture(temp.resolve("create"));
         PlotGroup group = fixture.manager.createGroup(UUID.randomUUID(), "Delta");
@@ -121,12 +143,15 @@ class GroupManagerReloadTest {
     private static final class Fixture {
         final AegisGuard plugin;
         final GroupManager manager;
+        final java.util.concurrent.atomic.AtomicInteger asyncRuns =
+                new java.util.concurrent.atomic.AtomicInteger();
 
         Fixture(Path dir) {
             plugin = mock(AegisGuard.class);
             when(plugin.getDataFolder()).thenReturn(dir.toFile());
             when(plugin.getConfig()).thenReturn(new YamlConfiguration());
             doAnswer(invocation -> {
+                asyncRuns.incrementAndGet();
                 invocation.<Runnable>getArgument(0).run();
                 return null;
             }).when(plugin).runGlobalAsync(any(Runnable.class));

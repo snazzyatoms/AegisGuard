@@ -1215,8 +1215,9 @@ public class AegisGuard extends JavaPlugin {
         if (webAdminService != null) webAdminService.reload();
         if (discordLinkManager != null) discordLinkManager.reload();
         if (groupManager != null) {
-            groupManager.load();
-            groupManager.cleanupMissingPlotLinks();
+            // Flush-then-load on a worker thread: reload drops nothing and does
+            // no file I/O on the caller's tick/region thread.
+            scheduler().runAsync(groupManager::reloadPreservingChanges);
         }
 
         restartRecurringTasks();

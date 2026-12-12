@@ -1,0 +1,140 @@
+package com.aegisguard.groups;
+
+import com.aegisguard.AegisGuard;
+import com.aegisguard.data.IDataStore;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * #182 — {@code /ag reload} must never drop unsaved group state: the reload
+ * path saves first, a bare {@code load()} refuses while dirty, and readers
+ * never observe an empty map while a reload swaps tables.
+ */
+class GroupManagerReloadTest {
+
+    @TempDir
+    Path temp;
+
+    @Test
+    void depositSurvivesReload() {
+        Fixture fixture = new Fixture(temp.resolve("deposit"));
+        PlotGroup group = fixture.manager.createGroup(UUID.randomUUID(), "Alpha");
+        assertNotNull(group);
+
+        group.addTreasuryFunds(500.0D);
+        fixture.manager.setDirty(true);
+
+        fixture.manager.reloadPreservingChanges();
+
+        PlotGroup reloaded = fixture.manager.getGroup(group.getId());
+        assertNotNull(reloaded);
+        assertEquals(500.0D, reloaded.getTreasuryBalance(), 0.0001D);
+    }
+
+    @Test
+    void dirtyLoadRefusesToDropInMemoryState() {
+        Fixture fixture = new Fixture(temp.resolve("dirty"));
+        PlotGroup group = fixture.manager.createGroup(UUID.randomUUID(), "Beta");
+        group.addTreasuryFunds(500.0D);
+        fixture.manager.setDirty(true);
+
+        fixture.manager.load();
+
+        PlotGroup kept = fixture.manager.getGroup(group.getId());
+        assertSame(group, kept);
+        assertEquals(500.0D, kept.getTreasuryBalance(), 0.0001D);
+        assertTrue(fixture.manager.isDirty());
+    }
+
+    @Test
+    void readersNeverSeeEmptyMapDuringReload() throws Exception {
+        Fixture fixture = new Fixture(temp.resolve("concurrent"));
+        PlotGroup group = fixture.manager.createGroup(UUID.randomUUID(), "Gamma");
+        assertNotNull(group);
+
+        AtomicBoolean sawMissing = new AtomicBoolean(false);
+        CountDownLatch start = new CountDownLatch(1);
+
+        Thread writer = new Thread(() -> {
+            await(start);
+            for (int i = 0; i < 200; i++) {
+                fixture.manager.load();
+            }
+        });
+        Thread reader = new Thread(() -> {
+            await(start);
+            for (int i = 0; i < 1000; i++) {
+                if (fixture.manager.getGroup(group.getId()) == null) {
+                    sawMissing.set(true);
+                    return;
+                }
+            }
+        });
+
+        writer.start();
+        reader.start();
+        start.countDown();
+        writer.join(30_000);
+        reader.join(30_000);
+
+        assertFalse(sawMissing.get(), "getGroup returned null while a reload swapped the maps");
+    }
+
+    @Test
+    void createdGroupsSurviveReloadWithoutExplicitSave() {
+        Fixture fixture = new Fixture(temp.resolve("create"));
+        PlotGroup group = fixture.manager.createGroup(UUID.randomUUID(), "Delta");
+        assertNotNull(group);
+
+        // saveAsync ran inline, so the group is already on disk.
+        fixture.manager.reloadPreservingChanges();
+
+        assertNotNull(fixture.manager.getGroup(group.getId()));
+        assertNotNull(fixture.manager.getGroupForPlayer(group.getLeader()));
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static final class Fixture {
+        final AegisGuard plugin;
+        final GroupManager manager;
+
+        Fixture(Path dir) {
+            plugin = mock(AegisGuard.class);
+            when(plugin.getDataFolder()).thenReturn(dir.toFile());
+            when(plugin.getConfig()).thenReturn(new YamlConfiguration());
+            doAnswer(invocation -> {
+                invocation.<Runnable>getArgument(0).run();
+                return null;
+            }).when(plugin).runGlobalAsync(any(Runnable.class));
+            IDataStore store = mock(IDataStore.class);
+            when(store.getAllPlots()).thenReturn(List.of());
+            when(plugin.store()).thenReturn(store);
+            manager = new GroupManager(plugin);
+            manager.load();
+        }
+    }
+}

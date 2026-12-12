@@ -6643,6 +6643,7 @@ log_groups_load_failed: 'Caricamento del gruppo {KEY} fallito: {ERROR}'
 log_groups_prepare_failed: 'groups.yml non preparabile; lo stato dei gruppi in memoria e stato conservato e non verra sostituito da un caricamento vuoto: {ERROR}'
 log_groups_save_refused: 'Salvataggio di groups.yml rifiutato perche lo storage dei gruppi non si e inizializzato correttamente. Riparare prima la directory dati o i permessi dei file.'
 log_groups_save_failed: 'Salvataggio di groups.yml fallito. Le modifiche ai gruppi restano in sospeso e verranno ritentate: {ERROR}'
+log_groups_reload_dirty: 'Ricarica gruppi rifiutata: esistono modifiche non salvate. Salvare prima tramite reloadPreservingChanges().'
 log_partymap_skin_shutdown: 'Il client skin della mappa party non si e fermato entro 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

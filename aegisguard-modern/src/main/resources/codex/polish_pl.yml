@@ -6635,6 +6635,7 @@ log_groups_load_failed: 'Zaladowanie grupy {KEY} nie powiodlo sie: {ERROR}'
 log_groups_prepare_failed: 'Nie udalo sie przygotowac groups.yml; istniejacy stan grup w pamieci zostal zachowany i nie zostanie zastapiony pustym wczytaniem: {ERROR}'
 log_groups_save_refused: 'Odmowa zapisu groups.yml, poniewaz magazyn grup nie zainicjalizowal sie poprawnie. Najpierw naprawic katalog danych lub uprawnienia plikow.'
 log_groups_save_failed: 'Zapis groups.yml nie powiodl sie. Zmiany grup pozostaja do zapisu i beda ponawiane: {ERROR}'
+log_groups_reload_dirty: 'Przeladowanie grup odrzucone: istnieja niezapisane zmiany. Najpierw zapisz przez reloadPreservingChanges().'
 log_partymap_skin_shutdown: 'Klient skinow mapy party nie zatrzymal sie w 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

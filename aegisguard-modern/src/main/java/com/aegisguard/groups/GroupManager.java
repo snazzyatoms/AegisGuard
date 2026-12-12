@@ -26,8 +26,8 @@ public class GroupManager {
     private final AegisGuard plugin;
     private final Log log;
     private final File file;
-    private final Map<UUID, PlotGroup> groupsById = new ConcurrentHashMap<>();
-    private final Map<UUID, UUID> playerToGroup = new ConcurrentHashMap<>();
+    private volatile Map<UUID, PlotGroup> groupsById = new ConcurrentHashMap<>();
+    private volatile Map<UUID, UUID> playerToGroup = new ConcurrentHashMap<>();
     private final Object ioLock = new Object();
     private volatile boolean dirty;
     private volatile boolean storageReady;
@@ -39,81 +39,104 @@ public class GroupManager {
         this.file = new File(plugin.getDataFolder(), "groups.yml");
     }
 
+    /**
+     * Boot-time load. Refuses to run while unsaved changes exist so a stray
+     * caller can't roll groups back to the last save — reload paths must go
+     * through {@link #reloadPreservingChanges()}, which saves first.
+     * <p>
+     * The maps are rebuilt into local tables and swapped in atomically, so
+     * readers never observe an empty map mid-load.
+     */
     public void load() {
         synchronized (ioLock) {
+            if (dirty) {
+                log.warn("log_groups_reload_dirty",
+                        "Group reload refused: unsaved changes exist. Save first via reloadPreservingChanges() instead of dropping data.");
+                return;
+            }
             if (!prepareStorageFile()) return;
 
             FileConfiguration data = YamlConfiguration.loadConfiguration(file);
-            groupsById.clear();
-            playerToGroup.clear();
+            Map<UUID, PlotGroup> loadedGroups = new ConcurrentHashMap<>();
+            Map<UUID, UUID> loadedPlayers = new ConcurrentHashMap<>();
             ConfigurationSection groupsSec = data.getConfigurationSection("groups");
-            if (groupsSec == null) {
-                dirty = false;
-                return;
-            }
+            if (groupsSec != null) {
+                for (String key : groupsSec.getKeys(false)) {
+                    try {
+                        UUID groupId = UUID.fromString(key);
+                        ConfigurationSection sec = groupsSec.getConfigurationSection(key);
+                        if (sec == null) continue;
 
-            for (String key : groupsSec.getKeys(false)) {
-                try {
-                    UUID groupId = UUID.fromString(key);
-                    ConfigurationSection sec = groupsSec.getConfigurationSection(key);
-                    if (sec == null) continue;
-
-                    String name = sec.getString("name", "Group");
-                    UUID leader = UUID.fromString(sec.getString("leader"));
-                    long createdAt = sec.getLong("created-at", System.currentTimeMillis());
-                    UUID linkedPlotId = null;
-                    String linkedPlotRaw = sec.getString("linked-plot");
-                    if (linkedPlotRaw != null && !linkedPlotRaw.isBlank()) {
-                        linkedPlotId = UUID.fromString(linkedPlotRaw);
-                    }
-
-                    PlotGroup group = new PlotGroup(
-                            groupId,
-                            name,
-                            leader,
-                            createdAt,
-                            sec.getDouble("treasury-balance", 0.0D),
-                            linkedPlotId,
-                            sec.getBoolean("starter-claim.used", false),
-                            sec.getLong("starter-claim.claimed-at", 0L),
-                            sec.getLong("starter-claim.removal-lock-until", 0L)
-                    );
-                    group.setChatTitle(sec.getString("chat-title"));
-
-                    ConfigurationSection membersSec = sec.getConfigurationSection("members");
-                    if (membersSec != null) {
-                        for (String memberKey : membersSec.getKeys(false)) {
-                            try {
-                                UUID memberId = UUID.fromString(memberKey);
-                                long joinedAt = membersSec.getLong(memberKey, createdAt);
-                                group.addMember(memberId, joinedAt);
-                                playerToGroup.put(memberId, groupId);
-                            } catch (IllegalArgumentException ignored) {}
+                        String name = sec.getString("name", "Group");
+                        UUID leader = UUID.fromString(sec.getString("leader"));
+                        long createdAt = sec.getLong("created-at", System.currentTimeMillis());
+                        UUID linkedPlotId = null;
+                        String linkedPlotRaw = sec.getString("linked-plot");
+                        if (linkedPlotRaw != null && !linkedPlotRaw.isBlank()) {
+                            linkedPlotId = UUID.fromString(linkedPlotRaw);
                         }
-                    }
 
-                    if (!group.isMember(leader)) {
-                        group.addMember(leader, createdAt);
-                        playerToGroup.put(leader, groupId);
-                    }
+                        PlotGroup group = new PlotGroup(
+                                groupId,
+                                name,
+                                leader,
+                                createdAt,
+                                sec.getDouble("treasury-balance", 0.0D),
+                                linkedPlotId,
+                                sec.getBoolean("starter-claim.used", false),
+                                sec.getLong("starter-claim.claimed-at", 0L),
+                                sec.getLong("starter-claim.removal-lock-until", 0L)
+                        );
+                        group.setChatTitle(sec.getString("chat-title"));
 
-                    ConfigurationSection invitesSec = sec.getConfigurationSection("invites");
-                    if (invitesSec != null) {
-                        for (String inviteKey : invitesSec.getKeys(false)) {
-                            try {
-                                group.addInvite(UUID.fromString(inviteKey), invitesSec.getLong(inviteKey, System.currentTimeMillis()));
-                            } catch (IllegalArgumentException ignored) {}
+                        ConfigurationSection membersSec = sec.getConfigurationSection("members");
+                        if (membersSec != null) {
+                            for (String memberKey : membersSec.getKeys(false)) {
+                                try {
+                                    UUID memberId = UUID.fromString(memberKey);
+                                    long joinedAt = membersSec.getLong(memberKey, createdAt);
+                                    group.addMember(memberId, joinedAt);
+                                    loadedPlayers.put(memberId, groupId);
+                                } catch (IllegalArgumentException ignored) {}
+                            }
                         }
-                    }
 
-                    groupsById.put(groupId, group);
-                } catch (Exception ex) {
-                    log.warn("log_groups_load_failed", "Failed to load group {KEY}: {ERROR}", ex, "KEY", key);
+                        if (!group.isMember(leader)) {
+                            group.addMember(leader, createdAt);
+                            loadedPlayers.put(leader, groupId);
+                        }
+
+                        ConfigurationSection invitesSec = sec.getConfigurationSection("invites");
+                        if (invitesSec != null) {
+                            for (String inviteKey : invitesSec.getKeys(false)) {
+                                try {
+                                    group.addInvite(UUID.fromString(inviteKey), invitesSec.getLong(inviteKey, System.currentTimeMillis()));
+                                } catch (IllegalArgumentException ignored) {}
+                            }
+                        }
+
+                        loadedGroups.put(groupId, group);
+                    } catch (Exception ex) {
+                        log.warn("log_groups_load_failed", "Failed to load group {KEY}: {ERROR}", ex, "KEY", key);
+                    }
                 }
             }
 
+            groupsById = loadedGroups;
+            playerToGroup = loadedPlayers;
             dirty = false;
         }
+    }
+
+    /**
+     * Flush-then-load used by {@code /ag reload}. Performs file I/O — callers
+     * must schedule it off the tick/region thread. If the save fails the load
+     * refuses and the in-memory state is kept.
+     */
+    public void reloadPreservingChanges() {
+        save();
+        load();
+        cleanupMissingPlotLinks();
     }
 
     private boolean prepareStorageFile() {
@@ -248,7 +271,7 @@ public class GroupManager {
             group = new PlotGroup(id, name == null ? "Group" : name,
                     leader, createdAt <= 0 ? System.currentTimeMillis() : createdAt);
             groupsById.put(id, group);
-            dirty = true;
+            saveAsync();
         }
         if (name != null && !name.isBlank()) group.setName(name);
         if (chatTitle != null) group.setChatTitle(chatTitle);
@@ -265,7 +288,7 @@ public class GroupManager {
                 if (member == null) continue;
                 if (!group.isMember(member)) {
                     group.addMember(member, createdAt);
-                    dirty = true;
+                    saveAsync();
                 }
                 playerToGroup.put(member, id);
             }
@@ -289,14 +312,14 @@ public class GroupManager {
         group.addMember(leader, now);
         groupsById.put(group.getId(), group);
         playerToGroup.put(leader, group.getId());
-        dirty = true;
+        saveAsync();
         return group;
     }
 
     public boolean invitePlayer(PlotGroup group, UUID target) {
         if (group == null || target == null || group.isMember(target)) return false;
         group.addInvite(target, System.currentTimeMillis());
-        dirty = true;
+        saveAsync();
         return true;
     }
 
@@ -306,7 +329,7 @@ public class GroupManager {
         group.addMember(playerId, System.currentTimeMillis());
         playerToGroup.put(playerId, group.getId());
         applyGroupPlotRole(group, playerId, true);
-        dirty = true;
+        saveAsync();
         return true;
     }
 
@@ -317,7 +340,7 @@ public class GroupManager {
         playerToGroup.remove(playerId);
         applyGroupPlotRole(group, playerId, false);
         cleanupIfEmpty(group);
-        dirty = true;
+        saveAsync();
         return true;
     }
 
@@ -327,7 +350,7 @@ public class GroupManager {
         playerToGroup.remove(target);
         applyGroupPlotRole(group, target, false);
         cleanupIfEmpty(group);
-        dirty = true;
+        saveAsync();
         return true;
     }
 
@@ -364,7 +387,7 @@ public class GroupManager {
                 plugin.networkSocial().deleteGroup(group.getId());
             }
         }, "GroupManager.deleteGroup");
-        dirty = true;
+        saveAsync();
     }
 
     /** Remove a mirrored group when the network reports it deleted — no re-push. */
@@ -377,7 +400,7 @@ public class GroupManager {
                 applyGroupPlotRole(group, member, false);
             }
         }
-        dirty = true;
+        saveAsync();
     }
 
     public void cleanupMissingPlotLinks() {
@@ -387,7 +410,7 @@ public class GroupManager {
             boolean exists = plugin.store().getAllPlots().stream().anyMatch(plot -> plot != null && plotId.equals(plot.getPlotId()));
             if (!exists) {
                 group.setLinkedPlotId(null);
-                dirty = true;
+                saveAsync();
             }
         }
     }
@@ -436,7 +459,7 @@ public class GroupManager {
         group.setStarterClaimedAt(now);
         long lockMinutes = Math.max(0L, plugin.getConfig().getLong("group_plots.starter.removal_lock_minutes", 120L));
         group.setStarterRemovalLockUntil(now + (lockMinutes * 60_000L));
-        dirty = true;
+        saveAsync();
     }
 
     public boolean canRemoveMemberNow(PlotGroup group) {
@@ -453,7 +476,7 @@ public class GroupManager {
     public void attachPlot(PlotGroup group, Plot plot) {
         if (group == null || plot == null) return;
         group.setLinkedPlotId(plot.getPlotId());
-        dirty = true;
+        saveAsync();
     }
 
     public String getMemberName(UUID uuid) {
@@ -482,7 +505,6 @@ public class GroupManager {
     public void setChatTitle(PlotGroup group, String title) {
         if (group == null) return;
         group.setChatTitle(title);
-        dirty = true;
         saveAsync();
     }
 
@@ -493,7 +515,6 @@ public class GroupManager {
         String cleaned = com.aegisguard.chat.PlotChatService.sanitizeTitle(title);
         if (cleaned.isBlank()) return "group_chat_rename_usage";
         group.setChatTitle(cleaned);
-        dirty = true;
         saveAsync();
         return null;
     }

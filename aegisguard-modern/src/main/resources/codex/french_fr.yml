@@ -6646,6 +6646,7 @@ log_groups_load_failed: 'Echec du chargement du groupe {KEY} : {ERROR}'
 log_groups_prepare_failed: 'groups.yml n''a pas pu etre prepare ; l''etat des groupes en memoire a ete conserve et ne sera pas remplace par un chargement vide : {ERROR}'
 log_groups_save_refused: 'Sauvegarde de groups.yml refusee car le stockage des groupes ne s''est pas initialise correctement. Reparer d''abord le repertoire de donnees ou les permissions de fichiers.'
 log_groups_save_failed: 'Echec de la sauvegarde de groups.yml. Les changements de groupes restent en attente et seront reessayes : {ERROR}'
+log_groups_reload_dirty: 'Rechargement des groupes refuse : des changements non sauvegardes existent. Utilisez reloadPreservingChanges() qui sauvegarde d''abord.'
 log_partymap_skin_shutdown: 'Le client de skins de carte de partie ne s''est pas arrete en 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

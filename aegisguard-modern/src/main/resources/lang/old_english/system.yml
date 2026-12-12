@@ -1858,6 +1858,7 @@ log_groups_load_failed: 'Failed to load group {KEY}: {ERROR}'
 log_groups_prepare_failed: 'Could not prepare groups.yml; existing in-memory group state was retained and will not be replaced by an empty load: {ERROR}'
 log_groups_save_refused: 'Refusing to save groups.yml because group storage did not initialize successfully. Repair the data directory or file permissions first.'
 log_groups_save_failed: 'Failed to save groups.yml. Group changes remain dirty and will be retried: {ERROR}'
+log_groups_reload_dirty: 'Group reload refused: unsaved changes exist. Save first via reloadPreservingChanges() instead of dropping data.'
 log_partymap_skin_shutdown: 'Party map skin client did not stop within 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

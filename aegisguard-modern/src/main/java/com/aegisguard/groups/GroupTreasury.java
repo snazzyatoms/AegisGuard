@@ -96,12 +96,14 @@ public final class GroupTreasury {
 
         plot.setTreasuryBalance(0.0D);
         PlotGroup group = plugin.groups() == null ? null : plugin.groups().getGroup(plot.getGroupId());
+        boolean mirrorCleared = clearMirroredBalance(group);
 
         if (reason == PlotDeletionService.DeletionReason.MERGE && group != null) {
             Plot survivor = survivorPlot(group, plot);
             if (survivor != null) {
                 survivor.addTreasuryFunds(balance);
                 if (plugin.store() != null) plugin.store().savePlot(survivor);
+                if (mirrorCleared) plugin.groups().saveAsync();
                 notifyOnline(group.getLeader(), "group_treasury_moved",
                         Vars.of("AMOUNT", format(balance)));
                 return balance;
@@ -112,6 +114,7 @@ public final class GroupTreasury {
             case RETURN_TO_GROUP -> {
                 if (group != null) {
                     group.addTreasuryFunds(balance);
+                    mirrorCleared = false;
                     plugin.groups().saveAsync();
                     notifyOnline(group.getLeader(), "group_treasury_moved",
                             Vars.of("AMOUNT", format(balance)));
@@ -129,7 +132,25 @@ public final class GroupTreasury {
                         group == null ? null : group.getName());
             }
         }
+        if (mirrorCleared && plugin.groups() != null) plugin.groups().saveAsync();
         return balance;
+    }
+
+    /**
+     * While a plot is linked, the group's treasury pool lives on the plot —
+     * the balance still sitting on the group is a mirrored copy of money the
+     * pool already holds (zone rent was credited to both). Paying it out here
+     * AND letting it ride on the group would monetize one payment twice, so
+     * the mirror is cleared whenever a group plot settles.
+     */
+    private boolean clearMirroredBalance(PlotGroup group) {
+        if (group == null || group.getTreasuryBalance() <= 0.0D) return false;
+        double mirrored = group.getTreasuryBalance();
+        group.setTreasuryBalance(0.0D);
+        log.warn("log_groups_treasury_mirror_cleared",
+                "Cleared mirrored group treasury of {AMOUNT} on {GROUP} — the linked plot already held that money.",
+                "AMOUNT", format(mirrored), "GROUP", group.getName());
+        return true;
     }
 
     private Plot survivorPlot(PlotGroup group, Plot deleted) {

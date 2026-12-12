@@ -6641,6 +6641,7 @@ log_groups_save_failed: 'Zapis groups.yml nie powiodl sie. Zmiany grup pozostaja
 log_groups_reload_dirty: 'Przeladowanie grup odrzucone: istnieja niezapisane zmiany. Najpierw zapisz przez reloadPreservingChanges().'
 log_restore_treasury_kept: 'Przywracanie zachowalo aktualny stan skarbca ({LIVE}); migawka zawierala {SNAPSHOT}.'
 log_groups_treasury_destroyed: 'Skarbiec grupy o wartosci {AMOUNT} zniszczony dla {GROUP} ({PLOT}, {REASON}) zgodnie z group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_mirror_cleared: 'Sklonowany skarbiec grupy {AMOUNT} na {GROUP} wyzerowany — powiazana dzialka przechowywala juz te pieniadze.'
 log_partymap_skin_shutdown: 'Klient skinow mapy party nie zatrzymal sie w 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

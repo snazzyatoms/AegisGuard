@@ -6539,6 +6539,7 @@ log_groups_save_failed: 'Failed to save groups.yml. Group changes remain dirty a
 log_groups_reload_dirty: 'Group reload refused: unsaved changes exist. Save first via reloadPreservingChanges() instead of dropping data.'
 log_restore_treasury_kept: 'Restore kept the live treasury balance ({LIVE}); the snapshot held {SNAPSHOT}.'
 log_groups_treasury_destroyed: 'Destroyed group treasury of {AMOUNT} for {GROUP} ({PLOT}, {REASON}) per group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_mirror_cleared: 'Cleared mirrored group treasury of {AMOUNT} on {GROUP} — the linked plot already held that money.'
 log_partymap_skin_shutdown: 'Party map skin client did not stop within 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

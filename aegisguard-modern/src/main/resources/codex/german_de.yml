@@ -6661,6 +6661,7 @@ log_groups_save_failed: 'groups.yml konnte nicht gespeichert werden. Gruppen-Aen
 log_groups_reload_dirty: 'Gruppen-Reload verweigert: Es gibt ungespeicherte Aenderungen. Zuerst ueber reloadPreservingChanges() speichern.'
 log_restore_treasury_kept: 'Wiederherstellung behielt den aktuellen Kassenstand ({LIVE}); der Snapshot enthielt {SNAPSHOT}.'
 log_groups_treasury_destroyed: 'Gruppenkasse von {AMOUNT} fuer {GROUP} vernichtet ({PLOT}, {REASON}) gemaess group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_mirror_cleared: 'Gespiegelte Gruppenkasse von {AMOUNT} auf {GROUP} geloescht — das verknuepfte Grundstueck enthielt das Geld bereits.'
 log_partymap_skin_shutdown: 'Party-Map-Skin-Client stoppte nicht innerhalb von 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

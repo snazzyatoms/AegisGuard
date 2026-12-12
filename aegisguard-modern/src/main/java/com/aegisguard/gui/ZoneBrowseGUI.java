@@ -379,13 +379,10 @@ public class ZoneBrowseGUI {
         if (plot == null || amount <= 0.0D) return true;
 
         if (plot.isGroupPlot()) {
+            // One pool: the group treasury lives on the linked plot. Crediting
+            // the group too would mint the same rent twice — once here, once
+            // when the group balance is later settled or withdrawn.
             plot.addTreasuryFunds(amount);
-            PlotGroup group = plugin.groups() == null ? null : plugin.groups().getGroup(plot.getGroupId());
-            if (group != null) {
-                // Additive: a plot's balance must never overwrite the group's treasury.
-                group.addTreasuryFunds(amount);
-                plugin.groups().saveAsync();
-            }
             return true;
         }
 

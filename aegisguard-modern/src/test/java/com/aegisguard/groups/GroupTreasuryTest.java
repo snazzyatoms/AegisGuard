@@ -109,6 +109,8 @@ class GroupTreasuryTest {
     void plotDeletionReturnsBalanceToGroupTreasury() {
         config.set("group_plots.treasury.on_dissolve", "RETURN_TO_GROUP");
         PlotGroup group = new PlotGroup(UUID.randomUUID(), "Homeless", UUID.randomUUID(), 1L);
+        // A nonzero balance on a linked group is a mirrored copy, not extra
+        // money — the settle clears it before moving the real pool over.
         group.setTreasuryBalance(100.0D);
         Plot deleted = groupPlot(group);
         deleted.setTreasuryBalance(300.0D);
@@ -118,7 +120,7 @@ class GroupTreasuryTest {
 
         assertEquals(300.0D, settled, 0.0001D);
         assertEquals(0.0D, deleted.getTreasuryBalance(), 0.0001D);
-        assertEquals(400.0D, group.getTreasuryBalance(), 0.0001D);
+        assertEquals(300.0D, group.getTreasuryBalance(), 0.0001D);
         verify(groups).saveAsync();
         verify(life, never()).addSettlement(any(), anyDouble(), any());
     }
@@ -132,6 +134,24 @@ class GroupTreasuryTest {
 
         treasury.settleOnPlotDeletion(deleted, PlotDeletionService.DeletionReason.UNCLAIM);
 
+        verify(life).addSettlement(eq(group.getLeader()), eq(300.0D), any());
+    }
+
+    @Test
+    void settleClearsMirroredGroupBalance() {
+        // Zone rent was historically credited to the plot AND the group —
+        // the same payment counted twice. The plot copy is the real pool;
+        // the group's copy is a phantom that must not pay out again later.
+        PlotGroup group = new PlotGroup(UUID.randomUUID(), "Mirrored", UUID.randomUUID(), 1L);
+        group.setTreasuryBalance(300.0D);
+        Plot deleted = groupPlot(group);
+        deleted.setTreasuryBalance(300.0D);
+        when(groups.getGroup(group.getId())).thenReturn(group);
+
+        treasury.settleOnPlotDeletion(deleted, PlotDeletionService.DeletionReason.UNCLAIM);
+
+        assertEquals(0.0D, group.getTreasuryBalance(), 0.0001D,
+                "Mirrored group balance must be cleared, not settled a second time");
         verify(life).addSettlement(eq(group.getLeader()), eq(300.0D), any());
     }
 

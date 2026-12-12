@@ -6063,6 +6063,7 @@ log_groups_save_failed: 'Fallo al guardar groups.yml. Los cambios de grupos qued
 log_groups_reload_dirty: 'Recarga de grupos rechazada: hay cambios sin guardar. Guarda primero con reloadPreservingChanges().'
 log_restore_treasury_kept: 'La restauracion conservo el saldo actual de la tesoreria ({LIVE}); la instantanea tenia {SNAPSHOT}.'
 log_groups_treasury_destroyed: 'Tesoreria de grupo de {AMOUNT} destruida para {GROUP} ({PLOT}, {REASON}) segun group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_mirror_cleared: 'Tesoreria de grupo duplicada de {AMOUNT} limpiada en {GROUP} — la parcela vinculada ya tenia ese dinero.'
 log_partymap_skin_shutdown: 'El cliente de skins del mapa de party no se detuvo en 2s.'
 
 # --- log_* keys (issue #165 slice: snapshots/hooks/util/AegisGuard) ---

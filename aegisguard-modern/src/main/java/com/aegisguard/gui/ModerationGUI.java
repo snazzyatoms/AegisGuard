@@ -47,15 +47,7 @@ public class ModerationGUI {
             if (player != null) plugin.effects().playError(player);
             return;
         }
-        List<UUID> targets = new ArrayList<>();
-        for (Player online : Bukkit.getOnlinePlayers()) {
-            if (online.getUniqueId().equals(player.getUniqueId())) continue;
-            if (!com.aegisguard.util.TeleportUtil.regionOwns(online)) continue;
-            if (plot.isInside(online.getLocation())) {
-                targets.add(online.getUniqueId());
-            }
-        }
-        targets.sort(Comparator.comparing(id -> safeName(Bukkit.getOfflinePlayer(id)), String.CASE_INSENSITIVE_ORDER));
+        List<UUID> targets = currentTargets(player, plot);
         if (targets.size() > ONLINE_SLOTS) {
             targets = new ArrayList<>(targets.subList(0, ONLINE_SLOTS));
         }
@@ -105,8 +97,12 @@ public class ModerationGUI {
         if (slot == 48) { plugin.gui().roles().openRolesMenu(player, plot); return; }
         if (slot == 50) { player.closeInventory(); plugin.effects().playMenuClose(player); return; }
         if (slot == 45) return; // guide
-        if (slot >= 0 && slot < holder.getTargets().size() && slot < ONLINE_SLOTS) {
-            Player target = Bukkit.getPlayer(holder.getTargets().get(slot));
+        if (slot >= 0 && slot < ONLINE_SLOTS) {
+            // Never trust the holder's snapshot — rebuild the live target
+            // list so a player who left can't be kicked/banned from afar (#185).
+            List<UUID> live = currentTargets(player, plot);
+            if (slot >= live.size()) { open(player, plot); return; }
+            Player target = Bukkit.getPlayer(live.get(slot));
             if (target == null) { open(player, plot); return; }
             if (GuiClicks.alternate(e)) ban(player, plot, target);
             else kick(player, plot, target);
@@ -117,39 +113,86 @@ public class ModerationGUI {
             int index = slot - BAN_START;
             if (index < holder.getBanned().size()) {
                 UUID bannedId = holder.getBanned().get(index);
-                plot.removeBan(bannedId);
-                plugin.store().savePlot(plot);
-                plugin.effects().playConfirm(player);
+                com.aegisguard.claim.PlotMutationService.Outcome outcome =
+                        plugin.plotMutations().unban(player, plot, bannedId);
+                if (outcome == com.aegisguard.claim.PlotMutationService.Outcome.HIERARCHY_DENIED) {
+                    player.sendMessage(GUIManager.color(plugin.gui().tr(player, "unban_hierarchy_denied",
+                            "&cOnly a higher rank can lift {PLAYER}'s ban.",
+                            Vars.of("PLAYER", safeName(Bukkit.getOfflinePlayer(bannedId))))));
+                    plugin.effects().playError(player);
+                } else {
+                    plugin.effects().playConfirm(player);
+                }
                 open(player, plot);
             }
         }
     }
 
-    private void kick(Player actor, Plot plot, Player target) {
-        if (target.equals(actor) || plot.isOwner(target.getUniqueId()) || target.hasPermission("aegis.admin.bypass") || target.isOp()) {
-            plugin.effects().playError(actor); return;
+    private List<UUID> currentTargets(Player player, Plot plot) {
+        List<UUID> targets = new ArrayList<>();
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (online.getUniqueId().equals(player.getUniqueId())) continue;
+            if (!com.aegisguard.util.TeleportUtil.regionOwns(online)) continue;
+            if (plot.isInside(online.getLocation())) {
+                targets.add(online.getUniqueId());
+            }
         }
-        plugin.runMain(target, () -> {
+        targets.sort(Comparator.comparing(id -> safeName(Bukkit.getOfflinePlayer(id)), String.CASE_INSENSITIVE_ORDER));
+        if (targets.size() > ONLINE_SLOTS) {
+            targets = new ArrayList<>(targets.subList(0, ONLINE_SLOTS));
+        }
+        return targets;
+    }
+
+    void kick(Player actor, Plot plot, Player target) {
+        com.aegisguard.claim.PlotMutationService.Outcome outcome =
+                plugin.plotMutations().canKick(actor, plot, target.getUniqueId());
+        if (outcome == com.aegisguard.claim.PlotMutationService.Outcome.HIERARCHY_DENIED) {
+            actor.sendMessage(GUIManager.color(plugin.gui().tr(actor, "kick_hierarchy_denied",
+                    "&cYou cannot kick {PLAYER} — they rank at or above you.",
+                    Vars.of("PLAYER", target.getName()))));
+            plugin.effects().playError(actor);
+            return;
+        }
+        if (outcome != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+            plugin.effects().playError(actor);
+            return;
+        }
+        // Location read + teleport ride the TARGET's entity thread on Folia —
+        // and only move them if they're still inside the plot (#185).
+        plugin.scheduler().runEntity(target, () -> {
+            if (!target.isOnline() || !plot.isInside(target.getLocation())) return;
             plugin.safeTravel().travel(target, target.getWorld().getSpawnLocation(), SafeTravelService.Kind.SPAWN, false);
             target.sendMessage(GUIManager.color(tr(target, "kicked_target", "&cYou were kicked from this plot.")));
-        });
+        }, () -> { });
         actor.sendMessage(GUIManager.color(plugin.gui().tr(actor, "kicked_sender", "&eKicked {PLAYER}",
                 Vars.of("PLAYER", target.getName()))));
         plugin.effects().playConfirm(actor);
     }
 
-    private void ban(Player actor, Plot plot, OfflinePlayer target) {
+    void ban(Player actor, Plot plot, OfflinePlayer target) {
         UUID id = target.getUniqueId();
-        if (id == null || id.equals(actor.getUniqueId()) || plot.isOwner(id)) { plugin.effects().playError(actor); return; }
-        plot.addBan(id);
-        plugin.store().savePlot(plot);
+        com.aegisguard.claim.PlotMutationService.Outcome outcome =
+                plugin.plotMutations().ban(actor, plot, id);
+        if (outcome == com.aegisguard.claim.PlotMutationService.Outcome.HIERARCHY_DENIED) {
+            actor.sendMessage(GUIManager.color(plugin.gui().tr(actor, "ban_hierarchy_denied",
+                    "&cYou cannot ban {PLAYER} — they rank at or above you.",
+                    Vars.of("PLAYER", safeName(target)))));
+            plugin.effects().playError(actor);
+            return;
+        }
+        if (outcome != com.aegisguard.claim.PlotMutationService.Outcome.OK
+                && outcome != com.aegisguard.claim.PlotMutationService.Outcome.NO_CHANGE) {
+            plugin.effects().playError(actor);
+            return;
+        }
         Player online = target.getPlayer();
         if (online != null) {
-            plugin.runMain(online, () -> {
-                if (plot.isInside(online.getLocation())) {
+            plugin.scheduler().runEntity(online, () -> {
+                if (online.isOnline() && plot.isInside(online.getLocation())) {
                     plugin.safeTravel().travel(online, online.getWorld().getSpawnLocation(), SafeTravelService.Kind.SPAWN, false);
                 }
-            });
+            }, () -> { });
         }
         plugin.effects().playConfirm(actor);
     }

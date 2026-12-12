@@ -270,6 +270,18 @@ public class YMLDataStore implements IDataStore {
                         catch (IllegalArgumentException ignored) {}
                     }
 
+                    ConfigurationSection banIssuers = sec.getConfigurationSection("ban-issuers");
+                    if (banIssuers != null) {
+                        for (String targetStr : banIssuers.getKeys(false)) {
+                            try {
+                                String issuerStr = banIssuers.getString(targetStr);
+                                if (issuerStr != null) {
+                                    plot.setBanIssuer(UUID.fromString(targetStr), UUID.fromString(issuerStr));
+                                }
+                            } catch (IllegalArgumentException ignored) {}
+                        }
+                    }
+
                     // Cosmetics
                     if (sec.isConfigurationSection("cosmetics")) {
                         ConfigurationSection cos = sec.getConfigurationSection("cosmetics");
@@ -675,6 +687,14 @@ public class YMLDataStore implements IDataStore {
 
         List<String> banned = plot.getBannedPlayers().stream().map(UUID::toString).collect(Collectors.toList());
         sec.set("banned", banned.isEmpty() ? null : banned);
+
+        Map<String, String> issuers = new LinkedHashMap<>();
+        plot.getBanIssuers().forEach((target, issuer) -> {
+            if (target != null && issuer != null && banned.contains(target.toString())) {
+                issuers.put(target.toString(), issuer.toString());
+            }
+        });
+        sec.set("ban-issuers", issuers.isEmpty() ? null : issuers);
 
         ConfigurationSection cos = sec.createSection("cosmetics");
         cos.set("border-particle", plot.getBorderParticle());

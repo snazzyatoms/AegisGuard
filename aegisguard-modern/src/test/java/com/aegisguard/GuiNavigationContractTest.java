@@ -107,7 +107,7 @@ class GuiNavigationContractTest {
     void playerMenusSkipForeignFoliaRegionsAndShowEmptyMarkets() throws Exception {
         String moderation = Files.readString(JAVA_ROOT.resolve("gui/ModerationGUI.java"));
         assertTrue(moderation.contains("TeleportUtil.regionOwns(online)"));
-        assertTrue(moderation.contains("plugin.runMain(target"));
+        assertTrue(moderation.contains("plugin.scheduler().runEntity(target"));
         String flags = Files.readString(JAVA_ROOT.resolve("gui/PlotFlagsGUI.java"));
         assertTrue(flags.contains("plugin.runMain(online"));
         assertTrue(flags.contains("refreshHearthVoice"));

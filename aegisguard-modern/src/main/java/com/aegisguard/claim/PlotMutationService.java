@@ -146,6 +146,85 @@ public class PlotMutationService {
     }
 
     // ------------------------------------------------------------------
+    // Moderation (RealmCommands, ModerationGUI) — #185
+    // ------------------------------------------------------------------
+
+    /**
+     * Bans a target: strips their role/guest pass and records the issuer.
+     * Members with a role may only be banned by someone {@link Plot#canModifyMember
+     * hierarchy-permitted} to edit them — a moderator can never strip a co-owner.
+     */
+    public Outcome ban(Player actor, Plot plot, UUID target) {
+        if (plot == null || target == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (isProtectedTarget(actor, plot, target)) return Outcome.HIERARCHY_DENIED;
+        if (holdsRole(plot, target) && !plot.canModifyMember(actor, target, plugin)) {
+            return Outcome.HIERARCHY_DENIED;
+        }
+        if (plot.isBanned(target)) return Outcome.NO_CHANGE;
+        plot.addBan(target, actor.getUniqueId());
+        persist(plot);
+        return Outcome.OK;
+    }
+
+    /**
+     * Lifts a ban. A ban recorded against a higher-ranked issuer (or a legacy
+     * ban with no recorded issuer, treated as owner-level) may only be lifted
+     * by someone who outranks that issuer.
+     */
+    public Outcome unban(Player actor, Plot plot, UUID target) {
+        if (plot == null || target == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (!plot.isBanned(target)) return Outcome.NO_CHANGE;
+        if (!mayLiftBan(actor, plot, target)) return Outcome.HIERARCHY_DENIED;
+        plot.removeBan(target);
+        persist(plot);
+        return Outcome.OK;
+    }
+
+    /** Pre-flight for kicking: same target guards as {@link #ban}. */
+    public Outcome canKick(Player actor, Plot plot, UUID target) {
+        if (plot == null || target == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (isProtectedTarget(actor, plot, target)) return Outcome.HIERARCHY_DENIED;
+        if (holdsRole(plot, target) && !plot.canModifyMember(actor, target, plugin)) {
+            return Outcome.HIERARCHY_DENIED;
+        }
+        return Outcome.OK;
+    }
+
+    /** Owner, server plots, self, and online bypass/OP players can never be targeted. */
+    private boolean isProtectedTarget(Player actor, Plot plot, UUID target) {
+        if (actor.getUniqueId().equals(target)
+                || plot.isOwner(target)
+                || Plot.SERVER_OWNER_UUID.equals(target)) return true;
+        Player online = com.aegisguard.util.Safe.get(() -> org.bukkit.Bukkit.getPlayer(target), null, "moderation-target");
+        return online != null && (online.hasPermission("aegis.admin.bypass") || online.isOp());
+    }
+
+    private boolean holdsRole(Plot plot, UUID target) {
+        String role = plot.getRole(target);
+        return role != null && !role.isBlank()
+                && !role.equalsIgnoreCase("visitor")
+                && !role.equalsIgnoreCase("default")
+                && !role.equalsIgnoreCase("none");
+    }
+
+    private boolean mayLiftBan(Player actor, Plot plot, UUID target) {
+        UUID issuer = plot.getBanIssuer(target);
+        int actorPriority = plot.editorPriority(actor, plugin);
+        if (issuer == null) {
+            // Legacy bans have no recorded issuer — treat as owner-level:
+            // only the owner, elevated staff, or a top-rank member may lift.
+            return actorPriority >= plot.rolePriority("co_owner", plugin);
+        }
+        int issuerPriority = plot.isOwner(issuer) || !holdsRole(plot, issuer)
+                ? plot.rolePriority("owner", plugin)
+                : plot.rolePriority(plot.getRole(issuer), plugin);
+        return actorPriority >= issuerPriority;
+    }
+
+    // ------------------------------------------------------------------
 
     private boolean canManage(Player actor, Plot plot) {
         return actor != null && plot.canManage(actor, plugin);

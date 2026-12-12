@@ -341,6 +341,12 @@ final class RealmCommands extends CommandBase {
             sendKey(p, "cannot_kick_operator", "&cYou cannot kick a Server Operator.");
             return;
         }
+        if (plugin.plotMutations().canKick(p, kPlot, kTarget.getUniqueId())
+                == com.aegisguard.claim.PlotMutationService.Outcome.HIERARCHY_DENIED) {
+            sendKey(p, "kick_hierarchy_denied", "&cYou cannot kick {PLAYER} — they rank at or above you.",
+                    Vars.of("PLAYER", kTarget.getName() == null ? args[1] : kTarget.getName()));
+            return;
+        }
 
         // Reading the target's location and teleporting them must happen on
         // the TARGET's entity thread on Folia.
@@ -394,10 +400,17 @@ final class RealmCommands extends CommandBase {
                 return;
             }
 
-            bPlot.addBan(bTarget.getUniqueId());
-
-            plugin.store().savePlot(bPlot);
-            plugin.store().setDirty(true);
+            com.aegisguard.claim.PlotMutationService.Outcome outcome =
+                    plugin.plotMutations().ban(p, bPlot, bTarget.getUniqueId());
+            if (outcome == com.aegisguard.claim.PlotMutationService.Outcome.NO_PERMISSION) {
+                sendKey(p, "no_perm", "&cError: You do not have permission for this.");
+                return;
+            }
+            if (outcome == com.aegisguard.claim.PlotMutationService.Outcome.HIERARCHY_DENIED) {
+                sendKey(p, "ban_hierarchy_denied", "&cYou cannot ban {PLAYER} — they rank at or above you.",
+                        Vars.of("PLAYER", (bTarget.getName() == null ? args[1] : bTarget.getName())));
+                return;
+            }
 
             sendKey(p, "ban_success", "&cBanned {PLAYER}",
                     Vars.of("PLAYER", (bTarget.getName() == null ? args[1] : bTarget.getName())));
@@ -439,10 +452,17 @@ final class RealmCommands extends CommandBase {
                 sendKey(p, "player_not_found", "&cPlayer not found.");
                 return;
             }
-            uPlot.removeBan(uTarget.getUniqueId());
-
-            plugin.store().savePlot(uPlot);
-            plugin.store().setDirty(true);
+            com.aegisguard.claim.PlotMutationService.Outcome outcome =
+                    plugin.plotMutations().unban(p, uPlot, uTarget.getUniqueId());
+            if (outcome == com.aegisguard.claim.PlotMutationService.Outcome.NO_PERMISSION) {
+                sendKey(p, "no_perm", "&cError: You do not have permission for this.");
+                return;
+            }
+            if (outcome == com.aegisguard.claim.PlotMutationService.Outcome.HIERARCHY_DENIED) {
+                sendKey(p, "unban_hierarchy_denied", "&cOnly a higher rank can lift {PLAYER}'s ban.",
+                        Vars.of("PLAYER", (uTarget.getName() == null ? args[1] : uTarget.getName())));
+                return;
+            }
 
             sendKey(p, "unban_success", "&aUnbanned {PLAYER}",
                     Vars.of("PLAYER", (uTarget.getName() == null ? args[1] : uTarget.getName())));

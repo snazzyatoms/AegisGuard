@@ -88,6 +88,7 @@ public class Plot {
     private final ArrayDeque<RoleChange> roleHistory = new ArrayDeque<>();
     private static final int ROLE_HISTORY_LIMIT = 16;
     private final List<UUID> bannedPlayers = new CopyOnWriteArrayList<>();
+    private final Map<UUID, UUID> banIssuers = new ConcurrentHashMap<>();
 
     // Role flag overrides (role -> flag -> TriState)
     private final Map<String, Map<String, TriState>> roleFlagStates = new ConcurrentHashMap<>();
@@ -655,9 +656,20 @@ public class Plot {
     }
 
     public void addBan(UUID playerUUID) {
+        addBan(playerUUID, null);
+    }
+
+    /**
+     * @param issuer who placed the ban, used by the hierarchy-gated unban
+     *               (#185). {@code null} leaves any recorded issuer as-is —
+     *               stores/snapshots load legacy bans with no issuer, which
+     *               {@code PlotMutationService} treats as owner-level.
+     */
+    public void addBan(UUID playerUUID, @Nullable UUID issuer) {
         if (playerUUID == null) return;
         if (isMemberLocked(playerUUID)) return;
         if (!bannedPlayers.contains(playerUUID)) bannedPlayers.add(playerUUID);
+        if (issuer != null) banIssuers.put(playerUUID, issuer);
         playerRoles.remove(playerUUID);
         guestPasses.remove(playerUUID);
     }
@@ -665,6 +677,21 @@ public class Plot {
     public void removeBan(UUID playerUUID) {
         if (playerUUID == null) return;
         bannedPlayers.remove(playerUUID);
+        banIssuers.remove(playerUUID);
+    }
+
+    /** Who placed this ban, or {@code null} for legacy bans with no record. */
+    @Nullable public UUID getBanIssuer(UUID playerUUID) {
+        return playerUUID == null ? null : banIssuers.get(playerUUID);
+    }
+
+    public Map<UUID, UUID> getBanIssuers() {
+        return banIssuers;
+    }
+
+    /** Persistence seam for {@code PlotMutationService}/stores only. */
+    public void setBanIssuer(UUID playerUUID, UUID issuer) {
+        if (playerUUID != null && issuer != null) banIssuers.put(playerUUID, issuer);
     }
 
     /** Legacy semantic: "trusted" means they have a non-visitor role and are not banned. */
@@ -942,7 +969,7 @@ public class Plot {
      * Effective hierarchy rank of an editor: elevated staff outrank everything, the plot
      * owner takes the configured owner rank, everyone else their current role's rank.
      */
-    private int editorPriority(@Nullable Player editor, @Nullable Plugin plugin) {
+    public int editorPriority(@Nullable Player editor, @Nullable Plugin plugin) {
         if (editor == null) return 0;
         AegisGuard pl = (plugin instanceof AegisGuard aegis) ? aegis : AegisGuard.getInstance();
         if (hasElevatedManagementAccess(editor, pl)) return Integer.MAX_VALUE;
@@ -1475,6 +1502,7 @@ public class Plot {
     public void clearPlayerAccess() {
         playerRoles.clear();
         bannedPlayers.clear();
+        banIssuers.clear();
         roleFlagStates.clear();
         guestPasses.clear();
     }

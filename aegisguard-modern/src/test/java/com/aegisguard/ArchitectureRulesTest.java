@@ -406,12 +406,13 @@ class ArchitectureRulesTest {
      */
     private static final Set<String> MUTATION_SERVICE_GUIS = Set.of(
             "com.aegisguard.gui.PlotFlagsGUI",
-            "com.aegisguard.gui.RolesGUI"
+            "com.aegisguard.gui.RolesGUI",
+            "com.aegisguard.gui.ModerationGUI"
     );
 
     private static final Set<String> PLOT_MUTATION_METHODS = Set.of(
             "setFlag", "setRole", "undoLastRoleChange", "setMemberLocked",
-            "setRoleNickname", "setRoleFlagState"
+            "setRoleNickname", "setRoleFlagState", "addBan", "removeBan"
     );
 
     @Test

@@ -1068,6 +1068,10 @@ public class SQLDataStore implements IDataStore {
         if (!plot.getBannedPlayers().isEmpty()) {
             add.accept("banned", plot.getBannedPlayers().stream().map(UUID::toString).collect(Collectors.joining(",")));
         }
+        if (!plot.getBanIssuers().isEmpty()) {
+            add.accept("banIssuers", plot.getBanIssuers().entrySet().stream()
+                    .map(e -> e.getKey() + "=" + e.getValue()).collect(Collectors.joining(",")));
+        }
 
         add.accept("borderParticle", plot.getBorderParticle());
         add.accept("ambientParticle", plot.getAmbientParticle());
@@ -1195,6 +1199,16 @@ public class SQLDataStore implements IDataStore {
                             if (!uStr.isEmpty()) {
                                 try { plot.addBan(UUID.fromString(uStr)); } catch (IllegalArgumentException ignored) {}
                             }
+                        }
+                    }
+                    case "banIssuers" -> {
+                        for (String pair : value.split(",")) {
+                            int eq = pair.indexOf('=');
+                            if (eq <= 0) continue;
+                            try {
+                                plot.setBanIssuer(UUID.fromString(pair.substring(0, eq)),
+                                        UUID.fromString(pair.substring(eq + 1)));
+                            } catch (IllegalArgumentException ignored) {}
                         }
                     }
 

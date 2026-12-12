@@ -2483,6 +2483,7 @@ storage_migrate_unavailable: '&cSpeichermigration ist nicht verfügbar.'
 plot_status_upkeep_name: '&6Unterhalt'
 plot_status_upkeep_cost: '&7Kosten: &6{COST}'
 plot_status_upkeep_paid: '&7Zuletzt bezahlt: &f{TIME}'
+plot_status_upkeep_paid_through: '&7Bezahlt bis: &f{TIME}'
 settlements_inbox_title: '&6Ausstehende Zahlungen'
 settlements_empty_name: '&7Keine ausstehenden Zahlungen'
 settlements_empty_lore:

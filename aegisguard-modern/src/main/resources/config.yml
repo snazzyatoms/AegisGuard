@@ -2180,6 +2180,12 @@ upkeep:
   check_interval_hours: 24
   # Vault amount charged per plot per collection.
   cost_per_plot: 50.0
+  # If true, trusted members with the MANAGE permission may pay upkeep early
+  # from their own Vault account. Default: only the plot owner may prepay,
+  # charged to the owner's account.
+  allow_manager_prepay: false
+  # How many periods ahead an early payment may extend coverage.
+  max_prepaid_periods: 1
   # Days a plot may miss payments before penalties apply.
   grace_period_days: 7
 

@@ -205,6 +205,22 @@ class HarvestAndInteractablesWardTest {
     }
 
     @Test
+    void ownerSpawnPointsStayEvenWhenConfigured() {
+        // Owners hold no role-map entry — getRole defaults them to visitor, so
+        // they must be exempted explicitly (#195 review).
+        plugin.getConfig().set("protection.entry.deny_foreign_spawn_points", true);
+        Location spawn = new Location(world, -100, 64, -100);
+        when(world.getSpawnLocation()).thenReturn(spawn);
+
+        Player ownerPlayer = owner();
+        PlayerRespawnEvent e = mock(PlayerRespawnEvent.class);
+        when(e.getPlayer()).thenReturn(ownerPlayer);
+        when(e.getRespawnLocation()).thenReturn(inside);
+        withServer(() -> protection.onPlayerRespawnEntry(e));
+        verify(e, never()).setRespawnLocation(any());
+    }
+
+    @Test
     void respawnOnUnclaimedLandNeverReroutes() {
         plugin.getConfig().set("protection.entry.deny_foreign_spawn_points", true);
         Location wilderness = new Location(world, 500, 64, 500);

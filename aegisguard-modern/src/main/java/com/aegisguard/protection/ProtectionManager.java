@@ -1212,9 +1212,12 @@ public class ProtectionManager implements Listener {
         if (transition == Transition.ALLOW) {
             // Opt-in: a respawn point inside a claim where the player holds no
             // role (e.g. a bed slept in before losing access) reroutes to the
-            // world spawn instead of materializing them on foreign land.
+            // world spawn instead of materializing them on foreign land. The
+            // owner has no role-map entry — getRole defaults them to visitor —
+            // so they are excluded explicitly.
             if (plot != null
                     && plugin.cfg().raw().getBoolean("protection.entry.deny_foreign_spawn_points", false)
+                    && !plot.isOwner(p.getUniqueId())
                     && "visitor".equalsIgnoreCase(plot.getRole(p.getUniqueId()))) {
                 e.setRespawnLocation(e.getRespawnLocation().getWorld().getSpawnLocation());
             }

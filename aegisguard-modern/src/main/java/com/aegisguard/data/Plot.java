@@ -209,6 +209,10 @@ public class Plot {
     private UUID groupId;
     private String groupName;
 
+    // --- PURCHASE RECORD (drives economy.refund_on_unclaim, #188) ---
+    private double purchasePrice;
+    private String purchaseCurrency;
+
     public Plot(UUID plotId, UUID owner, String ownerName, String world, int x1, int z1, int x2, int z2) {
         this.plotId = plotId;
         this.owner = owner;
@@ -1242,6 +1246,23 @@ public class Plot {
         if (treasuryBalance + 0.000001D < amount) return false;
         treasuryBalance = Math.max(0.0, treasuryBalance - amount);
         return true;
+    }
+
+    /**
+     * The price paid to create this claim (0 for free/admin/legacy claims) and
+     * the currency it was paid in ({@code VAULT}, {@code CLAIM_BLOCKS}, or null).
+     */
+    public double getPurchasePrice() {
+        return purchasePrice;
+    }
+
+    public String getPurchaseCurrency() {
+        return purchaseCurrency;
+    }
+
+    public void recordPurchase(double price, String currency) {
+        this.purchasePrice = Math.max(0.0, price);
+        this.purchaseCurrency = currency;
     }
 
     public UUID getGroupId() {

@@ -556,7 +556,10 @@ final class ChatCommands extends CommandBase {
         boolean enabled = plugin.getConfig().getBoolean(base + ".enabled", true);
         String mode = plugin.getConfig().getString(base + ".mode", "PER_PLAYER").toUpperCase(Locale.ROOT);
         boolean allowToggle = plugin.getConfig().getBoolean(base + ".allow_player_toggle", true);
-        String requiredPermission = plugin.getConfig().getString(base + ".required_permission", "");
+        // toggle_permission is the documented key for the personal-toggle gate;
+        // required_permission is the older spelling and stays as fallback (#188).
+        String requiredPermission = plugin.getConfig().getString(base + ".toggle_permission",
+                plugin.getConfig().getString(base + ".required_permission", ""));
         String bypassPermission = plugin.getConfig().getString(base + ".bypass_permission", "aegis.notify.bypass");
 
         if (!enabled) {

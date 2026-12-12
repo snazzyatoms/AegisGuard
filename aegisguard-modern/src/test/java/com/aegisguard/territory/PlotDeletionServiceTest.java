@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -164,5 +166,78 @@ class PlotDeletionServiceTest {
             verify(store).removePlot(owner, mine2.getPlotId());
             verify(store, never()).removePlot(eq(stranger), any());
         }
+    }
+
+    // ---------------------------------------------------------------
+    // #188 — economy.refund_on_unclaim / refund_percent
+    // ---------------------------------------------------------------
+
+    private TerritoryLifeService stubTerritoryLife() {
+        TerritoryLifeService life = mock(TerritoryLifeService.class);
+        when(plugin.territoryLife()).thenReturn(life);
+        return life;
+    }
+
+    @Test
+    void unclaimRefundsRecordedPurchaseThroughSettlements() {
+        TerritoryLifeService life = stubTerritoryLife();
+        plot.recordPurchase(200.0, "VAULT");
+        config.set("economy.refund_on_unclaim", true);
+        config.set("economy.refund_percent", 50.0);
+        UUID actor = UUID.randomUUID();
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            Result result = service.delete(plot, DeletionReason.UNCLAIM, actor);
+            assertTrue(result.removed());
+        }
+        verify(life).addSettlement(eq(owner), eq(100.0), eq("Unclaim refund"));
+        verify(life).queueNoticeKey(eq(actor), eq("unclaim_refund_paid"), anyString(), any());
+    }
+
+    @Test
+    void staffDeleteDoesNotRefund() {
+        TerritoryLifeService life = stubTerritoryLife();
+        plot.recordPurchase(200.0, "VAULT");
+        config.set("economy.refund_on_unclaim", true);
+        config.set("economy.refund_percent", 50.0);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.STAFF, owner).removed());
+        }
+        verify(life, never()).addSettlement(any(), anyDouble(), anyString());
+        verify(claimBlocks, never()).refund(any(), anyLong());
+    }
+
+    @Test
+    void claimBlocksPurchaseRefundsBlocks() {
+        stubTerritoryLife();
+        plot.recordPurchase(200.0, "CLAIM_BLOCKS");
+        config.set("economy.refund_on_unclaim", true);
+        config.set("economy.refund_percent", 50.0);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        verify(claimBlocks).refund(eq(owner), eq(100L));
+    }
+
+    @Test
+    void refundDisabledOrNoPricePaysNothing() {
+        TerritoryLifeService life = stubTerritoryLife();
+        plot.recordPurchase(200.0, "VAULT");
+        config.set("economy.refund_on_unclaim", false);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        // Legacy plot with no recorded price — nothing to refund.
+        Plot legacy = new Plot(UUID.randomUUID(), owner, "Owner", "world", 32, 32, 48, 48);
+        config.set("economy.refund_on_unclaim", true);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(legacy, DeletionReason.UNCLAIM, owner).removed());
+        }
+        verify(life, never()).addSettlement(any(), anyDouble(), anyString());
+        verify(claimBlocks, never()).refund(any(), anyLong());
     }
 }

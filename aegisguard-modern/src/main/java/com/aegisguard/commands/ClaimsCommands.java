@@ -94,6 +94,11 @@ final class ClaimsCommands extends CommandBase {
             if (!chargeAndConfirmClaim(p, cost, () -> plugin.selection().confirmClaim(p))) {
                 return;
             }
+            // Record the purchase price so an unclaim can refund its share (#188).
+            Plot claimed = plugin.store().getPlotAt(p.getLocation());
+            if (claimed != null && p.getUniqueId().equals(claimed.getOwner())) {
+                claimed.recordPurchase(cost, "VAULT");
+            }
 
             sendKey(p, "claim_success_vault",
                     "&a✔ Claimed &e{AREA}&a blocks for &6{COST}&a!",
@@ -157,6 +162,7 @@ final class ClaimsCommands extends CommandBase {
                     blocks.setStarterClaimed(uuid, true);
                 }
                 blocks.getUsedBlocks(uuid);
+                at.recordPurchase(blockCost, "CLAIM_BLOCKS");
             }
 
             // Show success with cost info if multiplier was applied

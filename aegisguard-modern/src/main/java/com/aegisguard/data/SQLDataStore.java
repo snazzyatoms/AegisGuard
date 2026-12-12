@@ -1035,6 +1035,10 @@ public class SQLDataStore implements IDataStore {
         };
 
         add.accept("maxMembers", String.valueOf(plot.getMaxMembers()));
+        if (plot.getPurchasePrice() > 0.0) {
+            add.accept("purchasePrice", String.valueOf(plot.getPurchasePrice()));
+            add.accept("purchaseCurrency", plot.getPurchaseCurrency());
+        }
         add.accept("horizonRank", String.valueOf(plot.getHorizonRank()));
         add.accept("horizonExpansionRank", String.valueOf(plot.getHorizonExpansionRank()));
         add.accept("horizonRenown", String.valueOf(plot.getHorizonRenown()));
@@ -1212,6 +1216,16 @@ public class SQLDataStore implements IDataStore {
                         }
                     }
 
+                    case "purchasePrice" -> {
+                        try {
+                            plot.recordPurchase(Double.parseDouble(value), null);
+                        } catch (NumberFormatException ignored) {}
+                    }
+                    case "purchaseCurrency" -> {
+                        // purchasePrice may be parsed later in the blob — re-apply both.
+                        plot.recordPurchase(plot.getPurchasePrice(),
+                                value.isBlank() ? null : value);
+                    }
                     case "borderParticle" -> plot.setBorderParticle(value);
                     case "ambientParticle" -> plot.setAmbientParticle(value);
                     case "entryEffect" -> plot.setEntryEffect(value);

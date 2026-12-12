@@ -238,10 +238,13 @@ public class ExpansionRequestManager {
     }
 
     /**
-     * Check if snapshot creation is enabled for expansions.
+     * Check if snapshot creation is enabled for expansions. Both gates apply:
+     * the expansion-specific switch and the documented
+     * {@code snapshots.auto_snapshot.before_expansion} master switch (#188).
      */
     private boolean isSnapshotEnabled() {
-        return plugin.cfg().raw().getBoolean("expansions.snapshots.enabled", true);
+        return plugin.cfg().raw().getBoolean("expansions.snapshots.enabled", true)
+                && plugin.getConfig().getBoolean("snapshots.auto_snapshot.before_expansion", true);
     }
 
     /**

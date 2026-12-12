@@ -163,9 +163,11 @@ public class BiomeGUI {
 
         double cost = plugin.biomes().costPerChange();
         if (cost > 0 && !plugin.isAdmin(player)) {
-            if (!plugin.eco().withdraw(player, cost, CurrencyType.VAULT, ChargeMode.SINK)) {
+            // currencies.biomes selects the charged currency (default VAULT) (#188).
+            CurrencyType type = plugin.cfg().getCurrencyFor("biomes");
+            if (!plugin.eco().withdraw(player, cost, type, ChargeMode.SINK)) {
                 plugin.msg().send(player, "need_vault",
-                        Vars.of("AMOUNT", plugin.eco().format(cost, CurrencyType.VAULT)));
+                        Vars.of("AMOUNT", plugin.eco().format(cost, type)));
                 plugin.effects().playError(player);
                 return;
             }

@@ -205,6 +205,7 @@ succession:
   # Window after a succession during which staff can roll the transfer back.
   rollback_window_seconds: 300
   # During succession, lock co-owner management powers until the transfer settles.
+  # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
   auto_lock_co_owners: true
 
 
@@ -736,14 +737,20 @@ web_dashboard:
 # CLAIM_BLOCKS. Systems that only take one currency ignore their entry here.
 currencies:
   # New claim purchases.
+  # Reserved: not used in 1.4.5 — claim currency follows economy.enabled and
+  # claim_blocks.enabled; wiring it through the claim flow is its own change (#188).
   claiming: VAULT
   # Plot expansion / resize charges.
+  # Reserved: not used in 1.4.5 — expansion charges follow currencies.leveling
+  # and the expansion cost settings (#188).
   resizing: VAULT
   # Temporary flight skill purchases.
+  # Reserved: not used in 1.4.5 — no flight purchase exists yet (#188).
   flight: VAULT
   # Per-plot biome changes.
   biomes: VAULT
   # Teleport/beacon trip fees.
+  # Reserved: not used in 1.4.5 — no teleport fee exists yet (#188).
   teleport: VAULT
   # Plot level-up costs.
   leveling: VAULT
@@ -768,6 +775,7 @@ economy:
 
     # If true, systems that support ClaimBlocks can fall back to them when Vault
     # is missing or disabled.
+    # Reserved: not used in 1.4.5 — only leveling.upgrades has a fallback switch (#188).
     fallback_to_blocks: true
 
   # Legacy flat claim cost used when fair_pricing.enabled is false.
@@ -827,6 +835,7 @@ claims:
   # Hard cap on total plot area in blocks, regardless of shape.
   max_area: 16000
   # How long the wand corner-preview glow stays visible after a selection.
+  # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
   preview_seconds: 10
 
   # Quick-Claim: one command / one click claims a square of the given radius
@@ -1307,6 +1316,7 @@ snapshots:
       warning_cooldown_minutes: 60
 
   # Display options for the staff snapshot browser GUI.
+  # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
   admin_gui:
     # Show snapshot ages as "3 days ago" instead of raw timestamps.
     human_readable_age: true
@@ -1316,6 +1326,7 @@ snapshots:
     show_reason: true
 
   # Which snapshot lifecycle events are written to the log.
+  # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
   logging:
     log_create: true
     log_rollback: true
@@ -1401,6 +1412,7 @@ lockdown:
   require_confirmation: true
 
   # Soft lockdown restricts only these tokens (Full mode uses restricted_permissions above).
+  # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
   soft_restricted_permissions:
     - BUILD
     - BLOCK_BREAK
@@ -1429,6 +1441,7 @@ expansions:
     # Keep request outcomes visible in memory for this many minutes.
     keep_recent_minutes: 60
     # Show expansion history inside the staff admin GUI.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     include_in_admin_gui_history: true
     # Persist outcomes to the audit file so they survive restarts.
     save_to_file: true
@@ -2260,6 +2273,7 @@ protections:
   # Taming, damaging, and interacting with owned pets restricted.
   pets_protection: true
   # Item frames, armor stands, paintings, and other entities protected.
+  # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
   entities_protection: true
   # Crop trampling and farmland damage restricted.
   farm_protection: true
@@ -2777,6 +2791,7 @@ arena:
   # Seconds a disconnected player's slot stays reserved in a live run.
   disconnect_grace_seconds: 60
   # Allow joining a run after it has already started.
+  # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
   allow_late_join: false
   # Seconds a fresh run waits in its joinable lobby before waves start. 0
   # starts instantly (classic behavior). Raise it on networks so friends on
@@ -2786,25 +2801,32 @@ arena:
     # Seconds a party invite remains answerable.
     invite_expire_seconds: 60
     # Default party size bounds for new runs.
+    # Reserved: default_min_players is not used in 1.4.5 (#188).
     default_min_players: 1
     default_max_players: 4
     # Reserve/transfer party leadership around disconnects.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     leadership_reserve_during_grace: true
     leadership_transfer_after_grace: true
   totem:
     # Totem of Undying handling inside runs: CONSUME_AND_ELIMINATE burns the
     # totem and still counts the player downed; other modes allow carrying on.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     default_policy: CONSUME_AND_ELIMINATE
   scaling:
     # Lock difficulty scaling to the roster present at run start.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     lock_at_run_start: true
     # Re-scale difficulty if the party size changes mid-run.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     dynamic_mid_run: false
   rewards:
     # MVP model: EQUAL_MILESTONE_PLUS_SCORE_BONUS splits evenly then adds a
     # score-weighted bonus on top.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     mvp_model: EQUAL_MILESTONE_PLUS_SCORE_BONUS
     # Fraction of the run a player must be present for to earn rewards.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     presence_min_ratio: 0.5
     # Master switch for run rewards; false runs are loot-free.
     enabled: true
@@ -2831,10 +2853,13 @@ arena:
     max_active_runs: 8
     max_players_per_run: 8
     max_mobs_per_run: 64
+    # Reserved: projectile, minion, and chunk caps are not enforced in 1.4.5 —
+    # kept for forward compatibility (#188).
     max_projectiles_per_run: 128
     max_boss_minions_per_run: 16
     max_loaded_chunks_per_run: 24
     # Ticks allowed for post-run cleanup before it is force-finished.
+    # Reserved: not used in 1.4.5 — cleanup completes synchronously in endRun (#188).
     cleanup_timeout_ticks: 200
     # Consecutive failures before an arena auto-disables for staff review.
     auto_disable_after_failures: 3
@@ -2842,6 +2867,7 @@ arena:
     # Rolling state backups kept per arena for recovery.
     backup_count: 5
     # Days a closed run's record is kept before archival.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     archive_closed_runs_after_days: 14
   storage:
     # Days pending-recovery rows and leaderboard records are kept before the
@@ -2850,8 +2876,10 @@ arena:
     retention_days: 30
   inventory:
     # SAVE_AND_RESTORE returns player inventories after a PvE run.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     default_policy_pve: SAVE_AND_RESTORE
     # When true, participants keep drops on death instead of recovering them.
+    # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
     allow_drop_on_death: false
   pvp:
     # PvP inside arena runs (off by default — arenas are cooperative PvE).
@@ -2920,7 +2948,8 @@ arena:
     cleanup_max_entities: 500
   hooks:
     # Spawn boss/mob packs from MythicMobs when installed.
-    mythicmobs: false
+  # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
+  mythicmobs: false
   # Shipped arena presets, applied by "/ag arena preset lava_dungeon <id>" or the
   # Arena Admin GUI. Waves and scaling are fixed in code; the values below are
   # read every time the preset is applied, so edits affect new arenas and

@@ -5,6 +5,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.Log;
 import com.aegisguard.util.Safe;
+import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -75,13 +76,13 @@ public final class PlotDeletionService {
         if (!onLegalThread(plot)) {
             AegisScheduler scheduler = plugin.scheduler();
             if (scheduler != null && scheduler.isAccepting()) {
-                scheduler.runGlobal(() -> deleteNow(plot, reason));
+                scheduler.runGlobal(() -> deleteNow(plot, reason, actor));
                 return Result.OK;
             }
             // No scheduler to hop with (shutdown, unit tests) — attempt inline
             // exactly as the old call sites did.
         }
-        return deleteNow(plot, reason);
+        return deleteNow(plot, reason, actor);
     }
 
     /**
@@ -104,11 +105,11 @@ public final class PlotDeletionService {
         if (!onLegalThread(plot)) {
             AegisScheduler scheduler = plugin.scheduler();
             if (scheduler != null && scheduler.isAccepting()) {
-                scheduler.runGlobal(() -> onDone.accept(deleteNow(plot, reason)));
+                scheduler.runGlobal(() -> onDone.accept(deleteNow(plot, reason, actor)));
                 return;
             }
         }
-        onDone.accept(deleteNow(plot, reason));
+        onDone.accept(deleteNow(plot, reason, actor));
     }
 
     /** Deletes every plot owned by {@code owner} (ban wipe). Returns the count removed. */
@@ -123,7 +124,7 @@ public final class PlotDeletionService {
         return removed;
     }
 
-    private Result deleteNow(Plot plot, DeletionReason reason) {
+    private Result deleteNow(Plot plot, DeletionReason reason, UUID actor) {
         if (plugin.store() == null) return Result.SKIPPED;
         // Group treasury is real Vault money — settle it before the row goes
         // away so it is paid back or moved, never dropped (#183).
@@ -149,7 +150,57 @@ public final class PlotDeletionService {
                 && plugin.claimBlocks() != null) {
             plugin.claimBlocks().invalidateOwnerCache(plot.getOwner());
         }
+        refundPurchaseIfUnclaim(plot, reason, actor);
         return Result.OK;
+    }
+
+    /**
+     * {@code economy.refund_on_unclaim} / {@code economy.refund_percent}: an owner
+     * voluntarily unclaiming gets back a share of the recorded purchase price
+     * (#188). Only {@link DeletionReason#UNCLAIM} pays — staff deletes, upkeep
+     * failure, ban wipes and merges never refund. Plots with no recorded price
+     * (free, admin-created, or pre-1.4.5 claims) refund nothing.
+     */
+    private void refundPurchaseIfUnclaim(Plot plot, DeletionReason reason, UUID actor) {
+        if (reason != DeletionReason.UNCLAIM) return;
+        if (plugin.cfg() == null
+                || !plugin.cfg().raw().getBoolean("economy.refund_on_unclaim", true)) return;
+        double price = plot.getPurchasePrice();
+        if (price <= 0.0D || !Double.isFinite(price)) return;
+        double percent = plugin.cfg().raw().getDouble("economy.refund_percent", 50.0D);
+        double amount = price * percent / 100.0D;
+        if (!(amount > 0.0D) || !Double.isFinite(amount)) return;
+
+        String currency = plot.getPurchaseCurrency();
+        if ("CLAIM_BLOCKS".equalsIgnoreCase(currency)) {
+            if (plugin.claimBlocks() != null) {
+                plugin.claimBlocks().refund(plot.getOwner(), Math.round(amount));
+            }
+        } else {
+            com.aegisguard.economy.Payouts.payOrQueue(plugin, plot.getOwner(), amount,
+                    "Unclaim refund");
+        }
+        log.fine("log_unclaim_refund_paid",
+                "Unclaim refund paid: {AMOUNT} to owner of {PLOT} ({PERCENT}% of {PRICE})",
+                "AMOUNT", String.valueOf(amount), "PLOT", String.valueOf(plot.getPlotId()),
+                "PERCENT", String.valueOf(percent), "PRICE", String.valueOf(price));
+
+        if (actor != null && plugin.territoryLife() != null) {
+            plugin.territoryLife().queueNoticeKey(actor, "unclaim_refund_paid",
+                    "&aUnclaim refund: &f{AMOUNT}&a returned.",
+                    Vars.of("AMOUNT", formatRefund(amount, currency)));
+        }
+    }
+
+    private String formatRefund(double amount, String currency) {
+        try {
+            com.aegisguard.economy.CurrencyType type =
+                    currency == null ? com.aegisguard.economy.CurrencyType.VAULT
+                            : com.aegisguard.economy.CurrencyType.valueOf(currency);
+            return plugin.eco().format(amount, type);
+        } catch (RuntimeException e) {
+            return String.valueOf(amount);
+        }
     }
 
     private boolean onLegalThread(Plot plot) {

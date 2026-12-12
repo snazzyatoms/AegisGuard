@@ -13,6 +13,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -308,15 +309,32 @@ public final class LevelingGUI {
             return;
         }
 
+        // Locked re-check + commit: between validateExpansion and here a
+        // cross-region claim could have landed (#186). Refund the REFUNDABLE
+        // charge if the footprint is no longer free.
+        if (expanded != null) {
+            int buffer = plugin.cfg().raw().getInt("expansions.buffer_zone", 5);
+            boolean free = com.aegisguard.claim.ClaimLocks.withWorldLock(plot.getWorld(), () -> {
+                if (com.aegisguard.claim.ClaimLocks.overlapsWithBuffer(plugin.store(), plot, plot.getWorld(),
+                        expanded.x1, expanded.z1, expanded.x2, expanded.z2, buffer)) return false;
+                plugin.store().updatePlotBounds(plot, expanded.x1, expanded.z1, expanded.x2, expanded.z2);
+                return true;
+            });
+            if (!free) {
+                Payouts.payOrQueue(plugin, player.getUniqueId(), cost, type, "Ascension overlap refund");
+                send(player, "level_up_fail_overlap", "&cThe new boundary would overlap another plot.", Vars.of());
+                plugin.effects().playError(player);
+                return;
+            }
+        }
+
         int oldLevel = plot.getLevel();
         int oldX1 = plot.getX1();
         int oldZ1 = plot.getZ1();
         int oldX2 = plot.getX2();
         int oldZ2 = plot.getZ2();
         try {
-            if (expanded != null) {
-                plugin.store().updatePlotBounds(plot, expanded.x1, expanded.z1, expanded.x2, expanded.z2);
-            }
+            plot.setLevel(nextLevel);
             plot.setLevel(nextLevel);
             plugin.store().savePlot(plot);
             if (plugin.getClaimBlockManager() != null) {
@@ -347,27 +365,34 @@ public final class LevelingGUI {
         ceremony(player, plot, nextLevel);
     }
 
-    private Bounds validateExpansion(Player player, Plot plot) {
+    Bounds validateExpansion(Player player, Plot plot) {
         if (!plugin.cfg().isLevelingExpansionEnabled()) return null;
         int amount = Math.max(1, plugin.cfg().getLevelingExpansionAmount());
         Bounds bounds = new Bounds(plot.getX1() - amount, plot.getZ1() - amount,
                 plot.getX2() + amount, plot.getZ2() + amount);
-        if (plugin.store().isAreaOverlapping(plot, plot.getWorld(), bounds.x1, bounds.z1, bounds.x2, bounds.z2)) {
+        // Ascension growth respects the same buffer zone expansions enforce (#186).
+        int buffer = plugin.cfg().raw().getInt("expansions.buffer_zone", 5);
+        if (com.aegisguard.claim.ClaimLocks.overlapsWithBuffer(plugin.store(), plot, plot.getWorld(),
+                bounds.x1, bounds.z1, bounds.x2, bounds.z2, buffer)) {
             send(player, "level_up_fail_overlap", "&cThe new boundary would overlap another plot.", Vars.of());
             plugin.effects().playError(player);
             return Bounds.INVALID;
         }
+        // World limits belong to the PLOT's world — this menu can be opened
+        // for a plot in a different world than the player's (#186).
+        World plotWorld = Bukkit.getWorld(plot.getWorld());
+        if (plotWorld == null) plotWorld = player.getWorld();
         int halfWidth = Math.max(0, bounds.x2 - bounds.x1) / 2;
         int halfDepth = Math.max(0, bounds.z2 - bounds.z1) / 2;
         int radius = Math.max(halfWidth, halfDepth);
-        int limit = plugin.cfg().getWorldMaxRadius(player.getWorld());
+        int limit = plugin.cfg().getWorldMaxRadius(plotWorld);
         if (radius > limit && !player.hasPermission("aegis.admin.bypass-limits")) {
             send(player, "level_up_fail_world_limit", "&cThis world permits a maximum radius of {LIMIT}.",
                     Vars.of("LIMIT", String.valueOf(limit)));
             plugin.effects().playError(player);
             return Bounds.INVALID;
         }
-        int minRadius = Math.max(1, plugin.cfg().getWorldMinRadius(player.getWorld()));
+        int minRadius = Math.max(1, plugin.cfg().getWorldMinRadius(plotWorld));
         if ((halfWidth < minRadius || halfDepth < minRadius)
                 && !player.hasPermission("aegis.admin.bypass-limits")) {
             send(player, "claim_too_small", "&cThis world requires a minimum radius of {MIN}.",
@@ -803,7 +828,7 @@ public final class LevelingGUI {
         };
     }
 
-    private record Bounds(int x1, int z1, int x2, int z2) {
-        private static final Bounds INVALID = new Bounds(0, 0, 0, 0);
+    record Bounds(int x1, int z1, int x2, int z2) {
+        static final Bounds INVALID = new Bounds(0, 0, 0, 0);
     }
 }

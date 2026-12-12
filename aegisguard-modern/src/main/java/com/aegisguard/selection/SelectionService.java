@@ -49,15 +49,6 @@ public class SelectionService implements Listener {
 
     private final AegisGuard plugin;
 
-    /** Serializes overlap-check → insert per world so concurrent cross-region
-     *  claims can't both pass the scan before either plot lands. */
-    private static final java.util.concurrent.ConcurrentHashMap<String, Object> CLAIM_LOCKS =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static Object claimLock(String world) {
-        return CLAIM_LOCKS.computeIfAbsent(
-                world == null ? "" : world.toLowerCase(java.util.Locale.ROOT), k -> new Object());
-    }
 
     // 1.2.6 structure: store selection object per player
     private final Map<UUID, Selection> selections = new ConcurrentHashMap<>();
@@ -349,9 +340,8 @@ public class SelectionService implements Listener {
         // Serialize the whole check → insert sequence per world so two
         // cross-region claims can't both pass the overlap scan (or the
         // claim-block affordability check) before either plot lands.
-        synchronized (claimLock(ctx.worldName)) {
-            return confirmClaimLocked(p, ctx, isServerClaim);
-        }
+        return com.aegisguard.claim.ClaimLocks.withWorldLock(ctx.worldName,
+                () -> confirmClaimLocked(p, ctx, isServerClaim));
     }
 
     private boolean confirmClaimLocked(Player p, SelectionContext ctx, boolean isServerClaim) {
@@ -557,9 +547,8 @@ public class SelectionService implements Listener {
         if (ctx == null) return null;
         // Same per-world serialization as personal claims — also covers the
         // leader's claim-block affordability check (no double-spend).
-        synchronized (claimLock(ctx.worldName)) {
-            return confirmGroupClaimLocked(p, group, ctx);
-        }
+        return com.aegisguard.claim.ClaimLocks.withWorldLock(ctx.worldName,
+                () -> confirmGroupClaimLocked(p, group, ctx));
     }
 
     private Plot confirmGroupClaimLocked(Player p, PlotGroup group, SelectionContext ctx) {

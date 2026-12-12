@@ -2246,6 +2246,10 @@ protection:
   # Set false to leave vehicle crossings unchecked.
   entry:
     enforce_vehicles: true
+    # When true, a bed/anchor respawn inside a claim where the player holds no
+    # role reroutes to the world spawn. Default false keeps today's behavior:
+    # only banned players and private claims are rerouted.
+    deny_foreign_spawn_points: false
 
 
 # ==============================================================================

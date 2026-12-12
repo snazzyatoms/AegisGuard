@@ -35,6 +35,7 @@ import org.bukkit.potion.PotionType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockIgniteEvent;
@@ -63,6 +64,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
 import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerHarvestBlockEvent;
 import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -1207,7 +1209,20 @@ public class ProtectionManager implements Listener {
 
         Plot plot = plugin.store().getPlotAt(e.getRespawnLocation());
         Transition transition = guardTransition(p, null, plot);
-        if (transition == Transition.ALLOW) return;
+        if (transition == Transition.ALLOW) {
+            // Opt-in: a respawn point inside a claim where the player holds no
+            // role (e.g. a bed slept in before losing access) reroutes to the
+            // world spawn instead of materializing them on foreign land. The
+            // owner has no role-map entry — getRole defaults them to visitor —
+            // so they are excluded explicitly.
+            if (plot != null
+                    && plugin.cfg().raw().getBoolean("protection.entry.deny_foreign_spawn_points", false)
+                    && !plot.isOwner(p.getUniqueId())
+                    && "visitor".equalsIgnoreCase(plot.getRole(p.getUniqueId()))) {
+                e.setRespawnLocation(e.getRespawnLocation().getWorld().getSpawnLocation());
+            }
+            return;
+        }
         e.setRespawnLocation(e.getRespawnLocation().getWorld().getSpawnLocation());
         denyTransition(p, transition);
     }
@@ -1943,14 +1958,38 @@ public class ProtectionManager implements Listener {
                 || name.endsWith("_CANDLE_CAKE")
                 // All standing/wall/hanging sign variants end in SIGN — right-clicking an
                 // unwaxed sign opens the text editor, so they belong under interactables.
-                || name.endsWith("SIGN");
+                || name.endsWith("SIGN")
+                // Beds set the visitor's spawn inside the claim (and explode in the
+                // Nether/End); anchors charge with glowstone (and explode in the
+                // Overworld). Both change owner state without firing BlockBreakEvent.
+                || isRespawnPoint(type);
+    }
+
+    /**
+     * Beds (all 16 colors end in {@code _BED} — a name check avoids the registry-backed
+     * {@code Tag.BEDS}, which is unavailable before registries load) and respawn anchors:
+     * blocks that let a stranger embed a respawn point inside the claim.
+     */
+    private static boolean isRespawnPoint(Material type) {
+        return type == Material.RESPAWN_ANCHOR || type.name().endsWith("_BED");
+    }
+
+    /**
+     * Crops harvested by right-click — berries reset the bush age and cave vines drop
+     * their fruit without firing BlockBreakEvent, so the farm ward never saw them.
+     */
+    private static boolean isHarvestable(Material type) {
+        return type == Material.SWEET_BERRY_BUSH
+                || type == Material.CAVE_VINES
+                || type == Material.CAVE_VINES_PLANT;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInteractablesInteract(PlayerInteractEvent e) {
         if (e.getClickedBlock() == null) return;
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-        if (!isInteractableDecoration(e.getClickedBlock().getType())) return;
+        Material type = e.getClickedBlock().getType();
+        if (!isInteractableDecoration(type)) return;
 
         Player p = e.getPlayer();
         if (plugin.isAdmin(p)) return;
@@ -1962,11 +2001,68 @@ public class ProtectionManager implements Listener {
             return;
         }
 
+        // Respawn blocks embed a spawn point inside the claim — plain INTERACT
+        // (which the visitor role holds by default) is not enough trust; they
+        // require the same interior tier as containers.
+        String permission = isRespawnPoint(type) ? "CONTAINERS" : "INTERACT";
         if (isProtectionActive(plot, "interactables", true)
-                && !plot.canInteractAt(p, e.getClickedBlock().getLocation(), plugin, "INTERACT")) {
+                && !plot.canInteractAt(p, e.getClickedBlock().getLocation(), plugin, permission)) {
             e.setCancelled(true);
-            DenialGuidance.send(plugin, p, plot, "INTERACT", "cannot_interact");
+            DenialGuidance.send(plugin, p, plot, permission, "cannot_interact");
             plugin.effects().playEffect("redstone", "deny", p, e.getClickedBlock().getLocation());
+        }
+    }
+
+    /**
+     * Right-click harvests (sweet/glow berries, sheared pumpkins) change or consume
+     * the crop without firing BlockBreakEvent, so they bypassed the farm ward.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCropHarvestInteract(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        Block clicked = e.getClickedBlock();
+        if (clicked == null) return;
+        Material type = clicked.getType();
+        boolean shears = e.getItem() != null && e.getItem().getType() == Material.SHEARS;
+        if (!isHarvestable(type) && !(type == Material.PUMPKIN && shears)) return;
+
+        Player p = e.getPlayer();
+        if (plugin.isAdmin(p)) return;
+        Location loc = clicked.getLocation();
+        Plot plot = plugin.store().getPlotAt(loc);
+        if (plot == null) return;
+        if (shouldYieldToExternalProtection(loc, p, HookAction.BLOCK_BREAK)) return;
+
+        if (isProtectionActive(plot, "farm", true)
+                && !plot.canInteractAt(p, loc, plugin, "FARM")) {
+            e.setCancelled(true);
+            DenialGuidance.send(plugin, p, plot, "FARM", "cannot_interact");
+            plugin.effects().playEffect("farm", "deny", p, loc);
+        }
+    }
+
+    /**
+     * Defense in depth behind {@link #onCropHarvestInteract}: Paper fires this event
+     * when the harvest actually completes, so a bypassing interaction cannot slip
+     * through even if the click itself was not cancelled.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCropHarvest(PlayerHarvestBlockEvent e) {
+        Block block = e.getHarvestedBlock();
+        if (block == null || !isHarvestable(block.getType())) return;
+
+        Player p = e.getPlayer();
+        if (plugin.isAdmin(p)) return;
+        Location loc = block.getLocation();
+        Plot plot = plugin.store().getPlotAt(loc);
+        if (plot == null) return;
+        if (shouldYieldToExternalProtection(loc, p, HookAction.BLOCK_BREAK)) return;
+
+        if (isProtectionActive(plot, "farm", true)
+                && !plot.canInteractAt(p, loc, plugin, "FARM")) {
+            e.setCancelled(true);
+            DenialGuidance.send(plugin, p, plot, "FARM", "cannot_interact");
+            plugin.effects().playEffect("farm", "deny", p, loc);
         }
     }
 

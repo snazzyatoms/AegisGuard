@@ -184,14 +184,13 @@ class PlotDeletionServiceTest {
         plot.recordPurchase(200.0, "VAULT");
         config.set("economy.refund_on_unclaim", true);
         config.set("economy.refund_percent", 50.0);
-        UUID actor = UUID.randomUUID();
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
-            Result result = service.delete(plot, DeletionReason.UNCLAIM, actor);
+            Result result = service.delete(plot, DeletionReason.UNCLAIM, owner);
             assertTrue(result.removed());
         }
         verify(life).addSettlement(eq(owner), eq(100.0), eq("Unclaim refund"));
-        verify(life).queueNoticeKey(eq(actor), eq("unclaim_refund_paid"), anyString(), any());
+        verify(life).queueNoticeKey(eq(owner), eq("unclaim_refund_paid"), anyString(), any());
     }
 
     @Test
@@ -205,7 +204,22 @@ class PlotDeletionServiceTest {
             assertTrue(service.delete(plot, DeletionReason.STAFF, owner).removed());
         }
         verify(life, never()).addSettlement(any(), anyDouble(), anyString());
-        verify(claimBlocks, never()).refund(any(), anyLong());
+        verify(claimBlocks, never()).adjustAvailableBlocks(any(), anyLong());
+    }
+
+    @Test
+    void staffInitiatedUnclaimPaysNoOwnerRefund() {
+        TerritoryLifeService life = stubTerritoryLife();
+        plot.recordPurchase(200.0, "VAULT");
+        config.set("economy.refund_on_unclaim", true);
+        config.set("economy.refund_percent", 50.0);
+        UUID staff = UUID.randomUUID();
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, staff).removed());
+        }
+        verify(life, never()).addSettlement(any(), anyDouble(), anyString());
+        verify(life, never()).queueNoticeKey(any(), eq("unclaim_refund_paid"), anyString(), any());
     }
 
     @Test
@@ -218,7 +232,7 @@ class PlotDeletionServiceTest {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
             assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
         }
-        verify(claimBlocks).refund(eq(owner), eq(100L));
+        verify(claimBlocks).adjustAvailableBlocks(eq(owner), eq(100L));
     }
 
     @Test
@@ -238,6 +252,6 @@ class PlotDeletionServiceTest {
             assertTrue(service.delete(legacy, DeletionReason.UNCLAIM, owner).removed());
         }
         verify(life, never()).addSettlement(any(), anyDouble(), anyString());
-        verify(claimBlocks, never()).refund(any(), anyLong());
+        verify(claimBlocks, never()).adjustAvailableBlocks(any(), anyLong());
     }
 }

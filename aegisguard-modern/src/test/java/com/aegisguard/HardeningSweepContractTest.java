@@ -68,7 +68,8 @@ class HardeningSweepContractTest {
                 "confirmClaim must report whether the plot was actually created");
         assertTrue(command.contains("if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT, ChargeMode.REFUNDABLE))"),
                 "the Vault claim path must charge as refundable and honor the withdraw result");
-        assertTrue(command.contains("if (!confirmClaim.getAsBoolean()) {\n"
+        assertTrue(command.contains("Plot plot = confirmClaim.get();\n"
+                        + "        if (plot == null) {\n"
                         + "            Payouts.payOrQueue(plugin, p.getUniqueId(), cost, \"Rejected claim refund\");"),
                 "a rejected claim must refund through the checked payout, queueing a settlement when the provider rejects it");
     }

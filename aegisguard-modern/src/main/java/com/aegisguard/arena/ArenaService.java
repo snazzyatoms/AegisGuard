@@ -906,6 +906,9 @@ public final class ArenaService {
             Runnable cont = () -> {
                 if (!Boolean.TRUE.equals(ok)) {
                     unreserveRoster(runId, roster);
+                    // tryStart saw a null (async) result — the failed paste
+                    // still has to count toward the auto-disable threshold.
+                    noteStartOutcome(def, "arena_instance_unavailable");
                     plugin.msg().send(leader, "arena_instance_unavailable");
                     schematics.releaseInstance(run);
                     return;

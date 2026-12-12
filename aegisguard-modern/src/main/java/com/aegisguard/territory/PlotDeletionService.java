@@ -163,6 +163,9 @@ public final class PlotDeletionService {
      */
     private void refundPurchaseIfUnclaim(Plot plot, DeletionReason reason, UUID actor) {
         if (reason != DeletionReason.UNCLAIM) return;
+        // The refund belongs to a voluntary owner unclaim only — a staff
+        // member can delete through canDelete() but must not trigger a payout.
+        if (actor == null || !actor.equals(plot.getOwner())) return;
         if (plugin.cfg() == null
                 || !plugin.cfg().raw().getBoolean("economy.refund_on_unclaim", true)) return;
         double price = plot.getPurchasePrice();
@@ -173,8 +176,11 @@ public final class PlotDeletionService {
 
         String currency = plot.getPurchaseCurrency();
         if ("CLAIM_BLOCKS".equalsIgnoreCase(currency)) {
+            // Land bought with ClaimBlocks is tracked as used area, not the
+            // spentBlocks ledger — credit the balance directly so unrelated
+            // exchange/beacon spend is left untouched.
             if (plugin.claimBlocks() != null) {
-                plugin.claimBlocks().refund(plot.getOwner(), Math.round(amount));
+                plugin.claimBlocks().adjustAvailableBlocks(plot.getOwner(), Math.round(amount));
             }
         } else {
             com.aegisguard.economy.Payouts.payOrQueue(plugin, plot.getOwner(), amount,

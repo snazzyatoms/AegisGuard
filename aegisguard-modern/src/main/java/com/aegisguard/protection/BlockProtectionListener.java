@@ -817,7 +817,7 @@ public class BlockProtectionListener implements Listener {
             if (!canUseDecorativeEntity(plot, player, frame.getLocation())
                     && !plot.canBuildAt(player, frame.getLocation(), plugin, "BLOCK_BREAK")) {
                 e.setCancelled(true);
-                DenialGuidance.send(plugin, player, plot, "INTERACT", "cannot_interact");
+                DenialGuidance.send(plugin, player, plot, "DECOR", "cannot_interact");
                 plugin.effects().playError(player);
             }
         } else if (!plot.canBuildAt(player, frame.getLocation(), plugin, "BLOCK_BREAK")) {

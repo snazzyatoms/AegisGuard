@@ -130,9 +130,8 @@ class ItemFrameProtectionTest {
 
     /**
      * The acceptance rule is "whoever could rotate or break the frame", so the
-     * frame damage gate must decide identically to the armor-stand gate. Today
-     * both let a visitor through (the decor ward asks INTERACT — the #213 bug);
-     * once #213's DECOR token lands both deny together.
+     * frame damage gate must decide identically to the armor-stand gate. Since
+     * #213 the decor ward asks DECOR, which a visitor lacks — both deny.
      */
     @Test
     void visitorPunchMatchesTheArmorStandGate() {
@@ -145,6 +144,7 @@ class ItemFrameProtectionTest {
         listener.onArmorStandDamage(onStand);
 
         assertEquals(onStand.isCancelled(), onFrame.isCancelled());
+        assertTrue(onFrame.isCancelled());
     }
 
     @Test
@@ -160,6 +160,7 @@ class ItemFrameProtectionTest {
         listener.onArmorStandDamage(onStand);
 
         assertEquals(onStand.isCancelled(), onFrame.isCancelled());
+        assertTrue(onFrame.isCancelled());
     }
 
     @Test

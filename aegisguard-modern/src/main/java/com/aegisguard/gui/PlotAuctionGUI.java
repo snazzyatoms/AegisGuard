@@ -105,6 +105,10 @@ public class PlotAuctionGUI {
                     ? plot.getOwnerName()
                     : unknownWord;
 
+            String plotName = (plot.getPlotName() != null && !plot.getPlotName().isBlank())
+                    ? plot.getPlotName()
+                    : ownerName;
+
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta meta = (SkullMeta) head.getItemMeta();
             if (meta != null) {
@@ -113,8 +117,8 @@ public class PlotAuctionGUI {
                 // Localized Item Name
                 String itemName = line(player,
                         "auction_item_name",
-                        "&ePlot Auction (&f{OWNER}&e)",
-                        Vars.of("OWNER", ownerName)
+                        "&6{PLOT}",
+                        Vars.of("PLOT", plotName, "OWNER", ownerName)
                 );
                 meta.setDisplayName(itemName);
 

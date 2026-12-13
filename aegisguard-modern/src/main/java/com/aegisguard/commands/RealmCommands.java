@@ -104,7 +104,7 @@ final class RealmCommands extends CommandBase {
         }
 
         if (args.length < 2) {
-            sendMsg(p, "&e/ag notice add <text> &7| &e/ag notice remove <#> &7| &e/ag notice list");
+            sendKey(p, "notice_usage", "&e/ag notice add <text> &7| &e/ag notice remove <#> &7| &e/ag notice list");
             return;
         }
 
@@ -176,7 +176,7 @@ final class RealmCommands extends CommandBase {
             return;
         }
 
-        sendMsg(p, "&e/ag notice add <text> &7| &e/ag notice remove <#> &7| &e/ag notice list");
+        sendKey(p, "notice_usage", "&e/ag notice add <text> &7| &e/ag notice remove <#> &7| &e/ag notice list");
     }
 
     void handleWelcomeFarewell(Player p, String[] args, boolean isWelcome) {

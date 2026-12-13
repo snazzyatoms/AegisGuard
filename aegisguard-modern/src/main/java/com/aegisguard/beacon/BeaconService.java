@@ -793,7 +793,10 @@ public final class BeaconService {
             }
             if (!origin.isAllowCombat() && plugin.safeTravel() != null
                     && plugin.safeTravel().isInCombat(player.getUniqueId())) {
-                send(player, "travel_fail_combat", "&cYou cannot travel while in combat.");
+                send(player, "travel_fail_combat",
+                        "&cYou cannot travel while in combat (&e{SECONDS}&cs remaining).",
+                        Vars.of("SECONDS", String.valueOf(
+                                (plugin.safeTravel().combatRemainingMillis(player.getUniqueId()) + 999L) / 1000L)));
                 return;
             }
             int extra = origin.getExtraCooldownSeconds();
@@ -892,7 +895,10 @@ public final class BeaconService {
             }
             TeleportBeacon combatGate = origin != null ? origin : dest;
             if (!combatGate.isAllowCombat() && plugin.safeTravel() != null && plugin.safeTravel().isInCombat(player.getUniqueId())) {
-                send(player, "travel_fail_combat", "&cYou cannot travel while in combat.");
+                send(player, "travel_fail_combat",
+                        "&cYou cannot travel while in combat (&e{SECONDS}&cs remaining).",
+                        Vars.of("SECONDS", String.valueOf(
+                                (plugin.safeTravel().combatRemainingMillis(player.getUniqueId()) + 999L) / 1000L)));
                 return;
             }
             int extra = origin != null ? origin.getExtraCooldownSeconds() : dest.getExtraCooldownSeconds();

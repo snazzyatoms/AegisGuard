@@ -692,8 +692,10 @@ public class SnapshotAdminGUI {
                         openOperations(player);
                     }));
         } else {
-            player.sendMessage(ChatColor.YELLOW + "Operation " + operation.operationId()
-                    + ": " + operation.detail());
+            player.sendMessage(GUIManager.color(plugin.gui().tr(player, "snapshot_operation_line",
+                    "&eOperation {ID}: {DETAIL}",
+                    java.util.Map.of("ID", String.valueOf(operation.operationId()),
+                            "DETAIL", String.valueOf(operation.detail())))));
         }
     }
 
@@ -704,18 +706,29 @@ public class SnapshotAdminGUI {
                 .whenComplete((report, error) -> plugin.runMain(player, () -> {
                     if (error != null || report == null) {
                         player.sendMessage(GUIManager.color(plugin.gui().tr(player, "snapshot_storage_failed",
-                                "&cBackup storage inspection failed: {ERROR}")
-                                .replace("{ERROR}", error == null ? "unknown error" : error.getMessage())));
+                                "&cBackup storage inspection failed: {ERROR}",
+                                java.util.Map.of("ERROR", error == null || error.getMessage() == null
+                                        ? plugin.gui().tr(player, "snapshot_error_unknown", "unknown error")
+                                        : error.getMessage()))));
                     } else {
-                        player.sendMessage(ChatColor.AQUA + "Build storage: " + report.totalBytes()
-                                + " / " + report.configuredLimitBytes() + " bytes; manifests="
-                                + report.manifests() + ", corrupt=" + report.corruptBackups()
-                                + ", missing=" + report.missingBackups() + ", incompatible="
-                                + report.incompatibleBackups() + ", orphans="
-                                + report.orphanFiles() + ", protected=" + report.protectedBackups()
-                                + ", would prune=" + report.prunedBackups() + ".");
+                        player.sendMessage(GUIManager.color(plugin.gui().tr(player, "snapshot_storage_report",
+                                "&bBuild storage: {TOTAL} / {LIMIT} bytes; manifests={MANIFESTS}, "
+                                        + "corrupt={CORRUPT}, missing={MISSING}, incompatible={INCOMPATIBLE}, "
+                                        + "orphans={ORPHANS}, protected={PROTECTED}, would prune={PRUNE}.",
+                                java.util.Map.of(
+                                        "TOTAL", String.valueOf(report.totalBytes()),
+                                        "LIMIT", String.valueOf(report.configuredLimitBytes()),
+                                        "MANIFESTS", String.valueOf(report.manifests()),
+                                        "CORRUPT", String.valueOf(report.corruptBackups()),
+                                        "MISSING", String.valueOf(report.missingBackups()),
+                                        "INCOMPATIBLE", String.valueOf(report.incompatibleBackups()),
+                                        "ORPHANS", String.valueOf(report.orphanFiles()),
+                                        "PROTECTED", String.valueOf(report.protectedBackups()),
+                                        "PRUNE", String.valueOf(report.prunedBackups())))));
                         report.details().stream().limit(5).forEach(detail ->
-                                player.sendMessage(ChatColor.GRAY + "- " + detail));
+                                player.sendMessage(GUIManager.color(plugin.gui().tr(player,
+                                        "snapshot_storage_detail_line", "&7- {DETAIL}",
+                                        java.util.Map.of("DETAIL", detail)))));
                     }
                     open(player, page, filter);
                 }));

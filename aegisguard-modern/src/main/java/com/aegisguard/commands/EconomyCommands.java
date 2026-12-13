@@ -58,12 +58,12 @@ final class EconomyCommands extends CommandBase {
             }
             case "help" -> {
                 sendMsg(p, "&8&m------------------------");
-                sendMsg(p, "&6&lClaimBlocks Exchange");
-                sendMsg(p, "&e/ag blocks &7- show your ledger");
-                sendMsg(p, "&e/ag blocks rates &7- view buy/sell rates");
-                sendMsg(p, "&e/ag blocks buy <amount> &7- buy claimblocks");
-                sendMsg(p, "&e/ag blocks sell <amount> &7- sell claimblocks");
-                sendMsg(p, "&e/ag blocks earnings [on|off|status] &7- manage passive block earnings");
+                sendKey(p, "blocks_help_title", "&6&lClaimBlocks Exchange");
+                sendKey(p, "blocks_help_ledger", "&e/ag blocks &7- show your ledger");
+                sendKey(p, "blocks_help_rates", "&e/ag blocks rates &7- view buy/sell rates");
+                sendKey(p, "blocks_help_buy", "&e/ag blocks buy <amount> &7- buy claimblocks");
+                sendKey(p, "blocks_help_sell", "&e/ag blocks sell <amount> &7- sell claimblocks");
+                sendKey(p, "blocks_help_earnings", "&e/ag blocks earnings [on|off|status] &7- manage passive block earnings");
                 sendMsg(p, "&8&m------------------------");
             }
 
@@ -121,7 +121,7 @@ final class EconomyCommands extends CommandBase {
             default -> {
                 // If someone typed something else, show ledger + hint
                 showLedger(p);
-                sendMsg(p, "&7Tip: &e/ag blocks help &7for exchange commands.");
+                sendKey(p, "blocks_help_tip", "&7Tip: &e/ag blocks help &7for exchange commands.");
             }
         }
     }
@@ -141,10 +141,13 @@ final class EconomyCommands extends CommandBase {
         if (args.length < 3 || args[2].equalsIgnoreCase("status")) {
             boolean enabled = plugin.getClaimBlockManager().isPlaytimeEarningEnabled(p.getUniqueId());
             sendMsg(p, "&8&m------------------------");
-            sendMsg(p, "&6&lPassive Claim Block Earnings");
-            sendMsg(p, "&7Server Playtime Rewards: " + (serverEnabled ? "&aEnabled" : "&cDisabled"));
-            sendMsg(p, "&7Player Toggle Allowed: " + (optOutAllowed ? "&aYes" : "&cNo"));
-            sendMsg(p, "&7Your Status: " + (enabled ? "&aEnabled" : "&cDisabled"));
+            sendKey(p, "blocks_earnings_title", "&6&lPassive Claim Block Earnings");
+            sendKey(p, "blocks_earnings_server", "&7Server Playtime Rewards: {STATE}",
+                    Vars.of("STATE", stateWord(p, serverEnabled)));
+            sendKey(p, "blocks_earnings_toggle", "&7Player Toggle Allowed: {STATE}",
+                    Vars.of("STATE", yesNoWord(p, optOutAllowed)));
+            sendKey(p, "blocks_earnings_status", "&7Your Status: {STATE}",
+                    Vars.of("STATE", stateWord(p, enabled)));
             sendMsg(p, "&8&m------------------------");
             return;
         }
@@ -159,7 +162,7 @@ final class EconomyCommands extends CommandBase {
 
         Boolean desired = parseBooleanArg(args[2]);
         if (desired == null) {
-            sendMsg(p, "&cUsage: /ag blocks earnings <on|off|status>");
+            sendKey(p, "blocks_earnings_usage", "&cUsage: /ag blocks earnings <on|off|status>");
             plugin.effects().playError(p);
             return;
         }
@@ -192,17 +195,17 @@ final class EconomyCommands extends CommandBase {
         try {
             amount = Long.parseLong(args[2]);
         } catch (NumberFormatException ex) {
-            sendMsg(sender, "&cAmount must be a whole number.");
+            sendKey(sender, "blocks_amount_whole", "&cAmount must be a whole number.");
             return;
         }
         com.aegisguard.util.OfflinePlayers.resolve(plugin, sender, args[1], target -> {
             if (target == null || (!target.hasPlayedBefore() && !target.isOnline())) {
-                sendMsg(sender, "&cThat player has not played on this server.");
+                sendKey(sender, "blocks_player_never_played", "&cThat player has not played on this server.");
                 return;
             }
             ClaimBlockManager manager = plugin.getClaimBlockManager();
             if (manager == null) {
-                sendMsg(sender, "&cClaim blocks are unavailable.");
+                sendKey(sender, "blocks_unavailable", "&cClaim blocks are unavailable.");
                 return;
             }
             ClaimBlockManager.GiftResult result = manager.gift(sender, target.getUniqueId(), amount);
@@ -222,6 +225,16 @@ final class EconomyCommands extends CommandBase {
                         Vars.of("AMOUNT", String.valueOf(amount), "PLAYER", sender.getName()));
             }
         });
+    }
+
+    private String stateWord(Player p, boolean enabled) {
+        return plugin.gui().tr(p, enabled ? "common_enabled" : "common_disabled",
+                enabled ? "&aEnabled" : "&cDisabled");
+    }
+
+    private String yesNoWord(Player p, boolean yes) {
+        return plugin.gui().tr(p, yes ? "common_yes" : "common_no",
+                yes ? "&aYes" : "&cNo");
     }
 
 }

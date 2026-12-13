@@ -359,7 +359,9 @@ final class SocialCommands extends CommandBase {
                         return;
                     }
                     if (!group.withdrawTreasuryFunds(cost)) {
-                        sendKey(p, "group_claim_not_enough_treasury", "&cYour group treasury cannot cover that claim yet.");
+                        sendKey(p, "group_claim_not_enough_treasury",
+                                "&cYour group treasury needs &e{AMOUNT} &cmore before this plot can be claimed.",
+                                Vars.of("AMOUNT", plugin.eco().format(cost - group.getTreasuryBalance(), CurrencyType.VAULT)));
                         return;
                     }
                     charged = cost;

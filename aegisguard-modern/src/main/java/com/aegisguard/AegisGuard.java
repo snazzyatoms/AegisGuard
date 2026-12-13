@@ -776,8 +776,8 @@ public class AegisGuard extends JavaPlugin {
                 public boolean execute(org.bukkit.command.CommandSender sender, String label, String[] args) {
                     if (sender instanceof Player p && playerCommand != null) {
                         playerCommand.hub(p);
-                    } else {
-                        sender.sendMessage("Only players can use this command.");
+                    } else if (msg() != null) {
+                        msg().send(sender, "players_only");
                     }
                     return true;
                 }

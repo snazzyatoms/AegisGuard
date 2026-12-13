@@ -296,16 +296,16 @@ public class TradeStallService {
         if (!(state instanceof Sign sign)) return;
 
         String title = stall.getTitle() == null ? "TradeStall" : stall.getTitle();
-        sign.setLine(0, ChatColor.GOLD + "[TradeStall]");
+        sign.setLine(0, signText("tradestall_sign_title", "&6[TradeStall]"));
         sign.setLine(1, clipSign(title));
 
         ListingsHint hint = listingsHint(stall);
         if (hint.listedCount() == 1 && hint.priceLine() != null && !hint.priceLine().isBlank()) {
             sign.setLine(2, clipSign(hint.priceLine()));
-            sign.setLine(3, clipSign("to browse"));
+            sign.setLine(3, signText("tradestall_sign_browse", "to browse"));
         } else {
-            sign.setLine(2, clipSign("Open chest"));
-            sign.setLine(3, clipSign("to browse"));
+            sign.setLine(2, signText("tradestall_sign_open", "Open chest"));
+            sign.setLine(3, signText("tradestall_sign_browse", "to browse"));
         }
         sign.update();
     }
@@ -313,10 +313,21 @@ public class TradeStallService {
     public void applyCreatedSignLines(@Nullable org.bukkit.event.block.SignChangeEvent event, @Nullable MarketStall stall) {
         if (event == null) return;
         String title = stall == null || stall.getTitle() == null ? "TradeStall" : stall.getTitle();
-        event.setLine(0, ChatColor.GOLD + "[TradeStall]");
+        event.setLine(0, signText("tradestall_sign_title", "&6[TradeStall]"));
         event.setLine(1, clipSign(title));
-        event.setLine(2, clipSign("Open chest"));
-        event.setLine(3, clipSign("to browse"));
+        event.setLine(2, signText("tradestall_sign_open", "Open chest"));
+        event.setLine(3, signText("tradestall_sign_browse", "to browse"));
+    }
+
+    /**
+     * Sign text renders for whoever reads the block, so it uses the server
+     * default pack rather than any one player's language (#189).
+     */
+    private String signText(String key, String fallback) {
+        String msg = Safe.get(() -> plugin.msg() == null ? null : plugin.msg().get(key),
+                null, "TradeStallService.sign");
+        if (msg == null || msg.isBlank()) msg = fallback;
+        return clipSign(ChatColor.translateAlternateColorCodes('&', msg));
     }
 
     private ListingsHint listingsHint(MarketStall stall) {

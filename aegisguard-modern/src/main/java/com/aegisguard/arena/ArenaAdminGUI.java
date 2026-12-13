@@ -243,7 +243,8 @@ public final class ArenaAdminGUI {
                 player.closeInventory();
                 plugin.msg().send(player, "arena_diag_header");
                 for (String line : service.diagnostics().split("\n")) {
-                    player.sendMessage("§7" + line);
+                    player.sendMessage(GUIManager.color(plugin.gui().tr(player, "arena_diag_line",
+                            "&7{LINE}", java.util.Map.of("LINE", line))));
                 }
                 return;
             }

@@ -52,7 +52,7 @@ public final class CaravanGUI {
         if (player == null) return;
         CaravanService service = plugin.caravans();
         if (service == null || !service.isEnabled()) {
-            player.sendMessage(GUIManager.color("&8[&bAegisGuard&8]&r "
+            player.sendMessage(GUIManager.color(prefix(player)
                     + t(player, "caravans_disabled", "&cCaravans are disabled on this server.")));
             return;
         }
@@ -394,5 +394,12 @@ public final class CaravanGUI {
 
     private String t(Player player, String key, String fallback, Map<String, String> vars) {
         return plugin.gui().tr(player, key, fallback, vars);
+    }
+
+    private String prefix(Player player) {
+        String px = Safe.get(() -> plugin.msg() == null ? null : plugin.msg().get(player, "prefix"),
+                null, "CaravanGUI.prefix");
+        return (px == null || px.isBlank() || px.equalsIgnoreCase("prefix"))
+                ? "&8[&bAegisGuard&8]&r " : px;
     }
 }

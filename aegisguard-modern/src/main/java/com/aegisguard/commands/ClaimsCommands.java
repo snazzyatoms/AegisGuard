@@ -71,14 +71,18 @@ final class ClaimsCommands extends CommandBase {
                 if (pricing != null && pricing.isEnabled()) {
                     ClaimPricingCalculator.CostBreakdown breakdown = pricing.getBreakdown(area);
                     sendKey(p, "claim_cost_breakdown", "&c❌ Cannot afford this claim.");
-                    sendMsg(p, "&7Area: &e" + area + " blocks");
+                    sendKey(p, "claim_breakdown_area", "&7Area: &e{AREA} blocks",
+                            Vars.of("AREA", String.valueOf(area)));
                     if (breakdown.hasExtraCost()) {
-                        sendMsg(p, "&7Base (" + breakdown.baseBlocks() + " blocks): &e" +
-                                plugin.eco().format(breakdown.baseCost(), CurrencyType.VAULT));
-                        sendMsg(p, "&7Expansion (" + breakdown.extraBlocks() + " blocks): &e" +
-                                plugin.eco().format(breakdown.extraCost(), CurrencyType.VAULT));
+                        sendKey(p, "claim_breakdown_base", "&7Base ({BLOCKS} blocks): &e{COST}",
+                                Vars.of("BLOCKS", String.valueOf(breakdown.baseBlocks()),
+                                        "COST", plugin.eco().format(breakdown.baseCost(), CurrencyType.VAULT)));
+                        sendKey(p, "claim_breakdown_expansion", "&7Expansion ({BLOCKS} blocks): &e{COST}",
+                                Vars.of("BLOCKS", String.valueOf(breakdown.extraBlocks()),
+                                        "COST", plugin.eco().format(breakdown.extraCost(), CurrencyType.VAULT)));
                     }
-                    sendMsg(p, "&7Total: &c" + formatted);
+                    sendKey(p, "claim_breakdown_total", "&7Total: &c{COST}",
+                            Vars.of("COST", formatted));
                 } else {
                     sendKey(p, "claim_cannot_afford",
                             "&c❌ You need {COST} to claim this area.",
@@ -125,8 +129,10 @@ final class ClaimsCommands extends CommandBase {
                     sendKey(p, "claim_blocks_not_enough_fair",
                             "&c❌ You need {AMOUNT} more Claim Blocks.",
                             Vars.of("AMOUNT", String.valueOf(missing)));
-                    sendMsg(p, "&7Area: &e" + area + " blocks");
-                    sendMsg(p, "&7Cost (with multiplier): &c" + blockCost + " claim blocks");
+                    sendKey(p, "claim_breakdown_area", "&7Area: &e{AREA} blocks",
+                            Vars.of("AREA", String.valueOf(area)));
+                    sendKey(p, "claim_breakdown_multiplier_cost", "&7Cost (with multiplier): &c{COST} claim blocks",
+                            Vars.of("COST", String.valueOf(blockCost)));
                 } else {
                     sendKey(p, "claim_blocks_not_enough",
                             "&c❌ You need {AMOUNT} more Claim Blocks.",
@@ -256,37 +262,44 @@ final class ClaimsCommands extends CommandBase {
         sendMsg(p, "&8&m--------------------------");
         sendKey(p, "cost_preview_title", "&6&l📊 Claim Cost Preview");
         sendMsg(p, "&8&m--------------------------");
-        sendMsg(p, "&7Selection Area: &e" + area + " blocks");
+        sendKey(p, "claim_breakdown_selection_area", "&7Selection Area: &e{AREA} blocks",
+                Vars.of("AREA", String.valueOf(area)));
 
         // Show fair pricing breakdown if enabled
         if (pricing != null && pricing.isEnabled()) {
             ClaimPricingCalculator.CostBreakdown breakdown = pricing.getBreakdown(area);
 
-            sendMsg(p, "&7Base Area: &a" + breakdown.baseBlocks() + " blocks");
+            sendKey(p, "claim_breakdown_base_area", "&7Base Area: &a{BLOCKS} blocks",
+                    Vars.of("BLOCKS", String.valueOf(breakdown.baseBlocks())));
             if (breakdown.hasExtraCost()) {
-                sendMsg(p, "&7Expansion Area: &c" + breakdown.extraBlocks() + " blocks");
+                sendKey(p, "claim_breakdown_expansion_area", "&7Expansion Area: &c{BLOCKS} blocks",
+                        Vars.of("BLOCKS", String.valueOf(breakdown.extraBlocks())));
             }
             sendMsg(p, "&8&m--------------------------");
 
             // Vault money cost
             if (plugin.eco() != null && plugin.eco().isVaultEnabled()) {
                 String baseCostStr = plugin.eco().format(breakdown.baseCost(), CurrencyType.VAULT);
-                sendMsg(p, "&7Base Cost: &a" + baseCostStr);
+                sendKey(p, "claim_breakdown_base_cost", "&7Base Cost: &a{COST}",
+                        Vars.of("COST", baseCostStr));
 
                 if (breakdown.hasExtraCost()) {
                     String extraCostStr = plugin.eco().format(breakdown.extraCost(), CurrencyType.VAULT);
-                    sendMsg(p, "&7Expansion Cost: &c" + extraCostStr);
+                    sendKey(p, "claim_breakdown_expansion_cost", "&7Expansion Cost: &c{COST}",
+                            Vars.of("COST", extraCostStr));
                 }
 
                 String totalCostStr = plugin.eco().format(breakdown.totalCost(), CurrencyType.VAULT);
-                sendMsg(p, "&6Total Cost: &e&l" + totalCostStr);
+                sendKey(p, "claim_breakdown_total_cost", "&6Total Cost: &e&l{COST}",
+                        Vars.of("COST", totalCostStr));
             }
         } else {
             // Legacy flat pricing
             double cost = plugin.cfg().raw().getDouble("economy.claim_cost", 100.0);
             if (plugin.eco() != null && plugin.eco().isVaultEnabled()) {
                 String formatted = plugin.eco().format(cost, CurrencyType.VAULT);
-                sendMsg(p, "&7Flat Cost: &e" + formatted);
+                sendKey(p, "claim_breakdown_flat_cost", "&7Flat Cost: &e{COST}",
+                        Vars.of("COST", formatted));
             }
         }
 
@@ -298,9 +311,10 @@ final class ClaimsCommands extends CommandBase {
             } else {
                 blockCost = area;
             }
-            sendMsg(p, "&7Claim Blocks: &b" + blockCost);
+            sendKey(p, "claim_breakdown_blocks", "&7Claim Blocks: &b{COUNT}",
+                    Vars.of("COUNT", String.valueOf(blockCost)));
             if (blockCost > area) {
-                sendMsg(p, "&8(Multiplier applied for large claim)");
+                sendKey(p, "claim_breakdown_blocks_multiplier", "&8(Multiplier applied for large claim)");
             }
         }
 

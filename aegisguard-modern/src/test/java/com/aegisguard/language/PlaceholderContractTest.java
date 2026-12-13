@@ -1,0 +1,86 @@
+package com.aegisguard.language;
+
+import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.Yaml;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+/**
+ * #189 Part A — keys whose pack text carries a {@code {TOKEN}} must receive
+ * vars from the call site, or every language prints the raw token. Each row
+ * pairs a key with the placeholder names its call site now supplies; the test
+ * renders the real pack text with sample values and asserts nothing
+ * brace-wrapped survives.
+ */
+class PlaceholderContractTest {
+
+    private static final Path LANG_ROOT = Path.of("src/main/resources/lang");
+    private static final List<String> LANGUAGES = List.of(
+            "modern_english", "old_english", "spanish_mx", "spanish_ar",
+            "portuguese_br", "french_fr", "italian_it", "german_de", "polish_pl");
+    private static final List<String> BUNDLES = List.of(
+            "guis.yml", "system.yml", "upgrades.yml", "expansions.yml");
+    private static final Pattern TOKEN = Pattern.compile("\\{[A-Z0-9_]+}");
+
+    /** key -> placeholder names the call site passes. */
+    private static final Map<String, List<String>> TABLE = Map.ofEntries(
+            Map.entry("rental_contract_need_funds", List.of("AMOUNT")),
+            Map.entry("rental_contract_renewed", List.of("DAYS")),
+            Map.entry("zone_deposit_refunded", List.of("DEPOSIT")),
+            Map.entry("notify_mode_invalid", List.of("MODE")),
+            Map.entry("notify_mode_set", List.of("MODE")),
+            Map.entry("travel_fail_combat", List.of("SECONDS")),
+            Map.entry("arrival_set", List.of("MODE")),
+            Map.entry("group_claim_not_enough_treasury", List.of("AMOUNT")),
+            Map.entry("admin_discord_bad_id", List.of("ID")),
+            Map.entry("admin_discord_id_not_linked", List.of("ID")),
+            Map.entry("auction_item_name", List.of("PLOT", "OWNER")));
+
+    @Test
+    void tableAKeysRenderWithNoRawTokenInAnyPack() throws Exception {
+        for (String language : LANGUAGES) {
+            Map<String, Object> pack = loadLanguage(language);
+            for (Map.Entry<String, List<String>> row : TABLE.entrySet()) {
+                Object raw = pack.get(row.getKey());
+                assertNotNull(raw, language + " missing " + row.getKey());
+                String text = String.valueOf(raw);
+                for (String var : row.getValue()) {
+                    text = text.replace("{" + var + "}", "SAMPLE");
+                }
+                assertFalse(TOKEN.matcher(text).find(),
+                        language + " " + row.getKey() + " leaves a raw token: " + raw);
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> loadLanguage(String language) throws Exception {
+        Map<String, Object> flattened = new HashMap<>();
+        Yaml yaml = new Yaml();
+        for (String bundle : BUNDLES) {
+            Object loaded = yaml.load(Files.readString(LANG_ROOT.resolve(language).resolve(bundle)));
+            flatten("", (Map<String, Object>) loaded, flattened);
+        }
+        return flattened;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void flatten(String prefix, Map<String, Object> source, Map<String, Object> target) {
+        for (Map.Entry<String, Object> entry : source.entrySet()) {
+            String key = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
+            if (entry.getValue() instanceof Map<?, ?> nested) {
+                flatten(key, (Map<String, Object>) nested, target);
+            } else {
+                target.put(key, entry.getValue());
+            }
+        }
+    }
+}

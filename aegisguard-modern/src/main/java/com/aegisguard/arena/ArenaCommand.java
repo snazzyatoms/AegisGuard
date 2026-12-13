@@ -869,7 +869,7 @@ public final class ArenaCommand implements CommandExecutor, TabCompleter {
         if (!requireAdmin(sender)) return true;
         msg(sender, "arena_diag_header");
         for (String line : service.diagnostics().split("\n")) {
-            sender.sendMessage("§7" + line);
+            plugin.msg().send(sender, "arena_diag_line", Vars.of("LINE", line));
         }
         return true;
     }

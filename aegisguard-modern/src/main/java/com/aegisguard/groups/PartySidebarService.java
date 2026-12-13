@@ -147,7 +147,7 @@ public final class PartySidebarService {
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (viewer == null) continue;
             UUID viewerId = viewer.getUniqueId();
-            PartyService.PartyView view = hidden.contains(viewerId) ? null : parties.viewFor(viewerId);
+            PartyService.PartyView view = hidden.contains(viewerId) ? null : parties.viewFor(viewer);
             if (view == null) {
                 if (ourBoards.containsKey(viewerId)) clearBoard(viewer);
                 continue;

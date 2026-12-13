@@ -1,5 +1,6 @@
 package com.aegisguard.gatherings;
 
+import com.aegisguard.util.Safe;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -33,7 +34,7 @@ public final class GatheringGUI {
         if (player == null) return;
         GatheringService service = plugin.gatherings();
         if (service == null || !service.isEnabled()) {
-            player.sendMessage(GUIManager.color("&8[&bAegisGuard&8]&r "
+            player.sendMessage(GUIManager.color(prefix(player)
                     + t(player, "gathering_disabled", "&cOpen House is disabled on this server.")));
             return;
         }
@@ -145,6 +146,13 @@ public final class GatheringGUI {
         long left = Math.max(0L, gathering.endsAt() - System.currentTimeMillis());
         long minutes = Math.max(1L, TimeUnit.MILLISECONDS.toMinutes(left));
         return minutes + "m";
+    }
+
+    private String prefix(Player player) {
+        String px = Safe.get(() -> plugin.msg() == null ? null : plugin.msg().get(player, "prefix"),
+                null, "GatheringGUI.prefix");
+        return (px == null || px.isBlank() || px.equalsIgnoreCase("prefix"))
+                ? "&8[&bAegisGuard&8]&r " : px;
     }
 
     private String t(Player player, String key, String fallback) {

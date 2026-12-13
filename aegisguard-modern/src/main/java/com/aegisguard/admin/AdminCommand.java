@@ -367,7 +367,8 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 String discordId = args[3].trim();
                 if (!discordId.matches("\\d{15,25}")) {
                     sendLocalized(player, "admin_discord_bad_id",
-                            "&cDiscord IDs are numeric (15–25 digits). Got: " + discordId);
+                            "&cDiscord IDs are numeric (15–25 digits). Got: {ID}",
+                            Vars.of("ID", discordId));
                     return;
                 }
                 if (links.link(target.getUniqueId(), discordId)) {
@@ -419,7 +420,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                 if (query.matches("\\d{15,25}")) {
                     UUID uuid = links.getMinecraftId(query);
                     if (uuid == null) {
-                        sendLocalized(player, "admin_discord_not_linked",
+                        sendLocalized(player, "admin_discord_id_not_linked",
                                 "&eNo Minecraft account is linked to Discord {ID}.",
                                 Vars.of("ID", query));
                     } else {

@@ -5306,3 +5306,7 @@ guest_pass_add_by_name_lore:
 - '&7gesehenen Spieler einen Pass aus.'
 - ' '
 - '&eKlicken, dann den Namen im Chat eingeben.'
+settings_grief_notify_on_name: '&aGrief-Alarme: AN'
+settings_grief_notify_off_name: '&cGrief-Alarme: AUS'
+settings_grief_notify_lore: '&7Wiederholte Blockade-Versuche auf deinen Grundstücken.'
+notify_category_grief: 'Grief-Alarme'

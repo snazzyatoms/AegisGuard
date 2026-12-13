@@ -1419,6 +1419,8 @@ admin_plots_none: '&e{PLAYER} no tiene parcelas.'
 admin_help_plots: '&e/agadmin plots <player> &8- Ver las parcelas de un jugador'
 
 grief_alert_staff: '&c[GriefWatch] &f{PLAYER} &cfue bloqueado &f{COUNT} &cveces en ''{PLOT}'' - posible intento de grief.'
+grief_alert_owner: '&c[GriefWatch] &f{PLAYER} &cfue bloqueado &f{COUNT} &cveces en tu terreno ''{PLOT}''.'
+grief_alert_owner_offline: '&e[GriefWatch] &f{PLAYER} &efue bloqueado &f{COUNT} &eveces en tu terreno ''{PLOT}'' mientras estabas ausente.'
 admin_help_inspect: '&e/agadmin inspect [jugador] &8- Inspeccionar una parcela en detalle'
 admin_inspect_none: '&cNo estás dentro de una parcela.'
 

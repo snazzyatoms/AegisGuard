@@ -1427,6 +1427,8 @@ admin_plots_usage: '&eUso: /agadmin plots <player>'
 admin_plots_none: '&e{PLAYER} non ha proprietà.'
 admin_help_plots: '&e/agadmin plots <player> &8- Vedi le proprietà di un giocatore'
 grief_alert_staff: '&c[GriefWatch] &f{PLAYER} &cè stato bloccato &f{COUNT} &cvolte su ''{PLOT}'' - possibile tentativo di grief.'
+grief_alert_owner: '&c[GriefWatch] &f{PLAYER} &cè stato bloccato &f{COUNT} &cvolte sul tuo lotto ''{PLOT}''.'
+grief_alert_owner_offline: '&e[GriefWatch] &f{PLAYER} &eè stato bloccato &f{COUNT} &evolte sul tuo lotto ''{PLOT}'' mentre eri via.'
 admin_help_inspect: '&e/agadmin inspect [giocatore] &8- Ispeziona una proprietà in dettaglio'
 admin_inspect_none: '&cNon ti trovi in una proprietà.'
 

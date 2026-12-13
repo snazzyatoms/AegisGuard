@@ -1418,6 +1418,8 @@ admin_plots_none: '&e{PLAYER} não tem terrenos.'
 admin_help_plots: '&e/agadmin plots <player> &8- Ver os terrenos de um jogador'
 
 grief_alert_staff: '&c[GriefWatch] &f{PLAYER} &cfoi bloqueado &f{COUNT} &cvezes em ''{PLOT}'' - possível tentativa de grief.'
+grief_alert_owner: '&c[GriefWatch] &f{PLAYER} &cfoi bloqueado &f{COUNT} &cvezes no seu terreno ''{PLOT}''.'
+grief_alert_owner_offline: '&e[GriefWatch] &f{PLAYER} &efoi bloqueado &f{COUNT} &evezes no seu terreno ''{PLOT}'' enquanto você estava fora.'
 admin_help_inspect: '&e/agadmin inspect [jogador] &8- Inspecionar um terreno em detalhes'
 admin_inspect_none: '&cVocê não está dentro de um terreno.'
 

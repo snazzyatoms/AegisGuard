@@ -1436,6 +1436,8 @@ admin_plots_none: '&e{PLAYER} hat keine Grundstücke.'
 admin_help_plots: '&e/agadmin plots <player> &8- Grundstücke eines Spielers ansehen'
 
 grief_alert_staff: '&c[GriefWatch] &f{PLAYER} &cwurde &f{COUNT} &cmal auf ''{PLOT}'' abgelehnt - möglicher Grief-Versuch.'
+grief_alert_owner: '&c[GriefWatch] &f{PLAYER} &cwurde &f{COUNT} &cmal auf deinem Grundstück ''{PLOT}'' blockiert.'
+grief_alert_owner_offline: '&e[GriefWatch] &f{PLAYER} &ewurde &f{COUNT} &emal auf deinem Grundstück ''{PLOT}'' blockiert, während du weg warst.'
 admin_help_inspect: '&e/agadmin inspect [spieler] &8- Ein Grundstück im Detail prüfen'
 admin_inspect_none: '&cDu stehst in keinem Grundstück.'
 

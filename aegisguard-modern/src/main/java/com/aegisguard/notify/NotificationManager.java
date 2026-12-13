@@ -283,6 +283,13 @@ public class NotificationManager {
         return state;
     }
 
+    public boolean toggleGriefNotifications(UUID playerUUID) {
+        PlayerNotificationSettings settings = getSettings(playerUUID);
+        boolean state = settings.toggleGriefNotifications();
+        updateSettings(settings);
+        return state;
+    }
+
     public PlayerNotificationSettings.ArrivalPreference cyclePreferredArrival(UUID playerUUID) {
         PlayerNotificationSettings settings = getSettings(playerUUID);
         PlayerNotificationSettings.ArrivalPreference next = settings.cyclePreferredArrival();

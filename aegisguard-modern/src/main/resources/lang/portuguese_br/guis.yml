@@ -5302,3 +5302,7 @@ guest_pass_add_by_name_lore:
 - '&7ou visto anteriormente.'
 - ' '
 - '&eClique, depois digite o nome no chat.'
+settings_grief_notify_on_name: '&aAlertas de grief: ON'
+settings_grief_notify_off_name: '&cAlertas de grief: OFF'
+settings_grief_notify_lore: '&7Tentativas repetidas de grief nos seus terrenos.'
+notify_category_grief: 'Alertas de grief'

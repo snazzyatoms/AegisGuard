@@ -15,6 +15,7 @@ import org.bukkit.inventory.InventoryHolder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Plot kick and ban controls for managers. */
@@ -163,7 +164,9 @@ public class ModerationGUI {
         plugin.scheduler().runEntity(target, () -> {
             if (!target.isOnline() || !plot.isInside(target.getLocation())) return;
             plugin.safeTravel().travel(target, target.getWorld().getSpawnLocation(), SafeTravelService.Kind.SPAWN, false);
-            target.sendMessage(GUIManager.color(tr(target, "kicked_target", "&cYou were kicked from this plot.")));
+            target.sendMessage(GUIManager.color(tr(target, "kicked_target",
+                    "&cYou were kicked from {OWNER}'s claim.",
+                    Vars.of("OWNER", plot.getOwnerName()))));
         }, () -> { });
         actor.sendMessage(GUIManager.color(plugin.gui().tr(actor, "kicked_sender", "&eKicked {PLAYER}",
                 Vars.of("PLAYER", target.getName()))));
@@ -199,5 +202,9 @@ public class ModerationGUI {
 
     private String safeName(OfflinePlayer player) { return player == null || player.getName() == null ? "Unknown" : player.getName(); }
     private String tr(Player p, String key, String fallback) { return plugin.gui().tr(p, key, fallback); }
+
+    private String tr(Player p, String key, String fallback, Map<String, String> placeholders) {
+        return plugin.gui().tr(p, key, fallback, placeholders);
+    }
     private List<String> trList(Player p, String key, List<String> fallback) { return plugin.gui().trList(p, key, fallback); }
 }

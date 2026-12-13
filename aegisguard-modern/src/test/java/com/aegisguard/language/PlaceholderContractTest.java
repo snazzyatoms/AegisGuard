@@ -42,7 +42,13 @@ class PlaceholderContractTest {
             Map.entry("group_claim_not_enough_treasury", List.of("AMOUNT")),
             Map.entry("admin_discord_bad_id", List.of("ID")),
             Map.entry("admin_discord_id_not_linked", List.of("ID")),
-            Map.entry("auction_item_name", List.of("PLOT", "OWNER")));
+            Map.entry("auction_item_name", List.of("PLOT", "OWNER")),
+            // #201 — sites outside the #189 table
+            Map.entry("kicked_target", List.of("OWNER")),
+            Map.entry("claim_blocks_not_enough", List.of("AMOUNT")),
+            Map.entry("arena_main_world_only", List.of("WORLD")),
+            Map.entry("log_groups_treasury_destroyed_disband", List.of("AMOUNT", "GROUP")),
+            Map.entry("log_groups_treasury_destroyed_plot", List.of("AMOUNT", "PLOT", "REASON")));
 
     @Test
     void tableAKeysRenderWithNoRawTokenInAnyPack() throws Exception {

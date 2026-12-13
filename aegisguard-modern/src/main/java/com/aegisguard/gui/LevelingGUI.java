@@ -413,7 +413,10 @@ public final class LevelingGUI {
                 && !player.hasPermission("aegis.admin.bypass-limits")) {
             long added = Math.max(0L, ((long) (bounds.x2 - bounds.x1 + 1) * (bounds.z2 - bounds.z1 + 1)) - plot.getArea());
             if (added > 0L && !plugin.getClaimBlockManager().canAfford(player.getUniqueId(), added)) {
-                send(player, "claim_blocks_not_enough", "&cYou do not have enough ClaimBlocks.", Vars.of());
+                long shortfall = Math.max(1L,
+                        added - plugin.getClaimBlockManager().getAvailableBlocks(player.getUniqueId()));
+                send(player, "claim_blocks_not_enough", "&cYou need {AMOUNT} more ClaimBlocks.",
+                        Vars.of("AMOUNT", String.valueOf(shortfall)));
                 plugin.effects().playError(player);
                 return Bounds.INVALID;
             }

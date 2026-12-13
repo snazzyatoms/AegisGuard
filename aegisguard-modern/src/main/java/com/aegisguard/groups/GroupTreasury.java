@@ -70,7 +70,7 @@ public final class GroupTreasury {
         if (plugin.groups() != null) plugin.groups().saveAsync();
 
         if (dissolvePolicy() == DissolvePolicy.DESTROY) {
-            log.warn("log_groups_treasury_destroyed",
+            log.warn("log_groups_treasury_destroyed_disband",
                     "Destroyed group treasury of {AMOUNT} for {GROUP} on disband (group_plots.treasury.on_dissolve=DESTROY).",
                     "AMOUNT", format(balance), "GROUP", group.getName());
         } else {
@@ -122,7 +122,7 @@ public final class GroupTreasury {
                     refund(plot.getOwner(), balance, "Group treasury refund (plot removed)", null);
                 }
             }
-            case DESTROY -> log.warn("log_groups_treasury_destroyed",
+            case DESTROY -> log.warn("log_groups_treasury_destroyed_plot",
                     "Destroyed group treasury of {AMOUNT} on group plot {PLOT} ({REASON}) per group_plots.treasury.on_dissolve=DESTROY.",
                     "AMOUNT", format(balance), "PLOT", String.valueOf(plot.getPlotId()),
                     "REASON", String.valueOf(reason));
@@ -168,7 +168,21 @@ public final class GroupTreasury {
         Payouts.payOrQueue(plugin, payee, amount, reason);
         notifyOnline(payee, "group_treasury_refunded",
                 Vars.of("AMOUNT", format(amount),
-                        "GROUP", groupName == null ? "the group" : groupName));
+                        "GROUP", groupName == null ? groupNameUnknown(payee) : groupName));
+    }
+
+    /**
+     * Viewer-language name for a dissolved group — the disbanded group has no
+     * name to reuse, so the pack supplies "the group" (#201).
+     */
+    private String groupNameUnknown(UUID playerId) {
+        Player online = Safe.get(() -> playerId == null ? null : Bukkit.getPlayer(playerId),
+                null, "GroupTreasury.groupName.player");
+        String resolved = Safe.get(() -> plugin.codex() == null ? null
+                : (online != null ? plugin.codex().tr(online, "group_name_unknown")
+                        : plugin.codex().tr("group_name_unknown")),
+                null, "GroupTreasury.groupName");
+        return resolved == null || resolved.isBlank() ? "the group" : resolved;
     }
 
     private void notifyOnline(UUID playerId, String key, java.util.Map<String, String> vars) {

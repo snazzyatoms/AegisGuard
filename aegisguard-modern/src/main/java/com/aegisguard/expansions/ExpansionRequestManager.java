@@ -397,8 +397,10 @@ public class ExpansionRequestManager {
             return false;
         }
 
-        if (!canCoverExpansionClaimBlocks(requester, plot, newRadius)) {
-            plugin.msg().send(requester, "claim_blocks_not_enough");
+        long blockShortfall = expansionClaimBlocksShortfall(requester, plot, newRadius);
+        if (blockShortfall > 0) {
+            plugin.msg().send(requester, "claim_blocks_not_enough",
+                    Vars.of("AMOUNT", String.valueOf(blockShortfall)));
             return false;
         }
 
@@ -738,14 +740,22 @@ public class ExpansionRequestManager {
         return plugin.cfg().useVault() && plugin.vault() != null && plugin.vault().has(requester, amount);
     }
 
-    private boolean canCoverExpansionClaimBlocks(Player requester, Plot plot, int newRadius) {
-        if (requester == null || plot == null) return false;
-        if (requester.hasPermission("aegis.admin.bypass-limits")) return true;
-        if (plugin.cfg() == null || !plugin.cfg().raw().getBoolean("claim_blocks.enabled", true)) return true;
-        if (!plugin.cfg().raw().getBoolean("claim_blocks.require_per_block", true)) return true;
-        if (plugin.claimBlocks() == null) return true;
+    /**
+     * ClaimBlocks missing for this expansion: {@code 0} when the request is
+     * covered or the check does not apply (bypass, per-block pricing off, no
+     * ClaimBlocks manager). The caller reports the shortfall via
+     * {@code claim_blocks_not_enough}/{@code AMOUNT} (#201).
+     */
+    private long expansionClaimBlocksShortfall(Player requester, Plot plot, int newRadius) {
+        if (requester == null || plot == null) return 1L;
+        if (requester.hasPermission("aegis.admin.bypass-limits")) return 0L;
+        if (plugin.cfg() == null || !plugin.cfg().raw().getBoolean("claim_blocks.enabled", true)) return 0L;
+        if (!plugin.cfg().raw().getBoolean("claim_blocks.require_per_block", true)) return 0L;
+        if (plugin.claimBlocks() == null) return 0L;
         long added = addedAreaForExpansion(getRequiredRadius(plot), newRadius);
-        return added <= 0L || plugin.claimBlocks().canAfford(requester.getUniqueId(), added);
+        if (added <= 0L || plugin.claimBlocks().canAfford(requester.getUniqueId(), added)) return 0L;
+        long available = plugin.claimBlocks().getAvailableBlocks(requester.getUniqueId());
+        return Math.max(1L, added - available);
     }
 
     private ExpansionChargeSource chargeExpansionCost(Plot plot, Player requester, double amount, CurrencyType type) {

@@ -197,4 +197,20 @@ class ArenaLimitsTest {
             assertFalse(def.isEnabled(), "pending start must not reset the failure streak");
         }
     }
+
+    @Test
+    void mainWorldOnlyFailCarriesWorldToken() {
+        // #201 — arena_main_world_only's pack text is "...built in {WORLD}.";
+        // the fail path must supply WORLD or players read the raw token.
+        config.set("arena.main_world", "arenavoid");
+        validArena("worldgate");
+        org.bukkit.World offworld = mock(org.bukkit.World.class);
+        when(offworld.getName()).thenReturn("world_nether");
+        Player p = mock(Player.class);
+        when(p.getLocation()).thenReturn(new org.bukkit.Location(offworld, 0, 64, 0));
+
+        assertEquals("arena_main_world_only",
+                service.addFloorVariant(p, "worldgate", "v2", 1));
+        assertEquals("arenavoid", service.takeFailVars().get("WORLD"));
+    }
 }

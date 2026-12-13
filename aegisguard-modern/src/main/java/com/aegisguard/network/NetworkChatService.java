@@ -299,15 +299,13 @@ public final class NetworkChatService {
         if (text == null || text.isEmpty()) return;
         String mid = fields.get("mid");
         if (mid != null && !markDelivered(mid)) return;
-        String senderName = sanitize(fields.get("sender"), 24);
         for (Player online : Bukkit.getOnlinePlayers()) {
             Player target = online;
             plugin.runMain(target, () -> {
                 if (!target.isOnline()) return;
-                String line = plugin.gui().tr(target, "network_broadcast",
-                        "&8[&dNetwork&8] &f{TEXT}");
-                target.sendMessage(line.replace("{SENDER}", senderName == null ? "Network" : senderName)
-                        .replace("{TEXT}", text));
+                target.sendMessage(plugin.gui().tr(target, "network_broadcast",
+                        "&8[&dNetwork&8] &f{TEXT}",
+                        com.aegisguard.util.Vars.of("TEXT", text)));
             });
         }
     }

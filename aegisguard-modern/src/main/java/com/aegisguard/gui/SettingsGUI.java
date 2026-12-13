@@ -315,6 +315,11 @@ public class SettingsGUI {
                     "settings_lockdown_notify_off_name", "&cLockdown Alerts: OFF",
                     "settings_lockdown_notify_lore", List.of("&7Emergency Lockdown activate/deactivate."));
         }
+        placeCategoryToggle(inv, 35, player, "grief",
+                getCategoryEnabled(player, "grief"), Material.BELL,
+                "settings_grief_notify_on_name", "&aGrief Alerts: ON",
+                "settings_grief_notify_off_name", "&cGrief Alerts: OFF",
+                "settings_grief_notify_lore", List.of("&7Repeated denial attempts on your plots."));
         if (mod(com.aegisguard.config.Modules.Id.TRAVEL)) {
             placeCategoryToggle(inv, 32, player, "travel",
                     getCategoryEnabled(player, "travel"), Material.ENDER_PEARL,
@@ -568,6 +573,7 @@ public class SettingsGUI {
                     toggleCategory(player, plot, "lockdown", holder.getReturnTo());
                 }
             }
+            case 35 -> toggleCategory(player, plot, "grief", holder.getReturnTo());
             case 32 -> {
                 if (mod(com.aegisguard.config.Modules.Id.TRAVEL)) {
                     toggleCategory(player, plot, "travel", holder.getReturnTo());
@@ -639,6 +645,7 @@ public class SettingsGUI {
                 case "lockdown" -> plugin.getNotificationManager().toggleLockdownNotifications(uuid);
                 case "travel" -> plugin.getNotificationManager().toggleTravelNotifications(uuid);
                 case "plot_notices" -> plugin.getNotificationManager().togglePlotNoticeNotifications(uuid);
+                case "grief" -> plugin.getNotificationManager().toggleGriefNotifications(uuid);
                 default -> {
                     playError(player);
                     return;

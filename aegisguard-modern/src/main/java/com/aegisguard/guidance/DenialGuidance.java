@@ -67,10 +67,20 @@ public final class DenialGuidance {
 
         if (plot != null) trackDenial(plugin, player, plot);
 
+
         if (isThrottled(plugin, player, key)) return;
 
         if (vars != null) plugin.msg().send(player, key, vars);
         else plugin.msg().send(player, key);
+    }
+
+    /**
+     * Counts a denial toward the grief-watch window without sending the player
+     * any message — for deny paths that only play a deny effect.
+     */
+    public static void track(AegisGuard plugin, Player player, Plot plot) {
+        if (plugin == null || player == null || plot == null) return;
+        trackDenial(plugin, player, plot);
     }
 
     /**
@@ -81,6 +91,7 @@ public final class DenialGuidance {
      * dropped on quit via {@link #evict(UUID)}.
      */
     private static void trackDenial(AegisGuard plugin, Player player, Plot plot) {
+        if (player.hasPermission("aegis.bypass")) return;
         int threshold = plugin.getConfig().getInt("protections.grief_alert_threshold", 12);
         if (threshold <= 0) return;
         long windowMillis = Math.max(5L, plugin.getConfig().getLong("protections.grief_alert_window_seconds", 60L)) * 1000L;
@@ -100,6 +111,7 @@ public final class DenialGuidance {
             window.count = 0;
             window.windowStart = now;
             alertStaff(plugin, player, plot, threshold);
+            alertOwner(plugin, player, plot, threshold);
         }
 
         long finalNow = now;
@@ -117,6 +129,49 @@ public final class DenialGuidance {
         for (Player staff : org.bukkit.Bukkit.getOnlinePlayers()) {
             if (!staff.hasPermission("aegis.admin.alerts") && !staff.hasPermission("aegis.admin")) continue;
             plugin.runMain(staff, () -> plugin.msg().send(staff, "grief_alert_staff", vars));
+        }
+    }
+
+    /**
+     * Notifies the plot's owner and online MANAGE-holding members that someone
+     * keeps tripping its wards — the owner through a queued notice when
+     * offline. Gated by {@code protections.grief_alert_notify_owner} and each
+     * recipient's own "grief" notification category.
+     */
+    private static void alertOwner(AegisGuard plugin, Player griefer, Plot plot, int threshold) {
+        if (!plugin.getConfig().getBoolean("protections.grief_alert_notify_owner", true)) return;
+        if (plugin.getNotificationManager() == null) return;
+
+        String plotName = plot.getDescription() != null && !plot.getDescription().isBlank()
+                ? plot.getDescription() : plot.getPlotId().toString().substring(0, 8);
+        Map<String, String> vars = Vars.of(
+                "PLAYER", griefer.getName(),
+                "PLOT", plotName,
+                "COUNT", Integer.toString(threshold));
+        String fallback = "&e{PLAYER} was blocked {COUNT} times on {PLOT}.";
+
+        java.util.Set<UUID> targets = new java.util.LinkedHashSet<>();
+        if (plot.getOwner() != null) {
+            targets.add(plot.getOwner());
+        }
+        if (plot.getPlayerRoles() != null) {
+            for (UUID member : plot.getPlayerRoles().keySet()) {
+                if (plot.hasPermission(member, "MANAGE", plugin)) {
+                    targets.add(member);
+                }
+            }
+        }
+        targets.remove(griefer.getUniqueId());
+
+        for (UUID target : targets) {
+            Player online = org.bukkit.Bukkit.getPlayer(target);
+            if (online != null && online.isOnline()) {
+                plugin.getNotificationManager().notifyCategory(target, "grief",
+                        "grief_alert_owner", fallback, vars);
+            } else if (plot.isOwner(target) && plugin.territoryLife() != null) {
+                plugin.territoryLife().queueNoticeKey(target, "grief_alert_owner_offline",
+                        "&eWhile you were away, {PLAYER} was blocked {COUNT} times on {PLOT}.", vars);
+            }
         }
     }
 

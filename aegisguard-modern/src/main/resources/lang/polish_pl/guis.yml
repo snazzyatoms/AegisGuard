@@ -5280,3 +5280,7 @@ guest_pass_add_by_name_lore:
 - '&7lub wcześniej widzianemu.'
 - ' '
 - '&eKliknij, potem wpisz jego nazwę na czacie.'
+settings_grief_notify_on_name: '&aAlerty grief: ON'
+settings_grief_notify_off_name: '&cAlerty grief: OFF'
+settings_grief_notify_lore: '&7Powtarzane próby griefingu na twoich działkach.'
+notify_category_grief: 'Alerty grief'

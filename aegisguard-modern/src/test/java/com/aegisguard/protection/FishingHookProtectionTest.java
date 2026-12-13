@@ -5,6 +5,7 @@ import com.aegisguard.data.IDataStore;
 import com.aegisguard.data.Plot;
 import com.aegisguard.util.EffectUtil;
 import org.bukkit.Location;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.World;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.ArmorStand;
@@ -41,6 +42,7 @@ class FishingHookProtectionTest {
     void setUp() {
         plugin = mock(AegisGuard.class);
         store = mock(IDataStore.class);
+        when(plugin.getConfig()).thenReturn(new YamlConfiguration());
         when(plugin.store()).thenReturn(store);
         when(plugin.effects()).thenReturn(mock(EffectUtil.class));
         protection = new ProtectionManager(plugin);

@@ -5277,3 +5277,7 @@ guest_pass_add_by_name_lore:
 - '&7o visto in precedenza.'
 - ' '
 - '&eClick, poi scrivi il suo nome in chat.'
+settings_grief_notify_on_name: '&aAvvisi grief: ON'
+settings_grief_notify_off_name: '&cAvvisi grief: OFF'
+settings_grief_notify_lore: '&7Tentativi di danneggiamento ripetuti sui tuoi lotti.'
+notify_category_grief: 'Avvisi grief'

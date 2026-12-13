@@ -1401,6 +1401,8 @@ admin_plots_none: '&e{PLAYER} nie ma działek.'
 admin_help_plots: '&e/agadmin plots <player> &8- Przeglądaj działki gracza'
 
 grief_alert_staff: '&c[GriefWatch] &f{PLAYER} &czostał zablokowany &f{COUNT} &crazy na ''{PLOT}'' - możliwa próba griefingu.'
+grief_alert_owner: '&c[GriefWatch] &f{PLAYER} &czostał zablokowany &f{COUNT} &crazy na twojej działce ''{PLOT}''.'
+grief_alert_owner_offline: '&e[GriefWatch] &f{PLAYER} &ezostał zablokowany &f{COUNT} &erazy na twojej działce ''{PLOT}'' podczas twojej nieobecności.'
 admin_help_inspect: '&e/agadmin inspect [gracz] &8- Sprawdź działkę szczegółowo'
 admin_inspect_none: '&cNie stoisz na żadnej działce.'
 

@@ -1361,6 +1361,8 @@ admin_plots_usage: '&eUse: /agadmin plots <player>'
 admin_plots_none: '&e{PLAYER} has no claims.'
 admin_help_plots: '&e/agadmin plots <player> &8- View a player''s claims'
 grief_alert_staff: '&c[GriefWatch] &f{PLAYER} &cwas refused &f{COUNT} &ctimes at ''{PLOT}'' - perhaps a knave at work.'
+grief_alert_owner: '&c[GriefWatch] &f{PLAYER} &cwas denied &f{COUNT} &cactions upon thy claim ''{PLOT}''.'
+grief_alert_owner_offline: '&e[GriefWatch] &f{PLAYER} &ewas denied &f{COUNT} &eactions upon thy claim ''{PLOT}'' whilst thou wast away.'
 admin_help_inspect: '&e/agadmin inspect [player] &8- Survey a claim in detail'
 admin_inspect_none: '&cThou standest upon no claim.'
 

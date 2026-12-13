@@ -920,6 +920,7 @@ public class ProtectionManager implements Listener {
             if (!animalsOverride) {
                 e.setCancelled(true);
                 plugin.effects().playEffect("animals", "deny", p, target.getLocation());
+                DenialGuidance.track(plugin, p, plot);
             }
             return;
         }
@@ -927,6 +928,7 @@ public class ProtectionManager implements Listener {
                 && !plot.hasPermission(p.getUniqueId(), "ANIMALS", plugin)) {
             e.setCancelled(true);
             plugin.effects().playEffect("animals", "deny", p, target.getLocation());
+            DenialGuidance.track(plugin, p, plot);
         }
     }
 
@@ -955,6 +957,7 @@ public class ProtectionManager implements Listener {
             if (!animalsOverride) {
                 e.setCancelled(true);
                 plugin.effects().playEffect("animals", "deny", p, clicked.getLocation());
+                DenialGuidance.track(plugin, p, plot);
             }
             return;
         }
@@ -962,6 +965,7 @@ public class ProtectionManager implements Listener {
                 && !plot.hasPermission(p.getUniqueId(), "ANIMALS", plugin)) {
             e.setCancelled(true);
             plugin.effects().playEffect("animals", "deny", p, clicked.getLocation());
+            DenialGuidance.track(plugin, p, plot);
         }
     }
 
@@ -1023,6 +1027,7 @@ public class ProtectionManager implements Listener {
             if (!animalsOverride) {
                 e.setCancelled(true);
                 plugin.effects().playEffect("animals", "deny", p, caught.getLocation());
+                DenialGuidance.track(plugin, p, plot);
             }
             return;
         }
@@ -1030,6 +1035,7 @@ public class ProtectionManager implements Listener {
                 && !plot.hasPermission(p.getUniqueId(), "ANIMALS", plugin)) {
             e.setCancelled(true);
             plugin.effects().playEffect("animals", "deny", p, caught.getLocation());
+            DenialGuidance.track(plugin, p, plot);
         }
     }
 
@@ -1078,6 +1084,7 @@ public class ProtectionManager implements Listener {
                 && !plot.canUseWard(p, e.getClickedBlock().getLocation(), plugin, "DOORS")) {
             e.setCancelled(true);
             plugin.effects().playEffect("redstone", "deny", p, e.getClickedBlock().getLocation());
+            DenialGuidance.track(plugin, p, plot);
         }
     }
 
@@ -1111,6 +1118,7 @@ public class ProtectionManager implements Listener {
                 && !plot.canUseWard(p, e.getClickedBlock().getLocation(), plugin, "REDSTONE")) {
             e.setCancelled(true);
             plugin.effects().playEffect("redstone", "deny", p, e.getClickedBlock().getLocation());
+            DenialGuidance.track(plugin, p, plot);
         }
     }
 

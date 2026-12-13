@@ -2311,6 +2311,10 @@ protections:
   grief_alert_window_seconds: 60
   grief_alert_cooldown_seconds: 120
 
+  # When the grief alert trips, also tell the plot owner (queued if offline)
+  # and online members with MANAGE. Players can mute the "grief" category.
+  grief_alert_notify_owner: true
+
   # Vanilla gamerule-style mob griefing: endermen, sheep, snow golems, ravagers,
   # zombies breaking doors, frost walker, falling blocks, wither, silverfish,
   # turtle-egg trample. Also blocks dispenser bonemeal spread across borders.

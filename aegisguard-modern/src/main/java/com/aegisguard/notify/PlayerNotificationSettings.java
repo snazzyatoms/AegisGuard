@@ -34,6 +34,7 @@ public class PlayerNotificationSettings {
     private boolean lockdownNotifications;
     private boolean travelNotifications;
     private boolean plotNoticeNotifications;
+    private boolean griefNotifications;
 
     /** Travel Atlas: traveler arrival preference applied only when a plot allows overrides. */
     public enum ArrivalPreference {
@@ -71,6 +72,7 @@ public class PlayerNotificationSettings {
         this.lockdownNotifications = true;
         this.travelNotifications = true;
         this.plotNoticeNotifications = true;
+        this.griefNotifications = true;
         this.preferredArrival = ArrivalPreference.OWNER_DEFAULT;
     }
 
@@ -86,6 +88,7 @@ public class PlayerNotificationSettings {
         this.lockdownNotifications = true;
         this.travelNotifications = true;
         this.plotNoticeNotifications = true;
+        this.griefNotifications = true;
         this.preferredArrival = ArrivalPreference.OWNER_DEFAULT;
     }
 
@@ -100,6 +103,7 @@ public class PlayerNotificationSettings {
         this.lockdownNotifications = section.getBoolean("lockdown", true);
         this.travelNotifications = section.getBoolean("travel", true);
         this.plotNoticeNotifications = section.getBoolean("plot_notices", true);
+        this.griefNotifications = section.getBoolean("grief", true);
         this.preferredArrival = ArrivalPreference.parse(section.getString("preferred_arrival"));
 
         String modeString = section.getString("mode", "ACTION_BAR");
@@ -117,6 +121,7 @@ public class PlayerNotificationSettings {
     public boolean isLockdownNotificationsEnabled() { return lockdownNotifications; }
     public boolean isTravelNotificationsEnabled() { return travelNotifications; }
     public boolean isPlotNoticeNotificationsEnabled() { return plotNoticeNotifications; }
+    public boolean isGriefNotificationsEnabled() { return griefNotifications; }
     public ArrivalPreference getPreferredArrival() {
         return preferredArrival == null ? ArrivalPreference.OWNER_DEFAULT : preferredArrival;
     }
@@ -134,6 +139,7 @@ public class PlayerNotificationSettings {
     public void setLockdownNotifications(boolean enabled) { this.lockdownNotifications = enabled; }
     public void setTravelNotifications(boolean enabled) { this.travelNotifications = enabled; }
     public void setPlotNoticeNotifications(boolean enabled) { this.plotNoticeNotifications = enabled; }
+    public void setGriefNotifications(boolean enabled) { this.griefNotifications = enabled; }
     public void setPreferredArrival(ArrivalPreference preference) {
         this.preferredArrival = preference == null ? ArrivalPreference.OWNER_DEFAULT : preference;
     }
@@ -185,6 +191,11 @@ public class PlayerNotificationSettings {
         return this.plotNoticeNotifications;
     }
 
+    public boolean toggleGriefNotifications() {
+        this.griefNotifications = !this.griefNotifications;
+        return this.griefNotifications;
+    }
+
     /**
      * Category gate used by event fan-out. Unknown categories default to allowed.
      */
@@ -196,6 +207,7 @@ public class PlayerNotificationSettings {
             case "lockdown" -> lockdownNotifications;
             case "travel" -> travelNotifications;
             case "plot_notice", "plot_notices", "notice" -> plotNoticeNotifications;
+            case "grief" -> griefNotifications;
             case "greetings", "greeting" -> greetingsEnabled;
             case "admin", "admin_updates" -> adminUpdatesEnabled;
             default -> true;
@@ -213,6 +225,7 @@ public class PlayerNotificationSettings {
         section.set("lockdown", lockdownNotifications);
         section.set("travel", travelNotifications);
         section.set("plot_notices", plotNoticeNotifications);
+        section.set("grief", griefNotifications);
         section.set("preferred_arrival", getPreferredArrival().name());
     }
 

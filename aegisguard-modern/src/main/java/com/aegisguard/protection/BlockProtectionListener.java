@@ -905,6 +905,7 @@ public class BlockProtectionListener implements Listener {
 
         if (!plot.canInteractAt(player, e.getVehicle().getLocation(), plugin, "VEHICLES")) {
             e.setCancelled(true);
+            DenialGuidance.track(plugin, player, plot);
         }
     }
 

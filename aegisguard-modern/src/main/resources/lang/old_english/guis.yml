@@ -5227,3 +5227,7 @@ guest_pass_add_by_name_lore:
 - '&7previously seen player.'
 - ' '
 - '&eClick, then type their name in chat.'
+settings_grief_notify_on_name: '&aGrief Alerts: ON'
+settings_grief_notify_off_name: '&cGrief Alerts: OFF'
+settings_grief_notify_lore: '&7Repeated denial attempts upon thy claims.'
+notify_category_grief: 'Grief alerts'

@@ -38,9 +38,12 @@ public final class PartyCommands extends CommandBase {
                 if (party == null) {
                     sendKey(p, "party_create_failed", "&cCould not create a party right now.");
                 } else {
+                    // getName() is null for a default party — the translated
+                    // title lives on the viewer-rendered view (#189).
+                    PartyService.PartyView view = parties.viewFor(p);
                     sendKey(p, "party_created",
                             "&aParty formed: &f{PARTY}&a. Invite friends with &f/ag party invite <player>&a.",
-                            Vars.of("PARTY", party.getName()));
+                            Vars.of("PARTY", view != null ? view.title() : party.getName()));
                 }
             }
             case "invite" -> {
@@ -69,9 +72,9 @@ public final class PartyCommands extends CommandBase {
                 PartyService.JoinResult result = parties.join(p);
                 switch (result) {
                     case JOINED -> {
-                        Party party = parties.partyOf(p.getUniqueId());
+                        PartyService.PartyView view = parties.viewFor(p);
                         sendKey(p, "party_joined", "&aYou joined &f{PARTY}&a.",
-                                Vars.of("PARTY", party == null ? "the party" : party.getName()));
+                                Vars.of("PARTY", view != null ? view.title() : "the party"));
                         for (Player member : parties.onlineMembers(p.getUniqueId())) {
                             if (!member.equals(p)) sendMember(member, "party_member_joined",
                                     "&a{PLAYER} joined the party.", Vars.of("PLAYER", p.getName()));

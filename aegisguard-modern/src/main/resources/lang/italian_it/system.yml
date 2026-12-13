@@ -221,6 +221,7 @@ flag_inherited_from_plot: '&7Ereditato da: &fImpostazioni a livello di attestazi
 role_self: '&cNon puoi modificare il tuo ruolo.'
 role_is_owner: '&cNon puoi modificare il ruolo del proprietario.'
 role_set_to: '&a ✔ {PLAYER} è ora impostato sul ruolo: {ROLE}.'
+member_flag_changed: '&a✔ {PLAYER}: {FLAG} impostata su {STATE}.'
 role_removed: '&e ✔ {PLAYER} è stato rimosso dal tuo claim.'
 admin_reloading: '&7Ricaricamento configurazione e dati...'
 admin_reload_complete: '&a ✔ Ricarica completata.'

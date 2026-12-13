@@ -95,7 +95,7 @@ class GuiNavigationContractTest {
         }
         assertTrue(missing.isEmpty(), "GUIListener must route holders: " + missing);
 
-        for (String holder : List.of("DoctorHolder", "RoleManageHolder", "RoleFlagsHolder")) {
+        for (String holder : List.of("DoctorHolder", "RoleManageHolder", "RoleFlagsHolder", "MemberFlagsHolder")) {
             assertTrue(listener.contains("holder instanceof " + holder), holder + " must be protected and routed");
         }
         assertTrue(listener.contains("handleRoleFlagsClick"));

@@ -92,6 +92,7 @@ public class Plot {
 
     // Role flag overrides (role -> flag -> TriState)
     private final Map<String, Map<String, TriState>> roleFlagStates = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<String, TriState>> memberFlagStates = new ConcurrentHashMap<>();
 
     // --- GUEST PASSES (Milestone 2) ---
     // Additive, time-limited access. Kept entirely separate from playerRoles so a pass never
@@ -472,6 +473,7 @@ public class Plot {
         if (removing) {
             playerRoles.remove(playerUUID);
             roleNicknames.remove(playerUUID);
+            memberFlagStates.remove(playerUUID);
             if (!bypassLock) recordRoleChange(playerUUID, previous, null);
             return true;
         }
@@ -501,6 +503,7 @@ public class Plot {
         }
         previous = playerRoles.remove(playerUUID);
         roleNicknames.remove(playerUUID);
+        memberFlagStates.remove(playerUUID);
         if (!bypassLock && previous != null) recordRoleChange(playerUUID, previous, null);
         return true;
     }
@@ -677,6 +680,7 @@ public class Plot {
         if (issuer != null) banIssuers.put(playerUUID, issuer);
         playerRoles.remove(playerUUID);
         guestPasses.remove(playerUUID);
+        memberFlagStates.remove(playerUUID);
     }
 
     public void removeBan(UUID playerUUID) {
@@ -765,6 +769,11 @@ public class Plot {
         String role = getRole(playerUUID);
         if (role == null) role = "visitor";
 
+        // Per-member flag overrides beat per-role overrides (#216).
+        TriState memberFlag = resolvePermissionMemberFlag(playerUUID, permission);
+        if (memberFlag == TriState.ALLOW) return true;
+        if (memberFlag == TriState.DENY) return false;
+
         // Per-role flag editor overrides (ROLE_FLAG_KEYS) beat catalog permissions.
         TriState roleFlag = resolvePermissionRoleFlag(role, permission);
         if (roleFlag == TriState.ALLOW) return true;
@@ -804,10 +813,24 @@ public class Plot {
         if (isBanned(playerUUID)) return Boolean.FALSE;
         String role = getRole(playerUUID);
         if (role == null) role = "visitor";
+        TriState memberState = getMemberFlagState(playerUUID, flagKey);
+        if (memberState == TriState.ALLOW) return Boolean.TRUE;
+        if (memberState == TriState.DENY) return Boolean.FALSE;
         TriState state = getRoleFlagState(role, flagKey);
         if (state == TriState.ALLOW) return Boolean.TRUE;
         if (state == TriState.DENY) return Boolean.FALSE;
         return null;
+    }
+
+    /**
+     * Maps a permission token onto a per-member flag override when one exists.
+     * Returns INHERIT when the permission has no corresponding flag key.
+     */
+    public TriState resolvePermissionMemberFlag(UUID playerUUID, String permission) {
+        if (playerUUID == null || permission == null) return TriState.INHERIT;
+        String flagKey = permissionFlagKey(permission);
+        if (flagKey == null) return TriState.INHERIT;
+        return getMemberFlagState(playerUUID, flagKey);
     }
 
     private static String permissionFlagKey(String permission) {
@@ -864,6 +887,34 @@ public class Plot {
 
     public Map<String, Map<String, TriState>> getRoleFlagStates() {
         return roleFlagStates;
+    }
+
+    // --- Per-member flag overrides (#216) — beat role overrides, lose to owner/ban ---
+
+    public TriState getMemberFlagState(UUID memberId, String flagKey) {
+        if (memberId == null || flagKey == null) return TriState.INHERIT;
+        Map<String, TriState> perMember = memberFlagStates.get(memberId);
+        if (perMember == null) return TriState.INHERIT;
+        return perMember.getOrDefault(flagKey.toLowerCase(Locale.ROOT), TriState.INHERIT);
+    }
+
+    public void setMemberFlagState(UUID memberId, String flagKey, TriState state) {
+        if (memberId == null || flagKey == null || state == null) return;
+
+        String f = flagKey.toLowerCase(Locale.ROOT);
+        memberFlagStates.putIfAbsent(memberId, new ConcurrentHashMap<>());
+        Map<String, TriState> perMember = memberFlagStates.get(memberId);
+
+        if (state == TriState.INHERIT) {
+            perMember.remove(f);
+            if (perMember.isEmpty()) memberFlagStates.remove(memberId);
+        } else {
+            perMember.put(f, state);
+        }
+    }
+
+    public Map<UUID, Map<String, TriState>> getMemberFlagStates() {
+        return memberFlagStates;
     }
 
     // ---------------------------------------------------------------------
@@ -1015,7 +1066,13 @@ public class Plot {
         if (refreshLockdownExpiry() && isPermissionRestrictedByLockdown(perm, pl)) return false;
 
         String role = getRole(uuid);
-        TriState override = getRoleFlagState(role, "build");
+        TriState override = getMemberFlagState(uuid, "build");
+        if (override == TriState.INHERIT) {
+            override = resolvePermissionMemberFlag(uuid, perm);
+        }
+        if (override == TriState.INHERIT) {
+            override = getRoleFlagState(role, "build");
+        }
         if (override == TriState.INHERIT) {
             override = resolvePermissionRoleFlag(role, perm);
         }
@@ -1621,6 +1678,7 @@ public class Plot {
         bannedPlayers.clear();
         banIssuers.clear();
         roleFlagStates.clear();
+        memberFlagStates.clear();
         guestPasses.clear();
     }
 
@@ -2672,6 +2730,72 @@ public class Plot {
         for (Map.Entry<String, Map<String, TriState>> roleEntry : parsed.entrySet()) {
             Map<String, TriState> dest = roleFlagStates.computeIfAbsent(roleEntry.getKey(), k -> new ConcurrentHashMap<>());
             dest.putAll(roleEntry.getValue());
+        }
+    }
+
+    public String serializeMemberFlags() {
+        if (memberFlagStates.isEmpty()) return "";
+
+        List<String> entries = new ArrayList<>();
+        for (Map.Entry<UUID, Map<String, TriState>> memberEntry : memberFlagStates.entrySet()) {
+            UUID memberId = memberEntry.getKey();
+            Map<String, TriState> flagsForMember = memberEntry.getValue();
+            if (memberId == null || flagsForMember == null || flagsForMember.isEmpty()) continue;
+
+            for (Map.Entry<String, TriState> flagEntry : flagsForMember.entrySet()) {
+                String flag = flagEntry.getKey();
+                TriState state = flagEntry.getValue();
+                if (flag == null || state == null || state == TriState.INHERIT) continue;
+                entries.add(memberId + "|" + flag + "|" + state.name());
+            }
+        }
+        return String.join(";", entries);
+    }
+
+    public void deserializeMemberFlags(String serialized) {
+        deserializeMemberFlags(serialized, true);
+    }
+
+    public void deserializeMemberFlags(String serialized, boolean replace) {
+        if (serialized == null) return;
+        Map<UUID, Map<String, TriState>> parsed = new LinkedHashMap<>();
+        int rejected = 0;
+        if (!serialized.isBlank()) {
+            for (String entry : serialized.split(";")) {
+                if (entry == null || entry.isBlank()) continue;
+                String[] parts = entry.split("\\|", 3);
+                if (parts.length != 3) {
+                    rejected++;
+                    continue;
+                }
+                UUID memberId;
+                try {
+                    memberId = UUID.fromString(parts[0].trim());
+                } catch (IllegalArgumentException ignored) {
+                    rejected++;
+                    continue;
+                }
+                String flag = parts[1].trim().toLowerCase(Locale.ROOT);
+                if (flag.isEmpty()) {
+                    rejected++;
+                    continue;
+                }
+                try {
+                    TriState state = TriState.valueOf(parts[2].trim().toUpperCase(Locale.ROOT));
+                    if (state == TriState.INHERIT) continue;
+                    parsed.computeIfAbsent(memberId, k -> new ConcurrentHashMap<>()).put(flag, state);
+                } catch (IllegalArgumentException ignored) {
+                    rejected++;
+                }
+            }
+        }
+        if (!serialized.isBlank() && parsed.isEmpty() && rejected > 0) {
+            return;
+        }
+        if (replace) memberFlagStates.clear();
+        for (Map.Entry<UUID, Map<String, TriState>> memberEntry : parsed.entrySet()) {
+            Map<String, TriState> dest = memberFlagStates.computeIfAbsent(memberEntry.getKey(), k -> new ConcurrentHashMap<>());
+            dest.putAll(memberEntry.getValue());
         }
     }
 }

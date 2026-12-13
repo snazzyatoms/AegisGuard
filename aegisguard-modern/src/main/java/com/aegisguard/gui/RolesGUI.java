@@ -67,6 +67,9 @@ public class RolesGUI implements Listener {
             "VEHICLES"
     );
 
+    /** Synthetic member-list entry that opens the shared "visitor" flag editor (#216). */
+    private static final UUID VISITORS_SENTINEL = new UUID(0L, 0L);
+
     private static final int PLOTS_PER_PAGE = 45;
     private static final int MEMBERS_PER_PAGE = 43;
     private static final int PLAYERS_PER_PAGE = 45;
@@ -182,6 +185,22 @@ public class RolesGUI implements Listener {
         public Plot getPlot() { return plot; }
         public OfflinePlayer getTarget() { return target; }
         public String getRoleName() { return roleName; }
+
+        @Override public Inventory getInventory() { return null; }
+    }
+
+    /** Per-member flag editor (#216) — overrides sit above the member's role. */
+    public static class MemberFlagsHolder implements InventoryHolder {
+        private final Plot plot;
+        private final OfflinePlayer target;
+
+        public MemberFlagsHolder(Plot plot, OfflinePlayer target) {
+            this.plot = plot;
+            this.target = target;
+        }
+
+        public Plot getPlot() { return plot; }
+        public OfflinePlayer getTarget() { return target; }
 
         @Override public Inventory getInventory() { return null; }
     }
@@ -421,6 +440,18 @@ public class RolesGUI implements Listener {
             if (slot >= MEMBERS_PER_PAGE) break;
 
             UUID uuid = members.get(idx);
+            if (VISITORS_SENTINEL.equals(uuid)) {
+                inv.setItem(slot++, GUIManager.createItem(
+                        Material.OAK_SIGN,
+                        t(player, "roles_visitors_entry_name", "&7Visitors (everyone else)"),
+                        tl(player, "roles_visitors_entry_lore", List.of(
+                                "&7Flags here apply to players",
+                                "&7who hold no role on this plot.",
+                                "&eClick to edit visitor flags"
+                        ))
+                ));
+                continue;
+            }
             String role = roleMap.get(uuid);
 
             OfflinePlayer member = Bukkit.getOfflinePlayer(uuid);
@@ -554,30 +585,32 @@ public class RolesGUI implements Listener {
 
     private List<UUID> buildEligibleMemberList(Plot plot, Player viewer, Map<UUID, String> roleMap) {
         List<UUID> members = new ArrayList<>();
-        if (roleMap == null || roleMap.isEmpty()) return members;
+        if (roleMap != null) {
+            for (UUID uuid : roleMap.keySet()) {
+                if (uuid == null) continue;
+                if (isProtectedRoleTarget(plot, uuid)) continue;
+                if (viewer != null && uuid.equals(viewer.getUniqueId())) continue;
 
-        for (UUID uuid : roleMap.keySet()) {
-            if (uuid == null) continue;
-            if (isProtectedRoleTarget(plot, uuid)) continue;
-            if (viewer != null && uuid.equals(viewer.getUniqueId())) continue;
+                String role = roleMap.get(uuid);
+                if (role == null || role.isBlank()) continue;
+                if (role.equalsIgnoreCase("visitor") || role.equalsIgnoreCase("default") || role.equalsIgnoreCase("none")) continue;
 
-            String role = roleMap.get(uuid);
-            if (role == null || role.isBlank()) continue;
-            if (role.equalsIgnoreCase("visitor") || role.equalsIgnoreCase("default") || role.equalsIgnoreCase("none")) continue;
+                members.add(uuid);
+            }
 
-            members.add(uuid);
+            // Deterministic ordering: by player name (case-insensitive), fallback UUID
+            members.sort(Comparator
+                    .comparing((UUID u) -> {
+                        OfflinePlayer op = Bukkit.getOfflinePlayer(u);
+                        String n = op.getName();
+                        return n == null ? "{" + u + "}" : n.toLowerCase(Locale.ROOT);
+                    })
+                    .thenComparing(UUID::toString)
+            );
         }
 
-        // Deterministic ordering: by player name (case-insensitive), fallback UUID
-        members.sort(Comparator
-                .comparing((UUID u) -> {
-                    OfflinePlayer op = Bukkit.getOfflinePlayer(u);
-                    String n = op.getName();
-                    return n == null ? "{" + u + "}" : n.toLowerCase(Locale.ROOT);
-                })
-                .thenComparing(UUID::toString)
-        );
-
+        // "Visitors (everyone else)" always sits at the end of the list (#216).
+        members.add(VISITORS_SENTINEL);
         return members;
     }
 
@@ -714,10 +747,10 @@ public class RolesGUI implements Listener {
         );
 
         String title = clampTitle(rawTitle, "&8Manage: " + targetName);
-        Inventory inv = Bukkit.createInventory(new RoleManageHolder(plot, target, page), 27, title);
+        Inventory inv = Bukkit.createInventory(new RoleManageHolder(plot, target, page), 36, title);
 
         ItemStack filler = GUIManager.getFiller();
-        for (int i = 0; i < 27; i++) inv.setItem(i, filler);
+        for (int i = 0; i < 36; i++) inv.setItem(i, filler);
 
         List<String> roles = getRoleNamesSortedByPriority();
         String currentRole = plot.getRole(target.getUniqueId());
@@ -836,12 +869,38 @@ public class RolesGUI implements Listener {
                         "&eClick to open role flags"
                 )
         ));
+        // Scope hint (#216): the role editor affects every member holding the role.
+        if (currentRole != null && !currentRole.equalsIgnoreCase("visitor")) {
+            int roleCount = 0;
+            Map<UUID, String> allRoles = plot.getPlayerRoles();
+            if (allRoles != null) {
+                for (String r : allRoles.values()) {
+                    if (r != null && r.equalsIgnoreCase(currentRole)) roleCount++;
+                }
+            }
+            permsLore.addAll(1, tl(player, "role_flags_scope_lore",
+                    Vars.of("ROLE", roleDisplay, "COUNT", String.valueOf(roleCount)),
+                    List.of("&7Applies to &f{COUNT} &7member(s)")));
+        }
         appendManageStatusLore(player, plot, target.getUniqueId(), permsLore);
 
         inv.setItem(24, GUIManager.createItem(
                 Material.BOOK,
                 t(player, "button_role_permissions", "&bEdit Role Permissions"),
                 permsLore
+        ));
+
+        // Per-member overrides (#216): a layer above the role flags, scoped to this member only.
+        inv.setItem(31, GUIManager.createItem(
+                Material.GOLDEN_HELMET,
+                t(player, "button_member_flags", "&dMember Overrides"),
+                tl(player, "member_flags_lore",
+                        Vars.of("PLAYER", targetName),
+                        List.of(
+                                "&7Flags here apply to &f{PLAYER} &7only,",
+                                "&7above whatever their role allows.",
+                                "&eClick to edit member flags"
+                        ))
         ));
 
         boolean locked = plot.isMemberLocked(target.getUniqueId());
@@ -867,16 +926,26 @@ public class RolesGUI implements Listener {
 
     private void openRoleFlagsMenu(Player player, Plot plot, OfflinePlayer target, String roleName) {
         UUID targetId = (target == null) ? null : target.getUniqueId();
-        if (!canManagePlot(player, plot) || targetId == null || !plot.canModifyMember(player, targetId, plugin)) {
+        boolean visitors = "visitor".equalsIgnoreCase(roleName);
+
+        if (!canManagePlot(player, plot)) {
+            plugin.effects().playError(player);
+            openRolesMenu(player, plot, 0);
+            return;
+        }
+        // Members need hierarchy permission to be edited; "visitor" is the shared
+        // non-member layer opened from the roles list (#216).
+        if (!visitors && (targetId == null || !plot.canModifyMember(player, targetId, plugin))) {
             plugin.effects().playError(player);
             openRolesMenu(player, plot, 0);
             return;
         }
 
-        if (roleName == null || roleName.trim().isEmpty() || roleName.equalsIgnoreCase("visitor")) {
+        if (roleName == null || roleName.trim().isEmpty()) {
             plugin.msg().send(player, "role_self");
             plugin.effects().playError(player);
-            openManageMenu(player, plot, target);
+            if (targetId != null) openManageMenu(player, plot, target);
+            else openRolesMenu(player, plot, 0);
             return;
         }
 
@@ -1050,6 +1119,12 @@ public class RolesGUI implements Listener {
         if (slot == 46 && page > 0) { openRolesMenu(player, plot, page - 1); return; }
         if (slot == 52 && page < maxPage) { openRolesMenu(player, plot, page + 1); return; }
 
+        if (slot < MEMBERS_PER_PAGE && e.getCurrentItem().getType() == Material.OAK_SIGN) {
+            if (!canManagePlot(player, plot)) { plugin.effects().playError(player); return; }
+            openRoleFlagsMenu(player, plot, null, "visitor");
+            return;
+        }
+
         if (slot < MEMBERS_PER_PAGE && e.getCurrentItem().getType() == Material.PLAYER_HEAD) {
             if (!canManagePlot(player, plot)) { plugin.effects().playError(player); return; }
 
@@ -1206,6 +1281,12 @@ public class RolesGUI implements Listener {
                 return;
             }
             openRoleFlagsMenu(player, plot, target, currentRole);
+            return;
+        }
+
+        // Member flag overrides (#216)
+        if (slot == 31) {
+            openMemberFlagsMenu(player, plot, target);
             return;
         }
 
@@ -1382,6 +1463,131 @@ public class RolesGUI implements Listener {
         OfflinePlayer target = holder.getTarget();
         String roleName = holder.getRoleName();
         int slot = e.getRawSlot();
+        boolean visitors = "visitor".equalsIgnoreCase(roleName);
+
+        if (!canManagePlot(player, plot)) {
+            plugin.effects().playError(player);
+            openRolesMenu(player, plot, 0);
+            return;
+        }
+        if (!visitors && (target == null || target.getUniqueId() == null
+                || !plot.canModifyMember(player, target.getUniqueId(), plugin))) {
+            plugin.effects().playError(player);
+            openRolesMenu(player, plot, 0);
+            return;
+        }
+
+        if (slot == 22) {
+            if (visitors || target == null) openRolesMenu(player, plot, 0);
+            else openManageMenu(player, plot, target, 0);
+            return;
+        }
+        if (slot == 20) {
+            player.closeInventory();
+            plugin.effects().playMenuClose(player);
+            return;
+        }
+        if (slot < 0 || slot >= ROLE_FLAG_KEYS.size()) return;
+
+        String flagKey = ROLE_FLAG_KEYS.get(slot);
+
+        TriState current = TriState.INHERIT;
+        try {
+            TriState stored = plugin.store().getRoleFlagState(plot, roleName, flagKey);
+            if (stored != null) current = stored;
+        } catch (NoSuchMethodError ignored) {}
+
+        TriState next = nextTriState(current);
+
+        if (plugin.plotMutations().setRoleFlag(player, plot,
+                        visitors ? null : target.getUniqueId(), roleName, flagKey, next)
+                != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
+            plugin.effects().playError(player);
+            openRolesMenu(player, plot, 0);
+            return;
+        }
+
+        plugin.effects().playToggle(player);
+        openRoleFlagsMenu(player, plot, target, roleName);
+    }
+
+    // --------------------------------------------------
+    // GUI 6: MEMBER FLAG OVERRIDES (#216)
+    // --------------------------------------------------
+
+    private void openMemberFlagsMenu(Player player, Plot plot, OfflinePlayer target) {
+        UUID targetId = (target == null) ? null : target.getUniqueId();
+        if (!canManagePlot(player, plot) || targetId == null || !plot.canModifyMember(player, targetId, plugin)) {
+            plugin.effects().playError(player);
+            openRolesMenu(player, plot, 0);
+            return;
+        }
+
+        String targetName = (target.getName() != null) ? target.getName() : "Unknown";
+        String rawTitle = t(player, "member_flags_title",
+                Vars.of("PLAYER", targetName),
+                "&8Member Flags: {PLAYER}"
+        );
+        String title = clampTitle(rawTitle, "&8Member Flags: " + targetName);
+
+        Inventory inv = Bukkit.createInventory(new MemberFlagsHolder(plot, target), 27, title);
+
+        ItemStack filler = GUIManager.getFiller();
+        for (int i = 0; i < 27; i++) inv.setItem(i, filler);
+
+        int slot = 0;
+        for (String flagKey : ROLE_FLAG_KEYS) {
+            if (slot >= 18) break;
+
+            TriState state = TriState.INHERIT;
+            try {
+                TriState stored = plugin.store().getMemberFlagState(plot, targetId, flagKey);
+                if (stored != null) state = stored;
+            } catch (NoSuchMethodError ignored) {}
+
+            Material icon = mapFlagToIcon(flagKey);
+            inv.setItem(slot++, buildFlagItem(player, flagKey, state, icon, "member_flags_item_lore", List.of(
+                    "&7Inherit: Follow their role's flags.",
+                    "&7Allow: This member may bypass this restriction.",
+                    "&7Deny: This member is always blocked.",
+                    " ",
+                    "&eClick to cycle"
+            )));
+        }
+
+        inv.setItem(22, GUIManager.createItem(
+                Material.ARROW,
+                t(player, "button_back", "&fBack"),
+                tl(player, "back_lore", List.of("&7Return to the previous menu."))
+        ));
+        inv.setItem(20, GUIManager.createItem(
+                Material.BARRIER,
+                t(player, "button_exit", "&cClose"),
+                tl(player, "exit_lore", List.of("&7Close this menu."))
+        ));
+
+        inv.setItem(26, GUIManager.createItem(
+                Material.PAPER,
+                t(player, "role_flags_legend_title", "&7Legend"),
+                tl(player, "member_flags_legend_lore", List.of(
+                        "&aAllow &7= This member may bypass this rule.",
+                        "&cDeny  &7= This member is always blocked.",
+                        "&7Inherit &7= Follow their role's flags."
+                ))
+        ));
+
+        player.openInventory(inv);
+        plugin.effects().playMenuFlip(player);
+    }
+
+    public void handleMemberFlagsClick(Player player, InventoryClickEvent e, MemberFlagsHolder holder) {
+        if (!isTopClick(e)) return;
+        e.setCancelled(true);
+        if (e.getCurrentItem() == null) return;
+
+        Plot plot = holder.getPlot();
+        OfflinePlayer target = holder.getTarget();
+        int slot = e.getRawSlot();
 
         if (!canManagePlot(player, plot) || target == null || target.getUniqueId() == null) {
             plugin.effects().playError(player);
@@ -1406,21 +1612,23 @@ public class RolesGUI implements Listener {
 
         TriState current = TriState.INHERIT;
         try {
-            TriState stored = plugin.store().getRoleFlagState(plot, roleName, flagKey);
+            TriState stored = plugin.store().getMemberFlagState(plot, target.getUniqueId(), flagKey);
             if (stored != null) current = stored;
         } catch (NoSuchMethodError ignored) {}
 
         TriState next = nextTriState(current);
 
-        if (plugin.plotMutations().setRoleFlag(player, plot, target.getUniqueId(), roleName, flagKey, next)
+        if (plugin.plotMutations().setMemberFlag(player, plot, target.getUniqueId(), flagKey, next)
                 != com.aegisguard.claim.PlotMutationService.Outcome.OK) {
             plugin.effects().playError(player);
             openRolesMenu(player, plot, 0);
             return;
         }
 
+        plugin.msg().send(player, "member_flag_changed",
+                Vars.of("PLAYER", safeName(target), "FLAG", flagKey, "STATE", next.name()));
         plugin.effects().playToggle(player);
-        openRoleFlagsMenu(player, plot, target, roleName);
+        openMemberFlagsMenu(player, plot, target);
     }
 
     // --------------------------------------------------
@@ -1463,6 +1671,17 @@ public class RolesGUI implements Listener {
     }
 
     private ItemStack buildRoleFlagItem(Player player, String flagKey, TriState state, Material icon) {
+        return buildFlagItem(player, flagKey, state, icon, "role_flags_item_lore", List.of(
+                "&7Inherit: Follow normal plot/world rules.",
+                "&7Allow: This role may bypass this restriction.",
+                "&7Deny: This role is always blocked.",
+                " ",
+                "&eClick to cycle"
+        ));
+    }
+
+    private ItemStack buildFlagItem(Player player, String flagKey, TriState state, Material icon,
+                                    String loreKey, List<String> loreFallback) {
         String pretty = flagKey.toLowerCase(Locale.ROOT).replace("_", " ");
         if (!pretty.isEmpty()) pretty = Character.toUpperCase(pretty.charAt(0)) + pretty.substring(1);
 
@@ -1483,13 +1702,7 @@ public class RolesGUI implements Listener {
         lore.add(GUIManager.color(currentLine));
         lore.add(" ");
 
-        lore.addAll(tl(player, "role_flags_item_lore", List.of(
-                "&7Inherit: Follow normal plot/world rules.",
-                "&7Allow: This role may bypass this restriction.",
-                "&7Deny: This role is always blocked.",
-                " ",
-                "&eClick to cycle"
-        )));
+        lore.addAll(tl(player, loreKey, loreFallback));
 
         return GUIManager.createItem(icon, GUIManager.color(name), lore);
     }

@@ -1489,7 +1489,8 @@ public class SnapshotManager {
                             parseUuid(data.getString(path + ".lockdownActivatedBy")),
                             data.getString(path + ".lockdownActivatedByName", "Unknown"),
                             data.getString(path + ".extendedState", ""),
-                            data.getString(path + ".territoryRentalState", "")
+                            data.getString(path + ".territoryRentalState", ""),
+                            data.getString(path + ".memberFlags", "")
                     );
                     
                     snapshots.put(snapshotId, snapshot);
@@ -1589,6 +1590,7 @@ public class SnapshotManager {
             data.set(path + ".allianceAccess", snapshot.getAllianceAccessBlob());
             data.set(path + ".roleNicknames", snapshot.getRoleNicknamesBlob());
             data.set(path + ".roleFlags", snapshot.getRoleFlagsBlob());
+            data.set(path + ".memberFlags", snapshot.getMemberFlagsBlob());
             data.set(path + ".lockdownActive", snapshot.isLockdownActive());
             data.set(path + ".lockdownActivatedAt", snapshot.getLockdownActivatedAt());
             data.set(path + ".lockdownExpiresAt", snapshot.getLockdownExpiresAt());
@@ -1728,6 +1730,7 @@ public class SnapshotManager {
                 plot.setRoleNickname(nick.getKey(), nick.getValue());
             }
             plot.deserializeRoleFlags(snapshot.getRoleFlagsBlob());
+            plot.deserializeMemberFlags(snapshot.getMemberFlagsBlob());
             return;
         }
 
@@ -1739,6 +1742,7 @@ public class SnapshotManager {
         }
         plot.deserializeRoleNicknames(snapshot.getRoleNicknamesBlob(), false);
         plot.deserializeRoleFlags(snapshot.getRoleFlagsBlob(), false);
+        plot.deserializeMemberFlags(snapshot.getMemberFlagsBlob(), false);
     }
 
     public boolean isDirty() { return isDirty; }

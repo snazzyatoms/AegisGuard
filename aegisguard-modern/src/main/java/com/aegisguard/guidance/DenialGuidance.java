@@ -168,7 +168,8 @@ public final class DenialGuidance {
             if (online != null && online.isOnline()) {
                 plugin.getNotificationManager().notifyCategory(target, "grief",
                         "grief_alert_owner", fallback, vars);
-            } else if (plot.isOwner(target) && plugin.territoryLife() != null) {
+            } else if (plot.isOwner(target) && plugin.territoryLife() != null
+                    && plugin.getNotificationManager().allowsCategory(target, "grief")) {
                 plugin.territoryLife().queueNoticeKey(target, "grief_alert_owner_offline",
                         "&eWhile you were away, {PLAYER} was blocked {COUNT} times on {PLOT}.", vars);
             }

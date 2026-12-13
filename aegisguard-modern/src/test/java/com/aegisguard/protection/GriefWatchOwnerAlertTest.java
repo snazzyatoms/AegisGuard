@@ -62,6 +62,7 @@ class GriefWatchOwnerAlertTest {
         plugin = TestPlugin.create(dataFolder);
         notifications = mock(NotificationManager.class);
         territoryLife = mock(TerritoryLifeService.class);
+        when(notifications.allowsCategory(any(), eq("grief"))).thenReturn(true);
         when(plugin.getNotificationManager()).thenReturn(notifications);
         when(plugin.territoryLife()).thenReturn(territoryLife);
         when(plugin.effects()).thenReturn(mock(EffectUtil.class));
@@ -128,6 +129,16 @@ class GriefWatchOwnerAlertTest {
         verify(territoryLife, times(1)).queueNoticeKey(eq(ownerId),
                 eq("grief_alert_owner_offline"), anyString(), any(Map.class));
         verify(notifications, never()).notifyCategory(eq(ownerId), eq("grief"),
+                anyString(), anyString(), any(Map.class));
+    }
+
+    @Test
+    void offlineOwnerWhoDisabledGriefAlertsGetsNothing() {
+        when(notifications.allowsCategory(eq(ownerId), eq("grief"))).thenReturn(false);
+
+        DenialGuidance.track(plugin, griefer, plot);
+        DenialGuidance.track(plugin, griefer, plot);
+        verify(territoryLife, never()).queueNoticeKey(eq(ownerId),
                 anyString(), anyString(), any(Map.class));
     }
 

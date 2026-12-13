@@ -699,6 +699,16 @@ public class SelectionService implements Listener {
     // ------------------------------------------------------------
 
     public void unclaimHere(Player p) {
+        unclaimHere(p, false);
+    }
+
+    /**
+     * Owner unclaim requires a two-step confirm (#208): the first call arms a
+     * 30s pending entry; {@code confirm=true} deletes only when a matching,
+     * unexpired entry exists for the plot under the player. A PRE_DELETE
+     * snapshot is taken first so staff can restore the claim.
+     */
+    public void unclaimHere(Player p, boolean confirm) {
         if (p == null) return;
 
         Plot plot = plugin.store().getPlotAt(p.getLocation());
@@ -712,12 +722,67 @@ public class SelectionService implements Listener {
             return;
         }
 
-        // UNCLAIM also recalculates the owner's claim blocks inside the service (#127).
-        plugin.plotDeletion().delete(plot,
-                com.aegisguard.territory.PlotDeletionService.DeletionReason.UNCLAIM, p.getUniqueId());
+        long now = System.currentTimeMillis();
+        PendingUnclaim pending = pendingUnclaims.get(p.getUniqueId());
+        boolean armed = pending != null
+                && pending.plotId().equals(plot.getPlotId())
+                && now <= pending.deadlineMs();
+        if (!confirm || !armed) {
+            if (confirm) {
+                plugin.msg().send(p, "unclaim_confirm_expired");
+                return;
+            }
+            pendingUnclaims.put(p.getUniqueId(),
+                    new PendingUnclaim(plot.getPlotId(), now + UNCLAIM_CONFIRM_WINDOW_MS));
+            p.sendMessage(color(plugin.gui().tr(p, "unclaim_confirm_prompt",
+                    "&eRun &f/ag unclaim confirm&e within 30s to delete this claim. Area: {AREA}.",
+                    Vars.of("AREA", String.valueOf(plot.getArea())))));
+            return;
+        }
 
-        plugin.msg().send(p, "plot_unclaimed");
+        pendingUnclaims.remove(p.getUniqueId());
+
+        Runnable deleteNow = () -> {
+            // UNCLAIM also recalculates the owner's claim blocks inside the service (#127).
+            plugin.plotDeletion().delete(plot,
+                    com.aegisguard.territory.PlotDeletionService.DeletionReason.UNCLAIM, p.getUniqueId());
+            if (plugin.scheduler() != null) {
+                plugin.scheduler().runEntity(p, () -> plugin.msg().send(p, "plot_unclaimed"), null);
+            } else {
+                plugin.msg().send(p, "plot_unclaimed");
+            }
+        };
+
+        if (plugin.snapshots() != null) {
+            // Persist the recovery snapshot before the delete (#208 review):
+            // a crash between the datastore flush and the next snapshot
+            // autosave must not leave the claim unrestorable.
+            plugin.snapshots().createSnapshotDurableAsync(plot,
+                    com.aegisguard.snapshots.ClaimSnapshot.SnapshotType.PRE_DELETE,
+                    "Before unclaim", p.getUniqueId())
+                    .whenComplete((snapshot, error) -> {
+                        if (error != null) {
+                            if (plugin.scheduler() != null) {
+                                plugin.scheduler().runEntity(p,
+                                        () -> plugin.msg().send(p, "error_generic"), null);
+                            } else {
+                                plugin.msg().send(p, "error_generic");
+                            }
+                            return;
+                        }
+                        deleteNow.run();
+                    });
+            return;
+        }
+
+        deleteNow.run();
     }
+
+    private static final long UNCLAIM_CONFIRM_WINDOW_MS = 30_000L;
+
+    private record PendingUnclaim(UUID plotId, long deadlineMs) {}
+
+    private final Map<UUID, PendingUnclaim> pendingUnclaims = new ConcurrentHashMap<>();
 
     /**
      * Retained as a disabled no-op for binary compatibility with older API consumers.

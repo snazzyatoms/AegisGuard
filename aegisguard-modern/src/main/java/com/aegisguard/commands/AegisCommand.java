@@ -175,7 +175,8 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
 
             case "quickclaim", "qc" -> claims.handleQuickClaim(p, args);
 
-            case "unclaim" -> plugin.selection().unclaimHere(p);
+            case "unclaim" -> plugin.selection().unclaimHere(p,
+                    args.length >= 2 && args[1].equalsIgnoreCase("confirm"));
 
             case "kick" -> realm.handleKick(p, args);
 
@@ -566,6 +567,13 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
             }
             if (args[0].equalsIgnoreCase("subplot") || args[0].equalsIgnoreCase("subzone")) {
                 return Arrays.asList("Market Stall", "Room", "Hotel Suite", "Storage", "Booth");
+            }
+
+            if (args[0].equalsIgnoreCase("unclaim")) {
+                List<String> completions = new ArrayList<>();
+                StringUtil.copyPartialMatches(args[1], List.of("confirm"), completions);
+                Collections.sort(completions);
+                return completions;
             }
 
             if (args[0].equalsIgnoreCase("quickclaim") || args[0].equalsIgnoreCase("qc")) {

@@ -3516,6 +3516,8 @@ plot_is_locked: '&c❌ Questa rivendicazione è bloccata e non può essere modif
 plot_created: '&a ✔ claim creato correttamente.'
 plot_claimed: '&a ✔ claim creato correttamente.'
 plot_unclaimed: '&e⚠ claim rimosso.'
+unclaim_confirm_prompt: '&eEsegui &f/ag unclaim confirm&e entro 30s per eliminare questo claim. Area: {AREA}.'
+unclaim_confirm_expired: '&cNulla da confermare - esegui prima &f/ag unclaim&c.'
 unclaim_refund_paid: '&aRimborso rimozione: &f{AMOUNT}&a restituito.'
 no_plot_here: '&c❌ Non sei all''interno del tuo claim.'
 cannot_break: '&c❌ Non puoi rompere i blocchi qui; questa zona è protetta.'

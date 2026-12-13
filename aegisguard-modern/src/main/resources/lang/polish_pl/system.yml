@@ -144,6 +144,8 @@ plot_is_locked: '&c❌ To działkę jest zablokowane i nie można go modyfikowa�
 plot_created: '&a✔ Działka zostało utworzone pomyślnie.'
 plot_claimed: '&a✔ Działka zostało utworzone pomyślnie.'
 plot_unclaimed: '&e⚠ Działka zostało usunięte.'
+unclaim_confirm_prompt: '&eWpisz &f/ag unclaim confirm&e w ciagu 30s, aby usunac ten teren. Obszar: {AREA}.'
+unclaim_confirm_expired: '&cNie ma czego potwierdzac - wpisz najpierw &f/ag unclaim&c.'
 unclaim_refund_paid: '&aZwrot za usunięcie: &f{AMOUNT}&a zwrócono.'
 no_plot_here: '&c❌ Nie popierasz swojego działki.'
 cannot_break: '&c❌ Nie możesz tutaj rozbijać bloków; obszar ten jest chroniony.'

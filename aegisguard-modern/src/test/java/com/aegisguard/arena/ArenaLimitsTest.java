@@ -3,6 +3,7 @@ package com.aegisguard.arena;
 import com.aegisguard.AegisGuard;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -124,6 +126,75 @@ class ArenaLimitsTest {
             service.noteStartOutcome(def, null);
             service.noteStartOutcome(def, "arena_not_ready");
             assertTrue(def.isEnabled(), "streak reset by success");
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // #200 — a pending instanced start is not a success: the async
+    // continuation alone records the outcome, so consecutive failed
+    // pastes must accumulate to the auto-disable threshold.
+    // ---------------------------------------------------------------
+
+    private Player pendingInstancedStartFixture(ArenaDefinition def) {
+        def.setEnabled(true);
+        // Instanced floor: schematic + recorded capture bounds.
+        def.setPrimarySchematic("floor", "world", 0, 0, 0, 16, 16, 16);
+
+        com.aegisguard.arena.ArenaSchematicService schematics =
+                mock(com.aegisguard.arena.ArenaSchematicService.class);
+        when(schematics.prepareInstance(any(), any()))
+                .thenReturn(java.util.concurrent.CompletableFuture.completedFuture(false));
+        when(plugin.arenaSchematics()).thenReturn(schematics);
+        when(plugin.msg()).thenReturn(mock(com.aegisguard.util.MessagesUtil.class));
+        com.aegisguard.scheduler.AegisScheduler scheduler =
+                mock(com.aegisguard.scheduler.AegisScheduler.class);
+        when(plugin.scheduler()).thenReturn(scheduler);
+        when(scheduler.runEntity(any(), any(), any())).thenAnswer(inv -> {
+            inv.<Runnable>getArgument(1).run();
+            return com.aegisguard.scheduler.AegisScheduler.DispatchResult.ACCEPTED;
+        });
+
+        Player leader = mock(Player.class);
+        when(leader.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(leader.isOnline()).thenReturn(true);
+        return leader;
+    }
+
+    @Test
+    void failedInstancePastesAccumulateToAutoDisable() {
+        config.set("arena.limits.auto_disable_after_failures", 3);
+        ArenaDefinition def = validArena("instanced");
+        Player leader = pendingInstancedStartFixture(def);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of());
+            bukkit.when(() -> Bukkit.getPlayer(org.mockito.ArgumentMatchers.any(UUID.class)))
+                    .thenReturn(leader);
+            for (int i = 0; i < 3; i++) {
+                assertNull(service.tryStart(leader, "instanced", null),
+                        "an in-flight instanced start still returns null to callers");
+            }
+            // Without the pending marker each tryStart would have cleared the
+            // streak as a "success" before the failed paste bumped it to 1.
+            assertFalse(def.isEnabled(),
+                    "consecutive failed pastes must accumulate and disable the arena");
+        }
+    }
+
+    @Test
+    void pendingInstancedStartDoesNotClearStreak() {
+        config.set("arena.limits.auto_disable_after_failures", 2);
+        ArenaDefinition def = validArena("instancedx");
+        Player leader = pendingInstancedStartFixture(def);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of());
+            bukkit.when(() -> Bukkit.getPlayer(org.mockito.ArgumentMatchers.any(UUID.class)))
+                    .thenReturn(leader);
+            service.noteStartOutcome(def, "arena_not_ready"); // streak = 1
+            assertNull(service.tryStart(leader, "instancedx", null));
+            // streak hits 2 only because pending did not reset it first.
+            assertFalse(def.isEnabled(), "pending start must not reset the failure streak");
         }
     }
 }

@@ -132,8 +132,18 @@ public final class PlotDeletionService {
             Safe.run(() -> plugin.groupTreasury().settleOnPlotDeletion(plot, reason),
                     "PlotDeletionService.settleTreasury");
         }
+        // Free the group's link once the deletion is durable — the queued
+        // DELETE committed (SQL) or the flush carrying it landed (YML) — so a
+        // failed write can't strand the group unlinked while the plot row
+        // still exists (#199). detachPlot is a no-op unless this plot is the
+        // linked one.
         try {
-            plugin.store().removePlot(plot.getOwner(), plot.getPlotId());
+            plugin.store().removePlot(plot.getOwner(), plot.getPlotId(), () -> {
+                if (plot.isGroupPlot() && plot.getGroupId() != null && plugin.groups() != null) {
+                    Safe.run(() -> plugin.groups().detachPlot(plot.getGroupId(), plot.getPlotId()),
+                            "PlotDeletionService.detachGroupPlot");
+                }
+            });
         } catch (Exception t) {
             String error = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
             log.warn("log_plot_delete_failed",
@@ -142,13 +152,6 @@ public final class PlotDeletionService {
                     "REASON", reason.name(),
                     "ERROR", error);
             return new Result(false, t);
-        }
-        // The row is gone — free the group's link so it can claim or disband
-        // without waiting for /ag reload (#199). detachPlot is a no-op unless
-        // this plot is the linked one.
-        if (plot.isGroupPlot() && plot.getGroupId() != null && plugin.groups() != null) {
-            Safe.run(() -> plugin.groups().detachPlot(plot.getGroupId(), plot.getPlotId()),
-                    "PlotDeletionService.detachGroupPlot");
         }
         if (reason.invalidateOwnerClaimBlocks()
                 && !plot.isServerZone()

@@ -24,6 +24,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -73,9 +74,9 @@ class BannedPlayerListenerTest {
         listener.onLogin(login(PlayerLoginEvent.Result.KICK_BANNED));
 
         assertEquals(1, globalTasks.size());
-        verify(store, never()).removePlot(any(), any());
+        verify(store, never()).removePlot(any(), any(), any());
         globalTasks.get(0).run();
-        verify(store).removePlot(playerId, plot.getPlotId());
+        verify(store).removePlot(eq(playerId), eq(plot.getPlotId()), any());
     }
 
     @Test
@@ -96,7 +97,7 @@ class BannedPlayerListenerTest {
 
         assertEquals(1, globalTasks.size());
         globalTasks.get(0).run();
-        verify(store).removePlot(playerId, plot.getPlotId());
+        verify(store).removePlot(eq(playerId), eq(plot.getPlotId()), any());
     }
 
     @Test
@@ -127,9 +128,9 @@ class BannedPlayerListenerTest {
         }
 
         assertEquals(1, globalTasks.size());
-        verify(store, never()).removePlot(any(), any());
+        verify(store, never()).removePlot(any(), any(), any());
         globalTasks.get(0).run();
-        verify(store).removePlot(playerId, plot.getPlotId());
+        verify(store).removePlot(eq(playerId), eq(plot.getPlotId()), any());
     }
 
     private PlayerLoginEvent login(PlayerLoginEvent.Result result) throws Exception {

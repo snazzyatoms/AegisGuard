@@ -5277,6 +5277,13 @@ mob_griefing_toggle_lore:
 - '&7de nieve, devastadores y otros mobs'
 - '&7modifiquen bloques en este terreno.'
 - '&eClic para alternar.'
+button_mob_griefing_farm_on: '&a🐑 Mobs de granja: Permitidos'
+button_mob_griefing_farm_off: '&c🐑 Mobs de granja: Bloqueados'
+mob_griefing_farm_toggle_lore:
+- '&7Subopción de Mob Griefing. Permite'
+- '&7que las ovejas pasten, los aldeanos'
+- '&7cultiven y la arena caiga adentro.'
+- '&eClic para alternar.'
 button_interactables_on: '&a🧁 Interactivos: Protegidos'
 button_interactables_off: '&c🧁 Interactivos: Abiertos'
 interactables_toggle_lore:

@@ -2316,6 +2316,12 @@ protections:
   # turtle-egg trample. Also blocks dispenser bonemeal spread across borders.
   mob_griefing: true
 
+  # mob-griefing sub-option: while the ward is on, still allow farm mechanics —
+  # sheep grazing, villager/allay/fox/bee/rabbit crop work, and falling blocks
+  # that start and land inside the same plot. Plots can override with the
+  # mob-griefing-farm flag; server zones and safe zones always block everything.
+  mob_griefing_allow_farm_mobs: true
+
   # Non-container interactables (cake, bells, jukeboxes, note blocks, candles,
   # flower pots, decorated pots, composters, cauldrons, lecterns, chiseled
   # bookshelves, campfires, beehives) inside claims.

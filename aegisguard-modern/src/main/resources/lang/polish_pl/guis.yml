@@ -4843,6 +4843,13 @@ mob_griefing_toggle_lore:
 - '&7owce, bałwany, niszczyciele i inne'
 - '&7moby na tym terenie.'
 - '&eKliknij, aby przełączyć.'
+button_mob_griefing_farm_on: '&a🐑 Moby gospodarskie: Dozwolone'
+button_mob_griefing_farm_off: '&c🐑 Moby gospodarskie: Zablokowane'
+mob_griefing_farm_toggle_lore:
+- '&7Podopcja Mob Griefing. Pozwala'
+- '&7owcom paść się, wieśniakom'
+- '&7uprawiać, a piaskowi spadać wewnątrz.'
+- '&eKliknij, aby przełączyć.'
 button_interactables_on: '&a🧁 Bloki Interaktywne: Chronione'
 button_interactables_off: '&c🧁 Bloki Interaktywne: Otwarte'
 interactables_toggle_lore:

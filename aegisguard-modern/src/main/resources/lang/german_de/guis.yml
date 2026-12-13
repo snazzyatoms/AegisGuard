@@ -4844,6 +4844,13 @@ mob_griefing_toggle_lore:
 - '&7Schneegolems, Verwüster und andere'
 - '&7Mobs Blöcke in diesem Gebiet ändern.'
 - '&eKlicken zum Umschalten.'
+button_mob_griefing_farm_on: '&a🐑 Farm-Mobs: Erlaubt'
+button_mob_griefing_farm_off: '&c🐑 Farm-Mobs: Blockiert'
+mob_griefing_farm_toggle_lore:
+- '&7Unteroption von Mob-Griefing. Lässt'
+- '&7Schafe grasen, Dorfbewohner farmen'
+- '&7und Sand im Claim landen.'
+- '&eKlicken zum Umschalten.'
 button_interactables_on: '&a🧁 Interaktive Blöcke: Geschützt'
 button_interactables_off: '&c🧁 Interaktive Blöcke: Offen'
 interactables_toggle_lore:

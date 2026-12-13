@@ -1,8 +1,12 @@
 package com.aegisguard.protection;
 
 import org.bukkit.Material;
+import org.bukkit.entity.EntityType;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.CauldronLevelChangeEvent;
+
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Pure border decisions for the piston, fire, cauldron, and dispenser wards.
@@ -104,6 +108,40 @@ public final class ClaimBorderWards {
         }
         return type == Material.WATER || type == Material.LAVA || type == Material.POWDER_SNOW;
     }
+
+    /**
+     * How {@code mob-griefing} treats a non-player block change. Farm mechanics
+     * (sheep grazing, villager/allay/fox/bee/rabbit crop work) pass while the
+     * {@code mob-griefing-farm} sub-option allows them; a falling block passes
+     * only when it started and lands inside the same plot. Endermen, ravagers,
+     * silverfish, the wither, snow-golem trails, and border-crossing falls stay
+     * cancelled while the ward is on.
+     */
+    public enum MobChangeRuling {
+        ALLOW,
+        CANCEL
+    }
+
+    public static MobChangeRuling mobChange(EntityType type,
+                                            boolean samePlotFallingBlock,
+                                            boolean farmMobsAllowed) {
+        if (type == EntityType.FALLING_BLOCK) {
+            return samePlotFallingBlock ? MobChangeRuling.ALLOW : MobChangeRuling.CANCEL;
+        }
+        if (farmMobsAllowed && FARM_MOB_TYPES.contains(type)) {
+            return MobChangeRuling.ALLOW;
+        }
+        return MobChangeRuling.CANCEL;
+    }
+
+    /** Mobs whose block changes are farm mechanics, not griefing. */
+    private static final Set<EntityType> FARM_MOB_TYPES = EnumSet.of(
+            EntityType.SHEEP,
+            EntityType.VILLAGER,
+            EntityType.ALLAY,
+            EntityType.FOX,
+            EntityType.BEE,
+            EntityType.RABBIT);
 
     static boolean samePlot(String left, String right) {
         if (left == null || right == null) {

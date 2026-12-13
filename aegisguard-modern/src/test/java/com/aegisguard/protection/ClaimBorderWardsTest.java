@@ -1,6 +1,7 @@
 package com.aegisguard.protection;
 
 import org.bukkit.Material;
+import org.bukkit.entity.EntityType;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.junit.jupiter.api.Test;
@@ -151,6 +152,48 @@ class ClaimBorderWardsTest {
                 "liquid-flow ward off");
         assertFalse(ClaimBorderWards.cancelsInboundLiquid(false, null, CLAIM, true),
                 "no actor");
+    }
+
+
+    @Test
+    void farmMobsAndSamePlotFallsPassWhenTheSubOptionAllows() {
+        // mob-griefing-farm (default allow) treats farm mechanics as owner
+        // mechanics, not griefing.
+        assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
+                ClaimBorderWards.mobChange(EntityType.SHEEP, false, true));
+        assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
+                ClaimBorderWards.mobChange(EntityType.VILLAGER, false, true));
+        assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
+                ClaimBorderWards.mobChange(EntityType.ALLAY, false, true));
+        assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
+                ClaimBorderWards.mobChange(EntityType.FOX, false, true));
+        assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
+                ClaimBorderWards.mobChange(EntityType.RABBIT, false, true));
+
+        // Sand that starts and lands in the same plot is a build mechanic.
+        assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
+                ClaimBorderWards.mobChange(EntityType.FALLING_BLOCK, true, false));
+        assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
+                ClaimBorderWards.mobChange(EntityType.FALLING_BLOCK, true, true));
+    }
+
+    @Test
+    void griefingMobsAndBorderCrossingFallsStayCancelled() {
+        // The ward's real targets never pass, whatever the sub-option says.
+        for (EntityType type : new EntityType[]{
+                EntityType.ENDERMAN, EntityType.RAVAGER, EntityType.SILVERFISH,
+                EntityType.WITHER, EntityType.SNOWMAN, EntityType.CREEPER}) {
+            assertEquals(ClaimBorderWards.MobChangeRuling.CANCEL,
+                    ClaimBorderWards.mobChange(type, true, true), type.name());
+        }
+        // A fall whose origin is outside (or unknown) is a border crossing.
+        assertEquals(ClaimBorderWards.MobChangeRuling.CANCEL,
+                ClaimBorderWards.mobChange(EntityType.FALLING_BLOCK, false, true));
+        // farm-mobs=false freezes farm mechanics again.
+        assertEquals(ClaimBorderWards.MobChangeRuling.CANCEL,
+                ClaimBorderWards.mobChange(EntityType.SHEEP, false, false));
+        assertEquals(ClaimBorderWards.MobChangeRuling.CANCEL,
+                ClaimBorderWards.mobChange(EntityType.VILLAGER, false, false));
     }
 
     private static boolean cauldron(CauldronLevelChangeEvent.ChangeReason reason, boolean player,

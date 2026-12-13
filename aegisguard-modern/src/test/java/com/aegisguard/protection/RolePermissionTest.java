@@ -111,6 +111,90 @@ class RolePermissionTest {
         }
     }
 
+    /**
+     * #215 — opening building must not open other wards: a public-build plot
+     * still enforces containers/farm/vehicles/redstone, and a role's build
+     * ALLOW never beats a token-specific DENY.
+     */
+    @Test
+    void publicBuildOpensOnlyBuildTokens() {
+        UUID ownerId = UUID.randomUUID();
+        UUID visitorId = UUID.randomUUID();
+        Plot plot = new Plot(UUID.randomUUID(), ownerId, "Owner", "world", 0, 0, 20, 20);
+        Player visitor = player(visitorId);
+
+        FileConfiguration raw = mock(FileConfiguration.class);
+        when(raw.getStringList(anyString())).thenReturn(List.of());
+        when(raw.getStringList("roles.visitor.permissions")).thenReturn(List.of("INTERACT"));
+        AegisGuard plugin = plugin(raw);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getServer).thenReturn(null);
+            bukkit.when(() -> Bukkit.getPlayer(any(UUID.class))).thenReturn(null);
+
+            plot.setFlag("build", false);
+            assertTrue(plot.canBuild(visitor, plugin, "BLOCK_PLACE"),
+                    "public-build still opens building");
+            for (String token : List.of("CONTAINERS", "FARM", "VEHICLES", "REDSTONE")) {
+                assertFalse(plot.canInteractAt(visitor, null, plugin, token),
+                        "public-build must not open " + token);
+            }
+        }
+    }
+
+    @Test
+    void buildAllowDoesNotBeatTokenDeny() {
+        UUID ownerId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+        Plot plot = new Plot(UUID.randomUUID(), ownerId, "Owner", "world", 0, 0, 20, 20);
+        assertTrue(plot.setRole(memberId, "member", true));
+        Player member = player(memberId);
+
+        FileConfiguration raw = mock(FileConfiguration.class);
+        when(raw.getStringList(anyString())).thenReturn(List.of());
+        when(raw.getStringList("roles.member.permissions")).thenReturn(List.of("INTERACT", "BLOCK_PLACE"));
+        AegisGuard plugin = plugin(raw);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getServer).thenReturn(null);
+            bukkit.when(() -> Bukkit.getPlayer(any(UUID.class))).thenReturn(null);
+
+            plot.setRoleFlagState("member", "build", TriState.ALLOW);
+            plot.setRoleFlagState("member", "containers", TriState.DENY);
+            assertFalse(plot.canInteractAt(member, null, plugin, "CONTAINERS"),
+                    "containers DENY beats the role's build ALLOW");
+            assertTrue(plot.canBuild(member, plugin, "BLOCK_PLACE"),
+                    "build ALLOW still opens building");
+        }
+    }
+
+    @Test
+    void visitorRoleBuildDenyClosesPublicBuild() {
+        UUID ownerId = UUID.randomUUID();
+        UUID visitorId = UUID.randomUUID();
+        Plot plot = new Plot(UUID.randomUUID(), ownerId, "Owner", "world", 0, 0, 20, 20);
+        Player visitor = player(visitorId);
+
+        FileConfiguration raw = mock(FileConfiguration.class);
+        when(raw.getStringList(anyString())).thenReturn(List.of());
+        when(raw.getStringList("roles.visitor.permissions")).thenReturn(List.of("INTERACT", "BLOCK_PLACE"));
+        AegisGuard plugin = plugin(raw);
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getServer).thenReturn(null);
+            bukkit.when(() -> Bukkit.getPlayer(any(UUID.class))).thenReturn(null);
+
+            plot.setFlag("build", false);
+            assertTrue(plot.canBuild(visitor, plugin, "BLOCK_PLACE"),
+                    "public-build open while the visitor flag inherits");
+
+            plot.setRoleFlagState("visitor", "build", TriState.DENY);
+            assertFalse(plot.canBuild(visitor, plugin, "BLOCK_PLACE"),
+                    "a visitor-role build DENY applies to role-less players");
+            assertFalse(plot.canInteractAt(visitor, null, plugin, "BLOCK_PLACE"));
+        }
+    }
+
     private static AegisGuard pluginWithPermissions(String role, java.util.List<String> permissions) {
         FileConfiguration raw = mock(FileConfiguration.class);
         when(raw.getStringList(anyString())).thenReturn(List.of());

@@ -195,7 +195,11 @@ class BeaconContractTest {
         assertTrue(charges.contains("always_vault_cost"));
         assertTrue(gui.contains("player.closeInventory()"));
         String merge = Files.readString(JAVA.resolve("gui/ClaimMergeGUI.java"));
-        assertTrue(merge.contains("reassignPlot"));
+        String carry = Files.readString(JAVA.resolve("claim/MergeCarry.java"));
+        assertTrue(merge.contains("MergeCarry"),
+                "merges must route physical-asset carry through MergeCarry (#209)");
+        assertTrue(carry.contains("reassignPlot"),
+                "MergeCarry must reassign the absorbed plot's beacons");
         String store = Files.readString(JAVA.resolve("beacon/BeaconStore.java"));
         assertTrue(store.contains("dirty = true"));
     }

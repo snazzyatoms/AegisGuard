@@ -1076,6 +1076,9 @@ public class SQLDataStore implements IDataStore {
         UUID renter = plot.getCurrentRenter();
         add.accept("currentRenter", renter != null ? renter.toString() : null);
 
+        add.accept("auctionActive", String.valueOf(plot.isForAuction()));
+        add.accept("auctionStart", String.valueOf(plot.getAuctionStartPrice()));
+        add.accept("auctionEnd", String.valueOf(plot.getAuctionEndTime()));
         add.accept("currentBid", String.valueOf(plot.getCurrentBid()));
         UUID bidder = plot.getCurrentBidder();
         add.accept("currentBidder", bidder != null ? bidder.toString() : null);
@@ -1205,6 +1208,11 @@ public class SQLDataStore implements IDataStore {
                     case "rentExpires" -> plot.setRenter(plot.getCurrentRenter(), Long.parseLong(value));
                     case "currentRenter" -> plot.setRenter(UUID.fromString(value), plot.getRentExpires());
 
+                    case "auctionStart" -> plot.setAuctionStartPrice(Double.parseDouble(value));
+                    case "auctionEnd" -> plot.setAuctionEndTime(Long.parseLong(value));
+                    case "auctionActive" -> {
+                        if (Boolean.parseBoolean(value)) plot.setForAuction(true);
+                    }
                     case "currentBid" -> plot.setCurrentBid(Double.parseDouble(value), plot.getCurrentBidder());
                     case "currentBidder" -> plot.setCurrentBid(plot.getCurrentBid(), UUID.fromString(value));
 
@@ -1935,7 +1943,7 @@ public class SQLDataStore implements IDataStore {
     public Collection<Plot> getPlotsForAuction() {
         Collection<Plot> all = getAllPlots();
         if (all.isEmpty()) return Collections.emptyList();
-        return all.stream().filter(p -> "AUCTION".equals(p.getPlotStatus())).collect(Collectors.toList());
+        return all.stream().filter(Plot::isForAuction).collect(Collectors.toList());
     }
 
     @Override

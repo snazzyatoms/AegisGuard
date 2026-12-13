@@ -182,7 +182,8 @@ public class YMLDataStore implements IDataStore {
 
                     plot.setPlotStatus(sec.getString("plot-status", "ACTIVE"));
 
-                    // Auction
+                    // Auction — listing fields first, then the live flag, then
+                    // the bid: setForAuction(false) zeroes the escrow fields.
                     if (sec.isConfigurationSection("auction")) {
                         ConfigurationSection auction = sec.getConfigurationSection("auction");
                         if (auction != null) {
@@ -191,6 +192,11 @@ public class YMLDataStore implements IDataStore {
                             UUID bidder = null;
                             if (bidderStr != null && !bidderStr.isEmpty()) {
                                 try { bidder = UUID.fromString(bidderStr); } catch (IllegalArgumentException ignored) {}
+                            }
+                            if (auction.getBoolean("active", false)) {
+                                plot.setAuctionStartPrice(auction.getDouble("start-price", 0.0));
+                                plot.setAuctionEndTime(auction.getLong("end-time", 0L));
+                                plot.setForAuction(true);
                             }
                             plot.setCurrentBid(bid, bidder);
                         }
@@ -660,6 +666,9 @@ public class YMLDataStore implements IDataStore {
         sec.set("plot-status", plot.getPlotStatus());
 
         ConfigurationSection auction = sec.createSection("auction");
+        auction.set("active", plot.isForAuction());
+        auction.set("start-price", plot.getAuctionStartPrice());
+        auction.set("end-time", plot.getAuctionEndTime());
         auction.set("current-bid", plot.getCurrentBid());
         UUID bidder = plot.getCurrentBidder();
         auction.set("current-bidder", bidder != null ? bidder.toString() : null);
@@ -882,7 +891,7 @@ public class YMLDataStore implements IDataStore {
 
     @Override
     public Collection<Plot> getPlotsForAuction() {
-        return getAllPlots().stream().filter(p -> "AUCTION".equals(p.getPlotStatus())).collect(Collectors.toList());
+        return getAllPlots().stream().filter(Plot::isForAuction).collect(Collectors.toList());
     }
 
     @Override

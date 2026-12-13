@@ -147,12 +147,27 @@ public final class PlotAuctionService {
      */
     public void clearAuctionUnderLock(@Nullable Plot plot, String reason) {
         if (plot == null || !plot.isForAuction()) return;
-        refundEscrow(plot, reason);
+        UUID bidder = plot.getCurrentBidder();
+        double bid = plot.getCurrentBid();
+        double startPrice = plot.getAuctionStartPrice();
+        long endTime = plot.getAuctionEndTime();
+        // Clear + persist BEFORE refunding: an async save can land after a
+        // crash window and let the stranded-escrow sweep replay the refund
+        // on the next boot (#223).
         plot.setForAuction(false);
         if (plugin.store() != null) {
-            plugin.store().savePlot(plot);
-            plugin.store().setDirty(true);
+            try {
+                plugin.store().savePlotSync(plot);
+                plugin.store().setDirty(true);
+            } catch (RuntimeException writeFailed) {
+                plot.setForAuction(true);
+                plot.setAuctionStartPrice(startPrice);
+                plot.setCurrentBid(bid, bidder);
+                plot.setAuctionEndTime(endTime);
+                throw writeFailed;
+            }
         }
+        refundBidder(bidder, bid, reason);
     }
 
     /**
@@ -247,6 +262,44 @@ public final class PlotAuctionService {
         log.warn("log_auction_unlocked_deletion",
                 "Plot {PLOT} deleted while its auction lock stayed held; refunding escrow without the lock.",
                 "PLOT", String.valueOf(plotId));
+    }
+
+    /**
+     * One-shot post-load sweep (#222): files written before the auction
+     * listing state was persisted can carry a bid with no active auction —
+     * escrow that would otherwise sit stranded forever. Refund it once,
+     * clear the bid, and save. Runs on the global thread after enable.
+     */
+    public int recoverStrandedEscrow() {
+        int recovered = 0;
+        for (Plot plot : plugin.store().getAllPlots()) {
+            if (plot == null || plot.isForAuction()) continue;
+            UUID bidder = plot.getCurrentBidder();
+            double bid = plot.getCurrentBid();
+            if (bidder == null || bid <= 0.0D) continue;
+            // Clear + persist BEFORE paying out: a crash between the refund
+            // and the durable write would replay the refund on the next boot
+            // and pay the escrow twice (#223).
+            plot.setCurrentBid(0, null);
+            try {
+                plugin.store().savePlotSync(plot);
+                plugin.store().setDirty(true);
+            } catch (RuntimeException writeFailed) {
+                plot.setCurrentBid(bid, bidder);
+                log.warn("log_auction_escrow_recover_failed",
+                        "Stranded-escrow recovery failed: {ERROR}",
+                        "ERROR", String.valueOf(writeFailed));
+                continue;
+            }
+            refundBidder(bidder, bid, "Recovered auction escrow");
+            recovered++;
+            log.warn("log_auction_escrow_recovered",
+                    "Recovered stranded auction escrow: {AMOUNT} returned to {BIDDER} on plot {PLOT}.",
+                    "AMOUNT", String.valueOf(bid),
+                    "BIDDER", String.valueOf(bidder),
+                    "PLOT", String.valueOf(plot.getPlotId()));
+        }
+        return recovered;
     }
 
     /**

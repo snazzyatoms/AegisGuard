@@ -2110,6 +2110,8 @@ log_shutdown_flight_failed: 'Zapis umiejetnosci latania nie powiodl sie: {ERROR}
 log_shutdown_seasons_failed: 'Zapis sezonow nie powiodl sie: {ERROR}'
 log_shutdown_arena_failed: 'Zapis danych areny nie powiodl sie: {ERROR}'
 log_auction_sweep_failed: 'Przeglad settlementow nie powiodl sie: {ERROR}'
+log_auction_escrow_recovered: 'Odzyskano osierocone depozyt aukcji: {AMOUNT} zwrocono {BIDDER} na dzialce {PLOT}.'
+log_auction_escrow_recover_failed: 'Odzyskiwanie osieroconego depozytu nie powiodlo sie: {ERROR}'
 log_snap_legacy_schedule: 'Starszy harmonogram stref serwera jest skonfigurowany, ale wytlumiony; strefy serwera uzywaja ograniczonego koordynatora automatycznych backupow.'
 log_caravan_tick_failed: 'Blad ticku karawany: {ERROR}'
 log_gathering_tick_failed: 'Blad ticku zgromadzenia: {ERROR}'

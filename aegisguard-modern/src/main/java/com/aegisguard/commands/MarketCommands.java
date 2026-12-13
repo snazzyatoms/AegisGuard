@@ -126,6 +126,28 @@ final class MarketCommands extends CommandBase {
             return;
         }
         long endAt = System.currentTimeMillis() + plugin.auctions().durationMillis();
+        // A stranded bid from a listing that never persisted must be refunded
+        // before the reset — never overwritten (#222). Clear + persist it
+        // BEFORE paying out: a crash between the refund and the durable write
+        // would replay the refund at the next boot (#223).
+        if (plot.getCurrentBid() > 0 && plot.getCurrentBidder() != null) {
+            UUID strandedBidder = plot.getCurrentBidder();
+            double strandedBid = plot.getCurrentBid();
+            plot.setCurrentBid(0, null);
+            try {
+                plugin.store().savePlotSync(plot);
+                plugin.store().setDirty(true);
+            } catch (RuntimeException writeFailed) {
+                plot.setCurrentBid(strandedBid, strandedBidder);
+                plugin.console().warning("log_auction_escrow_recover_failed",
+                        "Stranded-escrow recovery failed: {ERROR}",
+                        "ERROR", String.valueOf(writeFailed));
+                sendKey(p, "transaction_failed", "&c❌ Transaction failed. Please try again later.");
+                return;
+            }
+            plugin.auctions().refundBidder(strandedBidder, strandedBid,
+                    "Recovered auction escrow");
+        }
         plot.setAuctionStartPrice(startPrice);
         plot.setCurrentBid(0, null);
         plot.setAuctionEndTime(endAt);

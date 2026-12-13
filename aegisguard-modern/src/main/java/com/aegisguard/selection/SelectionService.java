@@ -742,17 +742,40 @@ public class SelectionService implements Listener {
 
         pendingUnclaims.remove(p.getUniqueId());
 
+        Runnable deleteNow = () -> {
+            // UNCLAIM also recalculates the owner's claim blocks inside the service (#127).
+            plugin.plotDeletion().delete(plot,
+                    com.aegisguard.territory.PlotDeletionService.DeletionReason.UNCLAIM, p.getUniqueId());
+            if (plugin.scheduler() != null) {
+                plugin.scheduler().runEntity(p, () -> plugin.msg().send(p, "plot_unclaimed"), null);
+            } else {
+                plugin.msg().send(p, "plot_unclaimed");
+            }
+        };
+
         if (plugin.snapshots() != null) {
-            plugin.snapshots().createSnapshot(plot,
+            // Persist the recovery snapshot before the delete (#208 review):
+            // a crash between the datastore flush and the next snapshot
+            // autosave must not leave the claim unrestorable.
+            plugin.snapshots().createSnapshotDurableAsync(plot,
                     com.aegisguard.snapshots.ClaimSnapshot.SnapshotType.PRE_DELETE,
-                    "Before unclaim", p.getUniqueId());
+                    "Before unclaim", p.getUniqueId())
+                    .whenComplete((snapshot, error) -> {
+                        if (error != null) {
+                            if (plugin.scheduler() != null) {
+                                plugin.scheduler().runEntity(p,
+                                        () -> plugin.msg().send(p, "error_generic"), null);
+                            } else {
+                                plugin.msg().send(p, "error_generic");
+                            }
+                            return;
+                        }
+                        deleteNow.run();
+                    });
+            return;
         }
 
-        // UNCLAIM also recalculates the owner's claim blocks inside the service (#127).
-        plugin.plotDeletion().delete(plot,
-                com.aegisguard.territory.PlotDeletionService.DeletionReason.UNCLAIM, p.getUniqueId());
-
-        plugin.msg().send(p, "plot_unclaimed");
+        deleteNow.run();
     }
 
     private static final long UNCLAIM_CONFIRM_WINDOW_MS = 30_000L;

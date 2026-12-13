@@ -20,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -64,6 +65,9 @@ class SelectionServiceUnclaimTest {
         when(plugin.msg()).thenReturn(messages);
         when(plugin.snapshots()).thenReturn(snapshots);
         when(plugin.getSnapshotManager()).thenReturn(snapshots);
+        // The durable write acknowledges inline in tests.
+        when(snapshots.createSnapshotDurableAsync(any(), any(), any(), any()))
+                .thenReturn(CompletableFuture.completedFuture(null));
         // GUIManager's static init touches Bukkit.getServer() — hold a static
         // mock for the whole fixture so instrumentation loads cleanly.
         bukkit = mockStatic(Bukkit.class);
@@ -93,7 +97,7 @@ class SelectionServiceUnclaimTest {
         service.unclaimHere(player);
 
         verify(deletion, never()).delete(any(), any(), any());
-        verify(snapshots, never()).createSnapshot(any(), any(), any(), any());
+        verify(snapshots, never()).createSnapshotDurableAsync(any(), any(), any(), any());
         verify(messages, never()).send(player, "plot_unclaimed");
         verify(player).sendMessage(anyString());
     }
@@ -106,7 +110,7 @@ class SelectionServiceUnclaimTest {
         verify(deletion, times(1)).delete(plot, DeletionReason.UNCLAIM, owner);
         ArgumentCaptor<ClaimSnapshot.SnapshotType> type =
                 ArgumentCaptor.forClass(ClaimSnapshot.SnapshotType.class);
-        verify(snapshots, times(1)).createSnapshot(eq(plot), type.capture(),
+        verify(snapshots, times(1)).createSnapshotDurableAsync(eq(plot), type.capture(),
                 eq("Before unclaim"), eq(owner));
         assertEquals(ClaimSnapshot.SnapshotType.PRE_DELETE, type.getValue());
         verify(messages, times(1)).send(player, "plot_unclaimed");
@@ -117,7 +121,7 @@ class SelectionServiceUnclaimTest {
         service.unclaimHere(player, true);
 
         verify(deletion, never()).delete(any(), any(), any());
-        verify(snapshots, never()).createSnapshot(any(), any(), any(), any());
+        verify(snapshots, never()).createSnapshotDurableAsync(any(), any(), any(), any());
         verify(messages, times(1)).send(player, "unclaim_confirm_expired");
     }
 
@@ -128,8 +132,21 @@ class SelectionServiceUnclaimTest {
         service.unclaimHere(player, true);
 
         verify(deletion, times(1)).delete(any(), any(), any());
-        verify(snapshots, times(1)).createSnapshot(any(), any(), any(), any());
+        verify(snapshots, times(1)).createSnapshotDurableAsync(any(), any(), any(), any());
         verify(messages, times(1)).send(player, "unclaim_confirm_expired");
+    }
+
+    @Test
+    void failedSnapshotPersistSkipsDelete() {
+        when(snapshots.createSnapshotDurableAsync(any(), any(), any(), any()))
+                .thenReturn(CompletableFuture.failedFuture(new RuntimeException("disk full")));
+
+        service.unclaimHere(player);
+        service.unclaimHere(player, true);
+
+        verify(deletion, never()).delete(any(), any(), any());
+        verify(messages, times(1)).send(player, "error_generic");
+        verify(messages, never()).send(player, "plot_unclaimed");
     }
 
     @Test
@@ -142,7 +159,7 @@ class SelectionServiceUnclaimTest {
         service.unclaimHere(player, true);
 
         verify(deletion, never()).delete(any(), any(), any());
-        verify(snapshots, never()).createSnapshot(any(), any(), any(), any());
+        verify(snapshots, never()).createSnapshotDurableAsync(any(), any(), any(), any());
         verify(messages, times(2)).send(player, "no_permission");
     }
 

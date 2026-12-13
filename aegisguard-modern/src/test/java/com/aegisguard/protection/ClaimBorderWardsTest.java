@@ -153,6 +153,29 @@ class ClaimBorderWardsTest {
                 "no actor");
     }
 
+
+    @Test
+    void sculkSpreadCrossingABorderIsCancelledOnlyWhenProtected() {
+        // Sculk charge converting a block inside the claim.
+        assertTrue(ClaimBorderWards.cancelsSpread(Material.SCULK, null, CLAIM, true),
+                "wilderness catalyst into a protected claim");
+        assertTrue(ClaimBorderWards.cancelsSpread(Material.SCULK_VEIN, OTHER, CLAIM, true),
+                "claim A catalyst coating claim B");
+        assertFalse(ClaimBorderWards.cancelsSpread(Material.SCULK, CLAIM, CLAIM, true),
+                "same-claim sculk farm keeps working");
+        assertFalse(ClaimBorderWards.cancelsSpread(Material.SCULK, null, CLAIM, false),
+                "mob-griefing ward off");
+        assertFalse(ClaimBorderWards.cancelsSpread(Material.SCULK, null, null, true),
+                "target outside any claim");
+
+        // Cosmetic spreads are never touched.
+        for (Material cosmetic : new Material[]{
+                Material.GRASS_BLOCK, Material.MYCELIUM, Material.VINE, Material.BROWN_MUSHROOM}) {
+            assertFalse(ClaimBorderWards.cancelsSpread(cosmetic, null, CLAIM, true),
+                    cosmetic.name() + " stays allowed");
+        }
+    }
+
     private static boolean cauldron(CauldronLevelChangeEvent.ChangeReason reason, boolean player,
                                    boolean actorFound, String actorPlot, String cauldronPlot, boolean ward) {
         return ClaimBorderWards.cancelsCauldron(reason, player, actorFound, actorPlot, cauldronPlot, ward);

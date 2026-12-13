@@ -83,6 +83,31 @@ class PlotPersistenceRoundTripTest {
     }
 
     @Test
+    void memberFlagsMultiEntryRoundTrip() {
+        // #216: member-flag entries join with ';' and carry a UUID key — the same
+        // escaping contract as roleFlags applies on the SQL settings blob.
+        UUID member = UUID.randomUUID();
+        Plot src = new Plot(UUID.randomUUID(), UUID.randomUUID(), "Owner", "world", 0, 0, 20, 20);
+        src.setMemberFlagState(member, "build", com.aegisguard.flags.TriState.ALLOW);
+        src.setMemberFlagState(member, "containers", com.aegisguard.flags.TriState.DENY);
+
+        String blob = src.serializeMemberFlags();
+        Plot dst = new Plot(UUID.randomUUID(), UUID.randomUUID(), "Owner", "world", 0, 0, 20, 20);
+        dst.deserializeMemberFlags(blob);
+        assertEquals(com.aegisguard.flags.TriState.ALLOW, dst.getMemberFlagState(member, "build"));
+        assertEquals(com.aegisguard.flags.TriState.DENY, dst.getMemberFlagState(member, "containers"));
+    }
+
+    @Test
+    void sqlSettingsCoversMemberFlags() throws Exception {
+        String sql = Files.readString(JAVA.resolve("data/SQLDataStore.java"));
+        assertTrue(sql.contains("\"memberFlags\""),
+                "settings blob must persist member-flag overrides");
+        assertTrue(sql.contains("plot.deserializeMemberFlags(value)"),
+                "applySettings must hydrate member flags through Plot.deserializeMemberFlags");
+    }
+
+    @Test
     void sqlSettingsBlobEscapesSemicolons() throws Exception {
         String sql = Files.readString(JAVA.resolve("data/SQLDataStore.java"));
         assertTrue(sql.contains("splitSettings(settings)"),

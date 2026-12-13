@@ -117,6 +117,13 @@ public interface IDataStore {
     void setRoleFlagState(Plot plot, String roleId, String flagKey, TriState state);
 
     // --------------------------------------------------
+    // MEMBER FLAG OVERRIDES
+    // --------------------------------------------------
+
+    TriState getMemberFlagState(Plot plot, UUID memberId, String flagKey);
+    void setMemberFlagState(Plot plot, UUID memberId, String flagKey, TriState state);
+
+    // --------------------------------------------------
     // WILDERNESS
     // --------------------------------------------------
 

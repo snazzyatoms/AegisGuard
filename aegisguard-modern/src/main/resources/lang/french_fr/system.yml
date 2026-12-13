@@ -222,6 +222,7 @@ flag_inherited_from_plot: '&7Hérité de : &fParamètres au niveau de la revend
 role_self: '&cVous ne pouvez pas modifier votre propre rôle.'
 role_is_owner: '&cVous ne pouvez pas modifier le rôle du propriétaire.'
 role_set_to: '&a✔ {PLAYER} est désormais défini sur le rôle : {ROLE}.'
+member_flag_changed: '&a✔ {PLAYER} : {FLAG} défini sur {STATE}.'
 role_removed: '&e✔ {PLAYER} a été supprimé de votre claim.'
 admin_reloading: '&7Rechargement de la configuration et des données...'
 admin_reload_complete: '&a✔ Rechargement terminé.'

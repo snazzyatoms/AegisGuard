@@ -105,6 +105,24 @@ public final class ClaimBorderWards {
         return type == Material.WATER || type == Material.LAVA || type == Material.POWDER_SNOW;
     }
 
+    /**
+     * Sculk charges from a catalyst convert sculk_replaceable blocks into
+     * {@code SCULK} and coat neighbours with {@code SCULK_VEIN} — a real
+     * cross-border grief vector, unlike grass, mycelium, vines, or mushrooms
+     * (cosmetic; blocking those would surprise owners). Cancels only when the
+     * spread crosses into a plot with the {@code mob-griefing} ward on.
+     */
+    public static boolean cancelsSpread(Material newType, String sourcePlotId,
+                                        String targetPlotId, boolean targetProtected) {
+        if (newType != Material.SCULK && newType != Material.SCULK_VEIN) {
+            return false;
+        }
+        if (!targetProtected || targetPlotId == null) {
+            return false;
+        }
+        return !samePlot(sourcePlotId, targetPlotId);
+    }
+
     static boolean samePlot(String left, String right) {
         if (left == null || right == null) {
             return left == right;

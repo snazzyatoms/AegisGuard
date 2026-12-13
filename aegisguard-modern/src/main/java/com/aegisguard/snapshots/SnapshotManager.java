@@ -4,6 +4,7 @@ import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.flags.TriState;
 import com.aegisguard.market.PlotAuctionService;
 import com.aegisguard.snapshots.ClaimSnapshot.SnapshotType;
 import com.aegisguard.util.Safe;
@@ -1489,7 +1490,8 @@ public class SnapshotManager {
                             parseUuid(data.getString(path + ".lockdownActivatedBy")),
                             data.getString(path + ".lockdownActivatedByName", "Unknown"),
                             data.getString(path + ".extendedState", ""),
-                            data.getString(path + ".territoryRentalState", "")
+                            data.getString(path + ".territoryRentalState", ""),
+                            data.getString(path + ".memberFlags", "")
                     );
                     
                     snapshots.put(snapshotId, snapshot);
@@ -1589,6 +1591,7 @@ public class SnapshotManager {
             data.set(path + ".allianceAccess", snapshot.getAllianceAccessBlob());
             data.set(path + ".roleNicknames", snapshot.getRoleNicknamesBlob());
             data.set(path + ".roleFlags", snapshot.getRoleFlagsBlob());
+            data.set(path + ".memberFlags", snapshot.getMemberFlagsBlob());
             data.set(path + ".lockdownActive", snapshot.isLockdownActive());
             data.set(path + ".lockdownActivatedAt", snapshot.getLockdownActivatedAt());
             data.set(path + ".lockdownExpiresAt", snapshot.getLockdownExpiresAt());
@@ -1707,10 +1710,15 @@ public class SnapshotManager {
         if (overwriteRoles) {
             Map<UUID, String> lockedRoles = new HashMap<>();
             Map<UUID, String> lockedNicks = new HashMap<>();
+            Map<UUID, Map<String, TriState>> lockedFlags = new HashMap<>();
             for (UUID locked : new ArrayList<>(plot.getLockedMembers())) {
                 lockedRoles.put(locked, plot.getRole(locked));
                 String nick = plot.getRoleNickname(locked);
                 if (nick != null) lockedNicks.put(locked, nick);
+                Map<String, TriState> flags = plot.getMemberFlagStates().get(locked);
+                if (flags != null && !flags.isEmpty()) {
+                    lockedFlags.put(locked, new HashMap<>(flags));
+                }
             }
             plot.getPlayerRoles().clear();
             plot.getRoleNicknames().clear();
@@ -1728,6 +1736,12 @@ public class SnapshotManager {
                 plot.setRoleNickname(nick.getKey(), nick.getValue());
             }
             plot.deserializeRoleFlags(snapshot.getRoleFlagsBlob());
+            plot.deserializeMemberFlags(snapshot.getMemberFlagsBlob());
+            for (Map.Entry<UUID, Map<String, TriState>> locked : lockedFlags.entrySet()) {
+                for (Map.Entry<String, TriState> flag : locked.getValue().entrySet()) {
+                    plot.setMemberFlagState(locked.getKey(), flag.getKey(), flag.getValue());
+                }
+            }
             return;
         }
 
@@ -1739,6 +1753,7 @@ public class SnapshotManager {
         }
         plot.deserializeRoleNicknames(snapshot.getRoleNicknamesBlob(), false);
         plot.deserializeRoleFlags(snapshot.getRoleFlagsBlob(), false);
+        plot.deserializeMemberFlags(snapshot.getMemberFlagsBlob(), false);
     }
 
     public boolean isDirty() { return isDirty; }

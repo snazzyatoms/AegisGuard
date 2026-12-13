@@ -4,7 +4,6 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claim.ClaimMergeMath;
 import com.aegisguard.claimblocks.ClaimBlockManager;
-import com.aegisguard.data.MarketStall;
 import com.aegisguard.data.Plot;
 import com.aegisguard.data.Zone;
 import com.aegisguard.guestpass.GuestPass;
@@ -274,8 +273,10 @@ public class ClaimMergeGUI {
                     "Before player merge", player.getUniqueId());
         }
         List<Zone> zones = new ArrayList<>(other.getZones());
-        java.util.List<MarketStall> stalls = new ArrayList<>(other.getStalls());
-        java.util.List<java.util.UUID> movedBeacons = java.util.List.of();
+        // TradeStalls and beacons carry to the surviving plot (#112); shared
+        // with the staff server-zone merge via MergeCarry (#209).
+        com.aegisguard.claim.MergeCarry carry =
+                com.aegisguard.claim.MergeCarry.capture(plugin, other, base);
         try {
             other.getZones().clear();
             base.getZones().addAll(zones);
@@ -291,17 +292,7 @@ public class ClaimMergeGUI {
             other.getPlayerRoles().clear();
             other.getRoleNicknames().clear();
             other.getGuestPasses().clear();
-            // TradeStalls are physical shops — they survive the merge on the
-            // surviving plot with listings and prices intact (#112).
-            for (MarketStall stall : stalls) base.addStall(stall);
-            other.getStalls().clear();
-            final java.util.List<java.util.UUID> moved;
-            if (plugin.beacons() != null) {
-                moved = plugin.beacons().reassignPlot(other.getPlotId(), base.getPlotId());
-                movedBeacons = moved;
-            } else {
-                moved = java.util.List.of();
-            }
+            carry.apply();
             // The deletion may hop to the global region on Folia; the merge
             // commits or rolls back where it actually lands (#127 review).
             plugin.plotDeletion().delete(other,
@@ -336,11 +327,7 @@ public class ClaimMergeGUI {
                         } catch (RuntimeException t) {
                             base.getZones().removeAll(zones);
                             other.getZones().addAll(zones);
-                            base.getStalls().removeAll(stalls);
-                            for (MarketStall stall : stalls) other.addStall(stall);
-                            if (plugin.beacons() != null && !moved.isEmpty()) {
-                                plugin.beacons().moveBeacons(moved, other.getPlotId());
-                            }
+                            carry.rollback();
                             plugin.store().addPlot(other);
                             plugin.store().savePlot(other);
                             plugin.scheduler().runEntity(player, () -> fail(player, "claim_merge_failed_rollback",
@@ -351,11 +338,7 @@ public class ClaimMergeGUI {
         } catch (RuntimeException t) {
             base.getZones().removeAll(zones);
             other.getZones().addAll(zones);
-            base.getStalls().removeAll(stalls);
-            for (MarketStall stall : stalls) other.addStall(stall);
-            if (plugin.beacons() != null && !movedBeacons.isEmpty()) {
-                plugin.beacons().moveBeacons(movedBeacons, other.getPlotId());
-            }
+            carry.rollback();
             plugin.store().addPlot(other);
             plugin.store().savePlot(other);
             fail(player, "claim_merge_failed_rollback",

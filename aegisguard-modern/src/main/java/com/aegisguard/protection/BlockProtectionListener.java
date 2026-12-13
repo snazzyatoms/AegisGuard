@@ -352,8 +352,20 @@ public class BlockProtectionListener implements Listener {
     public void onBlockSpread(BlockSpreadEvent e) {
         Plot plot = plugin.store().getPlotAt(e.getBlock().getLocation());
         if (plot == null) return;
-        if (!ClaimBorderWards.isSpreadingFire(e.getSource().getType())) return;
-        if (plugin.protection().isFlagEnabled(plot, "fire-spread")) {
+        if (ClaimBorderWards.isSpreadingFire(e.getSource().getType())) {
+            if (plugin.protection().isFlagEnabled(plot, "fire-spread")) {
+                e.setCancelled(true);
+            }
+            return;
+        }
+        // Sculk charges spreading in from outside or a neighbouring claim convert
+        // the owner's blocks; same-plot sculk (owner-built farms) keeps working.
+        Plot sourcePlot = plugin.store().getPlotAt(e.getSource().getLocation());
+        if (ClaimBorderWards.cancelsSpread(
+                e.getNewState().getType(),
+                plotId(sourcePlot),
+                plotId(plot),
+                plugin.protection().isFlagEnabled(plot, "mob-griefing"))) {
             e.setCancelled(true);
         }
     }

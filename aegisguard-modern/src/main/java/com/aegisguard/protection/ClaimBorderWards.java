@@ -113,9 +113,11 @@ public final class ClaimBorderWards {
      * How {@code mob-griefing} treats a non-player block change. Farm mechanics
      * (sheep grazing, villager/allay/fox/bee/rabbit crop work) pass while the
      * {@code mob-griefing-farm} sub-option allows them; a falling block passes
-     * only when it started and lands inside the same plot. Endermen, ravagers,
-     * silverfish, the wither, snow-golem trails, and border-crossing falls stay
-     * cancelled while the ward is on.
+     * only when it started and lands inside the same plot — the same sub-option
+     * governs it, so {@code farmMobsAllowed=false} (or a server/safe zone)
+     * keeps the plot fully frozen. Endermen, ravagers, silverfish, the wither,
+     * snow-golem trails, and border-crossing falls stay cancelled while the
+     * ward is on.
      */
     public enum MobChangeRuling {
         ALLOW,
@@ -126,7 +128,8 @@ public final class ClaimBorderWards {
                                             boolean samePlotFallingBlock,
                                             boolean farmMobsAllowed) {
         if (type == EntityType.FALLING_BLOCK) {
-            return samePlotFallingBlock ? MobChangeRuling.ALLOW : MobChangeRuling.CANCEL;
+            return samePlotFallingBlock && farmMobsAllowed
+                    ? MobChangeRuling.ALLOW : MobChangeRuling.CANCEL;
         }
         if (farmMobsAllowed && FARM_MOB_TYPES.contains(type)) {
             return MobChangeRuling.ALLOW;
@@ -142,6 +145,24 @@ public final class ClaimBorderWards {
             EntityType.FOX,
             EntityType.BEE,
             EntityType.RABBIT);
+
+    /**
+     * Sculk charges from a catalyst convert sculk_replaceable blocks into
+     * {@code SCULK} and coat neighbours with {@code SCULK_VEIN} — a real
+     * cross-border grief vector, unlike grass, mycelium, vines, or mushrooms
+     * (cosmetic; blocking those would surprise owners). Cancels only when the
+     * spread crosses into a plot with the {@code mob-griefing} ward on.
+     */
+    public static boolean cancelsSpread(Material newType, String sourcePlotId,
+                                        String targetPlotId, boolean targetProtected) {
+        if (newType != Material.SCULK && newType != Material.SCULK_VEIN) {
+            return false;
+        }
+        if (!targetProtected || targetPlotId == null) {
+            return false;
+        }
+        return !samePlot(sourcePlotId, targetPlotId);
+    }
 
     static boolean samePlot(String left, String right) {
         if (left == null || right == null) {

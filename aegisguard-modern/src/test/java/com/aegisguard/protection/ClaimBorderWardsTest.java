@@ -170,11 +170,12 @@ class ClaimBorderWardsTest {
         assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
                 ClaimBorderWards.mobChange(EntityType.RABBIT, false, true));
 
-        // Sand that starts and lands in the same plot is a build mechanic.
-        assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
-                ClaimBorderWards.mobChange(EntityType.FALLING_BLOCK, true, false));
+        // Sand that starts and lands in the same plot is a build mechanic —
+        // but only while the farm sub-option allows it; farm=false freezes it.
         assertEquals(ClaimBorderWards.MobChangeRuling.ALLOW,
                 ClaimBorderWards.mobChange(EntityType.FALLING_BLOCK, true, true));
+        assertEquals(ClaimBorderWards.MobChangeRuling.CANCEL,
+                ClaimBorderWards.mobChange(EntityType.FALLING_BLOCK, true, false));
     }
 
     @Test
@@ -194,6 +195,28 @@ class ClaimBorderWardsTest {
                 ClaimBorderWards.mobChange(EntityType.SHEEP, false, false));
         assertEquals(ClaimBorderWards.MobChangeRuling.CANCEL,
                 ClaimBorderWards.mobChange(EntityType.VILLAGER, false, false));
+    }
+
+    @Test
+    void sculkSpreadCrossingABorderIsCancelledOnlyWhenProtected() {
+        // Sculk charge converting a block inside the claim.
+        assertTrue(ClaimBorderWards.cancelsSpread(Material.SCULK, null, CLAIM, true),
+                "wilderness catalyst into a protected claim");
+        assertTrue(ClaimBorderWards.cancelsSpread(Material.SCULK_VEIN, OTHER, CLAIM, true),
+                "claim A catalyst coating claim B");
+        assertFalse(ClaimBorderWards.cancelsSpread(Material.SCULK, CLAIM, CLAIM, true),
+                "same-claim sculk farm keeps working");
+        assertFalse(ClaimBorderWards.cancelsSpread(Material.SCULK, null, CLAIM, false),
+                "mob-griefing ward off");
+        assertFalse(ClaimBorderWards.cancelsSpread(Material.SCULK, null, null, true),
+                "target outside any claim");
+
+        // Cosmetic spreads are never touched.
+        for (Material cosmetic : new Material[]{
+                Material.GRASS_BLOCK, Material.MYCELIUM, Material.VINE, Material.BROWN_MUSHROOM}) {
+            assertFalse(ClaimBorderWards.cancelsSpread(cosmetic, null, CLAIM, true),
+                    cosmetic.name() + " stays allowed");
+        }
     }
 
     private static boolean cauldron(CauldronLevelChangeEvent.ChangeReason reason, boolean player,

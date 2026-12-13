@@ -228,7 +228,7 @@ public class ProtectionManager implements Listener {
         if ("mob-griefing-farm".equals(key)) {
             org.bukkit.configuration.file.FileConfiguration cfg = plugin.getConfig();
             effectiveDefault = cfg == null
-                    || cfg.getBoolean("protection.mob_griefing_allow_farm_mobs", true);
+                    || cfg.getBoolean("protections.mob_griefing_allow_farm_mobs", true);
         }
 
         if ((plot.isServerZone() || plot.getFlag("safe_zone", false)) && SAFE_ZONE_FORCED_FLAGS.contains(key)) {
@@ -335,7 +335,7 @@ public class ProtectionManager implements Listener {
     /**
      * {@code mob-griefing-farm} sub-option (true = sheep grazing, villager
      * farming, and same-plot falling blocks run inside the claim). Missing
-     * keys fall back to {@code protection.mob_griefing_allow_farm_mobs};
+     * keys fall back to {@code protections.mob_griefing_allow_farm_mobs};
      * server zones and safe zones always keep everything cancelled.
      */
     public boolean allowsFarmMobs(Plot plot) {

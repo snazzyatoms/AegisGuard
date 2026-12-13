@@ -166,7 +166,7 @@ class Issue225SaleConfirmTest {
 
         market.handleClick(buyer, rightClick(), new PlotMarketGUI.PlotMarketHolder(List.of(plot), 0));
 
-        verify(screen).open(buyer, plot, 0);
+        verify(screen).open(buyer, plot, 0, null);
         verify(economy.eco(), never()).withdraw(any(), anyDouble(), any(), any());
         assertEquals(sellerId, plot.getOwner());
         assertTrue(plot.isForSale());
@@ -265,7 +265,7 @@ class Issue225SaleConfirmTest {
     @Test
     void cancelDoesNotCharge() {
         PinnedQuote quote = pin(PRICE);
-        confirm.cancel(buyer, new SaleConfirmHolder(quote, sellerId, 0), true);
+        confirm.cancel(buyer, new SaleConfirmHolder(quote, sellerId, 0, null), true);
         assertEquals(BuyResult.CANCELLED, market.confirmPurchase(buyer, quote, sellerId, NOW));
         assertTrue(economy.calls().isEmpty());
         assertEquals(500.0D, economy.balanceOf(buyerId));
@@ -384,6 +384,41 @@ class Issue225SaleConfirmTest {
         assertEquals(sellerId, plot.getOwner());
         assertTrue(plot.isForSale());
         assertEquals(PRICE, plot.getSalePrice());
+    }
+
+    @Test
+    void failedWithdrawLeavesTheQuoteRetryable() {
+        economy.failCharges(true);
+        PinnedQuote quote = pin(PRICE);
+        assertEquals(BuyResult.INSUFFICIENT, market.confirmPurchase(buyer, quote, sellerId, NOW));
+        assertEquals(PinnedQuote.State.OPEN, quote.state());
+        assertEquals(500.0D, economy.balanceOf(buyerId));
+        assertEquals(sellerId, plot.getOwner());
+
+        economy.failCharges(false);
+        assertEquals(BuyResult.SUCCESS, market.confirmPurchase(buyer, quote, sellerId, NOW));
+        assertEquals(buyerId, plot.getOwner());
+        assertEquals(400.0D, economy.balanceOf(buyerId));
+        assertEquals(PRICE, economy.balanceOf(sellerId));
+    }
+
+    @Test
+    void confirmKeepsTheLocalMarketReturnPlot() {
+        UUID origin = UUID.randomUUID();
+        SaleConfirmGUI screen = mock(SaleConfirmGUI.class);
+        when(guis.saleConfirm()).thenReturn(screen);
+
+        market.handleClick(buyer, rightClick(), new PlotMarketGUI.PlotMarketHolder(List.of(plot), 0, origin));
+
+        verify(screen).open(buyer, plot, 0, origin);
+
+        PlotMarketGUI listings = mock(PlotMarketGUI.class);
+        when(guis.market()).thenReturn(listings);
+        PinnedQuote quote = pin(PRICE);
+        confirm.returnToMarket(buyer, new SaleConfirmHolder(quote, sellerId, 2, origin));
+        verify(listings).open(buyer, 2, origin);
+        assertEquals(PinnedQuote.State.CANCELLED, quote.state());
+        assertTrue(economy.calls().isEmpty());
     }
 
     @Test

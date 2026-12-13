@@ -1012,7 +1012,8 @@ public class GUIListener implements Listener {
                 }
             }
             if (salePlot != null && plugin.gui().saleConfirm() != null) {
-                plugin.gui().saleConfirm().open(player, salePlot, castHolder.getReturnPage());
+                plugin.gui().saleConfirm().open(player, salePlot, castHolder.getReturnPage(),
+                        castHolder.getReturnPlotId());
             } else if (!safeInvokeOpen(plugin.gui().market(), player, castHolder.getReturnPage())) {
                 plugin.gui().openMain(player);
             }

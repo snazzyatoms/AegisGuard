@@ -42,22 +42,30 @@ public class SaleConfirmGUI {
         private final PinnedQuote quote;
         private final UUID expectedOwner;
         private final int returnPage;
+        /** Local Market plot this browse was opened from, so Back can return there. */
+        private final UUID returnPlotId;
 
-        public SaleConfirmHolder(PinnedQuote quote, UUID expectedOwner, int returnPage) {
+        public SaleConfirmHolder(PinnedQuote quote, UUID expectedOwner, int returnPage, UUID returnPlotId) {
             this.quote = quote;
             this.expectedOwner = expectedOwner;
             this.returnPage = returnPage;
+            this.returnPlotId = returnPlotId;
         }
 
         public PinnedQuote getQuote() { return quote; }
         public UUID getExpectedOwner() { return expectedOwner; }
         public int getReturnPage() { return returnPage; }
+        public UUID getReturnPlotId() { return returnPlotId; }
 
         @Override
         public Inventory getInventory() { return null; }
     }
 
     public void open(Player player, Plot plot, int returnPage) {
+        open(player, plot, returnPage, null);
+    }
+
+    public void open(Player player, Plot plot, int returnPage, UUID returnPlotId) {
         if (player == null || plot == null) return;
         double price = plot.getSalePrice();
         if (!plot.isForSale() || !Double.isFinite(price) || price <= 0.0D) {
@@ -80,7 +88,7 @@ public class SaleConfirmGUI {
         }
 
         Inventory inv = Bukkit.createInventory(
-                new SaleConfirmHolder(quote, plot.getOwner(), Math.max(0, returnPage)),
+                new SaleConfirmHolder(quote, plot.getOwner(), Math.max(0, returnPage), returnPlotId),
                 27,
                 plugin.gui().title(player, "sale_confirm_title", "&6Confirm Purchase"));
 
@@ -185,8 +193,7 @@ public class SaleConfirmGUI {
         }
         int slot = event.getRawSlot();
         if (slot == 11) {
-            cancel(player, holder, true);
-            plugin.gui().market().open(player, holder.getReturnPage());
+            returnToMarket(player, holder);
             return;
         }
         if (slot == 15) {
@@ -221,6 +228,14 @@ public class SaleConfirmGUI {
                 send(player, "market_sale_confirm_cancelled", Vars.of());
             }
         }
+    }
+
+    /** Back returns to the same market page and, when set, the same Local Market plot. */
+    public void returnToMarket(Player player, SaleConfirmHolder holder) {
+        if (holder == null) return;
+        cancel(player, holder, true);
+        if (plugin.gui() == null || plugin.gui().market() == null) return;
+        plugin.gui().market().open(player, holder.getReturnPage(), holder.getReturnPlotId());
     }
 
     public void cancel(Player player, SaleConfirmHolder holder, boolean notify) {

@@ -310,7 +310,7 @@ public class PlotMarketGUI {
             }
             else if (GuiClicks.alternate(e)) {
                 if (plot.isForSale()) {
-                    beginSale(player, plot, page);
+                    beginSale(player, plot, page, holder.getReturnPlotId());
                 } else if (plot.isForRent()) {
                     openRentConfirm(player, plot);
                 }
@@ -342,7 +342,7 @@ public class PlotMarketGUI {
      * the price they were shown, not a price the seller changed while the
      * market menu was open.
      */
-    private void beginSale(Player player, Plot plot, int page) {
+    private void beginSale(Player player, Plot plot, int page, UUID returnPlotId) {
         if (player == null || plot == null) return;
         if (requireSaleConfirm()) {
             if (plugin.gui() == null || plugin.gui().saleConfirm() == null) {
@@ -350,7 +350,7 @@ public class PlotMarketGUI {
                 errorFx(player);
                 return;
             }
-            plugin.gui().saleConfirm().open(player, plot, page);
+            plugin.gui().saleConfirm().open(player, plot, page, returnPlotId);
             return;
         }
         confirmPurchase(player, PinnedQuote.live(plot.getPlotId(), player.getUniqueId()), null);
@@ -471,15 +471,19 @@ public class PlotMarketGUI {
                 errorFx(buyer);
                 return BuyResult.INSUFFICIENT;
             }
-            if (!takeQuote(buyer, quote, nowMillis)) {
-                return mappedTerminal(quote);
-            }
             if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
+                // The quote stays open: the balance check can pass and the
+                // withdraw can still be rejected, and the screen must allow a retry.
                 send(buyer, "need_vault", Vars.of("AMOUNT", formatMoney(price)));
                 errorFx(buyer);
                 return BuyResult.INSUFFICIENT;
             }
             buyerCharged = true;
+            if (!takeQuote(buyer, quote, nowMillis)) {
+                Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale refund");
+                buyerCharged = false;
+                return mappedTerminal(quote);
+            }
 
             if (plugin.vault() == null || !plugin.vault().deposit(seller, price)) {
                 Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale refund");

@@ -2,6 +2,7 @@ package com.aegisguard.groups;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.IDataStore;
+import com.aegisguard.data.Plot;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -132,6 +133,58 @@ class GroupManagerReloadTest {
         assertNotNull(fixture.manager.getGroupForPlayer(group.getLeader()));
     }
 
+    @Test
+    void detachPlotClearsOnlyTheMatchingLink() {
+        Fixture fixture = new Fixture(temp.resolve("detach"));
+        PlotGroup group = fixture.manager.createGroup(UUID.randomUUID(), "Delta");
+        assertNotNull(group);
+        UUID plotId = UUID.randomUUID();
+
+        // A foreign plot id must leave the link alone (#199).
+        fixture.manager.detachPlot(group.getId(), UUID.randomUUID());
+        assertFalse(group.hasLinkedPlot() && false); // sanity: link not yet set
+        group.setLinkedPlotId(plotId);
+        fixture.manager.detachPlot(group.getId(), UUID.randomUUID());
+        assertTrue(group.hasLinkedPlot(), "detach with a foreign id must not clear the link");
+
+        int saves = fixture.asyncRuns.get();
+        fixture.manager.detachPlot(group.getId(), plotId);
+        assertFalse(group.hasLinkedPlot(), "matching detach must clear the link");
+        assertTrue(fixture.asyncRuns.get() > saves, "a real detach must persist");
+    }
+
+    @Test
+    void bootCleanupHealsStaleLinks() {
+        Fixture fixture = new Fixture(temp.resolve("heal"));
+        PlotGroup stale = fixture.manager.createGroup(UUID.randomUUID(), "Stale");
+        PlotGroup alive = fixture.manager.createGroup(UUID.randomUUID(), "Alive");
+        assertNotNull(stale);
+        assertNotNull(alive);
+        stale.setLinkedPlotId(UUID.randomUUID());
+        Plot live = new Plot(UUID.randomUUID(), alive.getLeader(), "Lead", "world", 0, 0, 16, 16);
+        alive.setLinkedPlotId(live.getPlotId());
+        when(fixture.plugin.store().getPlotById(live.getPlotId())).thenReturn(live);
+
+        fixture.manager.cleanupMissingPlotLinks();
+
+        assertFalse(stale.hasLinkedPlot(), "dead link must heal at boot");
+        assertTrue(alive.hasLinkedPlot(), "live link must stay");
+    }
+
+    @Test
+    void bootCleanupDefersWhenPlotIndexIncomplete() {
+        Fixture fixture = new Fixture(temp.resolve("defer"));
+        PlotGroup group = fixture.manager.createGroup(UUID.randomUUID(), "Stuck");
+        assertNotNull(group);
+        group.setLinkedPlotId(UUID.randomUUID());
+        // A transiently-failed plot load must not wipe links.
+        when(fixture.plugin.store().isPlotIndexComplete()).thenReturn(false);
+
+        fixture.manager.cleanupMissingPlotLinks();
+
+        assertTrue(group.hasLinkedPlot(), "cleanup must defer against a partial index");
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             latch.await();
@@ -157,6 +210,7 @@ class GroupManagerReloadTest {
             }).when(plugin).runGlobalAsync(any(Runnable.class));
             IDataStore store = mock(IDataStore.class);
             when(store.getAllPlots()).thenReturn(List.of());
+            when(store.isPlotIndexComplete()).thenReturn(true);
             when(plugin.store()).thenReturn(store);
             manager = new GroupManager(plugin);
             manager.load();

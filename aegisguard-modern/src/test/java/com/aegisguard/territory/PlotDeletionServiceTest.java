@@ -73,6 +73,11 @@ class PlotDeletionServiceTest {
         when(plugin.console()).thenReturn(console);
         when(plugin.cfg()).thenReturn(cfg);
         when(plugin.claimBlocks()).thenReturn(claimBlocks);
+        org.mockito.Mockito.doAnswer(inv -> {
+            Runnable afterDelete = inv.getArgument(2);
+            if (afterDelete != null) afterDelete.run();
+            return null;
+        }).when(store).removePlot(any(), any(), any(Runnable.class));
         service = new PlotDeletionService(plugin);
 
         owner = UUID.randomUUID();
@@ -87,7 +92,7 @@ class PlotDeletionServiceTest {
                 reset(store);
                 Result result = service.delete(plot, reason, owner);
                 assertTrue(result.removed(), reason + " should remove");
-                verify(store, times(1)).removePlot(owner, plot.getPlotId());
+                verify(store, times(1)).removePlot(eq(owner), eq(plot.getPlotId()), any());
             }
         }
     }
@@ -95,7 +100,7 @@ class PlotDeletionServiceTest {
     @Test
     void storeExceptionIsContainedAndReported() {
         RuntimeException boom = new RuntimeException("yml write failed");
-        doThrow(boom).when(store).removePlot(any(), any());
+        doThrow(boom).when(store).removePlot(any(), any(), any());
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
             Result result = service.delete(plot, DeletionReason.STAFF, owner);
@@ -146,9 +151,9 @@ class PlotDeletionServiceTest {
             assertTrue(result.removed(), "hop reports optimistically");
             assertNull(result.error());
             assertEquals(1, hopped.size(), "delete must hop to the global region");
-            verify(store, never()).removePlot(any(), any());
+            verify(store, never()).removePlot(any(), any(), any());
             hopped.get(0).run();
-            verify(store, times(1)).removePlot(owner, plot.getPlotId());
+            verify(store, times(1)).removePlot(eq(owner), eq(plot.getPlotId()), any());
         }
     }
 
@@ -163,10 +168,59 @@ class PlotDeletionServiceTest {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
             int removed = service.deleteAllOwnedBy(owner, DeletionReason.BAN_WIPE, null);
             assertEquals(2, removed);
-            verify(store).removePlot(owner, mine1.getPlotId());
-            verify(store).removePlot(owner, mine2.getPlotId());
-            verify(store, never()).removePlot(eq(stranger), any());
+            verify(store).removePlot(eq(owner), eq(mine1.getPlotId()), any());
+            verify(store).removePlot(eq(owner), eq(mine2.getPlotId()), any());
+            verify(store, never()).removePlot(eq(stranger), any(), any());
         }
+    }
+
+    // ---------------------------------------------------------------
+    // #199 — deleting a group plot frees the group's link
+    // ---------------------------------------------------------------
+
+    @Test
+    void deletingAGroupPlotDetachesTheGroupLink() {
+        com.aegisguard.groups.GroupManager groupManager = mock(com.aegisguard.groups.GroupManager.class);
+        when(plugin.groups()).thenReturn(groupManager);
+        UUID groupId = UUID.randomUUID();
+        plot.setGroupPlot(true);
+        plot.setGroupId(groupId);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            for (DeletionReason reason : DeletionReason.values()) {
+                reset(groupManager);
+                assertTrue(service.delete(plot, reason, owner).removed(), reason + " should remove");
+                verify(groupManager, times(1)).detachPlot(groupId, plot.getPlotId());
+            }
+        }
+    }
+
+    @Test
+    void unacknowledgedDeleteKeepsTheGroupLink() {
+        // The store never runs the durable-delete callback (queued write lost)
+        // — the link must stay so the group and the still-present row match.
+        com.aegisguard.groups.GroupManager groupManager = mock(com.aegisguard.groups.GroupManager.class);
+        when(plugin.groups()).thenReturn(groupManager);
+        plot.setGroupPlot(true);
+        plot.setGroupId(UUID.randomUUID());
+        org.mockito.Mockito.doAnswer(inv -> null)
+                .when(store).removePlot(any(), any(), any(Runnable.class));
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        verify(groupManager, never()).detachPlot(any(), any());
+    }
+
+    @Test
+    void deletingAPlainPlotNeverTouchesGroups() {
+        com.aegisguard.groups.GroupManager groupManager = mock(com.aegisguard.groups.GroupManager.class);
+        when(plugin.groups()).thenReturn(groupManager);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        verify(groupManager, never()).detachPlot(any(), any());
     }
 
     // ---------------------------------------------------------------
@@ -252,7 +306,7 @@ class PlotDeletionServiceTest {
         org.mockito.Mockito.doAnswer(inv -> {
             live.removeIf(pl -> pl.getPlotId().equals(inv.getArgument(1)));
             return null;
-        }).when(store).removePlot(any(), any());
+        }).when(store).removePlot(any(), any(), any());
 
         long before = ledger.getAvailableBlocks(owner);
         live.add(plot); // the "claim": available drops by the plot's area

@@ -558,9 +558,18 @@ public class SQLDataStore implements IDataStore {
         return storageType;
     }
 
+    /** False while a load is in progress or the last plot query failed (#199). */
+    private volatile boolean plotIndexComplete = false;
+
+    @Override
+    public boolean isPlotIndexComplete() {
+        return plotIndexComplete;
+    }
+
     @Override
     public void load() {
         Threads.assertNotTickThread("SQLDataStore.load");
+        plotIndexComplete = false;
         plotsByOwner.clear();
         chunkIndex.clear();
         remotePlots.clear();
@@ -637,6 +646,8 @@ public class SQLDataStore implements IDataStore {
                     log.warn("log_storage_invalid_plot_skipped", "Skipped invalid plot in DB.");
                 }
             }
+
+            plotIndexComplete = true;
 
         } catch (SQLException e) {
             log.severe("log_storage_sql_load_failed", "SQL load failed", e);
@@ -1431,6 +1442,11 @@ public class SQLDataStore implements IDataStore {
 
     @Override
     public void removePlot(UUID owner, UUID plotId) {
+        removePlot(owner, plotId, null);
+    }
+
+    @Override
+    public void removePlot(UUID owner, UUID plotId, Runnable afterDurableDelete) {
         if (owner == null || plotId == null) return;
 
         Plot removedPlot = getAllPlots().stream()
@@ -1480,6 +1496,14 @@ public class SQLDataStore implements IDataStore {
             } catch (SQLException error) {
                 log.warn("log_storage_plot_remove_failed", "Failed to remove plot {PLOT} from SQL storage: {ERROR}",
                         error, "PLOT", String.valueOf(plotId));
+                return; // not durable — the callback stays un-run (#199).
+            }
+            if (afterDurableDelete != null) {
+                try {
+                    afterDurableDelete.run();
+                } catch (Exception callbackError) {
+                    logDbFailure("removePlot.afterDurableDelete", callbackError);
+                }
             }
         });
 

@@ -194,7 +194,13 @@ class ItemFrameProtectionTest {
         listener.onDecorExplosionDamage(on);
         assertTrue(on.isCancelled());
 
-        // Wards off: the same blast is an allowed explosion.
+        EntityDamageByEntityEvent onStand = byEntity(
+                standAt(inside), mock(Creeper.class), EntityDamageEvent.DamageCause.ENTITY_EXPLOSION);
+        listener.onArmorStandDamage(onStand);
+        listener.onDecorExplosionDamage(onStand);
+        assertTrue(onStand.isCancelled());
+
+        // Wards off: the same blast is an allowed explosion on either decor entity.
         plot.setFlag("tnt-damage", false);
         plot.setFlag("explosions", false);
         EntityDamageByEntityEvent off = byEntity(
@@ -202,6 +208,33 @@ class ItemFrameProtectionTest {
         listener.onItemFrameDamage(off);
         listener.onDecorExplosionDamage(off);
         assertFalse(off.isCancelled());
+
+        EntityDamageByEntityEvent offStand = byEntity(
+                standAt(inside), mock(Creeper.class), EntityDamageEvent.DamageCause.ENTITY_EXPLOSION);
+        listener.onArmorStandDamage(offStand);
+        listener.onDecorExplosionDamage(offStand);
+        assertFalse(offStand.isCancelled());
+    }
+
+    @Test
+    void playerLitTntIsJudgedByPlayerTrust() {
+        // TNT's damager is the primed entity; the igniter resolves through it.
+        org.bukkit.entity.TNTPrimed visitorTnt = mock(org.bukkit.entity.TNTPrimed.class);
+        when(visitorTnt.getSource()).thenReturn(visitor);
+        EntityDamageByEntityEvent visitorBlast = byEntity(
+                frameAt(inside), visitorTnt, EntityDamageEvent.DamageCause.ENTITY_EXPLOSION);
+        listener.onItemFrameDamage(visitorBlast);
+        listener.onDecorExplosionDamage(visitorBlast);
+        assertTrue(visitorBlast.isCancelled(), "visitor-lit TNT answers to the decor gate");
+
+        Player ownerPlayer = owner();
+        org.bukkit.entity.TNTPrimed ownerTnt = mock(org.bukkit.entity.TNTPrimed.class);
+        when(ownerTnt.getSource()).thenReturn(ownerPlayer);
+        EntityDamageByEntityEvent ownerBlast = byEntity(
+                frameAt(inside), ownerTnt, EntityDamageEvent.DamageCause.ENTITY_EXPLOSION);
+        listener.onItemFrameDamage(ownerBlast);
+        listener.onDecorExplosionDamage(ownerBlast);
+        assertFalse(ownerBlast.isCancelled(), "owner-lit TNT is the owner's own blast");
     }
 
     @Test

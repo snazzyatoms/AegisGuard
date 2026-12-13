@@ -765,7 +765,10 @@ public class BlockProtectionListener implements Listener {
 
         Player player = resolvePlayer(e.getDamager());
         if (player == null) {
-            e.setCancelled(true);
+            // Blasts are flag-gated by onDecorExplosionDamage instead.
+            if (!isExplosion(e.getCause())) {
+                e.setCancelled(true);
+            }
             return;
         }
         if (plugin.isBypassing(player)) return;
@@ -1047,8 +1050,7 @@ public class BlockProtectionListener implements Listener {
     }
 
     private Player resolvePlayer(Entity entity) {
-        if (entity instanceof Player player) return player;
-        if (entity instanceof Projectile projectile && projectile.getShooter() instanceof Player player) return player;
-        return null;
+        DamageSources.Attribution attribution = DamageSources.resolve(entity);
+        return attribution == null ? null : attribution.online();
     }
 }

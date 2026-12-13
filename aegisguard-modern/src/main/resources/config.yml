@@ -2269,6 +2269,12 @@ protection:
     # role reroutes to the world spawn. Default false keeps today's behavior:
     # only banned players and private claims are rerouted.
     deny_foreign_spawn_points: false
+  wards:
+    # Legacy behaviour: the visitor role's INTERACT also satisfied the Doors,
+    # Redstone, Decor and Interactables wards, so any passer-by could use them.
+    # Keep false to gate those wards behind their own tokens; to let visitors
+    # use doors again, prefer adding "DOORS" to roles.visitor.permissions.
+    visitor_interact_counts: false
 
 
 # ==============================================================================

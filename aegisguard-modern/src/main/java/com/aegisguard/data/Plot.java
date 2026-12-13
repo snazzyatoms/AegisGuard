@@ -822,6 +822,7 @@ public class Plot {
             case "REDSTONE" -> "redstone";
             case "DOORS" -> "doors";
             case "DECOR" -> "decor";
+            case "INTERACTABLES" -> "interactables";
             case "INTERACT", "ENTRY" -> "entry";
             case "PVP" -> "pvp";
             case "MOBS" -> "mobs";
@@ -1144,6 +1145,67 @@ public class Plot {
     private boolean isRestoreMaintenanceLocked(@Nullable AegisGuard plugin) {
         return plugin != null && plugin.getSnapshotManager() != null
                 && plugin.getSnapshotManager().isRestoreLocked(plotId);
+    }
+
+    /**
+     * Ward token check for the Doors / Redstone / Decor / Interactables wards
+     * (#213): like {@link #canInteractAt} but the ward holds its own token
+     * ({@code DOORS}, {@code REDSTONE}, {@code DECOR}, {@code INTERACTABLES})
+     * instead of accepting plain INTERACT from anyone. INTERACT still satisfies
+     * the ward for players the owner actually trusted — an explicit non-visitor
+     * role, a renter, a Guest Pass with INTERACT, or alliance INTERACT — and
+     * for visitors only when {@code protection.wards.visitor_interact_counts}
+     * opts back into the legacy behaviour.
+     */
+    public boolean canUseWard(@Nullable Player player, @Nullable Location location,
+                              @Nullable Plugin plugin, @Nullable String wardToken) {
+        if (player == null) return false;
+        AegisGuard pl = (plugin instanceof AegisGuard aegis) ? aegis : AegisGuard.getInstance();
+        if (isRestoreMaintenanceLocked(pl)) return false;
+
+        Zone rentedZone = getRentedZoneAt(location);
+        if (rentedZone != null) {
+            return canUseRentedZone(player, location, pl, wardToken);
+        }
+
+        UUID uuid = player.getUniqueId();
+        if (isOwner(uuid)) return true;
+        if (isBanned(uuid)) return false;
+        if (hasElevatedManagementAccess(player, pl)) return true;
+
+        String needle = (wardToken == null || wardToken.isBlank())
+                ? "INTERACT" : wardToken.toUpperCase(Locale.ROOT);
+
+        if (isPermissionRestrictedByLockdown(needle, pl)) {
+            return false;
+        }
+
+        String flagKey = permissionFlagKey(needle);
+        Boolean flagOverride = resolveRoleFlagOverride(uuid,
+                flagKey == null ? needle.toLowerCase(Locale.ROOT) : flagKey);
+        if (flagOverride != null) {
+            return flagOverride;
+        }
+
+        if (hasPermission(uuid, needle, pl)) {
+            return true;
+        }
+
+        // INTERACT implies the ward token only for trusted access paths —
+        // the fallback visitor role's INTERACT alone never opens wards (#213).
+        if (!hasPermission(uuid, "INTERACT", pl)) {
+            return false;
+        }
+        if (pl != null && pl.cfg() != null && pl.cfg().raw() != null
+                && pl.cfg().raw().getBoolean("protection.wards.visitor_interact_counts", false)) {
+            return true;
+        }
+        String role = getRole(uuid);
+        if (role != null && !role.equalsIgnoreCase("visitor")) return true;
+        if (isRentedBy(uuid) || isZoneRenter(uuid, location)) return true;
+        GuestPass pass = getActiveGuestPass(uuid);
+        if (pass != null && pass.hasPermission("INTERACT")) return true;
+        return pl != null && grantsAlliancePermission(uuid, "INTERACT", pl);
     }
 
     public boolean canInteractAt(@Nullable Player player, @Nullable Location location, @Nullable String permission) {

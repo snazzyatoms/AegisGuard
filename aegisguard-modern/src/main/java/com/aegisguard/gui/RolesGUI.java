@@ -63,6 +63,7 @@ public class RolesGUI implements Listener {
             "DOORS",
             "REDSTONE",
             "DECOR",
+            "INTERACTABLES",
             "VEHICLES"
     );
 

@@ -1002,7 +1002,7 @@ public class ProtectionManager implements Listener {
                 return;
             }
             boolean denied = isFlagEnabled(plot, "decor")
-                    ? !plot.canInteractAt(p, caught.getLocation(), plugin, "INTERACT")
+                    ? !plot.canUseWard(p, caught.getLocation(), plugin, "DECOR")
                             && !plot.canBuildAt(p, caught.getLocation(), plugin, "BLOCK_BREAK")
                     : !plot.canBuildAt(p, caught.getLocation(), plugin, "BLOCK_BREAK");
             if (denied) {
@@ -1075,7 +1075,7 @@ public class ProtectionManager implements Listener {
         }
 
         if (isProtectionActive(plot, "doors", true)
-                && !plot.canInteractAt(p, e.getClickedBlock().getLocation(), plugin, "INTERACT")) {
+                && !plot.canUseWard(p, e.getClickedBlock().getLocation(), plugin, "DOORS")) {
             e.setCancelled(true);
             plugin.effects().playEffect("redstone", "deny", p, e.getClickedBlock().getLocation());
         }
@@ -1108,8 +1108,7 @@ public class ProtectionManager implements Listener {
         }
 
         if (isProtectionActive(plot, "redstone", true)
-                && !plot.canInteractAt(p, e.getClickedBlock().getLocation(), plugin, "REDSTONE")
-                && !plot.canInteractAt(p, e.getClickedBlock().getLocation(), plugin, "INTERACT")) {
+                && !plot.canUseWard(p, e.getClickedBlock().getLocation(), plugin, "REDSTONE")) {
             e.setCancelled(true);
             plugin.effects().playEffect("redstone", "deny", p, e.getClickedBlock().getLocation());
         }
@@ -1992,9 +1991,12 @@ public class ProtectionManager implements Listener {
         // Respawn blocks embed a spawn point inside the claim — plain INTERACT
         // (which the visitor role holds by default) is not enough trust; they
         // require the same interior tier as containers.
-        String permission = isRespawnPoint(type) ? "CONTAINERS" : "INTERACT";
-        if (isProtectionActive(plot, "interactables", true)
-                && !plot.canInteractAt(p, e.getClickedBlock().getLocation(), plugin, permission)) {
+        boolean respawnBlock = isRespawnPoint(type);
+        String permission = respawnBlock ? "CONTAINERS" : "INTERACTABLES";
+        boolean allowed = respawnBlock
+                ? plot.canInteractAt(p, e.getClickedBlock().getLocation(), plugin, permission)
+                : plot.canUseWard(p, e.getClickedBlock().getLocation(), plugin, permission);
+        if (isProtectionActive(plot, "interactables", true) && !allowed) {
             e.setCancelled(true);
             DenialGuidance.send(plugin, p, plot, permission, "cannot_interact");
             plugin.effects().playEffect("redstone", "deny", p, e.getClickedBlock().getLocation());
@@ -2072,9 +2074,9 @@ public class ProtectionManager implements Listener {
         }
 
         if (isProtectionActive(plot, "interactables", true)
-                && !plot.canInteractAt(p, e.getBlock().getLocation(), plugin, "INTERACT")) {
+                && !plot.canUseWard(p, e.getBlock().getLocation(), plugin, "INTERACTABLES")) {
             e.setCancelled(true);
-            DenialGuidance.send(plugin, p, plot, "INTERACT", "cannot_interact");
+            DenialGuidance.send(plugin, p, plot, "INTERACTABLES", "cannot_interact");
             plugin.effects().playEffect("redstone", "deny", p, e.getBlock().getLocation());
         }
     }

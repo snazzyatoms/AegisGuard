@@ -165,6 +165,10 @@ public final class DenialGuidance {
             case "BLOCK_BREAK" -> fallbackLabel(player, plugin, "permission_label_break", "Breaking blocks");
             case "FARM" -> fallbackLabel(player, plugin, "permission_label_farm", "Farming");
             case "VEHICLES" -> fallbackLabel(player, plugin, "permission_label_vehicles", "Vehicle use");
+            case "DOORS" -> fallbackLabel(player, plugin, "permission_label_doors", "Door use");
+            case "REDSTONE" -> fallbackLabel(player, plugin, "permission_label_redstone", "Redstone use");
+            case "DECOR" -> fallbackLabel(player, plugin, "permission_label_decor", "Decor access");
+            case "INTERACTABLES" -> fallbackLabel(player, plugin, "permission_label_interactables", "Interactable blocks");
             default -> fallbackLabel(player, plugin, "permission_label_other", "That action");
         };
     }

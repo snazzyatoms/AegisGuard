@@ -5255,6 +5255,29 @@ role_permissions_lore:
 - '&7in diesem Dominion.'
 - ' '
 - '&eKlicken für Rollen-Flags'
+member_flags_title: '&8Mitglieder-Flags: {PLAYER}'
+button_member_flags: '&dMitglieder-Ausnahmen'
+member_flags_lore:
+- '&7Diese Flags gelten nur für &f{PLAYER}&7,'
+- '&7über allem, was die Rolle erlaubt.'
+- '&eKlicken, um Mitglieder-Flags zu bearbeiten'
+role_flags_scope_lore:
+- '&7Gilt für &f{COUNT} &7Mitglied(er)'
+roles_visitors_entry_name: '&7Besucher (alle anderen)'
+roles_visitors_entry_lore:
+- '&7Diese Flags gelten für Spieler,'
+- '&7die keine Rolle auf diesem Claim haben.'
+- '&eKlicken, um Besucher-Flags zu bearbeiten'
+member_flags_item_lore:
+- '&7Vererben: folgt den Flags der Rolle.'
+- '&7Erlauben: Mitglied darf die Regel umgehen.'
+- '&7Verweigern: Mitglied wird immer blockiert.'
+- ' '
+- '&eKlicken zum Wechseln'
+member_flags_legend_lore:
+- '&aErlauben &7= Mitglied darf die Regel umgehen.'
+- '&cVerweigern &7= Mitglied wird immer blockiert.'
+- '&7Vererben &7= Folgt den Flags der Rolle.'
 role_flags_legend_lore:
 - '&aErlauben &7= Rolle darf diese Regel umgehen.'
 - '&cVerweigern &7= Rolle wird immer blockiert.'

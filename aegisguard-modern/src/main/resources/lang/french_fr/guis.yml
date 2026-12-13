@@ -5255,6 +5255,29 @@ role_permissions_lore:
 - '&7dans ce domaine.'
 - ' '
 - '&eClique pour ouvrir les flags du rôle'
+member_flags_title: '&8Drapeaux du membre : {PLAYER}'
+button_member_flags: '&dDérogations du membre'
+member_flags_lore:
+- '&7Ces drapeaux s''appliquent à &f{PLAYER} &7uniquement,'
+- '&7au-dessus de ce que son rôle autorise.'
+- '&eCliquez pour modifier les drapeaux du membre'
+role_flags_scope_lore:
+- '&7S''applique à &f{COUNT} &7membre(s)'
+roles_visitors_entry_name: '&7Visiteurs (tous les autres)'
+roles_visitors_entry_lore:
+- '&7Ces drapeaux s''appliquent aux joueurs'
+- '&7sans rôle sur ce claim.'
+- '&eCliquez pour modifier les drapeaux des visiteurs'
+member_flags_item_lore:
+- '&7Hériter : suit les drapeaux de son rôle.'
+- '&7Autoriser : ce membre peut contourner la règle.'
+- '&7Refuser : ce membre est toujours bloqué.'
+- ' '
+- '&eCliquez pour changer'
+member_flags_legend_lore:
+- '&aAutoriser &7= Ce membre peut contourner la règle.'
+- '&cRefuser &7= Ce membre est toujours bloqué.'
+- '&7Hériter &7= Suit les drapeaux de son rôle.'
 role_flags_legend_lore:
 - '&aAutoriser &7= Le rôle peut contourner cette règle.'
 - '&cRefuser &7= Le rôle est toujours bloqué.'

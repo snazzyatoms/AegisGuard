@@ -539,6 +539,23 @@ class SnapshotManagerTest {
     }
 
     @Test
+    void lockedMembersKeepMemberFlagOverridesThroughOverwriteRestore() {
+        UUID owner = UUID.randomUUID();
+        UUID locked = UUID.randomUUID();
+        Plot plot = new Plot(UUID.randomUUID(), owner, "Owner", "world", 0, 0, 20, 20);
+        plot.setRole(locked, "trusted");
+        plot.lockMember(locked);
+        ClaimSnapshot snapshot = new ClaimSnapshot(plot, ClaimSnapshot.SnapshotType.MANUAL, "before", owner);
+
+        plot.setMemberFlagState(locked, "containers", com.aegisguard.flags.TriState.DENY);
+        SnapshotManager.restorePlotState(plot, snapshot, RestoreScope.fullData(), true);
+
+        assertEquals(com.aegisguard.flags.TriState.DENY, plot.getMemberFlagState(locked, "containers"),
+                "A locked member's live flag overrides must survive an overwrite restore");
+        assertTrue(plot.isMemberLocked(locked));
+    }
+
+    @Test
     void malformedRoleBlobKeepsLastGoodValue() {
         UUID owner = UUID.randomUUID();
         UUID member = UUID.randomUUID();

@@ -1108,6 +1108,9 @@ public class SQLDataStore implements IDataStore {
         String roleFlags = plot.serializeRoleFlags();
         if (!roleFlags.isEmpty()) add.accept("roleFlags", roleFlags);
 
+        String memberFlags = plot.serializeMemberFlags();
+        if (!memberFlags.isEmpty()) add.accept("memberFlags", memberFlags);
+
         String roleNicknames = plot.serializeRoleNicknames();
         if (!roleNicknames.isEmpty()) add.accept("roleNicknames", roleNicknames);
 
@@ -1269,6 +1272,7 @@ public class SQLDataStore implements IDataStore {
                     case "groupName" -> plot.setGroupName(value);
 
                     case "roleFlags" -> plot.deserializeRoleFlags(value);
+                    case "memberFlags" -> plot.deserializeMemberFlags(value);
                     case "roleNicknames" -> plot.deserializeRoleNicknames(value);
                     case "guestPasses" -> plot.deserializeGuestPasses(value);
                     case "noticeboard" -> plot.deserializeNoticeboard(value);
@@ -1722,6 +1726,20 @@ public class SQLDataStore implements IDataStore {
     public void setRoleFlagState(Plot plot, String roleId, String flagKey, TriState state) {
         if (plot == null || roleId == null || flagKey == null) return;
         plot.setRoleFlagState(roleId, flagKey, state == null ? TriState.INHERIT : state);
+        savePlot(plot);
+        isDirty = true;
+    }
+
+    @Override
+    public TriState getMemberFlagState(Plot plot, UUID memberId, String flagKey) {
+        if (plot == null || memberId == null || flagKey == null) return TriState.INHERIT;
+        return plot.getMemberFlagState(memberId, flagKey);
+    }
+
+    @Override
+    public void setMemberFlagState(Plot plot, UUID memberId, String flagKey, TriState state) {
+        if (plot == null || memberId == null || flagKey == null) return;
+        plot.setMemberFlagState(memberId, flagKey, state == null ? TriState.INHERIT : state);
         savePlot(plot);
         isDirty = true;
     }

@@ -67,6 +67,7 @@ import com.aegisguard.gui.RolesGUI.PlotSelectorHolder;
 import com.aegisguard.gui.RolesGUI.RoleAddHolder;
 import com.aegisguard.gui.RolesGUI.RoleManageHolder;
 import com.aegisguard.gui.RolesGUI.RoleFlagsHolder;
+import com.aegisguard.gui.RolesGUI.MemberFlagsHolder;
 import com.aegisguard.gui.RolesGUI.RolesMenuHolder;
 import com.aegisguard.gui.SettingsGUI.SettingsGUIHolder;
 import com.aegisguard.gui.LanguageSelectGUI.LanguageSelectHolder;
@@ -170,6 +171,7 @@ public class GUIListener implements Listener {
                 || holder instanceof RoleAddHolder
                 || holder instanceof RoleManageHolder
                 || holder instanceof RoleFlagsHolder
+                || holder instanceof MemberFlagsHolder
                 || holder instanceof PlotFlagsHolder
                 || holder instanceof PlotFlagsPresetConfirmHolder
                 || holder instanceof CosmeticsHolder
@@ -341,6 +343,9 @@ public class GUIListener implements Listener {
         }
         else if (holder instanceof RoleFlagsHolder castHolder) {
             plugin.gui().roles().handleRoleFlagsClick(player, e, castHolder);
+        }
+        else if (holder instanceof MemberFlagsHolder castHolder) {
+            plugin.gui().roles().handleMemberFlagsClick(player, e, castHolder);
         }
         else if (holder instanceof PlotFlagsHolder castHolder) {
             plugin.gui().flags().handleClick(player, e, castHolder);

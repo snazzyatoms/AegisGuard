@@ -39,12 +39,21 @@ public final class RefundPayerMigration {
         }
     }
 
+    /**
+     * Any ownership handoff recorded in the territory log proves the current
+     * owner did not pay the recorded price — binding it to them would mint
+     * the seller's refund for the recipient (#212 review).
+     */
+    private static final java.util.Set<String> HANDOFF_TYPES = java.util.Set.of(
+            "PLOT_SOLD", "AUCTION_SETTLED", "OWNERSHIP_TRANSFER_SETTLE",
+            "SERVER_ZONE_CONVERT", "CLAIM_MERGE");
+
     private static boolean hasSaleEvidence(AegisGuard plugin, Plot plot) {
         TerritoryLifeService life = plugin.territoryLife();
         if (life == null) return false;
         for (TerritoryLifeService.ActivityEntry entry : life.activity(plot.getPlotId(), 200)) {
             if (entry == null) continue;
-            if ("PLOT_SOLD".equals(entry.type()) || "AUCTION_SETTLED".equals(entry.type())) {
+            if (HANDOFF_TYPES.contains(entry.type())) {
                 return true;
             }
         }

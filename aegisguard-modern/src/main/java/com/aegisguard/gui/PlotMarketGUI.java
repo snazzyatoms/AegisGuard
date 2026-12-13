@@ -441,8 +441,11 @@ public class PlotMarketGUI {
             if (buyerCharged) Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale rollback");
             if (plot.getOwner().equals(buyer.getUniqueId())) {
                 plugin.store().changePlotOwner(plot, sellerId, sellerName);
+                // Only roll the record back when the hand-off actually reached
+                // the buyer — before `previous` is captured it is null, and a
+                // blanket restore would wipe the seller's existing record.
+                plot.restorePurchaseRecord(previous);
             }
-            plot.restorePurchaseRecord(previous);
             plot.setForSale(true, price);
             plugin.store().savePlot(plot);
             plugin.msg().send(buyer, "market-payment-failed");

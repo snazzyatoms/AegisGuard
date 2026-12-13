@@ -1367,6 +1367,14 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             plugin.territoryLife().clearOffer(plot.getPlotId());
             plugin.store().changePlotOwner(plot, target.getUniqueId(), newName);
             plugin.store().savePlot(plot);
+            if (plugin.territoryLife() != null) {
+                // The refund-payer migration reads this handoff evidence (#212).
+                plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(),
+                        "OWNERSHIP_TRANSFER_SETTLE",
+                        "activity_detail_transfer_settle",
+                        "Staff reassigned ownership from " + previousName + " to " + newName + ".",
+                        Vars.of());
+            }
             if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
             audit(player, "reassigned plot " + plot.getPlotId() + " from " + previousName + " to " + newName);
             sendLocalized(player, "admin_setowner_done",

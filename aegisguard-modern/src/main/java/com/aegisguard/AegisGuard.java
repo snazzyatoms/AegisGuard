@@ -624,6 +624,12 @@ public class AegisGuard extends JavaPlugin {
                 if (networkSocialSync != null) networkSocialSync.pullAlliances(allianceManager);
             });
 
+            loadPersistentState("unclaim refund payer binding", () -> {
+                // Bind pre-#212 purchase records to their current owner unless
+                // the activity log already shows a sale or auction (#212).
+                com.aegisguard.economy.RefundPayerMigration.run(this);
+            });
+
             // ✅ NotificationManager loads data inside constructor + reload()
             // ❌ Do NOT call notificationManager.loadData() (it's private).
         });

@@ -114,4 +114,37 @@ class PlotPersistenceRoundTripTest {
         assertFalse(sql.contains("rolesStr.split(\",\")"),
                 "SQLDataStore must not parse the roles column with comma/colon delimiters");
     }
+
+    @Test
+    void sqlPurchasePayerBlobRoundTrips() throws Exception {
+        // #212 — the payer must be written beside price/currency, and the
+        // loader must apply it order-robustly (blob keys may arrive in any
+        // order, so every purchase case re-applies the full triple).
+        String sql = Files.readString(JAVA.resolve("data/SQLDataStore.java"));
+        assertTrue(sql.contains("add.accept(\"purchasePayer\", plot.getPurchasePayer().toString())"),
+                "settings blob must persist purchasePayer");
+        assertTrue(sql.contains("case \"purchasePayer\" ->"),
+                "settings parser must handle purchasePayer");
+        assertTrue(sql.contains("UUID.fromString(value.trim())"),
+                "purchasePayer must parse as a UUID, leniently");
+    }
+
+    @Test
+    void plotPurchaseRecordRoundTripsPayerPriceCurrency() {
+        // The record itself is the single source of truth every store writes
+        // from and every refund gate reads.
+        UUID payer = UUID.randomUUID();
+        Plot plot = new Plot(UUID.randomUUID(), UUID.randomUUID(), "Owner", "world", 0, 0, 16, 16);
+        plot.recordPurchase(200.0, "VAULT", payer);
+        Plot.PurchaseRecord record = plot.purchaseRecord();
+        assertEquals(200.0, record.price());
+        assertEquals("VAULT", record.currency());
+        assertEquals(payer, record.payer());
+
+        Plot restored = new Plot(UUID.randomUUID(), UUID.randomUUID(), "Owner", "world", 0, 0, 16, 16);
+        restored.restorePurchaseRecord(record);
+        assertEquals(payer, restored.getPurchasePayer());
+        assertEquals(200.0, restored.getPurchasePrice());
+        assertEquals("VAULT", restored.getPurchaseCurrency());
+    }
 }

@@ -209,9 +209,10 @@ public class Plot {
     private UUID groupId;
     private String groupName;
 
-    // --- PURCHASE RECORD (drives economy.refund_on_unclaim, #188) ---
+    // --- PURCHASE RECORD (drives economy.refund_on_unclaim, #188; payer-bound #212) ---
     private double purchasePrice;
     private String purchaseCurrency;
+    private UUID purchasePayer;
 
     public Plot(UUID plotId, UUID owner, String ownerName, String world, int x1, int z1, int x2, int z2) {
         this.plotId = plotId;
@@ -1260,9 +1261,42 @@ public class Plot {
         return purchaseCurrency;
     }
 
+    /**
+     * The account that actually paid {@link #getPurchasePrice()}. The refund
+     * pays out only while the plot owner still equals this payer (#212); a
+     * null payer means a legacy/unbound record that never refunds.
+     */
+    public UUID getPurchasePayer() {
+        return purchasePayer;
+    }
+
     public void recordPurchase(double price, String currency) {
+        recordPurchase(price, currency, this.owner);
+    }
+
+    public void recordPurchase(double price, String currency, UUID payer) {
         this.purchasePrice = Math.max(0.0, price);
         this.purchaseCurrency = currency;
+        this.purchasePayer = payer;
+    }
+
+    public record PurchaseRecord(double price, String currency, UUID payer) {}
+
+    public PurchaseRecord purchaseRecord() {
+        return new PurchaseRecord(purchasePrice, purchaseCurrency, purchasePayer);
+    }
+
+    /** Restores a captured record (null clears it) — used by sale/merge rollbacks. */
+    public void restorePurchaseRecord(PurchaseRecord record) {
+        if (record == null) {
+            this.purchasePrice = 0.0;
+            this.purchaseCurrency = null;
+            this.purchasePayer = null;
+        } else {
+            this.purchasePrice = Math.max(0.0, record.price());
+            this.purchaseCurrency = record.currency();
+            this.purchasePayer = record.payer();
+        }
     }
 
     public UUID getGroupId() {

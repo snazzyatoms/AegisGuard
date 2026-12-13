@@ -176,16 +176,16 @@ public final class PlotDeletionService {
         // The refund belongs to a voluntary owner unclaim only — a staff
         // member can delete through canDelete() but must not trigger a payout.
         if (actor == null || !actor.equals(plot.getOwner())) return;
-        if (plugin.cfg() == null
-                || !plugin.cfg().raw().getBoolean("economy.refund_on_unclaim", true)) return;
         // ClaimBlocks land is live used area, never spent — deleting the plot
         // already returns 100% of it, so a refund on top would mint blocks (#198).
         if ("CLAIM_BLOCKS".equalsIgnoreCase(plot.getPurchaseCurrency())) return;
+        // The refund belongs to whoever actually paid for the claim (#212):
+        // after a gift, staff transfer, heir takeover, or server-zone convert
+        // the owner no longer equals the payer and nothing is paid.
+        double amount = com.aegisguard.economy.RefundMath.expectedRefund(plugin, plot, actor);
+        if (amount <= 0.0D) return;
+        double percent = com.aegisguard.economy.RefundMath.percent(plugin);
         double price = plot.getPurchasePrice();
-        if (price <= 0.0D || !Double.isFinite(price)) return;
-        double percent = plugin.cfg().raw().getDouble("economy.refund_percent", 50.0D);
-        double amount = price * percent / 100.0D;
-        if (!(amount > 0.0D) || !Double.isFinite(amount)) return;
 
         String currency = plot.getPurchaseCurrency();
         com.aegisguard.economy.Payouts.payOrQueue(plugin, plot.getOwner(), amount,
@@ -203,14 +203,7 @@ public final class PlotDeletionService {
     }
 
     private String formatRefund(double amount, String currency) {
-        try {
-            com.aegisguard.economy.CurrencyType type =
-                    currency == null ? com.aegisguard.economy.CurrencyType.VAULT
-                            : com.aegisguard.economy.CurrencyType.valueOf(currency);
-            return plugin.eco().format(amount, type);
-        } catch (RuntimeException e) {
-            return String.valueOf(amount);
-        }
+        return com.aegisguard.economy.RefundMath.format(plugin, amount, currency);
     }
 
     private boolean onLegalThread(Plot plot) {

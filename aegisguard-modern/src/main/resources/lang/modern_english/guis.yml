@@ -2555,6 +2555,7 @@ transfer_confirm_accept: '&aConfirm Transfer'
 transfer_confirm_accept_lore:
 - '&7Transfer this plot now.'
 transfer_confirm_success: '&aTransferred plot to &f{PLAYER}&a.'
+transfer_refund_notice: '&7The unclaim refund of &f{AMOUNT}&7 no longer applies; it returns to you only if you get this claim back.'
 button_giftblocks: '&aGift ClaimBlocks'
 giftblocks_button_lore:
 - '&7Gift available ClaimBlocks'

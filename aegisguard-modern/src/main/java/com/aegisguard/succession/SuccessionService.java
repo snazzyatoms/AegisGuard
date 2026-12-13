@@ -100,6 +100,14 @@ public final class SuccessionService {
         }
         plugin.store().changePlotOwner(plot, row.previousOwner(), row.previousOwnerName());
         plugin.store().savePlot(plot);
+        if (plugin.territoryLife() != null) {
+            // The refund-payer migration reads this handoff evidence (#212).
+            plugin.territoryLife().logKey(plot.getPlotId(), actor.getUniqueId(),
+                    "OWNERSHIP_TRANSFER_SETTLE",
+                    "activity_detail_transfer_settle",
+                    "Ownership transfer rolled back to " + row.previousOwnerName() + ".",
+                    com.aegisguard.util.Vars.of());
+        }
         pending.remove(plot.getPlotId());
         if (plugin.audit() != null) {
             plugin.audit().record(AuditCategory.OWNERSHIP_TRANSFER, actor, plot.getPlotName(),
@@ -135,6 +143,14 @@ public final class SuccessionService {
         }
         plot.setHeir(null);
         plugin.store().savePlot(plot);
+        if (plugin.territoryLife() != null) {
+            // The refund-payer migration reads this handoff evidence (#212).
+            plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(),
+                    "OWNERSHIP_TRANSFER_SETTLE",
+                    "activity_detail_transfer_settle",
+                    "Heir " + player.getName() + " assumed ownership from " + previousName + ".",
+                    com.aegisguard.util.Vars.of());
+        }
         recordTransfer(plot, previous, previousName, player.getUniqueId(), player);
         return true;
     }

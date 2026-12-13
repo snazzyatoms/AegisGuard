@@ -241,6 +241,60 @@ class YMLDataStoreFlushTest {
         assertEquals(before, writer.calls.get(), mutator);
     }
 
+    // ---------------------------------------------------------------
+    // #212 — the payer column round-trips through disk
+    // ---------------------------------------------------------------
+
+    @Test
+    void purchasePayerRoundTripsThroughDisk() {
+        UUID payer = UUID.randomUUID();
+        plot.recordPurchase(200.0, "VAULT", payer);
+        store.savePlot(plot);
+        runQueued();
+
+        AegisGuard plugin2 = mock(AegisGuard.class);
+        when(plugin2.getDataFolder()).thenReturn(temp.toFile());
+        when(plugin2.getLogger()).thenReturn(Logger.getAnonymousLogger());
+        when(plugin2.scheduler()).thenReturn(mock(AegisScheduler.class));
+        YMLDataStore loaded = new YMLDataStore(plugin2);
+        loaded.load();
+
+        Plot back = loaded.getPlot(owner, plot.getPlotId());
+        assertEquals(payer, back.getPurchasePayer());
+        assertEquals(200.0, back.getPurchasePrice());
+        assertEquals("VAULT", back.getPurchaseCurrency());
+    }
+
+    @Test
+    void legacyRecordWithoutPayerLoadsUnboundThenMigrationBinds() {
+        // A pre-#212 file has price/currency but no purchase-payer: it must
+        // load unbound, and the boot migration binds it to the current owner
+        // when no recorded sale proves a handoff.
+        plot.restorePurchaseRecord(new Plot.PurchaseRecord(200.0, "VAULT", null));
+        store.savePlot(plot);
+        runQueued();
+
+        AegisGuard plugin2 = mock(AegisGuard.class);
+        when(plugin2.getDataFolder()).thenReturn(temp.toFile());
+        when(plugin2.getLogger()).thenReturn(Logger.getAnonymousLogger());
+        when(plugin2.scheduler()).thenReturn(mock(AegisScheduler.class));
+        com.aegisguard.territory.TerritoryLifeService life =
+                mock(com.aegisguard.territory.TerritoryLifeService.class);
+        when(plugin2.territoryLife()).thenReturn(life);
+        YMLDataStore loaded = new YMLDataStore(plugin2);
+        loaded.load();
+
+        Plot back = loaded.getPlot(owner, plot.getPlotId());
+        assertEquals(200.0, back.getPurchasePrice());
+        assertNull(back.getPurchasePayer(), "legacy rows load with no payer bound");
+
+        when(plugin2.store()).thenReturn(loaded);
+        when(plugin2.console()).thenReturn(mock(com.aegisguard.util.ConsoleMessages.class));
+        com.aegisguard.economy.RefundPayerMigration.run(plugin2);
+
+        assertEquals(owner, back.getPurchasePayer(), "migration binds the legacy row to its owner");
+    }
+
     private void runQueued() {
         Runnable task;
         int guard = 0;

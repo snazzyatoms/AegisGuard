@@ -2541,6 +2541,7 @@ transfer_confirm_accept: '&aConfirmar transferência'
 transfer_confirm_accept_lore:
 - '&7Transfira este gráfico agora.'
 transfer_confirm_success: '&aPlanejamento transferido para &f{PLAYER}&a.'
+transfer_refund_notice: '&7O reembolso de &f{AMOUNT}&7 nao se aplica mais; so retorna a voce se recuperar este terreno.'
 button_giftblocks: '&aPresentear ClaimBlocks'
 giftblocks_button_lore:
 - '&7Presente disponível ClaimBlocks'

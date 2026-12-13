@@ -48,7 +48,13 @@ class PlaceholderContractTest {
             Map.entry("claim_blocks_not_enough", List.of("AMOUNT")),
             Map.entry("arena_main_world_only", List.of("WORLD")),
             Map.entry("log_groups_treasury_destroyed_disband", List.of("AMOUNT", "GROUP")),
-            Map.entry("log_groups_treasury_destroyed_plot", List.of("AMOUNT", "PLOT", "REASON")));
+            Map.entry("log_groups_treasury_destroyed_plot", List.of("AMOUNT", "PLOT", "REASON")),
+            // #212 — payer-bound refund notices
+            Map.entry("unclaim_confirm_refund", List.of("AMOUNT")),
+            Map.entry("unclaim_confirm_no_refund", List.of()),
+            Map.entry("transfer_refund_notice", List.of("AMOUNT")),
+            Map.entry("market-buy-refund-basis", List.of("AMOUNT", "PERCENT")),
+            Map.entry("log_refund_legacy_bound", List.of("COUNT", "DENIED")));
 
     @Test
     void tableAKeysRenderWithNoRawTokenInAnyPack() throws Exception {

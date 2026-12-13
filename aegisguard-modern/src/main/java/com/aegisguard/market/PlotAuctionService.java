@@ -376,7 +376,11 @@ public final class PlotAuctionService {
         plot.setForAuction(false);
         // No succession rollback record: an auction is a sale, not a transfer —
         // the seller must not be able to claw the plot back after being paid.
+        Plot.PurchaseRecord previous = plot.purchaseRecord();
         plugin.store().changePlotOwner(plot, bidderId, winnerName);
+        // An auction win is a real purchase: re-base the refund record onto
+        // the winner, capped by the original claim price (#212).
+        com.aegisguard.economy.PurchaseRebase.afterSale(plugin, plot, bidderId, bid, previous);
         plugin.store().savePlot(plot);
         if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
 
@@ -384,6 +388,13 @@ public final class PlotAuctionService {
             life.queueNoticeKey(bidderId, "auction-won",
                     "&a✔ You won the auction for {PLOT_OWNER}'s claim for &6{AMOUNT}&a!",
                     Vars.of("PLOT_OWNER", sellerName, "AMOUNT", String.valueOf(bid)));
+            if (plot.getPurchasePrice() > 0.0) {
+                double basis = com.aegisguard.economy.RefundMath.expectedRefund(plugin, plot, bidderId);
+                life.queueNoticeKey(bidderId, "market-buy-refund-basis",
+                        "&7Unclaim refund for this claim: &f{AMOUNT}&7 ({PERCENT}% of what you paid).",
+                        Vars.of("AMOUNT", com.aegisguard.economy.RefundMath.format(plugin, basis, "VAULT"),
+                                "PERCENT", String.valueOf((int) com.aegisguard.economy.RefundMath.percent(plugin))));
+            }
             life.queueNoticeKey(sellerId, "auction-sold",
                     "&a✔ Your claim was sold to {PLAYER} for &6{AMOUNT}&a.",
                     Vars.of("PLAYER", winnerName, "AMOUNT", String.valueOf(bid)));

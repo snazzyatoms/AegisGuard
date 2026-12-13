@@ -90,6 +90,7 @@ public class TransferConfirmGUI {
         plot.setForRent(false, 0);
         plot.clearRenter();
         plugin.territoryLife().clearOffer(plot.getPlotId());
+        Plot.PurchaseRecord paidByGiver = plot.purchaseRecord();
         plugin.store().changePlotOwner(plot, recipient.getUniqueId(), name(recipient));
         plugin.store().savePlot(plot);
         if (plugin.succession() != null) {
@@ -99,6 +100,18 @@ public class TransferConfirmGUI {
         plugin.effects().playConfirm(player);
         player.sendMessage(GUIManager.color(tr(player, "transfer_confirm_success",
                 "&aTransferred plot to &f{PLAYER}&a.").replace("{PLAYER}", name(recipient))));
+        // The refund stays bound to whoever paid for the claim (#212) — warn
+        // the giver that it no longer applies while the recipient owns it.
+        if (paidByGiver != null && paidByGiver.payer() != null
+                && paidByGiver.payer().equals(player.getUniqueId())
+                && paidByGiver.price() > 0.0) {
+            double amount = com.aegisguard.economy.RefundMath.amount(
+                    paidByGiver.price(), com.aegisguard.economy.RefundMath.percent(plugin));
+            player.sendMessage(GUIManager.color(tr(player, "transfer_refund_notice",
+                    "&7The unclaim refund of &f{AMOUNT}&7 no longer applies; it returns to you only if you get this claim back.",
+                    com.aegisguard.util.Vars.of("AMOUNT",
+                            com.aegisguard.economy.RefundMath.format(plugin, amount, paidByGiver.currency())))));
+        }
         plugin.gui().openMain(player);
     }
 
@@ -131,5 +144,9 @@ public class TransferConfirmGUI {
         return p.getName() == null ? p.getUniqueId().toString() : p.getName();
     }
     private String tr(Player p, String k, String f) { return plugin.gui().tr(p, k, f); }
+
+    private String tr(Player p, String k, String f, java.util.Map<String, String> vars) {
+        return plugin.gui().tr(p, k, f, vars);
+    }
     private List<String> trList(Player p, String k, List<String> f) { return plugin.gui().trList(p, k, f); }
 }

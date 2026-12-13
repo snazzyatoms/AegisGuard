@@ -22,6 +22,8 @@ public final class MergeCarry {
     private final Plot to;
     private final List<MarketStall> stalls;
     private List<UUID> movedBeacons = List.of();
+    private Plot.PurchaseRecord previousRecord;
+    private boolean previousRecordCaptured;
 
     private MergeCarry(AegisGuard plugin, Plot from, Plot to) {
         this.plugin = plugin;
@@ -43,6 +45,12 @@ public final class MergeCarry {
         return movedBeacons;
     }
 
+    /** The survivor's purchase record before the merge re-based it (#212). */
+    public void setPreviousRecord(Plot.PurchaseRecord record) {
+        this.previousRecord = record;
+        this.previousRecordCaptured = true;
+    }
+
     /**
      * Moves the captured stalls and every beacon on {@code from} to {@code to}.
      * Call on the same thread the merge mutation runs on, before the delete.
@@ -55,12 +63,15 @@ public final class MergeCarry {
         }
     }
 
-    /** Reverses {@link #apply()}: stalls and moved beacons return to {@code from}. */
+    /** Reverses {@link #apply()}: stalls, moved beacons, and the survivor's purchase record return. */
     public void rollback() {
         to.getStalls().removeAll(stalls);
         for (MarketStall stall : stalls) from.addStall(stall);
         if (plugin.beacons() != null && !movedBeacons.isEmpty()) {
             plugin.beacons().moveBeacons(movedBeacons, from.getPlotId());
+        }
+        if (previousRecordCaptured) {
+            to.restorePurchaseRecord(previousRecord);
         }
     }
 }

@@ -326,6 +326,64 @@ class PlotAuctionServiceTest {
         verify(life).queueNoticeKey(eq(bidderId), eq("max_claims_reached"), any(), any());
     }
 
+    @Test
+    void settleRebasesTheRefundRecordOntoTheWinner() {
+        // #212 — an auction win is a purchase: the winner becomes the payer and
+        // the basis caps at the seller's original claim price (200), not the bid.
+        Plot plot = listedPlot(500.0);
+        plot.setAuctionEndTime(System.currentTimeMillis() - 1_000L);
+        UUID seller = plot.getOwner();
+        plot.recordPurchase(200.0, "VAULT", seller);
+        IDataStore store = mock(IDataStore.class);
+        when(plugin.store()).thenReturn(store);
+        when(store.getAllPlots()).thenReturn(List.of(plot));
+        when(store.getPlots(bidderId)).thenReturn(List.of());
+        AGConfig cfg = mock(AGConfig.class);
+        when(plugin.cfg()).thenReturn(cfg);
+        when(cfg.getWorldMaxClaims(any())).thenReturn(0);
+        World world = mock(World.class);
+        bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(world);
+        org.bukkit.configuration.file.YamlConfiguration raw =
+                new org.bukkit.configuration.file.YamlConfiguration();
+        raw.set("auction.owner_cut_percent", 0.0);
+        raw.set("economy.refund_after_sale", "REBASE");
+        when(plugin.getConfig()).thenReturn(raw);
+        when(cfg.raw()).thenReturn(raw);
+
+        assertEquals(1, auctions.settleExpired());
+
+        verify(store).changePlotOwner(eq(plot), eq(bidderId), any());
+        assertEquals(bidderId, plot.getPurchasePayer());
+        assertEquals(200.0, plot.getPurchasePrice(), "basis caps at the seller's original price");
+        assertEquals("VAULT", plot.getPurchaseCurrency());
+    }
+
+    @Test
+    void settleWithNoPriorRecordLeavesNothingToRefund() {
+        Plot plot = listedPlot(500.0);
+        plot.setAuctionEndTime(System.currentTimeMillis() - 1_000L);
+        IDataStore store = mock(IDataStore.class);
+        when(plugin.store()).thenReturn(store);
+        when(store.getAllPlots()).thenReturn(List.of(plot));
+        when(store.getPlots(bidderId)).thenReturn(List.of());
+        AGConfig cfg = mock(AGConfig.class);
+        when(plugin.cfg()).thenReturn(cfg);
+        when(cfg.getWorldMaxClaims(any())).thenReturn(0);
+        World world = mock(World.class);
+        bukkit.when(() -> Bukkit.getWorld("world")).thenReturn(world);
+        org.bukkit.configuration.file.YamlConfiguration raw =
+                new org.bukkit.configuration.file.YamlConfiguration();
+        raw.set("auction.owner_cut_percent", 0.0);
+        raw.set("economy.refund_after_sale", "REBASE");
+        when(plugin.getConfig()).thenReturn(raw);
+        when(cfg.raw()).thenReturn(raw);
+
+        assertEquals(1, auctions.settleExpired());
+
+        assertEquals(0.0, plot.getPurchasePrice());
+        assertNull(plot.getPurchasePayer());
+    }
+
     private Plot listedPlot(double bid) {
         Plot plot = new Plot(UUID.randomUUID(), UUID.randomUUID(), "Seller", "world", 0, 0, 16, 16);
         plot.setForAuction(true);

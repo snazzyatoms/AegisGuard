@@ -76,9 +76,18 @@ public class YMLDataStore implements IDataStore {
     // --- CORE I/O ---
     // ==============================================================
 
+    /** False while a load is in progress or the last one threw mid-way. */
+    private volatile boolean plotIndexComplete = false;
+
+    @Override
+    public boolean isPlotIndexComplete() {
+        return plotIndexComplete;
+    }
+
     @Override
     public void load() {
         synchronized (ioLock) {
+            plotIndexComplete = false;
             plotsByOwner.clear();
             chunkIndex.clear();
             membershipStamp.incrementAndGet();
@@ -446,6 +455,7 @@ public class YMLDataStore implements IDataStore {
 
             log.info("log_storage_yml_loaded", "Loaded {COUNT} plots from YML.", "COUNT", String.valueOf(count));
             isDirty = false;
+            plotIndexComplete = true;
         }
     }
 
@@ -493,11 +503,14 @@ public class YMLDataStore implements IDataStore {
         try {
             AegisScheduler.DispatchResult result = plugin.scheduler().runAsync(() -> {
                 flushScheduled.set(false);
+                List<Runnable> drained;
                 synchronized (ioLock) {
                     rebuildConfigFromMemory();
                     safeSaveConfigToDisk();
                     isDirty = false;
+                    drained = drainAfterFlushCallbacks();
                 }
+                runAfterFlushCallbacks(drained);
                 if (isDirty) scheduleFlush(); // a write raced the flush — flush again
             });
             accepted = result != null && result.accepted();
@@ -517,11 +530,14 @@ public class YMLDataStore implements IDataStore {
      * {@link #savePlotSync(Plot)}, and shutdown — not by claim/unclaim mutators.
      */
     public void flushNow() {
+        List<Runnable> drained;
         synchronized (ioLock) {
             if (config == null) config = YamlConfiguration.loadConfiguration(file);
             safeSaveConfigToDisk();
             isDirty = false;
+            drained = drainAfterFlushCallbacks();
         }
+        runAfterFlushCallbacks(drained);
     }
 
     @Override
@@ -939,6 +955,11 @@ public class YMLDataStore implements IDataStore {
 
     @Override
     public void removePlot(UUID owner, UUID plotId) {
+        removePlot(owner, plotId, null);
+    }
+
+    @Override
+    public void removePlot(UUID owner, UUID plotId, Runnable afterDurableDelete) {
         if (plotId == null) return;
 
         Plot removedPlot;
@@ -948,6 +969,9 @@ public class YMLDataStore implements IDataStore {
             if (config == null) config = YamlConfiguration.loadConfiguration(file);
             config.set(plotId.toString(), null);
             isDirty = true;
+            // Registered inside ioLock AFTER the deletion is staged: any flush
+            // that drains the queue is guaranteed to carry this delete.
+            if (afterDurableDelete != null) afterFlushCallbacks.add(afterDurableDelete);
         }
         try {
             if (removedPlot != null) {
@@ -955,6 +979,30 @@ public class YMLDataStore implements IDataStore {
             }
         } finally {
             scheduleFlush();
+        }
+    }
+
+    /** Deletion-completion callbacks run only after a flush succeeds. */
+    private final java.util.Queue<Runnable> afterFlushCallbacks =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /**
+     * Dequeue the callbacks whose deletions this flush just wrote. Called
+     * inside {@link ioLock}: registration in {@link #removePlot} also happens
+     * inside ioLock after the delete is staged, so a callback only leaves the
+     * queue when the same critical section carried its deletion.
+     */
+    private List<Runnable> drainAfterFlushCallbacks() {
+        List<Runnable> drained = new ArrayList<>();
+        for (Runnable callback; (callback = afterFlushCallbacks.poll()) != null; ) {
+            drained.add(callback);
+        }
+        return drained;
+    }
+
+    private void runAfterFlushCallbacks(List<Runnable> drained) {
+        for (Runnable callback : drained) {
+            com.aegisguard.util.Safe.run(callback, "YMLDataStore.afterFlush");
         }
     }
 

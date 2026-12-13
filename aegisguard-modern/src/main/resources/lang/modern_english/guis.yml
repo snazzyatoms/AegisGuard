@@ -5250,6 +5250,29 @@ role_permissions_lore:
 - '&7inside this dominion.'
 - ' '
 - '&eClick to open role flags'
+member_flags_title: '&8Member Flags: {PLAYER}'
+button_member_flags: '&dMember Overrides'
+member_flags_lore:
+- '&7Flags here apply to &f{PLAYER} &7only,'
+- '&7above whatever their role allows.'
+- '&eClick to edit member flags'
+role_flags_scope_lore:
+- '&7Applies to &f{COUNT} &7member(s)'
+roles_visitors_entry_name: '&7Visitors (everyone else)'
+roles_visitors_entry_lore:
+- '&7Flags here apply to players'
+- '&7who hold no role on this plot.'
+- '&eClick to edit visitor flags'
+member_flags_item_lore:
+- '&7Inherit: Follow their role flags.'
+- '&7Allow: This member may bypass this restriction.'
+- '&7Deny: This member is always blocked.'
+- ' '
+- '&eClick to cycle'
+member_flags_legend_lore:
+- '&aAllow &7= This member may bypass this rule.'
+- '&cDeny  &7= This member is always blocked.'
+- '&7Inherit &7= Follow their role flags.'
 role_flags_legend_lore:
 - '&aAllow &7= Role may bypass this rule.'
 - '&cDeny  &7= Role is always blocked.'

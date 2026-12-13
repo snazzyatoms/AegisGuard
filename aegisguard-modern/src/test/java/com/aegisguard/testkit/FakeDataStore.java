@@ -121,6 +121,17 @@ public class FakeDataStore implements IDataStore {
     }
 
     @Override
+    public TriState getMemberFlagState(Plot plot, UUID memberId, String flagKey) {
+        return plot.getMemberFlagState(memberId, flagKey);
+    }
+
+    @Override
+    public void setMemberFlagState(Plot plot, UUID memberId, String flagKey, TriState state) {
+        plot.setMemberFlagState(memberId, flagKey, state);
+        savePlot(plot);
+    }
+
+    @Override
     public void logWildernessBlock(Location loc, String oldMat, String newMat, UUID playerUUID) { }
 
     @Override

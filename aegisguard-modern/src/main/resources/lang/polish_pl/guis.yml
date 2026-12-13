@@ -5254,6 +5254,29 @@ role_permissions_lore:
 - '&7w tym dominium.'
 - ' '
 - '&eKliknij aby otworzyć flagi roli'
+member_flags_title: '&8Flagi członka: {PLAYER}'
+button_member_flags: '&dWyjątki członka'
+member_flags_lore:
+- '&7Te flagi dotyczą tylko gracza &f{PLAYER}&7,'
+- '&7ponad tym, co pozwala jego rola.'
+- '&eKliknij, aby edytować flagi członka'
+role_flags_scope_lore:
+- '&7Dotyczy &f{COUNT} &7członków'
+roles_visitors_entry_name: '&7Goście (wszyscy inni)'
+roles_visitors_entry_lore:
+- '&7Te flagi dotyczą graczy'
+- '&7bez roli na tym claimie.'
+- '&eKliknij, aby edytować flagi gości'
+member_flags_item_lore:
+- '&7Dziedzicz: podąża za flagami roli.'
+- '&7Zezwól: członek może ominąć regułę.'
+- '&7Zablokuj: członek jest zawsze blokowany.'
+- ' '
+- '&eKliknij, aby zmienić'
+member_flags_legend_lore:
+- '&aZezwól &7= Członek może ominąć regułę.'
+- '&cZablokuj &7= Członek jest zawsze blokowany.'
+- '&7Dziedzicz &7= Podąża za flagami jego roli.'
 role_flags_legend_lore:
 - '&aZezwól &7= Rola może ominąć tę regułę.'
 - '&cZablokuj &7= Rola jest zawsze blokowana.'

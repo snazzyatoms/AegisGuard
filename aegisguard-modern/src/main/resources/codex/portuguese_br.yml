@@ -3591,6 +3591,7 @@ flag_inherited_from_plot: '&7Herdado de: &fConfigurações em nível de parcela.
 role_self: '&cVocê não pode editar sua própria função.'
 role_is_owner: '&cVocê não pode editar a função do proprietário.'
 role_set_to: '&a✔ {PLAYER} agora está definido para a função: {ROLE}.'
+member_flag_changed: '&a✔ {PLAYER}: {FLAG} definida para {STATE}.'
 role_removed: '&e✔ {PLAYER} foi removido de sua parcela.'
 admin_reloading: '&7Recarregando configuração e dados...'
 admin_reload_complete: '&a✔ Recarga concluída.'
@@ -6546,6 +6547,29 @@ role_permissions_lore:
 - '&7dentro deste domínio.'
 - ' '
 - '&eClique para abrir flags do cargo'
+member_flags_title: '&8Flags do membro: {PLAYER}'
+button_member_flags: '&dExceções do membro'
+member_flags_lore:
+- '&7Estas flags valem apenas para &f{PLAYER}&7,'
+- '&7acima do que o cargo permite.'
+- '&eClique para editar as flags do membro'
+role_flags_scope_lore:
+- '&7Aplica-se a &f{COUNT} &7membro(s)'
+roles_visitors_entry_name: '&7Visitantes (todos os outros)'
+roles_visitors_entry_lore:
+- '&7Estas flags valem para jogadores'
+- '&7sem cargo neste claim.'
+- '&eClique para editar as flags de visitantes'
+member_flags_item_lore:
+- '&7Herdar: segue as flags do cargo.'
+- '&7Permitir: o membro pode ignorar a regra.'
+- '&7Negar: o membro é sempre bloqueado.'
+- ' '
+- '&eClique para alternar'
+member_flags_legend_lore:
+- '&aPermitir &7= O membro pode ignorar a regra.'
+- '&cNegar &7= O membro é sempre bloqueado.'
+- '&7Herdar &7= Segue as flags do cargo.'
 role_flags_legend_lore:
 - '&aPermitir &7= O cargo pode ignorar esta regra.'
 - '&cNegar &7= O cargo é sempre bloqueado.'

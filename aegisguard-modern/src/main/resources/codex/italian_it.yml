@@ -3595,6 +3595,7 @@ flag_inherited_from_plot: '&7Ereditato da: &fImpostazioni a livello di attestazi
 role_self: '&cNon puoi modificare il tuo ruolo.'
 role_is_owner: '&cNon puoi modificare il ruolo del proprietario.'
 role_set_to: '&a ✔ {PLAYER} è ora impostato sul ruolo: {ROLE}.'
+member_flag_changed: '&a✔ {PLAYER}: {FLAG} impostata su {STATE}.'
 role_removed: '&e ✔ {PLAYER} è stato rimosso dal tuo claim.'
 admin_reloading: '&7Ricaricamento configurazione e dati...'
 admin_reload_complete: '&a ✔ Ricarica completata.'
@@ -6556,6 +6557,29 @@ role_permissions_lore:
 - '&7in questo dominio.'
 - ' '
 - '&eClick per aprire i flag del ruolo'
+member_flags_title: '&8Flag del membro: {PLAYER}'
+button_member_flags: '&dEccezioni del membro'
+member_flags_lore:
+- '&7Queste flag valgono solo per &f{PLAYER}&7,'
+- '&7al di sopra di ciò che il ruolo permette.'
+- '&eClicca per modificare le flag del membro'
+role_flags_scope_lore:
+- '&7Si applica a &f{COUNT} &7membro/i'
+roles_visitors_entry_name: '&7Visitatori (tutti gli altri)'
+roles_visitors_entry_lore:
+- '&7Queste flag valgono per i giocatori'
+- '&7senza un ruolo in questo claim.'
+- '&eClicca per modificare le flag dei visitatori'
+member_flags_item_lore:
+- '&7Eredita: segue le flag del suo ruolo.'
+- '&7Permetti: il membro può ignorare la regola.'
+- '&7Nega: il membro è sempre bloccato.'
+- ' '
+- '&eClicca per cambiare'
+member_flags_legend_lore:
+- '&aPermetti &7= Il membro può ignorare la regola.'
+- '&cNega &7= Il membro è sempre bloccato.'
+- '&7Eredita &7= Segue le flag del suo ruolo.'
 role_flags_legend_lore:
 - '&aPermetti &7= Il ruolo può ignorare questa regola.'
 - '&cNega &7= Il ruolo è sempre bloccato.'

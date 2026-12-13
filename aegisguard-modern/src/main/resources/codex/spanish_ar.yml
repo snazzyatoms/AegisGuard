@@ -3920,6 +3920,7 @@ flag_inherited_from_plot: '&7Heredado de: &fAjustes a nivel de parcela.'
 role_self: '&cNo podés editar tu propio rol.'
 role_is_owner: '&cNo podés editar el rol del propietario.'
 role_set_to: '&a✔ {PLAYER} ahora tiene el rol: {ROLE}.'
+member_flag_changed: '&a✔ {PLAYER}: {FLAG} establecida en {STATE}.'
 role_removed: '&e✔ {PLAYER} fue eliminado de tu parcela.'
 admin_reloading: '&7Recargando configuración y datos...'
 admin_reload_complete: '&a✔ Recarga completa.'
@@ -6210,6 +6211,29 @@ role_permissions_lore:
 - '&7dentro de este dominio.'
 - ' '
 - '&eClic para abrir flags de rol'
+member_flags_title: '&8Flags del miembro: {PLAYER}'
+button_member_flags: '&dExcepciones del miembro'
+member_flags_lore:
+- '&7Estas flags aplican solo a &f{PLAYER}&7,'
+- '&7por encima de lo que su rol permite.'
+- '&eClic para editar las flags del miembro'
+role_flags_scope_lore:
+- '&7Aplica a &f{COUNT} &7miembro(s)'
+roles_visitors_entry_name: '&7Visitantes (todos los demás)'
+roles_visitors_entry_lore:
+- '&7Estas flags aplican a jugadores'
+- '&7sin rol en este claim.'
+- '&eClic para editar las flags de visitantes'
+member_flags_item_lore:
+- '&7Heredar: sigue las flags de su rol.'
+- '&7Permitir: el miembro puede saltar la regla.'
+- '&7Denegar: el miembro siempre está bloqueado.'
+- ' '
+- '&eClic para cambiar'
+member_flags_legend_lore:
+- '&aPermitir &7= El miembro puede saltar la regla.'
+- '&cDenegar &7= El miembro siempre está bloqueado.'
+- '&7Heredar &7= Sigue las flags de su rol.'
 role_flags_legend_lore:
 - '&aPermitir &7= El rol puede saltar esta regla.'
 - '&cDenegar &7= El rol siempre está bloqueado.'

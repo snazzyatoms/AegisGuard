@@ -127,8 +127,11 @@ public class PlotMutationService {
 
     /** Sets a per-role flag override (INHERIT/ALLOW/DENY); store call self-persists. */
     public Outcome setRoleFlag(Player actor, Plot plot, UUID member, String role, String flagKey, TriState state) {
-        if (plot == null || member == null || role == null || flagKey == null) return Outcome.NO_PERMISSION;
-        if (!canManage(actor, plot) || !plot.canModifyMember(actor, member, plugin)) {
+        if (plot == null || role == null || flagKey == null) return Outcome.NO_PERMISSION;
+        boolean visitors = "visitor".equalsIgnoreCase(role);
+        if (member == null && !visitors) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (!visitors && !plot.canModifyMember(actor, member, plugin)) {
             return Outcome.NO_PERMISSION;
         }
         try {
@@ -139,6 +142,23 @@ public class PlotMutationService {
                 "Role " + role + ": " + flagKey + " -> " + stateName + ".",
                 Map.of("ROLE", role, "FLAG", flagKey, "STATE", stateName));
         audit(actor, plot, "role flag " + role + " " + flagKey + " -> " + stateName);
+        return Outcome.OK;
+    }
+
+    /**
+     * Sets a per-member flag override (#216): member overrides sit above the
+     * role layer, so hierarchy rules apply to the member being edited exactly
+     * like any other member mutation. Audited like the GUI writes were.
+     */
+    public Outcome setMemberFlag(Player actor, Plot plot, UUID member, String flagKey, TriState state) {
+        if (plot == null || member == null || flagKey == null) return Outcome.NO_PERMISSION;
+        if (!canManage(actor, plot) || !plot.canModifyMember(actor, member, plugin)) {
+            return Outcome.NO_PERMISSION;
+        }
+        try {
+            plugin.store().setMemberFlagState(plot, member, flagKey, state);
+        } catch (NoSuchMethodError ignored) {}
+        audit(actor, plot, "member flag " + flagKey + "=" + state + " for " + member);
         return Outcome.OK;
     }
 

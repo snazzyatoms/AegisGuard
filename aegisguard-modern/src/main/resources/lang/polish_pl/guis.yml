@@ -2606,6 +2606,7 @@ button_decor_off: '&c🗿 Oddział dekoracyjny: wyłączony'
 doors_toggle_lore:
 - '&7Chroń drzwi, włazy i bramy'
 - '&7od użytku zewnętrznego (niezależnie od Redstone).'
+- '&7Goscie potrzebuja uprawnienia Doors lub Przepustki Goscia.'
 - '&eKliknij, aby przełączyć.'
 hopper_pipe_toggle_lore:
 - '&7Zablokuj rury elementów leja w poprzek'
@@ -2709,6 +2710,7 @@ lockdown_confirm_mode_line: '&7Tryb: &f{MODE}'
 lockdown_confirm_duration_line: '&7Czas trwania: &f{DURATION}'
 role_flag_name_DOORS: '&bDrzwi'
 role_flag_name_DECOR: '&bDział dekoracji'
+role_flag_name_INTERACTABLES: '&bInteraktywne'
 button_admin_convert_server: '&cPrzekształć wykres → Wykres serwera'
 admin_convert_server_lore:
 - '&7Co: przekonwertuj osobistą fabułę, w której się znajdujesz'

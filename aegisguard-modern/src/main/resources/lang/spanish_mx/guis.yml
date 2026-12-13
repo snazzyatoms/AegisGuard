@@ -3313,6 +3313,7 @@ button_decor_off: '&c🗿 Custodia de Decoración: Inactiva'
 doors_toggle_lore:
 - '&7Protege puertas, trampillas y portones'
 - '&7del uso de forasteros (aparte de redstone).'
+- '&7Los visitantes necesitan el permiso Doors o un Pase de Invitado.'
 - '&eClic para alternar.'
 hopper_pipe_toggle_lore:
 - '&7Bloquea tuberías de ítems por tolvas'
@@ -3416,6 +3417,7 @@ lockdown_confirm_mode_line: '&7Modo: &f{MODE}'
 lockdown_confirm_duration_line: '&7Duración: &f{DURATION}'
 role_flag_name_DOORS: '&bPuertas'
 role_flag_name_DECOR: '&bCustodia de Decoración'
+role_flag_name_INTERACTABLES: '&bInteractuables'
 button_admin_convert_server: '&cConvertir parcela → Zona del servidor'
 admin_convert_server_lore:
 - '&7Qué: convierte la parcela personal donde estás'

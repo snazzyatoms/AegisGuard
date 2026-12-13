@@ -2609,6 +2609,7 @@ button_decor_off: '&c🗿 Dekorschutz: Aus'
 doors_toggle_lore:
 - '&7Schützen Sie Türen, Falltüren und Tore'
 - '&7von Außenstehenden (getrennt von Redstone).'
+- '&7Besucher brauchen die Doors-Berechtigung oder einen Gastpass.'
 - '&eKlicken Sie zum Umschalten.'
 hopper_pipe_toggle_lore:
 - '&7Trichterrohre quer blockieren'
@@ -2712,6 +2713,7 @@ lockdown_confirm_mode_line: '&7Modus: &f{MODE}'
 lockdown_confirm_duration_line: '&7Dauer: &f{DURATION}'
 role_flag_name_DOORS: '&bTüren'
 role_flag_name_DECOR: '&bDekorbereich'
+role_flag_name_INTERACTABLES: '&bInteraktives'
 button_admin_convert_server: '&cPlot konvertieren → Server-Plot'
 admin_convert_server_lore:
 - '&7Was: Konvertieren Sie das persönliche Grundstück, auf dem Sie stehen'

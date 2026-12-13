@@ -144,7 +144,7 @@ class FishingHookProtectionTest {
     void hookedArmorStandWithDecorTrustStillPulls() {
         Plot plot = insidePlot(null, false);
         when(plot.getFlag("decor", true)).thenReturn(true);
-        when(plot.canInteractAt(any(Player.class), any(Location.class), any(), anyString()))
+        when(plot.canUseWard(any(Player.class), any(Location.class), any(), anyString()))
                 .thenReturn(true);
         ArmorStand stand = mock(ArmorStand.class);
         when(stand.getType()).thenReturn(EntityType.ARMOR_STAND);

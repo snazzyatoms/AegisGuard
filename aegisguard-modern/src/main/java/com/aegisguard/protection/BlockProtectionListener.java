@@ -34,6 +34,7 @@ import org.bukkit.event.entity.EntityBreakDoorEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
@@ -788,6 +789,74 @@ public class BlockProtectionListener implements Listener {
             DenialGuidance.send(plugin, player, plot, "BLOCK_BREAK", "cannot_break");
             plugin.effects().playError(player);
         }
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void onItemFrameDamage(EntityDamageByEntityEvent e) {
+        if (!(e.getEntity() instanceof ItemFrame frame)) return;
+
+        Plot plot = plugin.store().getPlotAt(frame.getLocation());
+        if (plot == null) return;
+
+        Player player = resolvePlayer(e.getDamager());
+        if (player == null) {
+            // Blasts are flag-gated by onDecorExplosionDamage instead.
+            if (!isExplosion(e.getCause())) {
+                e.setCancelled(true);
+            }
+            return;
+        }
+        if (plugin.isBypassing(player)) return;
+
+        if (plugin.protectionHooks() != null
+                && plugin.protectionHooks().shouldBypass(frame.getLocation(), player, HookAction.BLOCK_BREAK)) {
+            return;
+        }
+
+        boolean decorProtected = plugin.protection().isFlagEnabled(plot, "decor");
+        if (decorProtected) {
+            if (!canUseDecorativeEntity(plot, player, frame.getLocation())
+                    && !plot.canBuildAt(player, frame.getLocation(), plugin, "BLOCK_BREAK")) {
+                e.setCancelled(true);
+                DenialGuidance.send(plugin, player, plot, "INTERACT", "cannot_interact");
+                plugin.effects().playError(player);
+            }
+        } else if (!plot.canBuildAt(player, frame.getLocation(), plugin, "BLOCK_BREAK")) {
+            e.setCancelled(true);
+            DenialGuidance.send(plugin, player, plot, "BLOCK_BREAK", "cannot_break");
+            plugin.effects().playError(player);
+        }
+    }
+
+    /**
+     * Explosion damage to hanging decor. Beds and respawn anchors damage through a
+     * plain {@link EntityDamageEvent} with {@code BLOCK_EXPLOSION} and no damager;
+     * creepers, TNT, withers and end crystals arrive as
+     * {@link EntityDamageByEntityEvent} with a non-player damager. Both follow the
+     * same {@code tnt-damage} / {@code explosions} ward rule that protects blocks in
+     * {@link #filterExplodedBlocks}. A blast a player pulled the trigger on is left
+     * to the decor damage gate instead, so their trust decides.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    public void onDecorExplosionDamage(EntityDamageEvent e) {
+        if (!isExplosion(e.getCause())) return;
+        Entity entity = e.getEntity();
+        if (!(entity instanceof ItemFrame) && !(entity instanceof ArmorStand)) return;
+        if (e instanceof EntityDamageByEntityEvent byEntity
+                && resolvePlayer(byEntity.getDamager()) != null) {
+            return;
+        }
+        Plot plot = plugin.store().getPlotAt(entity.getLocation());
+        if (plot == null) return;
+        if (plugin.protection().isFlagEnabled(plot, "tnt-damage")
+                || plugin.protection().isFlagEnabled(plot, "explosions")) {
+            e.setCancelled(true);
+        }
+    }
+
+    private static boolean isExplosion(EntityDamageEvent.DamageCause cause) {
+        return cause == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION
+                || cause == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION;
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)

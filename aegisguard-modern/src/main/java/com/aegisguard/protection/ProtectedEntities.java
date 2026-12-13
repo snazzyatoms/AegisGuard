@@ -8,6 +8,7 @@ import org.bukkit.entity.ChestBoat;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Golem;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.WaterMob;
 import org.bukkit.entity.minecart.HopperMinecart;
@@ -19,7 +20,8 @@ import org.jetbrains.annotations.Nullable;
  * Container vehicles need {@code CONTAINERS}. Animals, villagers, and golems
  * need {@code ANIMALS} — villagers, traders, golems, and allays do not all
  * implement {@link Animals}, which is why visitor kills were fixed type by
- * type. Armor stands need {@code DECOR}. Anything else is not one of those wards.
+ * type. Armor stands and item frames need {@code DECOR}. Anything else is not
+ * one of those wards.
  *
  * <p>The mapping follows the entity class, so a type that implements the same
  * interface as one already protected stays protected without a new switch arm.
@@ -34,6 +36,7 @@ public final class ProtectedEntities {
         VILLAGER,
         GOLEM,
         ARMOR_STAND,
+        ITEM_FRAME,
         OTHER;
 
         /**
@@ -44,7 +47,7 @@ public final class ProtectedEntities {
             return switch (this) {
                 case CONTAINER_VEHICLE -> "CONTAINERS";
                 case ANIMAL, VILLAGER, GOLEM -> "ANIMALS";
-                case ARMOR_STAND -> "DECOR";
+                case ARMOR_STAND, ITEM_FRAME -> "DECOR";
                 case OTHER -> null;
             };
         }
@@ -65,6 +68,9 @@ public final class ProtectedEntities {
         }
         if (ArmorStand.class.isAssignableFrom(entityClass)) {
             return Category.ARMOR_STAND;
+        }
+        if (ItemFrame.class.isAssignableFrom(entityClass)) {
+            return Category.ITEM_FRAME;
         }
         if (AbstractVillager.class.isAssignableFrom(entityClass)) {
             return Category.VILLAGER;

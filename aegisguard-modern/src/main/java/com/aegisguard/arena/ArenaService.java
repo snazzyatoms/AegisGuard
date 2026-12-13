@@ -2273,7 +2273,7 @@ public final class ArenaService {
         if (player == null) return fail("arena_invalid_player");
         ArenaDefinition def = getArena(arenaId);
         if (def == null) return fail("arena_unknown");
-        if (!isArenaWorldAllowed(player.getLocation())) return fail("arena_main_world_only");
+        if (!isArenaWorldAllowed(player.getLocation())) return fail("arena_main_world_only", "WORLD", mainWorldName() == null ? "" : mainWorldName());
         Plot plot = plugin.store() == null ? null : plugin.store().getPlotAt(player.getLocation());
         if (plot == null) return fail("arena_stand_in_plot");
         if (plot.getPlotId().equals(def.getArenaPlotId())
@@ -2308,7 +2308,7 @@ public final class ArenaService {
         if (player == null) return fail("arena_invalid_player");
         ArenaDefinition def = getArena(arenaId);
         if (def == null) return fail("arena_unknown");
-        if (!isArenaWorldAllowed(player.getLocation())) return fail("arena_main_world_only");
+        if (!isArenaWorldAllowed(player.getLocation())) return fail("arena_main_world_only", "WORLD", mainWorldName() == null ? "" : mainWorldName());
         Plot plot = plugin.store() == null ? null : plugin.store().getPlotAt(player.getLocation());
         if (plot == null) return fail("arena_stand_in_plot");
         if (lobby) def.setLobbyPlotId(plot.getPlotId());
@@ -2322,7 +2322,7 @@ public final class ArenaService {
         ArenaDefinition def = getArena(arenaId);
         if (def == null) return fail("arena_unknown");
         Location loc = player.getLocation();
-        if (!isArenaWorldAllowed(loc)) return fail("arena_main_world_only");
+        if (!isArenaWorldAllowed(loc)) return fail("arena_main_world_only", "WORLD", mainWorldName() == null ? "" : mainWorldName());
         ArenaSpawnPoint sp = new ArenaSpawnPoint(
                 loc.getWorld() == null ? null : loc.getWorld().getUID(),
                 loc.getWorld() == null ? null : loc.getWorld().getName(),

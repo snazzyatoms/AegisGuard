@@ -6722,6 +6722,10 @@ log_groups_save_failed: 'Echec de la sauvegarde de groups.yml. Les changements d
 log_groups_reload_dirty: 'Rechargement des groupes refuse : des changements non sauvegardes existent. Utilisez reloadPreservingChanges() qui sauvegarde d''abord.'
 log_restore_treasury_kept: 'La restauration a conserve le solde de tresorerie actuel ({LIVE}) ; l''instantane contenait {SNAPSHOT}.'
 log_groups_treasury_destroyed: 'Tresorerie de groupe de {AMOUNT} detruite pour {GROUP} ({PLOT}, {REASON}) selon group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_destroyed_disband: 'Tresorerie de groupe de {AMOUNT} detruite pour {GROUP} lors de la dissolution (group_plots.treasury.on_dissolve=DESTROY).'
+log_groups_treasury_destroyed_plot: 'Tresorerie de groupe de {AMOUNT} detruite sur la parcelle de groupe {PLOT} ({REASON}) selon group_plots.treasury.on_dissolve=DESTROY.'
+group_name_unknown: 'le groupe'
+party_name_unknown: 'le groupe'
 log_groups_treasury_mirror_cleared: 'Tresorerie de groupe en miroir de {AMOUNT} effacee sur {GROUP} — la propriete liee contenait deja cet argent.'
 log_partymap_skin_shutdown: 'Le client de skins de carte de partie ne s''est pas arrete en 2s.'
 

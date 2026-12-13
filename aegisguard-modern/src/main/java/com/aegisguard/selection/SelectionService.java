@@ -435,7 +435,10 @@ public class SelectionService implements Listener {
             int required = perBlock ? ctx.area : 1;
 
             if (!plugin.claimBlocks().canAfford(p.getUniqueId(), required)) {
-                denyClaim(p, "claim_blocks_not_enough", null,
+                long shortfall = Math.max(1L,
+                        required - plugin.claimBlocks().getAvailableBlocks(p.getUniqueId()));
+                denyClaim(p, "claim_blocks_not_enough",
+                        Vars.of("AMOUNT", String.valueOf(shortfall)),
                         "claim_hint_need_blocks", "&7Earn or buy more Claim Blocks, then try again.");
                 return null;
             }
@@ -629,7 +632,10 @@ public class SelectionService implements Listener {
             boolean perBlock = plugin.cfg().raw().getBoolean("claim_blocks.require_per_block", true);
             int required = perBlock ? ctx.area : 1;
             if (plugin.claimBlocks() == null || !plugin.claimBlocks().canAfford(payer, required)) {
-                plugin.msg().send(p, "claim_blocks_not_enough");
+                long available = plugin.claimBlocks() == null ? 0L
+                        : plugin.claimBlocks().getAvailableBlocks(payer);
+                plugin.msg().send(p, "claim_blocks_not_enough",
+                        Vars.of("AMOUNT", String.valueOf(Math.max(1L, required - available))));
                 return null;
             }
         }

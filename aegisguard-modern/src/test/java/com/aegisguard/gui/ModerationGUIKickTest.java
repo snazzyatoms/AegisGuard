@@ -40,6 +40,7 @@ class ModerationGUIKickTest {
     private SafeTravelService travel;
     private ModerationGUI gui;
     private MockedStatic<Bukkit> bukkit;
+    private GUIManager guiManager;
 
     private UUID ownerId;
     private Plot plot;
@@ -76,7 +77,7 @@ class ModerationGUIKickTest {
         // mock for the whole fixture so instrumentation loads cleanly.
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(Bukkit::getItemFactory).thenReturn(mock(org.bukkit.inventory.ItemFactory.class));
-        GUIManager guiManager = mock(GUIManager.class);
+        guiManager = mock(GUIManager.class);
         when(guiManager.tr(any(Player.class), anyString(), anyString(), any())).thenReturn("x");
         when(plugin.gui()).thenReturn(guiManager);
 
@@ -148,5 +149,23 @@ class ModerationGUIKickTest {
         gui.kick(moderator, plot, coOwner);
         verify(travel, never()).travel(any(Player.class), any(Location.class),
                 any(SafeTravelService.Kind.class), anyBoolean());
+    }
+
+    @Test
+    void kickNoticeSuppliesOwnerToken() {
+        // #201 — kicked_target's pack text is "...from {OWNER}'s claim"; the
+        // GUI kick must pass OWNER or every language prints the raw token.
+        World world = mock(World.class);
+        when(world.getName()).thenReturn("world");
+        when(world.getSpawnLocation()).thenReturn(new Location(world, 0, 64, 0));
+        Player target = player(UUID.randomUUID(), new Location(world, 8, 64, 8));
+        when(target.getWorld()).thenReturn(world);
+
+        gui.kick(owner, plot, target);
+
+        verify(guiManager).tr(eq(target), eq("kicked_target"), anyString(),
+                org.mockito.ArgumentMatchers.argThat(vars ->
+                        vars instanceof java.util.Map
+                                && "Owner".equals(((java.util.Map<?, ?>) vars).get("OWNER"))));
     }
 }

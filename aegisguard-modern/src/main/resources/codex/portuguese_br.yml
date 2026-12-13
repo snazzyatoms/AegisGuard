@@ -6709,6 +6709,10 @@ log_groups_save_failed: 'Falha ao salvar groups.yml. As alteracoes de grupos fic
 log_groups_reload_dirty: 'Recarga de grupos recusada: existem alteracoes nao salvas. Salve antes via reloadPreservingChanges().'
 log_restore_treasury_kept: 'A restauracao manteve o saldo atual do tesouro ({LIVE}); o snapshot tinha {SNAPSHOT}.'
 log_groups_treasury_destroyed: 'Tesouro do grupo de {AMOUNT} destruido para {GROUP} ({PLOT}, {REASON}) conforme group_plots.treasury.on_dissolve=DESTROY.'
+log_groups_treasury_destroyed_disband: 'Tesouro do grupo de {AMOUNT} destruido para {GROUP} ao dissolver (group_plots.treasury.on_dissolve=DESTROY).'
+log_groups_treasury_destroyed_plot: 'Tesouro do grupo de {AMOUNT} destruido no terreno do grupo {PLOT} ({REASON}) conforme group_plots.treasury.on_dissolve=DESTROY.'
+group_name_unknown: 'o grupo'
+party_name_unknown: 'o grupo'
 log_groups_treasury_mirror_cleared: 'Tesouro do grupo espelhado de {AMOUNT} zerado em {GROUP} — o lote vinculado ja tinha esse dinheiro.'
 log_partymap_skin_shutdown: 'O cliente de skins do mapa de party nao parou em 2s.'
 

@@ -74,7 +74,7 @@ public final class PartyCommands extends CommandBase {
                     case JOINED -> {
                         PartyService.PartyView view = parties.viewFor(p);
                         sendKey(p, "party_joined", "&aYou joined &f{PARTY}&a.",
-                                Vars.of("PARTY", view != null ? view.title() : "the party"));
+                                Vars.of("PARTY", view != null ? view.title() : partyNameUnknown(p)));
                         for (Player member : parties.onlineMembers(p.getUniqueId())) {
                             if (!member.equals(p)) sendMember(member, "party_member_joined",
                                     "&a{PLAYER} joined the party.", Vars.of("PLAYER", p.getName()));
@@ -380,5 +380,11 @@ public final class PartyCommands extends CommandBase {
         plugin.scheduler().runEntity(member,
                 () -> sendKey(member, key, fallback, placeholders),
                 () -> { });
+    }
+
+    private String partyNameUnknown(Player viewer) {
+        return com.aegisguard.util.Safe.get(
+                () -> plugin.codex() == null ? null : plugin.codex().tr(viewer, "party_name_unknown"),
+                "the party", "PartyCommands.partyNameUnknown");
     }
 }

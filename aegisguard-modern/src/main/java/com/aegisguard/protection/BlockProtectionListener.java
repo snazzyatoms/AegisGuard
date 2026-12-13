@@ -11,8 +11,10 @@ import org.bukkit.block.BlockState;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Waterlogged;
 import org.bukkit.block.data.type.PointedDripstone;
+import org.bukkit.Location;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Hanging;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
@@ -423,7 +425,30 @@ public class BlockProtectionListener implements Listener {
         }
 
         if (plugin.protection().isFlagEnabled(plot, "mob-griefing")) {
-            e.setCancelled(true);
+            boolean samePlotFall = false;
+            if (e.getEntity() instanceof FallingBlock falling) {
+                Location origin = fallingOrigin(falling);
+                Plot originPlot = origin == null ? null : plugin.store().getPlotAt(origin);
+                samePlotFall = originPlot != null && originPlot.getPlotId().equals(plot.getPlotId());
+            }
+            boolean farmAllowed = plugin.protection().allowsFarmMobs(plot);
+            if (ClaimBorderWards.mobChange(e.getEntity().getType(), samePlotFall, farmAllowed)
+                    == ClaimBorderWards.MobChangeRuling.CANCEL) {
+                e.setCancelled(true);
+            }
+        }
+    }
+
+    /**
+     * {@code FallingBlock.getOrigin()} is Paper API; on runtimes without it the
+     * entity's spawn point is unknowable, so the listener treats the fall as
+     * border-crossing and the ward keeps cancelling it.
+     */
+    private static Location fallingOrigin(FallingBlock falling) {
+        try {
+            return falling.getOrigin();
+        } catch (LinkageError noPaperApi) {
+            return null;
         }
     }
 

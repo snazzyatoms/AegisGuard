@@ -5870,6 +5870,13 @@ mob_griefing_toggle_lore:
 - '&7golems de neige, ravageurs et autres'
 - '&7mobs de modifier les blocs ici.'
 - '&eCliquez pour basculer.'
+button_mob_griefing_farm_on: '&a🐑 Mobs de ferme : Autorisés'
+button_mob_griefing_farm_off: '&c🐑 Mobs de ferme : Bloqués'
+mob_griefing_farm_toggle_lore:
+- '&7Sous-option de Mob Griefing. Permet'
+- '&7aux moutons de paître, aux villageois'
+- '&7de cultiver et au sable de tomber ici.'
+- '&eCliquez pour basculer.'
 button_interactables_on: '&a🧁 Interactifs : Protégés'
 button_interactables_off: '&c🧁 Interactifs : Ouverts'
 interactables_toggle_lore:

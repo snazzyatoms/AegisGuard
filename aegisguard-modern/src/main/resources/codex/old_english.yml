@@ -5758,6 +5758,13 @@ mob_griefing_toggle_lore:
 - '&7golems, ravagers, and other beasts'
 - '&7cannot alter blocks within.'
 - '&eClick to toggle this ward.'
+button_mob_griefing_farm_on: '&a🐑 Farm Beastes: Allowed'
+button_mob_griefing_farm_off: '&c🐑 Farm Beastes: Blocked'
+mob_griefing_farm_toggle_lore:
+- '&7A sub-option of Mobbe Griefing. Lets'
+- '&7shepe graze, villagers tyll, and'
+- '&7sand fall within this claim.'
+- '&eClick to toggle.'
 button_interactables_on: '&aHearthcraft Ward: Raised'
 button_interactables_off: '&cHearthcraft Ward: Lowered'
 interactables_toggle_lore:

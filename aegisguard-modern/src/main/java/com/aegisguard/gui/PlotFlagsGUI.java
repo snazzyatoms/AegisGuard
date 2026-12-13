@@ -351,6 +351,8 @@ public class PlotFlagsGUI {
                 "button_shop", "shop_toggle_lore", shopCostStr, "Shop Interact");
         addProtectionFlagButton(player, inv, plot, 16, "interactables", Material.CAKE,
                 "button_interactables", "interactables_toggle_lore", "Interactables Ward");
+        addProtectionFlagButton(player, inv, plot, 19, "mob-griefing-farm", Material.SHEEP_SPAWN_EGG,
+                "button_mob_griefing_farm", "mob_griefing_farm_toggle_lore", "Farm Mobs");
 
     }
 
@@ -590,6 +592,7 @@ public class PlotFlagsGUI {
                     case 14 -> { toggleFlag(player, plot, "decor"); refresh = true; }
                     case 15 -> { togglePaid(player, plot, "shop-interact", plugin.cfg().getShopInteractCost()); refresh = true; }
                     case 16 -> { toggleFlag(player, plot, "interactables"); refresh = true; }
+                    case 19 -> { toggleFlag(player, plot, "mob-griefing-farm"); refresh = true; }
                 }
             }
             case PRESETS -> {

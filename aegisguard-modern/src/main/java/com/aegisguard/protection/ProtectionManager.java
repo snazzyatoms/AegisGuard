@@ -223,6 +223,14 @@ public class ProtectionManager implements Listener {
 
         boolean effectiveDefault = defaultValue;
 
+        // mob-griefing-farm's missing-key default is the install-wide config
+        // value, not DEFAULT_PROTECTED_FLAGS, so servers can flip farm behavior.
+        if ("mob-griefing-farm".equals(key)) {
+            org.bukkit.configuration.file.FileConfiguration cfg = plugin.getConfig();
+            effectiveDefault = cfg == null
+                    || cfg.getBoolean("protections.mob_griefing_allow_farm_mobs", true);
+        }
+
         if ((plot.isServerZone() || plot.getFlag("safe_zone", false)) && SAFE_ZONE_FORCED_FLAGS.contains(key)) {
             effectiveDefault = true;
         }
@@ -322,6 +330,19 @@ public class ProtectionManager implements Listener {
 
     public boolean isSafeZoneEnabled(Plot plot) {
         return plot != null && plot.getFlag("safe_zone", false);
+    }
+
+    /**
+     * {@code mob-griefing-farm} sub-option (true = sheep grazing, villager
+     * farming, and same-plot falling blocks run inside the claim). Missing
+     * keys fall back to {@code protections.mob_griefing_allow_farm_mobs};
+     * server zones and safe zones always keep everything cancelled.
+     */
+    public boolean allowsFarmMobs(Plot plot) {
+        if (plot == null || plot.isServerZone() || isSafeZoneEnabled(plot)) {
+            return false;
+        }
+        return isFlagEnabled(plot, "mob-griefing-farm");
     }
 
     public void toggleSafeZone(Plot plot, boolean enabled) {

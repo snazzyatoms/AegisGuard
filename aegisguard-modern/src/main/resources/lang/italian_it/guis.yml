@@ -4841,6 +4841,13 @@ mob_griefing_toggle_lore:
 - '&7di neve, devastatori e altri mob di'
 - '&7modificare blocchi in questo territorio.'
 - '&eClicca per attivare/disattivare.'
+button_mob_griefing_farm_on: '&a🐑 Mob da fattoria: Permessi'
+button_mob_griefing_farm_off: '&c🐑 Mob da fattoria: Bloccati'
+mob_griefing_farm_toggle_lore:
+- '&7Sotto-opzione di Mob Griefing. Permette'
+- '&7alle pecore di pascolare, ai villici'
+- '&7di coltivare e alla sabbia di cadere.'
+- '&eClicca per alternare.'
 button_interactables_on: '&a🧁 Blocchi Interattivi: Protetti'
 button_interactables_off: '&c🧁 Blocchi Interattivi: Aperti'
 interactables_toggle_lore:

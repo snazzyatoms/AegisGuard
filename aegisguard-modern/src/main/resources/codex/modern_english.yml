@@ -5822,6 +5822,13 @@ mob_griefing_toggle_lore:
 - '&7ravagers, and other mobs from'
 - '&7changing blocks in this claim.'
 - '&eClick to toggle.'
+button_mob_griefing_farm_on: '&a🐑 Farm Mobs: Allowed'
+button_mob_griefing_farm_off: '&c🐑 Farm Mobs: Blocked'
+mob_griefing_farm_toggle_lore:
+- '&7Sub-option of Mob Griefing. Lets'
+- '&7sheep graze, villagers farm, and'
+- '&7sand land inside this claim.'
+- '&eClick to toggle.'
 button_interactables_on: '&a🧁 Interactables: Protected'
 button_interactables_off: '&c🧁 Interactables: Open'
 interactables_toggle_lore:

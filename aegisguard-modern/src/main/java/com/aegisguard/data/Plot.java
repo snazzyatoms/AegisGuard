@@ -1065,12 +1065,18 @@ public class Plot {
         // but never restricts plain INTERACT, so leaving through a door is always possible.
         if (refreshLockdownExpiry() && isPermissionRestrictedByLockdown(perm, pl)) return false;
 
+        // canBuild only decides build tokens; anything else (CONTAINERS, FARM,
+        // VEHICLES, ...) falls through to the token-specific paths so a public-build
+        // plot or a "build" role flag can never leak gated ward access.
+        boolean buildToken = "BUILD".equals(perm) || "BLOCK_BREAK".equals(perm) || "BLOCK_PLACE".equals(perm);
+
         String role = getRole(uuid);
-        TriState override = getMemberFlagState(uuid, "build");
+        if (role == null) role = "visitor";
+        TriState override = buildToken ? getMemberFlagState(uuid, "build") : TriState.INHERIT;
         if (override == TriState.INHERIT) {
             override = resolvePermissionMemberFlag(uuid, perm);
         }
-        if (override == TriState.INHERIT) {
+        if (override == TriState.INHERIT && buildToken) {
             override = getRoleFlagState(role, "build");
         }
         if (override == TriState.INHERIT) {
@@ -1081,7 +1087,7 @@ public class Plot {
 
         // "build" acts as a public-build override.
         // By default claims are protected, so only trusted roles can build unless a plot explicitly opens building up.
-        if (!getFlag("build", true)) return true;
+        if (buildToken && !getFlag("build", true)) return true;
 
         if ("BLOCK_BREAK".equals(perm) || "BLOCK_PLACE".equals(perm)) {
             return hasPermission(uuid, perm, pl) || hasPermission(uuid, "BUILD", pl);

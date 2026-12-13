@@ -8,6 +8,7 @@ import org.bukkit.entity.ChestBoat;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Golem;
+import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.WaterMob;
 import org.bukkit.entity.minecart.HopperMinecart;
@@ -34,6 +35,8 @@ class ProtectedEntitiesTest {
         assertCategory(EntityType.IRON_GOLEM, ProtectedEntities.Category.GOLEM);
         assertCategory(EntityType.ALLAY, ProtectedEntities.Category.ANIMAL);
         assertCategory(EntityType.ARMOR_STAND, ProtectedEntities.Category.ARMOR_STAND);
+        assertCategory(EntityType.ITEM_FRAME, ProtectedEntities.Category.ITEM_FRAME);
+        assertCategory(EntityType.GLOW_ITEM_FRAME, ProtectedEntities.Category.ITEM_FRAME);
         assertCategory(EntityType.COW, ProtectedEntities.Category.ANIMAL);
         assertCategory(EntityType.SHEEP, ProtectedEntities.Category.ANIMAL);
         assertCategory(EntityType.HORSE, ProtectedEntities.Category.ANIMAL);
@@ -50,6 +53,8 @@ class ProtectedEntitiesTest {
                 EntityType.IRON_GOLEM,
                 EntityType.ALLAY,
                 EntityType.ARMOR_STAND,
+                EntityType.ITEM_FRAME,
+                EntityType.GLOW_ITEM_FRAME,
                 EntityType.COW,
                 EntityType.SHEEP,
                 EntityType.HORSE
@@ -66,6 +71,7 @@ class ProtectedEntitiesTest {
         assertEquals("ANIMALS", ProtectedEntities.Category.VILLAGER.permission());
         assertEquals("ANIMALS", ProtectedEntities.Category.GOLEM.permission());
         assertEquals("DECOR", ProtectedEntities.Category.ARMOR_STAND.permission());
+        assertEquals("DECOR", ProtectedEntities.Category.ITEM_FRAME.permission());
         assertNull(ProtectedEntities.Category.OTHER.permission());
     }
 
@@ -95,6 +101,9 @@ class ProtectedEntitiesTest {
         }
         if (ArmorStand.class.isAssignableFrom(entityClass)) {
             return ProtectedEntities.Category.ARMOR_STAND;
+        }
+        if (ItemFrame.class.isAssignableFrom(entityClass)) {
+            return ProtectedEntities.Category.ITEM_FRAME;
         }
         if (AbstractVillager.class.isAssignableFrom(entityClass)) {
             return ProtectedEntities.Category.VILLAGER;

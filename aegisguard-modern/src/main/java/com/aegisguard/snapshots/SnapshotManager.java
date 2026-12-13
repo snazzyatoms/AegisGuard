@@ -4,6 +4,7 @@ import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.flags.TriState;
 import com.aegisguard.market.PlotAuctionService;
 import com.aegisguard.snapshots.ClaimSnapshot.SnapshotType;
 import com.aegisguard.util.Safe;
@@ -1709,10 +1710,15 @@ public class SnapshotManager {
         if (overwriteRoles) {
             Map<UUID, String> lockedRoles = new HashMap<>();
             Map<UUID, String> lockedNicks = new HashMap<>();
+            Map<UUID, Map<String, TriState>> lockedFlags = new HashMap<>();
             for (UUID locked : new ArrayList<>(plot.getLockedMembers())) {
                 lockedRoles.put(locked, plot.getRole(locked));
                 String nick = plot.getRoleNickname(locked);
                 if (nick != null) lockedNicks.put(locked, nick);
+                Map<String, TriState> flags = plot.getMemberFlagStates().get(locked);
+                if (flags != null && !flags.isEmpty()) {
+                    lockedFlags.put(locked, new HashMap<>(flags));
+                }
             }
             plot.getPlayerRoles().clear();
             plot.getRoleNicknames().clear();
@@ -1731,6 +1737,11 @@ public class SnapshotManager {
             }
             plot.deserializeRoleFlags(snapshot.getRoleFlagsBlob());
             plot.deserializeMemberFlags(snapshot.getMemberFlagsBlob());
+            for (Map.Entry<UUID, Map<String, TriState>> locked : lockedFlags.entrySet()) {
+                for (Map.Entry<String, TriState> flag : locked.getValue().entrySet()) {
+                    plot.setMemberFlagState(locked.getKey(), flag.getKey(), flag.getValue());
+                }
+            }
             return;
         }
 

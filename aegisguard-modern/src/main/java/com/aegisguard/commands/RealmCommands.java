@@ -366,6 +366,8 @@ final class RealmCommands extends CommandBase {
             // Sender gets message in THEIR language.
             sendKey(p, "kicked_sender", "&eKicked {PLAYER}",
                     Vars.of("PLAYER", kTarget.getName()));
+
+            plugin.plotMutations().logKick(p, kPlot, kTarget.getUniqueId());
         }, () -> { });
     }
 

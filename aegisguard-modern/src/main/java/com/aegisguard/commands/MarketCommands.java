@@ -417,7 +417,28 @@ final class MarketCommands extends CommandBase {
                 added ? "&aPlot added to your favorites." : "&ePlot removed from your favorites.");
     }
 
+    private static final Set<String> MEMBER_ACTIVITY_TYPES = Set.of(
+            "MEMBER_ROLE", "MEMBER_REMOVED", "ROLE_FLAG",
+            "PLAYER_BANNED", "PLAYER_UNBANNED", "PLAYER_KICKED");
+    private static final Set<String> WARD_ACTIVITY_TYPES = Set.of(
+            "WARD_CHANGED", "PRESET_APPLIED");
+    private static final int ACTIVITY_SHOWN = 20;
+
+    /** {@code null} = no filter; empty = unknown argument (caller shows usage). */
+    static Set<String> activityTypeFilter(String arg) {
+        if (arg == null || arg.isBlank() || "all".equalsIgnoreCase(arg)) return null;
+        return switch (arg.toLowerCase(java.util.Locale.ROOT)) {
+            case "members" -> MEMBER_ACTIVITY_TYPES;
+            case "wards" -> WARD_ACTIVITY_TYPES;
+            default -> Set.of();
+        };
+    }
+
     void handleActivity(Player player) {
+        handleActivity(player, new String[0]);
+    }
+
+    void handleActivity(Player player, String[] args) {
         if (!player.hasPermission("aegis.activity")) {
             sendKey(player, "no_permission", "&cYou do not have permission to view territory activity.");
             return;
@@ -427,7 +448,24 @@ final class MarketCommands extends CommandBase {
             sendKey(player, "activity_plot_required", "&cStand inside a plot you can manage to view its activity.");
             return;
         }
-        List<TerritoryLifeService.ActivityEntry> entries = plugin.territoryLife().activity(plot.getPlotId(), 10);
+
+        final Set<String> typeFilter;
+        if (args != null && args.length > 1) {
+            Set<String> requested = activityTypeFilter(args[1]);
+            if (requested != null && requested.isEmpty()) {
+                sendKey(player, "activity_usage", "&eUsage: /ag activity [members|wards|all]");
+                return;
+            }
+            typeFilter = requested;
+        } else {
+            typeFilter = null;
+        }
+
+        List<TerritoryLifeService.ActivityEntry> entries =
+                plugin.territoryLife().activity(plot.getPlotId(), 60).stream()
+                        .filter(entry -> typeFilter == null || typeFilter.contains(entry.type()))
+                        .limit(ACTIVITY_SHOWN)
+                        .toList();
         sendKey(player, "activity_title", "&6Recent Territory Activity &8(&f{PLOT}&8)", Vars.of(
                 "PLOT", getReadablePlotName(plot)));
         if (entries.isEmpty()) {

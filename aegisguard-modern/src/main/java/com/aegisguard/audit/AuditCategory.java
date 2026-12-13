@@ -22,6 +22,9 @@ public enum AuditCategory {
     /** Role/claim protection: grant, revoke, lock, and undo. */
     ROLE_CHANGE,
 
+    /** Plot moderation: member bans, unbans, and kicks. */
+    MODERATION,
+
     /** Guardian Succession: ownership transfer, assume, and rollback. */
     OWNERSHIP_TRANSFER,
 

@@ -2482,6 +2482,7 @@ plot_status_upkeep_name: '&6Manutenção'
 plot_status_upkeep_cost: '&7Custo: &6{COST}'
 plot_status_upkeep_paid: '&7Último pagamento: &f{TIME}'
 plot_status_upkeep_paid_through: '&7Pago até: &f{TIME}'
+audit_category_moderation: 'Moderação'
 settlements_inbox_title: '&6Pagamentos pendentes'
 settlements_empty_name: '&7Nenhum pagamento pendente'
 settlements_empty_lore:

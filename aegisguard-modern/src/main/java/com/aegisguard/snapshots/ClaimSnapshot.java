@@ -20,7 +20,8 @@ public class ClaimSnapshot {
         MANUAL,
         AUTOMATIC_PLAYER,
         AUTOMATIC_SERVER_ZONE,
-        SCHEDULED
+        SCHEDULED,
+        PRE_DELETE
     }
     
     private final UUID snapshotId;

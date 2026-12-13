@@ -145,6 +145,8 @@ plot_is_locked: '&c❌ Dieser Claim ist gesperrt und kann nicht geändert werden
 plot_created: '&a ✔ Claim erfolgreich erstellt.'
 plot_claimed: '&a ✔ Claim erfolgreich erstellt.'
 plot_unclaimed: '&e⚠ Claim entfernt.'
+unclaim_confirm_prompt: '&eFuhre &f/ag unclaim confirm&e innerhalb von 30s aus, um diesen Claim zu loschen. Flache: {AREA}.'
+unclaim_confirm_expired: '&cNichts zu bestatigen - fuhre zuerst &f/ag unclaim&c aus.'
 unclaim_refund_paid: '&aRückerstattung: &f{AMOUNT}&a zurückerstattet.'
 no_plot_here: '&c❌ Sie stehen Ihrer Forderung nicht nach.'
 cannot_break: '&c❌ Hier können Sie keine Blöcke aufbrechen; Dieser Bereich ist geschützt.'

@@ -13,6 +13,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
@@ -223,7 +224,8 @@ class PlotDeletionServiceTest {
     }
 
     @Test
-    void claimBlocksPurchaseRefundsBlocks() {
+    void claimBlocksPurchaseNeverRefunds() {
+        // The freed land already returns 100% of the blocks — any extra credit mints (#198).
         stubTerritoryLife();
         plot.recordPurchase(200.0, "CLAIM_BLOCKS");
         config.set("economy.refund_on_unclaim", true);
@@ -232,7 +234,36 @@ class PlotDeletionServiceTest {
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
             assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
         }
-        verify(claimBlocks).adjustAvailableBlocks(eq(owner), eq(100L));
+        verify(claimBlocks, never()).adjustAvailableBlocks(any(), anyLong());
+        verify(claimBlocks, never()).addBonus(any(), anyLong());
+    }
+
+    @Test
+    void claimBlocksUnclaimLeavesLedgerExactlyWhereItStarted(@TempDir java.io.File dir) {
+        // Real ledger (not a mock): deleting the plot returns the used area —
+        // nothing more. Any refund on top would mint blocks (#198).
+        when(plugin.cfg().getClaimBlocksStarterAmount()).thenReturn(1_000L);
+        when(plugin.getDataFolder()).thenReturn(dir);
+        ClaimBlockManager ledger = new ClaimBlockManager(plugin);
+        when(plugin.claimBlocks()).thenReturn(ledger);
+
+        List<Plot> live = new ArrayList<>();
+        when(store.getPlots(owner)).thenAnswer(inv -> new ArrayList<>(live));
+        org.mockito.Mockito.doAnswer(inv -> {
+            live.removeIf(pl -> pl.getPlotId().equals(inv.getArgument(1)));
+            return null;
+        }).when(store).removePlot(any(), any());
+
+        long before = ledger.getAvailableBlocks(owner);
+        live.add(plot); // the "claim": available drops by the plot's area
+        stubTerritoryLife();
+        plot.recordPurchase(200.0, "CLAIM_BLOCKS");
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        assertEquals(before, ledger.getAvailableBlocks(owner),
+                "unclaim must restore exactly the used area, never refund on top");
     }
 
     @Test

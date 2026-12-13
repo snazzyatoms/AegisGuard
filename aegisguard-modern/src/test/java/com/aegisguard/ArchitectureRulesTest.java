@@ -722,4 +722,30 @@ class ArchitectureRulesTest {
             }
         }).check(gui);
     }
+
+    /**
+     * #198 — ClaimBlocks land is live used area, never spent. Deleting a plot
+     * already returns 100% of it, so the deletion service must never credit a
+     * ClaimBlocks balance (the old unclaim refund minted free blocks).
+     */
+    @Test
+    void plotDeletionNeverCreditsClaimBlocks() {
+        JavaClasses production = productionClasses();
+        classes().that().haveFullyQualifiedName("com.aegisguard.territory.PlotDeletionService")
+                .should(new ArchCondition<>("not credit ClaimBlocks balances") {
+                    @Override
+                    public void check(JavaClass item, ConditionEvents events) {
+                        item.getMethodCallsFromSelf().forEach(call -> {
+                            if (!"com.aegisguard.claimblocks.ClaimBlockManager"
+                                    .equals(call.getTargetOwner().getName())) return;
+                            String name = call.getName();
+                            if ("adjustAvailableBlocks".equals(name)
+                                    || "setAvailableBlocks".equals(name)
+                                    || "addBonus".equals(name)) {
+                                events.add(SimpleConditionEvent.violated(call, call.getDescription()));
+                            }
+                        });
+                    }
+                }).check(production);
+    }
 }

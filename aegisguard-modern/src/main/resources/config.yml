@@ -796,6 +796,8 @@ economy:
   expansion_cost_per_block: 10.0
 
   # Return part of a plot's purchase price when its owner unclaims it.
+  # Applies to Vault-purchased claims only — ClaimBlocks land is returned
+  # in full on unclaim, so a percentage refund there would mint blocks.
   refund_on_unclaim: true
   refund_percent: 50.0
 

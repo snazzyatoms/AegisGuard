@@ -163,13 +163,12 @@ final class ClaimsCommands extends CommandBase {
             Plot at = plugin.selection().confirmClaimPlot(p);
             if (at == null) return;
 
-            if (uuid.equals(at.getOwner())) {
-                if (!blocks.getOrCreate(uuid).hasClaimedStarter()) {
-                    blocks.setStarterClaimed(uuid, true);
-                }
-                at.recordPurchase(blockCost, "CLAIM_BLOCKS");
-                plugin.store().savePlot(at);
+            if (uuid.equals(at.getOwner())
+                    && !blocks.getOrCreate(uuid).hasClaimedStarter()) {
+                blocks.setStarterClaimed(uuid, true);
             }
+            // No purchase record on the ClaimBlocks path: the land is live
+            // used area, not spendable money, so nothing is refundable (#198).
 
             // Show success with cost info if multiplier was applied
             if (pricing != null && pricing.isEnabled() && blockCost > area) {

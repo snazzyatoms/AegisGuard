@@ -168,6 +168,9 @@ public final class PlotDeletionService {
         if (actor == null || !actor.equals(plot.getOwner())) return;
         if (plugin.cfg() == null
                 || !plugin.cfg().raw().getBoolean("economy.refund_on_unclaim", true)) return;
+        // ClaimBlocks land is live used area, never spent — deleting the plot
+        // already returns 100% of it, so a refund on top would mint blocks (#198).
+        if ("CLAIM_BLOCKS".equalsIgnoreCase(plot.getPurchaseCurrency())) return;
         double price = plot.getPurchasePrice();
         if (price <= 0.0D || !Double.isFinite(price)) return;
         double percent = plugin.cfg().raw().getDouble("economy.refund_percent", 50.0D);
@@ -175,17 +178,8 @@ public final class PlotDeletionService {
         if (!(amount > 0.0D) || !Double.isFinite(amount)) return;
 
         String currency = plot.getPurchaseCurrency();
-        if ("CLAIM_BLOCKS".equalsIgnoreCase(currency)) {
-            // Land bought with ClaimBlocks is tracked as used area, not the
-            // spentBlocks ledger — credit the balance directly so unrelated
-            // exchange/beacon spend is left untouched.
-            if (plugin.claimBlocks() != null) {
-                plugin.claimBlocks().adjustAvailableBlocks(plot.getOwner(), Math.round(amount));
-            }
-        } else {
-            com.aegisguard.economy.Payouts.payOrQueue(plugin, plot.getOwner(), amount,
-                    "Unclaim refund");
-        }
+        com.aegisguard.economy.Payouts.payOrQueue(plugin, plot.getOwner(), amount,
+                "Unclaim refund");
         log.fine("log_unclaim_refund_paid",
                 "Unclaim refund paid: {AMOUNT} to owner of {PLOT} ({PERCENT}% of {PRICE})",
                 "AMOUNT", String.valueOf(amount), "PLOT", String.valueOf(plot.getPlotId()),

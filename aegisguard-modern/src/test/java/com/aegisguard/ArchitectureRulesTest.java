@@ -748,4 +748,31 @@ class ArchitectureRulesTest {
                     }
                 }).check(production);
     }
+
+    /**
+     * #199 — the group↔plot link is owned by {@code GroupManager}: only its
+     * attach/detach/cleanup paths may write it, so deletions can never leave a
+     * stale link behind again.
+     */
+    @Test
+    void onlyGroupManagerWritesLinkedPlotId() {
+        JavaClasses production = productionClasses();
+        classes().that(new DescribedPredicate<>("are not GroupManager") {
+            @Override
+            public boolean test(JavaClass input) {
+                return input.getName().startsWith("com.aegisguard.")
+                        && !input.getName().equals("com.aegisguard.groups.GroupManager");
+            }
+        }).should(new ArchCondition<>("not call PlotGroup.setLinkedPlotId") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    if ("com.aegisguard.groups.PlotGroup".equals(call.getTargetOwner().getName())
+                            && "setLinkedPlotId".equals(call.getName())) {
+                        events.add(SimpleConditionEvent.violated(call, call.getDescription()));
+                    }
+                });
+            }
+        }).check(production);
+    }
 }

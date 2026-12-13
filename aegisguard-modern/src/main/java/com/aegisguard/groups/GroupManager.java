@@ -431,11 +431,11 @@ public class GroupManager {
     }
 
     public void cleanupMissingPlotLinks() {
+        if (plugin.store() == null) return;
         for (PlotGroup group : groupsById.values()) {
             UUID plotId = group.getLinkedPlotId();
             if (plotId == null) continue;
-            boolean exists = plugin.store().getAllPlots().stream().anyMatch(plot -> plot != null && plotId.equals(plot.getPlotId()));
-            if (!exists) {
+            if (plugin.store().getPlotById(plotId) == null) {
                 group.setLinkedPlotId(null);
                 saveAsync();
             }
@@ -503,6 +503,21 @@ public class GroupManager {
     public void attachPlot(PlotGroup group, Plot plot) {
         if (group == null || plot == null) return;
         group.setLinkedPlotId(plot.getPlotId());
+        saveAsync();
+    }
+
+    /**
+     * Clear a group's link when its plot was deleted. Only clears when the
+     * stored link is exactly {@code plotId}, so deleting a merged-away plot
+     * never severs the survivor's link (#199). In-memory only plus async save
+     * — safe on any thread {@link com.aegisguard.territory.PlotDeletionService}
+     * runs on.
+     */
+    public void detachPlot(UUID groupId, UUID plotId) {
+        if (groupId == null || plotId == null) return;
+        PlotGroup group = groupsById.get(groupId);
+        if (group == null || !plotId.equals(group.getLinkedPlotId())) return;
+        group.setLinkedPlotId(null);
         saveAsync();
     }
 

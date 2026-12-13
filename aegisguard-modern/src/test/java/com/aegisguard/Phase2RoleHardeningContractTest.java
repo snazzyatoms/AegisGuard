@@ -57,8 +57,11 @@ class Phase2RoleHardeningContractTest {
         assertTrue(plot.contains("undoLastRoleChange"));
         assertTrue(plot.contains("peekLastRoleChange"));
         assertTrue(plot.contains("deserializeRoleFlags(String serialized, boolean replace)"));
+        assertTrue(plot.contains("deserializeMemberFlags(String serialized, boolean replace)"));
         assertTrue(Files.readString(JAVA.resolve("data/YMLDataStore.java")).contains("locked-members"));
         assertTrue(Files.readString(JAVA.resolve("data/SQLDataStore.java")).contains("lockedMembers"));
+        assertTrue(Files.readString(JAVA.resolve("data/YMLDataStore.java")).contains("member-flags"));
+        assertTrue(Files.readString(JAVA.resolve("data/SQLDataStore.java")).contains("memberFlags"));
     }
 
     @Test

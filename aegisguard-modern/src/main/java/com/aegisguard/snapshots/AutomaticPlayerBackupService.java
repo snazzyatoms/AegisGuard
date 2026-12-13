@@ -384,7 +384,8 @@ public final class AutomaticPlayerBackupService {
                 .forEach(id -> append(value, id));
         append(value, snapshot.getGuestPassesBlob()); append(value, snapshot.getNoticeboardBlob());
         append(value, snapshot.getAllianceAccessBlob()); append(value, snapshot.getRoleNicknamesBlob());
-        append(value, snapshot.getRoleFlagsBlob()); append(value, snapshot.isLockdownActive());
+        append(value, snapshot.getRoleFlagsBlob()); append(value, snapshot.getMemberFlagsBlob());
+        append(value, snapshot.isLockdownActive());
         append(value, snapshot.getLockdownActivatedAt()); append(value, snapshot.getLockdownExpiresAt());
         append(value, snapshot.getLockdownMode()); append(value, snapshot.getLockdownActivatedBy());
         append(value, snapshot.getLockdownActivatedByName());

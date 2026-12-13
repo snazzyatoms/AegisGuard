@@ -5200,6 +5200,29 @@ role_permissions_lore:
 - '&7inside this dominion.'
 - ' '
 - '&eClick to open role flags'
+member_flags_title: '&8Yeoman Flags: {PLAYER}'
+button_member_flags: '&dYeoman Overrides'
+member_flags_lore:
+- '&7These flags bind &f{PLAYER} &7alone,'
+- '&7above what their role alloweth.'
+- '&eClick to edit this yeoman flag'
+role_flags_scope_lore:
+- '&7Holdeth for &f{COUNT} &7souls'
+roles_visitors_entry_name: '&7Wayfarers (all others)'
+roles_visitors_entry_lore:
+- '&7These flags bind those who'
+- '&7bear no role upon this soil.'
+- '&eClick to edit wayfarer flags'
+member_flags_item_lore:
+- '&7Inherit: Followeth their role flags.'
+- '&7Allow: This soul may pass this rule.'
+- '&7Deny: This soul is ever barred.'
+- ' '
+- '&eClick to cycle'
+member_flags_legend_lore:
+- '&aAllow &7= This soul may pass the rule.'
+- '&cDeny  &7= This soul is ever barred.'
+- '&7Inherit &7= Followeth their role flags.'
 role_flags_legend_lore:
 - '&aAllow &7= Role may bypass this rule.'
 - '&cDeny  &7= Role is always blocked.'

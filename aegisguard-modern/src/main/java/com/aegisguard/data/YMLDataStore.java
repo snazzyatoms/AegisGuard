@@ -242,6 +242,11 @@ public class YMLDataStore implements IDataStore {
                         plot.deserializeRoleFlags(roleFlagsBlob);
                     }
 
+                    String memberFlagsBlob = sec.getString("member-flags");
+                    if (memberFlagsBlob != null && !memberFlagsBlob.isEmpty()) {
+                        plot.deserializeMemberFlags(memberFlagsBlob);
+                    }
+
                     String guestPassesBlob = sec.getString("guest-passes");
                     if (guestPassesBlob != null && !guestPassesBlob.isEmpty()) {
                         plot.deserializeGuestPasses(guestPassesBlob);
@@ -683,6 +688,9 @@ public class YMLDataStore implements IDataStore {
 
         String roleFlagsBlob = plot.serializeRoleFlags();
         sec.set("role-flags", roleFlagsBlob.isEmpty() ? null : roleFlagsBlob);
+
+        String memberFlagsBlob = plot.serializeMemberFlags();
+        sec.set("member-flags", memberFlagsBlob.isEmpty() ? null : memberFlagsBlob);
 
         String guestPassesBlob = plot.serializeGuestPasses();
         sec.set("guest-passes", guestPassesBlob.isEmpty() ? null : guestPassesBlob);
@@ -1221,6 +1229,20 @@ public class YMLDataStore implements IDataStore {
         if (plot == null) return;
         isDirty = true;
         plot.setRoleFlagState(roleName, flagKey, state == null ? TriState.INHERIT : state);
+        savePlot(plot);
+    }
+
+    @Override
+    public TriState getMemberFlagState(Plot plot, UUID memberId, String flagKey) {
+        if (plot == null) return TriState.INHERIT;
+        return plot.getMemberFlagState(memberId, flagKey);
+    }
+
+    @Override
+    public void setMemberFlagState(Plot plot, UUID memberId, String flagKey, TriState state) {
+        if (plot == null) return;
+        isDirty = true;
+        plot.setMemberFlagState(memberId, flagKey, state == null ? TriState.INHERIT : state);
         savePlot(plot);
     }
 

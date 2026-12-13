@@ -59,6 +59,7 @@ public class ClaimSnapshot {
     private final String allianceAccessBlob;
     private final String roleNicknamesBlob;
     private final String roleFlagsBlob;
+    private final String memberFlagsBlob;
     private final boolean lockdownActive;
     private final long lockdownActivatedAt;
     private final long lockdownExpiresAt;
@@ -112,6 +113,7 @@ public class ClaimSnapshot {
         this.allianceAccessBlob = nullToEmpty(plot.serializeAllianceAccess());
         this.roleNicknamesBlob = nullToEmpty(plot.serializeRoleNicknames());
         this.roleFlagsBlob = nullToEmpty(plot.serializeRoleFlags());
+        this.memberFlagsBlob = nullToEmpty(plot.serializeMemberFlags());
         this.lockdownActive = plot.isLockdownFlagSet();
         this.lockdownActivatedAt = plot.getLockdownActivatedAt();
         this.lockdownExpiresAt = plot.getLockdownExpiresAt();
@@ -195,6 +197,29 @@ public class ClaimSnapshot {
                          boolean lockdownActive, long lockdownActivatedAt, long lockdownExpiresAt,
                          String lockdownMode, UUID lockdownActivatedBy, String lockdownActivatedByName,
                          String extendedStateBlob, String territoryRentalStateBlob) {
+        this(snapshotId, plotId, owner, worldName, x1, z1, x2, z2, timestamp, type, reason, triggeredBy,
+                ownerName, plotName, description, welcomeMessage, farewellMessage, entryTitle, entrySubtitle,
+                customBiome, plotStatus, serverWarp, groupPlot, treasuryBalance, groupId, groupName,
+                flags, members, bannedPlayers, guestPassesBlob, noticeboardBlob, allianceAccessBlob,
+                roleNicknamesBlob, roleFlagsBlob, lockdownActive, lockdownActivatedAt, lockdownExpiresAt,
+                lockdownMode, lockdownActivatedBy, lockdownActivatedByName, extendedStateBlob,
+                territoryRentalStateBlob, "");
+    }
+
+    public ClaimSnapshot(UUID snapshotId, UUID plotId, UUID owner, String worldName,
+                         int x1, int z1, int x2, int z2, long timestamp,
+                         SnapshotType type, String reason, UUID triggeredBy,
+                         String ownerName, String plotName, String description,
+                         String welcomeMessage, String farewellMessage,
+                         String entryTitle, String entrySubtitle,
+                         String customBiome, String plotStatus, boolean serverWarp,
+                         boolean groupPlot, double treasuryBalance, UUID groupId, String groupName,
+                         Map<String, Boolean> flags, Map<UUID, String> members, List<UUID> bannedPlayers,
+                         String guestPassesBlob, String noticeboardBlob, String allianceAccessBlob,
+                         String roleNicknamesBlob, String roleFlagsBlob,
+                         boolean lockdownActive, long lockdownActivatedAt, long lockdownExpiresAt,
+                         String lockdownMode, UUID lockdownActivatedBy, String lockdownActivatedByName,
+                         String extendedStateBlob, String territoryRentalStateBlob, String memberFlagsBlob) {
         this.snapshotId = snapshotId;
         this.plotId = plotId;
         this.owner = owner;
@@ -229,6 +254,7 @@ public class ClaimSnapshot {
         this.allianceAccessBlob = nullToEmpty(allianceAccessBlob);
         this.roleNicknamesBlob = nullToEmpty(roleNicknamesBlob);
         this.roleFlagsBlob = nullToEmpty(roleFlagsBlob);
+        this.memberFlagsBlob = nullToEmpty(memberFlagsBlob);
         this.lockdownActive = lockdownActive;
         this.lockdownActivatedAt = lockdownActivatedAt;
         this.lockdownExpiresAt = lockdownExpiresAt;
@@ -278,6 +304,7 @@ public class ClaimSnapshot {
     public String getAllianceAccessBlob() { return allianceAccessBlob; }
     public String getRoleNicknamesBlob() { return roleNicknamesBlob; }
     public String getRoleFlagsBlob() { return roleFlagsBlob; }
+    public String getMemberFlagsBlob() { return memberFlagsBlob; }
     public boolean isLockdownActive() { return lockdownActive; }
     public long getLockdownActivatedAt() { return lockdownActivatedAt; }
     public long getLockdownExpiresAt() { return lockdownExpiresAt; }

@@ -242,7 +242,7 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
 
             case "favorite" -> market.handleFavorite(p);
 
-            case "activity" -> market.handleActivity(p);
+            case "activity" -> market.handleActivity(p, args);
 
             case "auction" -> market.handleAuction(p, args);
 

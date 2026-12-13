@@ -2963,6 +2963,7 @@ plot_status_upkeep_name: '&6Mantenimiento'
 plot_status_upkeep_cost: '&7Costo: &6{COST}'
 plot_status_upkeep_paid: '&7Ultimo pago: &f{TIME}'
 plot_status_upkeep_paid_through: '&7Pagado hasta: &f{TIME}'
+audit_category_moderation: 'Moderación'
 alliance_roster_lore:
 - '&7Ver miembros e invitaciones pendientes.'
 doctor_settlements_lore:

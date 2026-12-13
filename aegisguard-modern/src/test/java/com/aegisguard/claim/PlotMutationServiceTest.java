@@ -40,6 +40,7 @@ class PlotMutationServiceTest {
     private AegisGuard plugin;
     private IDataStore store;
     private AuditService audit;
+    private com.aegisguard.territory.TerritoryLifeService territoryLife;
     private PlotMutationService service;
 
     private UUID ownerId;
@@ -64,9 +65,11 @@ class PlotMutationServiceTest {
         plugin = mock(AegisGuard.class);
         store = mock(IDataStore.class);
         audit = mock(AuditService.class);
+        territoryLife = mock(com.aegisguard.territory.TerritoryLifeService.class);
         when(plugin.store()).thenReturn(store);
         when(plugin.cfg()).thenReturn(cfg);
         when(plugin.audit()).thenReturn(audit);
+        when(plugin.territoryLife()).thenReturn(territoryLife);
         when(plugin.isAdmin(any())).thenReturn(false);
         when(plugin.isBypassing(any())).thenReturn(false);
         service = new PlotMutationService(plugin);
@@ -250,4 +253,75 @@ class PlotMutationServiceTest {
             assertEquals(Outcome.NO_CHANGE, service.setRoleNickname(owner, plot, memberId, "   "));
         }
     }
+
+    // ------------------------------------------------------------------
+    // #218 — activity log: one entry per successful mutation, none on failure
+    // ------------------------------------------------------------------
+
+    @Test
+    void setFlagLogsOneWardActivityEntry() {
+        try (MockedStatic<Bukkit> ignored = offlineBukkit()) {
+            assertEquals(Outcome.OK, service.setFlag(owner, plot, "pvp", false));
+            verify(territoryLife).logKey(eq(plot.getPlotId()), eq(ownerId),
+                    eq("WARD_CHANGED"), eq("activity_ward_changed"),
+                    anyString(), any(java.util.Map.class));
+            verify(audit).record(eq(AuditCategory.ROLE_CHANGE), eq(owner),
+                    eq(plot.getPlotName()), eq("flag pvp -> off"));
+        }
+    }
+
+    @Test
+    void setRoleAndRemoveLogMemberEntries() {
+        UUID memberId = UUID.randomUUID();
+        assertTrue(plot.setRole(memberId, "member", true));
+        try (MockedStatic<Bukkit> ignored = offlineBukkit()) {
+            assertEquals(Outcome.OK, service.setRole(owner, plot, memberId, "steward"));
+            verify(territoryLife).logKey(eq(plot.getPlotId()), eq(ownerId),
+                    eq("MEMBER_ROLE"), eq("activity_member_role"),
+                    anyString(), any(java.util.Map.class));
+            verify(audit).record(eq(AuditCategory.ROLE_CHANGE), eq(owner),
+                    eq(plot.getPlotName()), anyString());
+
+            assertEquals(Outcome.OK, service.removeRole(owner, plot, memberId));
+            verify(territoryLife).logKey(eq(plot.getPlotId()), eq(ownerId),
+                    eq("MEMBER_REMOVED"), eq("activity_member_removed"),
+                    anyString(), any(java.util.Map.class));
+        }
+    }
+
+    @Test
+    void banAndUnbanLogModerationEntries() {
+        UUID targetId = UUID.randomUUID();
+        try (MockedStatic<Bukkit> ignored = offlineBukkit()) {
+            assertEquals(Outcome.OK, service.ban(owner, plot, targetId));
+            verify(territoryLife).logKey(eq(plot.getPlotId()), eq(ownerId),
+                    eq("PLAYER_BANNED"), eq("activity_player_banned"),
+                    anyString(), any(java.util.Map.class));
+            verify(audit).record(eq(AuditCategory.MODERATION), eq(owner),
+                    eq(plot.getPlotName()), anyString());
+
+            assertEquals(Outcome.OK, service.unban(owner, plot, targetId));
+            verify(territoryLife).logKey(eq(plot.getPlotId()), eq(ownerId),
+                    eq("PLAYER_UNBANNED"), eq("activity_player_unbanned"),
+                    anyString(), any(java.util.Map.class));
+        }
+    }
+
+    @Test
+    void failedMutationsWriteNoActivity() {
+        UUID strangerId = UUID.randomUUID();
+        try (MockedStatic<Bukkit> ignored = offlineBukkit()) {
+            assertEquals(Outcome.NO_PERMISSION,
+                    service.setFlag(player(strangerId), plot, "pvp", false));
+            assertEquals(Outcome.NO_PERMISSION,
+                    service.ban(player(strangerId), plot, UUID.randomUUID()));
+            assertEquals(Outcome.NO_PERMISSION,
+                    service.removeRole(player(strangerId), plot, ownerId));
+            assertEquals(Outcome.UNKNOWN_FLAG,
+                    service.setFlag(owner, plot, " ", true));
+            verify(territoryLife, never()).logKey(any(UUID.class), any(UUID.class),
+                    anyString(), anyString(), anyString(), any(java.util.Map.class));
+        }
+    }
+
 }

@@ -41,6 +41,11 @@ public class PlotMutationService {
         if (stored != null && stored == value) return Outcome.NO_CHANGE;
         plot.setFlag(flagKey, value);
         persist(plot);
+        String state = value ? "on" : "off";
+        record(actor, plot, "WARD_CHANGED", "activity_ward_changed",
+                "Ward " + flagKey + " set to " + state + ".",
+                Map.of("FLAG", flagKey, "STATE", state));
+        audit(actor, plot, "flag " + flagKey + " -> " + state);
         return Outcome.OK;
     }
 
@@ -50,6 +55,11 @@ public class PlotMutationService {
         if (plot == null || !plot.canManageFlags(actor, plugin)) return Outcome.NO_PERMISSION;
         preset.apply(plot);
         persist(plot);
+        String presetName = preset.name();
+        record(actor, plot, "PRESET_APPLIED", "activity_preset_applied",
+                "Preset " + presetName + " applied.",
+                Map.of("PRESET", presetName));
+        audit(actor, plot, "preset " + presetName);
         return Outcome.OK;
     }
 
@@ -72,6 +82,11 @@ public class PlotMutationService {
         if (!alreadyCounted && plot.isAtMemberCapacity()) return Outcome.CAPACITY_FULL;
 
         plugin.store().addPlayerRole(plot, member, role);
+        String memberName = memberName(member);
+        record(actor, plot, "MEMBER_ROLE", "activity_member_role",
+                memberName + " is now " + role + ".",
+                Map.of("PLAYER", memberName, "ROLE", role));
+        audit(actor, plot, "role " + memberName + " -> " + role);
         return Outcome.OK;
     }
 
@@ -82,6 +97,11 @@ public class PlotMutationService {
             return Outcome.NO_PERMISSION;
         }
         plugin.store().removePlayerRole(plot, member);
+        String memberName = memberName(member);
+        record(actor, plot, "MEMBER_REMOVED", "activity_member_removed",
+                memberName + " was removed.",
+                Map.of("PLAYER", memberName));
+        audit(actor, plot, "removed member " + memberName);
         return Outcome.OK;
     }
 
@@ -117,6 +137,11 @@ public class PlotMutationService {
         try {
             plugin.store().setRoleFlagState(plot, role, flagKey, state);
         } catch (NoSuchMethodError ignored) {}
+        String stateName = state == null ? "INHERIT" : state.name();
+        record(actor, plot, "ROLE_FLAG", "activity_role_flag",
+                "Role " + role + ": " + flagKey + " -> " + stateName + ".",
+                Map.of("ROLE", role, "FLAG", flagKey, "STATE", stateName));
+        audit(actor, plot, "role flag " + role + " " + flagKey + " -> " + stateName);
         return Outcome.OK;
     }
 
@@ -151,6 +176,11 @@ public class PlotMutationService {
         plot.setRoleNickname(member, nickname);
         if (plot.getRoleNickname(member) == null) return Outcome.NO_CHANGE;
         plugin.store().savePlot(plot);
+        String memberName = memberName(member);
+        record(actor, plot, "MEMBER_ROLE", "activity_member_nickname",
+                memberName + " nicknamed " + nickname + ".",
+                Map.of("PLAYER", memberName, "NAME", nickname));
+        audit(actor, plot, "nickname " + memberName + " -> " + nickname);
         return Outcome.OK;
     }
 
@@ -160,8 +190,13 @@ public class PlotMutationService {
         if (!canManage(actor, plot) || !plot.canModifyMember(actor, member, plugin)) {
             return Outcome.NO_PERMISSION;
         }
+        String cleared = memberName(member);
         plot.clearRoleNickname(member);
         plugin.store().savePlot(plot);
+        record(actor, plot, "MEMBER_ROLE", "activity_member_nickname",
+                cleared + "'s nickname cleared.",
+                Map.of("PLAYER", cleared, "NAME", ""));
+        audit(actor, plot, "nickname " + cleared + " cleared");
         return Outcome.OK;
     }
 
@@ -184,6 +219,11 @@ public class PlotMutationService {
         if (plot.isBanned(target)) return Outcome.NO_CHANGE;
         plot.addBan(target, actor.getUniqueId());
         persist(plot);
+        String targetName = memberName(target);
+        record(actor, plot, "PLAYER_BANNED", "activity_player_banned",
+                targetName + " was banned from the plot.",
+                Map.of("PLAYER", targetName));
+        audit(actor, plot, com.aegisguard.audit.AuditCategory.MODERATION, "banned " + targetName);
         return Outcome.OK;
     }
 
@@ -199,6 +239,11 @@ public class PlotMutationService {
         if (!mayLiftBan(actor, plot, target)) return Outcome.HIERARCHY_DENIED;
         plot.removeBan(target);
         persist(plot);
+        String targetName = memberName(target);
+        record(actor, plot, "PLAYER_UNBANNED", "activity_player_unbanned",
+                targetName + "'s ban was lifted.",
+                Map.of("PLAYER", targetName));
+        audit(actor, plot, com.aegisguard.audit.AuditCategory.MODERATION, "unbanned " + targetName);
         return Outcome.OK;
     }
 
@@ -255,15 +300,52 @@ public class PlotMutationService {
         return flags == null ? Map.of() : flags;
     }
 
+    /**
+     * Records a completed kick in the owner-visible activity log and the staff
+     * audit ledger. Called by the kick path after the target is teleported out.
+     */
+    public void logKick(Player actor, Plot plot, UUID target) {
+        if (plot == null || target == null) return;
+        String targetName = memberName(target);
+        record(actor, plot, "PLAYER_KICKED", "activity_player_kicked",
+                targetName + " was kicked from the plot.",
+                Map.of("PLAYER", targetName));
+        audit(actor, plot, com.aegisguard.audit.AuditCategory.MODERATION, "kicked " + targetName);
+    }
+
     private void persist(Plot plot) {
         plugin.store().savePlot(plot);
         plugin.store().setDirty(true);
     }
 
+    /** Writes one owner-visible activity entry; TYPE stays a program ID. */
+    private void record(Player actor, Plot plot, String type, String detailsKey,
+                        String englishFallback, Map<String, String> vars) {
+        if (plugin.territoryLife() != null) {
+            plugin.territoryLife().logKey(plot.getPlotId(),
+                    actor == null ? null : actor.getUniqueId(),
+                    type, detailsKey, englishFallback, vars);
+        }
+    }
+
+    /** Display name for a member UUID; falls back to the short id for unseen players. */
+    private String memberName(UUID member) {
+        String name = com.aegisguard.util.Safe.get(() -> {
+            org.bukkit.OfflinePlayer offline = org.bukkit.Bukkit.getOfflinePlayer(member);
+            return offline == null ? null : offline.getName();
+        }, null, "PlotMutationService.memberName");
+        return name == null || name.isBlank()
+                ? member.toString().substring(0, 8)
+                : name;
+    }
+
     private void audit(Player actor, Plot plot, String detail) {
+        audit(actor, plot, com.aegisguard.audit.AuditCategory.ROLE_CHANGE, detail);
+    }
+
+    private void audit(Player actor, Plot plot, com.aegisguard.audit.AuditCategory category, String detail) {
         if (plugin.audit() != null) {
-            plugin.audit().record(com.aegisguard.audit.AuditCategory.ROLE_CHANGE,
-                    actor, plot.getPlotName(), detail);
+            plugin.audit().record(category, actor, plot.getPlotName(), detail);
         }
     }
 }

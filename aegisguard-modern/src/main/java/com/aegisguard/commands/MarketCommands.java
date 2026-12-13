@@ -462,10 +462,7 @@ final class MarketCommands extends CommandBase {
         }
 
         List<TerritoryLifeService.ActivityEntry> entries =
-                plugin.territoryLife().activity(plot.getPlotId(), 60).stream()
-                        .filter(entry -> typeFilter == null || typeFilter.contains(entry.type()))
-                        .limit(ACTIVITY_SHOWN)
-                        .toList();
+                plugin.territoryLife().activity(plot.getPlotId(), typeFilter, ACTIVITY_SHOWN);
         sendKey(player, "activity_title", "&6Recent Territory Activity &8(&f{PLOT}&8)", Vars.of(
                 "PLOT", getReadablePlotName(plot)));
         if (entries.isEmpty()) {

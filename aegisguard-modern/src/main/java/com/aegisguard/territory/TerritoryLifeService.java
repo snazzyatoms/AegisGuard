@@ -749,8 +749,19 @@ public final class TerritoryLifeService implements Listener {
     }
 
     public List<ActivityEntry> activity(UUID plotId, int limit) {
+        return activity(plotId, null, limit);
+    }
+
+    /**
+     * Latest entries for a plot, newest first, optionally restricted to a set
+     * of activity types. The type filter runs BEFORE the cap so a filtered
+     * view still finds older matching entries.
+     */
+    public List<ActivityEntry> activity(UUID plotId, java.util.Set<String> types, int limit) {
         synchronized (ioLock) {
-            return activity.stream().filter(entry -> plotId == null || plotId.equals(entry.plotId()))
+            return activity.stream()
+                    .filter(entry -> plotId == null || plotId.equals(entry.plotId()))
+                    .filter(entry -> types == null || types.contains(entry.type()))
                     .sorted(Comparator.comparingLong(ActivityEntry::timestamp).reversed())
                     .limit(Math.max(1, limit)).toList();
         }

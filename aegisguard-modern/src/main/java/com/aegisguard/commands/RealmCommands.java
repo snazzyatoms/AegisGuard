@@ -357,17 +357,28 @@ final class RealmCommands extends CommandBase {
                 return;
             }
             Location spawn = kTarget.getWorld().getSpawnLocation();
-            plugin.safeTravel().travel(kTarget, spawn, com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
+            com.aegisguard.travel.SafeTravelResult result =
+                    plugin.safeTravel().travel(kTarget, spawn,
+                            com.aegisguard.travel.SafeTravelService.Kind.SPAWN, false);
+            if (!result.isSuccess()) return;
 
-            // Target gets message in THEIR language.
-            sendKey(kTarget, "kicked_target", "§cYou were kicked from {OWNER}'s plot.",
-                    Vars.of("OWNER", kPlot.getOwnerName()));
+            // Record + report the kick only once the teleport actually lands —
+            // an unsafe destination or a failed teleport must not log
+            // PLAYER_KICKED for a player who never left the plot.
+            result.teleportFuture().whenComplete((ok, err) -> {
+                if (err != null || !Boolean.TRUE.equals(ok) || !kTarget.isOnline()) return;
+                plugin.scheduler().runEntity(kTarget, () -> {
+                    // Target gets message in THEIR language.
+                    sendKey(kTarget, "kicked_target", "§cYou were kicked from {OWNER}'s plot.",
+                            Vars.of("OWNER", kPlot.getOwnerName()));
 
-            // Sender gets message in THEIR language.
-            sendKey(p, "kicked_sender", "&eKicked {PLAYER}",
-                    Vars.of("PLAYER", kTarget.getName()));
+                    // Sender gets message in THEIR language.
+                    sendKey(p, "kicked_sender", "&eKicked {PLAYER}",
+                            Vars.of("PLAYER", kTarget.getName()));
 
-            plugin.plotMutations().logKick(p, kPlot, kTarget.getUniqueId());
+                    plugin.plotMutations().logKick(p, kPlot, kTarget.getUniqueId());
+                }, () -> { });
+            });
         }, () -> { });
     }
 

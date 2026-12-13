@@ -335,8 +335,17 @@ public class SelectionService implements Listener {
     }
 
     public boolean confirmClaim(Player p, boolean isServerClaim) {
+        return confirmClaimPlot(p, isServerClaim) != null;
+    }
+
+    /** Same as {@link #confirmClaim(Player)} but returns the created plot (or null). */
+    public Plot confirmClaimPlot(Player p) {
+        return confirmClaimPlot(p, false);
+    }
+
+    public Plot confirmClaimPlot(Player p, boolean isServerClaim) {
         SelectionContext ctx = getSelectionContext(p);
-        if (ctx == null) return false;
+        if (ctx == null) return null;
         // Serialize the whole check → insert sequence per world so two
         // cross-region claims can't both pass the overlap scan (or the
         // claim-block affordability check) before either plot lands.
@@ -344,14 +353,14 @@ public class SelectionService implements Listener {
                 () -> confirmClaimLocked(p, ctx, isServerClaim));
     }
 
-    private boolean confirmClaimLocked(Player p, SelectionContext ctx, boolean isServerClaim) {
+    private Plot confirmClaimLocked(Player p, SelectionContext ctx, boolean isServerClaim) {
 
         World selectedWorld = Bukkit.getWorld(ctx.worldName);
         if (!isServerClaim && !p.hasPermission("aegis.admin.bypass")
                 && !plugin.worldRules().allowClaims(selectedWorld)) {
             denyClaim(p, "claims_disabled_in_world", null,
                     "claim_hint_world_disabled", "&7Claiming is turned off in this world. Try a claimable world.");
-            return false;
+            return null;
         }
 
         // Limits (supports 1.2.5 + 1.2.6 config styles)
@@ -362,7 +371,7 @@ public class SelectionService implements Listener {
         int maxArea = getWorldInt(ctx.worldName, "max_area",
                 plugin.cfg().raw().getInt("claims.max_area", 50000));
 
-        if (rejectIfOutsideClaimLimits(p, ctx, maxRadius, maxArea)) return false;
+        if (rejectIfOutsideClaimLimits(p, ctx, maxRadius, maxArea)) return null;
 
         // Guardrail: enforce max_claims_per_player for personal claims (quick-claim + normal claim).
         // Skipped for server claims and admins/bypass, matching the PlotMarketGUI purchase cap.
@@ -374,7 +383,7 @@ public class SelectionService implements Listener {
                     denyClaim(p, "max_claims_reached", Vars.of("AMOUNT", String.valueOf(maxClaims)),
                             "claim_hint_max_claims",
                             "&7Unclaim a plot you no longer need, or ask staff to raise your limit.");
-                    return false;
+                    return null;
                 }
             }
         }
@@ -394,7 +403,7 @@ public class SelectionService implements Listener {
                 denyClaim(p, "claim_overlap", null,
                         "claim_hint_overlap",
                         "&7Move to open land or pick a spot that doesn't touch another claim.");
-                return false;
+                return null;
             }
         }
 
@@ -403,7 +412,7 @@ public class SelectionService implements Listener {
         if (hooks != null && hooks.isAreaProtectedElsewhere(ctx.worldName, ctx.minX, ctx.minZ, ctx.maxX, ctx.maxZ)) {
             denyClaim(p, "claim_external_protection_conflict", null,
                     "claim_hint_external", "&7That land is protected by another plugin. Pick a different spot.");
-            return false;
+            return null;
         }
 
         // ClaimBlock economy checks (existing behavior preserved)
@@ -419,7 +428,7 @@ public class SelectionService implements Listener {
             if (starterEnabled && !blocks.hasClaimedStarter() && ctx.area > firstClaimLimit) {
                 denyClaim(p, "first_claim_too_large", null,
                         "claim_hint_first_claim", "&7Try a smaller first claim, then expand it later.");
-                return false;
+                return null;
             }
 
             boolean perBlock = plugin.cfg().raw().getBoolean("claim_blocks.require_per_block", true);
@@ -428,7 +437,7 @@ public class SelectionService implements Listener {
             if (!plugin.claimBlocks().canAfford(p.getUniqueId(), required)) {
                 denyClaim(p, "claim_blocks_not_enough", null,
                         "claim_hint_need_blocks", "&7Earn or buy more Claim Blocks, then try again.");
-                return false;
+                return null;
             }
             // Land is counted in used plot area after the plot is created.
             // Do not also spend() that area or expansion will drive the ledger negative.
@@ -469,7 +478,7 @@ public class SelectionService implements Listener {
 
         PlotClaimEvent event = new PlotClaimEvent(plot, p);
         Bukkit.getPluginManager().callEvent(event);
-        if (event.isCancelled()) return false;
+        if (event.isCancelled()) return null;
 
         plugin.store().addPlot(plot);
         if (!isServerClaim && plugin.claimBlocks() != null) {
@@ -537,7 +546,7 @@ public class SelectionService implements Listener {
                 Safe.note("SelectionService.discordClaim", e);
             }
         }
-        return true;
+        return plot;
     }
 
     public Plot confirmGroupClaim(Player p, PlotGroup group) {

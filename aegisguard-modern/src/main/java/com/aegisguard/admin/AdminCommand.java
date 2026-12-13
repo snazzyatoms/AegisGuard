@@ -1352,6 +1352,15 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                         "&eThat auction is busy right now; try again in a moment.");
                 return;
             }
+            // snapshots.auto_snapshot.before_destructive_staff — ownership
+            // reassignment wipes roles/renters (#188).
+            if (plugin.getSnapshotManager() != null
+                    && plugin.getConfig().getBoolean("snapshots.auto_snapshot.before_destructive_staff", true)) {
+                com.aegisguard.util.Safe.run(() -> plugin.getSnapshotManager().createSnapshot(plot,
+                                com.aegisguard.snapshots.ClaimSnapshot.SnapshotType.PRE_DESTRUCTIVE,
+                                "Before staff owner reassignment by " + player.getName(), player.getUniqueId()),
+                        "AdminCommand.preOwnerSnapshot");
+            }
             plot.setForSale(false, 0);
             plot.setForRent(false, 0);
             plot.clearRenter();

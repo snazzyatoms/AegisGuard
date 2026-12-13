@@ -198,6 +198,14 @@ public class AdminPlotInspectGUI {
                     return;
                 }
                 plugin.runMain(player, () -> {
+                    // snapshots.auto_snapshot.before_destructive_staff (#188)
+                    if (plugin.getSnapshotManager() != null
+                            && plugin.getConfig().getBoolean("snapshots.auto_snapshot.before_destructive_staff", true)) {
+                        com.aegisguard.util.Safe.run(() -> plugin.getSnapshotManager().createSnapshot(plot,
+                                        com.aegisguard.snapshots.ClaimSnapshot.SnapshotType.PRE_DESTRUCTIVE,
+                                        "Before staff deletion by " + player.getName(), player.getUniqueId()),
+                                "AdminPlotInspectGUI.preSnapshot");
+                    }
                     plugin.plotDeletion().delete(plot,
                             com.aegisguard.territory.PlotDeletionService.DeletionReason.STAFF,
                             player.getUniqueId());

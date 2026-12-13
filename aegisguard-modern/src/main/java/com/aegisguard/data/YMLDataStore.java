@@ -117,6 +117,10 @@ public class YMLDataStore implements IDataStore {
 
                     plot.setLevel(sec.getInt("level", 1));
                     plot.setXp(sec.getDouble("xp", 0.0));
+                    if (sec.isSet("purchase-price")) {
+                        plot.recordPurchase(sec.getDouble("purchase-price", 0.0),
+                                sec.getString("purchase-currency"));
+                    }
                     plot.setHorizonRank(sec.getInt("horizons.rank", 0));
                     plot.setHorizonExpansionRank(sec.getInt("horizons.expansion-rank", 0));
                     plot.setHorizonRenown(sec.getLong("horizons.renown", 0L));
@@ -592,6 +596,10 @@ public class YMLDataStore implements IDataStore {
 
         sec.set("level", plot.getLevel());
         sec.set("xp", plot.getXp());
+        if (plot.getPurchasePrice() > 0.0) {
+            sec.set("purchase-price", plot.getPurchasePrice());
+            sec.set("purchase-currency", plot.getPurchaseCurrency());
+        }
         sec.set("horizons.rank", plot.getHorizonRank());
         sec.set("horizons.expansion-rank", plot.getHorizonExpansionRank());
         sec.set("horizons.renown", plot.getHorizonRenown());

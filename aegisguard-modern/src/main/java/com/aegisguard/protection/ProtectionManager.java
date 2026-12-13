@@ -43,7 +43,6 @@ import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityBreedEvent;
-import org.bukkit.event.entity.EntityCombustByBlockEvent;
 import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -770,17 +769,6 @@ public class ProtectionManager implements Listener {
         }
         if (pvpDenied(attribution, victim, victim.getLocation())) {
             e.setCancelled(true);
-        }
-    }
-
-    /**
-     * Lava, campfires, and magma have no player attacker on api-version 1.20.
-     * Player-caused fire (Flame, Fire Aspect) is {@link #onCombust}.
-     */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onCombustByBlock(EntityCombustByBlockEvent e) {
-        if (!(e.getEntity() instanceof Player) || e.getCombuster() == null) {
-            return;
         }
     }
 

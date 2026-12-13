@@ -40,6 +40,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jetbrains.annotations.Nullable;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
@@ -212,6 +213,67 @@ public final class ArenaService {
     public int globalMaxActiveRuns() {
         return Math.max(1, plugin.getConfig().getInt("arena.limits.max_active_runs",
                 plugin.getConfig().getInt("arena.max_concurrent_runs", 8)));
+    }
+
+    /** Hard global cap on enabled arenas ({@code arena.limits.max_active_arenas}). */
+    public int maxActiveArenas() {
+        return Math.max(1, plugin.getConfig().getInt("arena.limits.max_active_arenas", 16));
+    }
+
+    private int enabledArenaCount() {
+        int n = 0;
+        for (ArenaDefinition def : definitions.values()) {
+            if (def.isEnabled()) n++;
+        }
+        return n;
+    }
+
+    /**
+     * Roster cap a run may actually seat: the arena's own max clamped by the
+     * global {@code arena.limits.max_players_per_run} (0 disables the cap).
+     */
+    public int effectiveMaxPlayers(ArenaDefinition def) {
+        int cap = plugin.getConfig().getInt("arena.limits.max_players_per_run", 0);
+        return cap <= 0 ? def.getMaxPlayers() : Math.min(def.getMaxPlayers(), cap);
+    }
+
+    /** Consecutive infrastructure-fault starts before an arena self-disables. */
+    private int autoDisableThreshold() {
+        return Math.max(0, plugin.getConfig().getInt("arena.limits.auto_disable_after_failures", 3));
+    }
+
+    /** Start failures that mean the arena/environment broke, not the party. */
+    private static final Set<String> ARENA_FAULT_KEYS = Set.of(
+            "arena_not_ready", "arena_instance_unavailable", "arena_snapshot_failed");
+
+    private final Map<String, Integer> consecutiveStartFailures = new ConcurrentHashMap<>();
+
+    /**
+     * {@code arena.limits.auto_disable_after_failures}: tracks consecutive
+     * infrastructure-fault starts per arena and disables the arena with a
+     * staff notice once the threshold is hit. Party-caused failures and
+     * successes reset the counter.
+     */
+    void noteStartOutcome(@Nullable ArenaDefinition def, @Nullable String err) {
+        if (def == null) return;
+        if (err == null || !ARENA_FAULT_KEYS.contains(err)) {
+            consecutiveStartFailures.remove(def.getId());
+            return;
+        }
+        int count = consecutiveStartFailures.merge(def.getId(), 1, Integer::sum);
+        int threshold = autoDisableThreshold();
+        if (threshold <= 0 || count < threshold) return;
+        consecutiveStartFailures.remove(def.getId());
+        def.setEnabled(false);
+        saveDefinition(def);
+        log.warn("log_arena_auto_disabled",
+                "Arena {ARENA} auto-disabled after {COUNT} consecutive failed starts",
+                "ARENA", def.getId(), "COUNT", String.valueOf(count));
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (online == null || !online.hasPermission("aegis.admin")) continue;
+            plugin.msg().send(online, "arena_auto_disabled",
+                    Vars.of("ARENA", def.getId(), "COUNT", String.valueOf(count)));
+        }
     }
 
     public int defaultMaxActiveRunsPerArena() {
@@ -757,6 +819,13 @@ public final class ArenaService {
      * @return null on success, otherwise a lang key (see {@link #takeFailVars()})
      */
     public String tryStart(Player leader, String arenaId, String originServer) {
+        ArenaDefinition def = getArena(arenaId);
+        String err = tryStartInternal(leader, arenaId, originServer);
+        noteStartOutcome(def, err);
+        return err;
+    }
+
+    private String tryStartInternal(Player leader, String arenaId, String originServer) {
         if (!isEnabled()) return fail("arena_disabled");
         if (leader == null) return fail("arena_invalid_leader");
         ArenaDefinition def = getArena(arenaId);
@@ -788,8 +857,9 @@ public final class ArenaService {
         if (lobbySeconds() <= 0 && size < def.getMinPlayers()) {
             return fail("arena_need_min_players", "MIN", String.valueOf(def.getMinPlayers()));
         }
-        if (size > def.getMaxPlayers()) {
-            return fail("arena_party_exceeds_max", "MAX", String.valueOf(def.getMaxPlayers()));
+        int maxPlayers = effectiveMaxPlayers(def);
+        if (size > maxPlayers) {
+            return fail("arena_party_exceeds_max", "MAX", String.valueOf(maxPlayers));
         }
 
         for (UUID mid : party.getMembers()) {
@@ -836,11 +906,15 @@ public final class ArenaService {
             Runnable cont = () -> {
                 if (!Boolean.TRUE.equals(ok)) {
                     unreserveRoster(runId, roster);
+                    // tryStart saw a null (async) result — the failed paste
+                    // still has to count toward the auto-disable threshold.
+                    noteStartOutcome(def, "arena_instance_unavailable");
                     plugin.msg().send(leader, "arena_instance_unavailable");
                     schematics.releaseInstance(run);
                     return;
                 }
                 String err = finishStartRun(def, run, runId, party, leader, originServer);
+                noteStartOutcome(def, err);
                 if (err != null) {
                     unreserveRoster(runId, roster);
                     plugin.msg().send(leader, err, takeFailVars());
@@ -1043,8 +1117,8 @@ public final class ArenaService {
         ArenaDefinition def = getArena(run.getArenaId());
         if (def == null || !def.isEnabled()) return fail("arena_not_enabled");
         if (playerToRun.containsKey(player.getUniqueId())) return fail("arena_already_in_run");
-        if (run.getParticipants().size() >= def.getMaxPlayers()) {
-            return fail("arena_lobby_full", "MAX", String.valueOf(def.getMaxPlayers()));
+        if (run.getParticipants().size() >= effectiveMaxPlayers(def)) {
+            return fail("arena_lobby_full", "MAX", String.valueOf(effectiveMaxPlayers(def)));
         }
 
         UUID playerId = player.getUniqueId();
@@ -1062,9 +1136,9 @@ public final class ArenaService {
                     plugin.msg().send(player, "arena_lobby_closed");
                     return;
                 }
-                if (run.getParticipants().size() >= def.getMaxPlayers()) {
+                if (run.getParticipants().size() >= effectiveMaxPlayers(def)) {
                     plugin.msg().send(player, "arena_lobby_full",
-                            Vars.of("MAX", String.valueOf(def.getMaxPlayers())));
+                            Vars.of("MAX", String.valueOf(effectiveMaxPlayers(def))));
                     return;
                 }
                 if (policy.isProtectedInventory()) {
@@ -2063,6 +2137,9 @@ public final class ArenaService {
             if (!def.isConfigValid()) {
                 return fail("arena_cannot_enable", "DETAIL",
                         def.getConfigError() == null ? "" : def.getConfigError());
+            }
+            if (!def.isEnabled() && enabledArenaCount() >= maxActiveArenas()) {
+                return fail("arena_max_arenas_reached", "MAX", String.valueOf(maxActiveArenas()));
             }
         }
         def.setEnabled(enabled);

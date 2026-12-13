@@ -99,8 +99,9 @@ public final class ArenaQueueService {
 
         ArenaDefinition def = resolveArena(arenaId);
         if (def == null) return fail("arena_queue_none_open");
-        if (members.size() > def.getMaxPlayers()) {
-            return fail("arena_party_exceeds_max", "MAX", String.valueOf(def.getMaxPlayers()));
+        int maxPlayers = plugin.arena().effectiveMaxPlayers(def);
+        if (members.size() > maxPlayers) {
+            return fail("arena_party_exceeds_max", "MAX", String.valueOf(maxPlayers));
         }
         for (UUID mid : members) {
             Player p = Bukkit.getPlayer(mid);
@@ -181,7 +182,7 @@ public final class ArenaQueueService {
                 List<QueuedGroup> picked = new ArrayList<>();
                 int members = 0;
                 for (QueuedGroup g : queue) {
-                    if (members + g.memberIds().size() > def.getMaxPlayers()) continue;
+                    if (members + g.memberIds().size() > plugin.arena().effectiveMaxPlayers(def)) continue;
                     picked.add(g);
                     members += g.memberIds().size();
                     if (members >= def.getMinPlayers()) break;

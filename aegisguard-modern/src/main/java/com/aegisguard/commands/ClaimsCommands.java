@@ -13,7 +13,6 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import java.lang.reflect.Method;
 import java.util.*;
-import java.util.function.BooleanSupplier;
 
 final class ClaimsCommands extends CommandBase {
 
@@ -95,9 +94,15 @@ final class ClaimsCommands extends CommandBase {
             // Withdraw money and confirm claim; refund if validation rejects the claim.
             // REFUNDABLE: a bypass permission must not skip the charge and then collect the refund.
             String formatted = plugin.eco().format(cost, CurrencyType.VAULT);
-            if (!chargeAndConfirmClaim(p, cost, () -> plugin.selection().confirmClaim(p))) {
+            // Record the purchase price on the plot that was actually created —
+            // the player may stand outside the selection, so a location lookup
+            // can find nothing (or a different plot they own) (#188).
+            Plot claimed = chargeAndConfirmClaim(p, cost, () -> plugin.selection().confirmClaimPlot(p));
+            if (claimed == null) {
                 return;
             }
+            claimed.recordPurchase(cost, "VAULT");
+            plugin.store().savePlot(claimed);
 
             sendKey(p, "claim_success_vault",
                     "&a✔ Claimed &e{AREA}&a blocks for &6{COST}&a!",
@@ -155,14 +160,15 @@ final class ClaimsCommands extends CommandBase {
             }
 
             // Confirm the claim (denial messages are sent by the selection service)
-            if (!plugin.selection().confirmClaim(p)) return;
+            Plot at = plugin.selection().confirmClaimPlot(p);
+            if (at == null) return;
 
-            Plot at = plugin.store().getPlotAt(p.getLocation());
-            if (at != null && uuid.equals(at.getOwner())) {
+            if (uuid.equals(at.getOwner())) {
                 if (!blocks.getOrCreate(uuid).hasClaimedStarter()) {
                     blocks.setStarterClaimed(uuid, true);
                 }
-                blocks.getUsedBlocks(uuid);
+                at.recordPurchase(blockCost, "CLAIM_BLOCKS");
+                plugin.store().savePlot(at);
             }
 
             // Show success with cost info if multiplier was applied
@@ -185,20 +191,21 @@ final class ClaimsCommands extends CommandBase {
      * A rejected claim deposits exactly {@code cost} back. Returns true only when the claim
      * is confirmed. Bypass is never applied: skipping the charge and then refunding it mints money.
      */
-    boolean chargeAndConfirmClaim(Player p, double cost, BooleanSupplier confirmClaim) {
+    Plot chargeAndConfirmClaim(Player p, double cost, java.util.function.Supplier<Plot> confirmClaim) {
         String formatted = plugin.eco().format(cost, CurrencyType.VAULT);
         if (!plugin.eco().withdraw(p, cost, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
             sendKey(p, "claim_cannot_afford",
                     "&c❌ You need {COST} to claim this area.",
                     Vars.of("COST", formatted));
             plugin.effects().playError(p);
-            return false;
+            return null;
         }
-        if (!confirmClaim.getAsBoolean()) {
+        Plot plot = confirmClaim.get();
+        if (plot == null) {
             Payouts.payOrQueue(plugin, p.getUniqueId(), cost, "Rejected claim refund");
-            return false;
+            return null;
         }
-        return true;
+        return plot;
     }
 
     public void runClaim(Player p) {

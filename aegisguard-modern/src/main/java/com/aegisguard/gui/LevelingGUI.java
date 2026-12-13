@@ -314,6 +314,14 @@ public final class LevelingGUI {
         int oldZ1 = plot.getZ1();
         int oldX2 = plot.getX2();
         int oldZ2 = plot.getZ2();
+        // snapshots.auto_snapshot.before_expansion — ascension moves the bounds too (#188).
+        if (expanded != null && plugin.getSnapshotManager() != null
+                && plugin.getConfig().getBoolean("snapshots.auto_snapshot.before_expansion", true)) {
+            Safe.run(() -> plugin.getSnapshotManager().createSnapshot(plot,
+                            com.aegisguard.snapshots.ClaimSnapshot.SnapshotType.PRE_EXPANSION,
+                            "Before ascension to level " + nextLevel, player.getUniqueId()),
+                    "LevelingGUI.preSnapshot");
+        }
         try {
             // Locked re-check + commit: between validateExpansion and here a
             // cross-region claim could have landed (#186). Refund the

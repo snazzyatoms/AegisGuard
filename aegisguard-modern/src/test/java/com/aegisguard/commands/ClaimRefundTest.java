@@ -92,7 +92,7 @@ class ClaimRefundTest {
     void bypassPlayerRejectedClaimDoesNotMint() {
         when(player.hasPermission("aegis.admin.bypass")).thenReturn(true);
 
-        boolean confirmed = commands.chargeAndConfirmClaim(player, COST, () -> false);
+        boolean confirmed = commands.chargeAndConfirmClaim(player, COST, () -> null) != null;
 
         assertFalse(confirmed);
         assertEquals(STARTING_BALANCE, balance[0], 0.0001,
@@ -105,7 +105,7 @@ class ClaimRefundTest {
     void normalPlayerRejectedClaimIsRefundedExactlyTheCost() {
         when(player.hasPermission("aegis.admin.bypass")).thenReturn(false);
 
-        boolean confirmed = commands.chargeAndConfirmClaim(player, COST, () -> false);
+        boolean confirmed = commands.chargeAndConfirmClaim(player, COST, () -> null) != null;
 
         assertFalse(confirmed);
         assertEquals(List.of(COST), charges);
@@ -120,7 +120,7 @@ class ClaimRefundTest {
         TerritoryLifeService life = mock(TerritoryLifeService.class);
         when(plugin.territoryLife()).thenReturn(life);
 
-        boolean confirmed = commands.chargeAndConfirmClaim(player, COST, () -> false);
+        boolean confirmed = commands.chargeAndConfirmClaim(player, COST, () -> null) != null;
 
         assertFalse(confirmed);
         assertEquals(STARTING_BALANCE - COST, balance[0], 0.0001,

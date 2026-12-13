@@ -134,11 +134,14 @@ public class ClaimPricingCalculator {
 
     /**
      * Calculate refund when shrinking or unclaiming.
-     * 
+     *
      * @param removedBlocks Number of blocks being removed
      * @param refundPercent Percentage to refund (0-100)
      * @return The refund amount
+     * @deprecated never called — unclaim refunds are computed from the plot's
+     *             recorded purchase price in {@code PlotDeletionService} (#188)
      */
+    @Deprecated
     public double calculateRefund(long removedBlocks, double refundPercent) {
         if (removedBlocks <= 0 || refundPercent <= 0) return 0;
 

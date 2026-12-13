@@ -431,7 +431,9 @@ public class GroupManager {
     }
 
     public void cleanupMissingPlotLinks() {
-        if (plugin.store() == null) return;
+        // Only heal against a confirmed-complete plot index — a store whose
+        // load failed part-way would make every link look stale (#199).
+        if (plugin.store() == null || !plugin.store().isPlotIndexComplete()) return;
         for (PlotGroup group : groupsById.values()) {
             UUID plotId = group.getLinkedPlotId();
             if (plotId == null) continue;

@@ -58,7 +58,29 @@ public interface IDataStore {
         addPlot(plot);
     }
     void removePlot(UUID owner, UUID plotId);
+
+    /**
+     * Runs {@code afterDurableDelete} once the deletion is durable — after the
+     * queued DELETE commits on SQL, or after the flush carrying the removal on
+     * YML. If the durable write fails the callback never runs. Stores without
+     * an async write path run it immediately after {@link #removePlot}.
+     */
+    default void removePlot(UUID owner, UUID plotId, Runnable afterDurableDelete) {
+        removePlot(owner, plotId);
+        if (afterDurableDelete != null) afterDurableDelete.run();
+    }
+
     void removeAllPlots(UUID owner);
+
+    /**
+     * Whether the last {@link #load()} confirmed the complete plot set. A store
+     * that swallowed a backend failure during load reports false so consumers
+     * cleaning derived state (e.g. group↔plot links) defer instead of wiping
+     * it against a partial index.
+     */
+    default boolean isPlotIndexComplete() {
+        return true;
+    }
 
     /**
      * Whether this plot belongs to another backend in a shared-DB network.

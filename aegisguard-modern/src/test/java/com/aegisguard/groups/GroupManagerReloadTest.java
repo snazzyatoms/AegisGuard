@@ -171,6 +171,20 @@ class GroupManagerReloadTest {
         assertTrue(alive.hasLinkedPlot(), "live link must stay");
     }
 
+    @Test
+    void bootCleanupDefersWhenPlotIndexIncomplete() {
+        Fixture fixture = new Fixture(temp.resolve("defer"));
+        PlotGroup group = fixture.manager.createGroup(UUID.randomUUID(), "Stuck");
+        assertNotNull(group);
+        group.setLinkedPlotId(UUID.randomUUID());
+        // A transiently-failed plot load must not wipe links.
+        when(fixture.plugin.store().isPlotIndexComplete()).thenReturn(false);
+
+        fixture.manager.cleanupMissingPlotLinks();
+
+        assertTrue(group.hasLinkedPlot(), "cleanup must defer against a partial index");
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             latch.await();
@@ -196,6 +210,7 @@ class GroupManagerReloadTest {
             }).when(plugin).runGlobalAsync(any(Runnable.class));
             IDataStore store = mock(IDataStore.class);
             when(store.getAllPlots()).thenReturn(List.of());
+            when(store.isPlotIndexComplete()).thenReturn(true);
             when(plugin.store()).thenReturn(store);
             manager = new GroupManager(plugin);
             manager.load();

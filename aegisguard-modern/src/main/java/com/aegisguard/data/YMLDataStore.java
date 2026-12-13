@@ -76,9 +76,18 @@ public class YMLDataStore implements IDataStore {
     // --- CORE I/O ---
     // ==============================================================
 
+    /** False while a load is in progress or the last one threw mid-way. */
+    private volatile boolean plotIndexComplete = false;
+
+    @Override
+    public boolean isPlotIndexComplete() {
+        return plotIndexComplete;
+    }
+
     @Override
     public void load() {
         synchronized (ioLock) {
+            plotIndexComplete = false;
             plotsByOwner.clear();
             chunkIndex.clear();
             membershipStamp.incrementAndGet();
@@ -446,6 +455,7 @@ public class YMLDataStore implements IDataStore {
 
             log.info("log_storage_yml_loaded", "Loaded {COUNT} plots from YML.", "COUNT", String.valueOf(count));
             isDirty = false;
+            plotIndexComplete = true;
         }
     }
 
@@ -498,6 +508,7 @@ public class YMLDataStore implements IDataStore {
                     safeSaveConfigToDisk();
                     isDirty = false;
                 }
+                runAfterFlushCallbacks();
                 if (isDirty) scheduleFlush(); // a write raced the flush — flush again
             });
             accepted = result != null && result.accepted();
@@ -522,6 +533,7 @@ public class YMLDataStore implements IDataStore {
             safeSaveConfigToDisk();
             isDirty = false;
         }
+        runAfterFlushCallbacks();
     }
 
     @Override
@@ -939,6 +951,11 @@ public class YMLDataStore implements IDataStore {
 
     @Override
     public void removePlot(UUID owner, UUID plotId) {
+        removePlot(owner, plotId, null);
+    }
+
+    @Override
+    public void removePlot(UUID owner, UUID plotId, Runnable afterDurableDelete) {
         if (plotId == null) return;
 
         Plot removedPlot;
@@ -948,6 +965,9 @@ public class YMLDataStore implements IDataStore {
             if (config == null) config = YamlConfiguration.loadConfiguration(file);
             config.set(plotId.toString(), null);
             isDirty = true;
+            // Registered inside ioLock AFTER the deletion is staged: any flush
+            // that drains the queue is guaranteed to carry this delete.
+            if (afterDurableDelete != null) afterFlushCallbacks.add(afterDurableDelete);
         }
         try {
             if (removedPlot != null) {
@@ -955,6 +975,16 @@ public class YMLDataStore implements IDataStore {
             }
         } finally {
             scheduleFlush();
+        }
+    }
+
+    /** Deletion-completion callbacks run only after a flush succeeds. */
+    private final java.util.Queue<Runnable> afterFlushCallbacks =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    private void runAfterFlushCallbacks() {
+        for (Runnable callback; (callback = afterFlushCallbacks.poll()) != null; ) {
+            com.aegisguard.util.Safe.run(callback, "YMLDataStore.afterFlush");
         }
     }
 

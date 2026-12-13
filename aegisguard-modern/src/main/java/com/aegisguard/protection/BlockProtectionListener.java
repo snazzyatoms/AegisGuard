@@ -402,12 +402,22 @@ public class BlockProtectionListener implements Listener {
         Plot plot = plugin.store().getPlotAt(e.getBlock().getLocation());
         if (plot == null) return;
 
-        if (e.getEntity() instanceof Player player) {
+        // Projectiles (arrows breaking pots/chorus/dripstone, flaming arrows lighting
+        // TNT/campfires/candles) are judged by their shooter, not as mob griefing (#217).
+        Player player = resolvePlayer(e.getEntity());
+        if (player != null) {
             if (plugin.isBypassing(player)) return;
+            if (plugin.protectionHooks() != null
+                    && plugin.protectionHooks().shouldBypass(
+                            e.getBlock().getLocation(), player, HookAction.BLOCK_BREAK)) {
+                return;
+            }
             if (!plot.canBuildAt(player, e.getBlock().getLocation(), plugin, "BLOCK_BREAK")) {
                 e.setCancelled(true);
-                DenialGuidance.send(plugin, player, plot, "BLOCK_BREAK", "cannot_break");
-                plugin.effects().playError(player);
+                if (player.isOnline()) {
+                    DenialGuidance.send(plugin, player, plot, "BLOCK_BREAK", "cannot_break");
+                    plugin.effects().playError(player);
+                }
             }
             return;
         }
@@ -423,12 +433,20 @@ public class BlockProtectionListener implements Listener {
         Plot plot = plugin.store().getPlotAt(e.getBlock().getLocation());
         if (plot == null) return;
 
-        if (e.getEntity() instanceof Player player) {
+        Player player = resolvePlayer(e.getEntity());
+        if (player != null) {
             if (plugin.isBypassing(player)) return;
+            if (plugin.protectionHooks() != null
+                    && plugin.protectionHooks().shouldBypass(
+                            e.getBlock().getLocation(), player, HookAction.BLOCK_PLACE)) {
+                return;
+            }
             if (!plot.canBuildAt(player, e.getBlock().getLocation(), plugin, "BLOCK_PLACE")) {
                 e.setCancelled(true);
-                DenialGuidance.send(plugin, player, plot, "BLOCK_PLACE", "cannot_place");
-                plugin.effects().playError(player);
+                if (player.isOnline()) {
+                    DenialGuidance.send(plugin, player, plot, "BLOCK_PLACE", "cannot_place");
+                    plugin.effects().playError(player);
+                }
             }
             return;
         }

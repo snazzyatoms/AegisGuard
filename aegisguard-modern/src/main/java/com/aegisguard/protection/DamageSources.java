@@ -11,6 +11,7 @@ import org.bukkit.entity.TNTPrimed;
 import org.bukkit.entity.Tameable;
 import org.bukkit.projectiles.ProjectileSource;
 import org.jetbrains.annotations.Nullable;
+import com.aegisguard.util.Safe;
 
 import java.util.UUID;
 
@@ -73,9 +74,17 @@ public final class DamageSources {
 
     private static Location playerOrDamager(@Nullable Player player, Entity damager) {
         if (player != null) {
-            Location loc = player.getLocation();
-            if (loc != null) {
-                return loc;
+            try {
+                Location loc = player.getLocation();
+                if (loc != null) {
+                    return loc;
+                }
+            } catch (RuntimeException | LinkageError crossRegion) {
+                // Folia: reading a shooter's location from another region's
+                // thread throws, and an event handler that throws leaves the
+                // block change uncancelled. Judge from the damager — the
+                // event's own entity, always owned by this thread.
+                Safe.note("DamageSources.playerLoc", crossRegion);
             }
         }
         return damager.getLocation();

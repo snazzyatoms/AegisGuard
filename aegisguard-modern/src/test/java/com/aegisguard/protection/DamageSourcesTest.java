@@ -46,6 +46,25 @@ class DamageSourcesTest {
     }
 
     @Test
+    void offRegionShooterFallsBackToTheDamagersLocation() {
+        // Folia: a cross-region getLocation() throws — attribution must keep
+        // working, judged from the damager the event actually owns.
+        Player shooter = mock(Player.class);
+        when(shooter.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(shooter.getLocation()).thenThrow(new IllegalStateException("cross-region entity access"));
+        Arrow arrow = mock(Arrow.class);
+        when(arrow.getShooter()).thenReturn(shooter);
+        Location arrowLoc = new Location(null, 9, 9, 9);
+        when(arrow.getLocation()).thenReturn(arrowLoc);
+
+        DamageSources.Attribution attribution = DamageSources.resolve(arrow);
+
+        assertEquals(shooter.getUniqueId(), attribution.playerId());
+        assertSame(shooter, attribution.online());
+        assertSame(arrowLoc, attribution.origin());
+    }
+
+    @Test
     void skeletonArrowResolvesToNull() {
         Arrow arrow = mock(Arrow.class);
         when(arrow.getShooter()).thenReturn(mock(ProjectileSource.class));

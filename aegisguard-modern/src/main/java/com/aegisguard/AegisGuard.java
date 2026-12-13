@@ -648,6 +648,7 @@ public class AegisGuard extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(protection, this);
         registerSanctuaryExhaustionListener();
         registerPaperMobBoundaryListener();
+        registerPaperTNTPrimeListener();
         Bukkit.getPluginManager().registerEvents(selection, this);
         Bukkit.getPluginManager().registerEvents(new BlockProtectionListener(this), this);
         Bukkit.getPluginManager().registerEvents(
@@ -848,6 +849,27 @@ public class AegisGuard extends JavaPlugin {
                     "Paper entity movement API not found; using the Spigot mob-barrier fallback.");
         } catch (ReflectiveOperationException | LinkageError error) {
             console().warning("log_paper_mob_failed", "Could not enable the Paper mob boundary: {ERROR}",
+                    "ERROR", error.getMessage() == null ? "" : error.getMessage());
+        }
+    }
+
+    private void registerPaperTNTPrimeListener() {
+        try {
+            Class.forName("com.destroystokyo.paper.event.block.TNTPrimeEvent", false, getClassLoader());
+            Class<?> listenerType = Class.forName(
+                    "com.aegisguard.protection.PaperTNTPrimeListener",
+                    true,
+                    getClassLoader()
+            );
+            org.bukkit.event.Listener listener = (org.bukkit.event.Listener) listenerType
+                    .getConstructor(AegisGuard.class)
+                    .newInstance(this);
+            Bukkit.getPluginManager().registerEvents(listener, this);
+        } catch (ClassNotFoundException ignored) {
+            // Spigot servers without the Paper event API: arrow-lit TNT stays
+            // governed by the explosions/tnt-damage wards.
+        } catch (ReflectiveOperationException | LinkageError error) {
+            console().warning("log_paper_tnt_prime_failed", "Could not enable the Paper TNT prime ward: {ERROR}",
                     "ERROR", error.getMessage() == null ? "" : error.getMessage());
         }
     }

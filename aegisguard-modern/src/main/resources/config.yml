@@ -800,6 +800,10 @@ economy:
   # in full on unclaim, so a percentage refund there would mint blocks.
   refund_on_unclaim: true
   refund_percent: 50.0
+  # What a market sale or auction win does to the unclaim refund basis:
+  # REBASE — the buyer becomes the payer, capped at the original claim price;
+  # NONE — a sale clears the record so buyers never get a refund.
+  refund_after_sale: REBASE
 
   # Fair pricing prevents oversized starter claims from being too cheap.
   fair_pricing:

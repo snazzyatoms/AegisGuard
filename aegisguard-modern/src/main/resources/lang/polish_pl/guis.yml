@@ -2540,6 +2540,7 @@ transfer_confirm_accept: '&aPotwierdź przelew'
 transfer_confirm_accept_lore:
 - '&7Przenieś teraz tę działkę.'
 transfer_confirm_success: '&aPrzeniesiono działkę do &f{PLAYER}&a.'
+transfer_refund_notice: '&7Zwrot w wysokosci &f{AMOUNT}&7 przestaje obowiazywac; wraca do ciebie tylko, jesli odzyskasz ten teren.'
 button_giftblocks: '&aPodaruj ClaimBlocks'
 giftblocks_button_lore:
 - '&7Prezenty dostępne w postaci bloków ClaimBlock'

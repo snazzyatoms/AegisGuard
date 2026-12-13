@@ -354,6 +354,7 @@ public class PlotMarketGUI {
 
         boolean buyerCharged = false;
         boolean sellerPaid = false;
+        Plot.PurchaseRecord previous = null;
         try {
         if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
             plugin.msg().send(buyer, "need_vault", Vars.of(
@@ -376,7 +377,12 @@ public class PlotMarketGUI {
 
         plot.setForSale(false, 0); // Remove from market
         plot.setForRent(false, 0);
+        previous = plot.purchaseRecord();
         plugin.store().changePlotOwner(plot, buyer.getUniqueId(), buyer.getName());
+        // Real sale: the buyer becomes the refund payer with a basis capped by
+        // the original claim price (#212); a rollback restores the record.
+        com.aegisguard.economy.PurchaseRebase.afterSale(plugin, plot,
+                buyer.getUniqueId(), price, previous);
         plugin.store().savePlot(plot);
         plugin.territoryLife().clearOffer(plot.getPlotId());
         plugin.territoryLife().logKey(plot.getPlotId(), buyer.getUniqueId(), "PLOT_SOLD",
@@ -406,6 +412,13 @@ public class PlotMarketGUI {
                 "PRICE", plugin.eco().format(price, CurrencyType.VAULT),
                 "PLAYER", sellerName
         ));
+        if (plot.getPurchasePrice() > 0.0) {
+            double basis = com.aegisguard.economy.RefundMath.expectedRefund(plugin, plot,
+                    buyer.getUniqueId());
+            plugin.msg().send(buyer, "market-buy-refund-basis", Vars.of(
+                    "AMOUNT", com.aegisguard.economy.RefundMath.format(plugin, basis, "VAULT"),
+                    "PERCENT", String.valueOf((int) com.aegisguard.economy.RefundMath.percent(plugin))));
+        }
         plugin.effects().playClaimSuccess(buyer);
 
         Player sellerPlayer = seller.getPlayer();
@@ -429,6 +442,7 @@ public class PlotMarketGUI {
             if (plot.getOwner().equals(buyer.getUniqueId())) {
                 plugin.store().changePlotOwner(plot, sellerId, sellerName);
             }
+            plot.restorePurchaseRecord(previous);
             plot.setForSale(true, price);
             plugin.store().savePlot(plot);
             plugin.msg().send(buyer, "market-payment-failed");

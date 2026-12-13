@@ -1049,6 +1049,9 @@ public class SQLDataStore implements IDataStore {
         if (plot.getPurchasePrice() > 0.0) {
             add.accept("purchasePrice", String.valueOf(plot.getPurchasePrice()));
             add.accept("purchaseCurrency", plot.getPurchaseCurrency());
+            if (plot.getPurchasePayer() != null) {
+                add.accept("purchasePayer", plot.getPurchasePayer().toString());
+            }
         }
         add.accept("horizonRank", String.valueOf(plot.getHorizonRank()));
         add.accept("horizonExpansionRank", String.valueOf(plot.getHorizonExpansionRank()));
@@ -1229,13 +1232,20 @@ public class SQLDataStore implements IDataStore {
 
                     case "purchasePrice" -> {
                         try {
-                            plot.recordPurchase(Double.parseDouble(value), null);
+                            plot.recordPurchase(Double.parseDouble(value), plot.getPurchaseCurrency(),
+                                    plot.getPurchasePayer());
                         } catch (NumberFormatException ignored) {}
                     }
                     case "purchaseCurrency" -> {
                         // purchasePrice may be parsed later in the blob — re-apply both.
                         plot.recordPurchase(plot.getPurchasePrice(),
-                                value.isBlank() ? null : value);
+                                value.isBlank() ? null : value, plot.getPurchasePayer());
+                    }
+                    case "purchasePayer" -> {
+                        try {
+                            plot.recordPurchase(plot.getPurchasePrice(), plot.getPurchaseCurrency(),
+                                    UUID.fromString(value.trim()));
+                        } catch (IllegalArgumentException ignored) {}
                     }
                     case "borderParticle" -> plot.setBorderParticle(value);
                     case "ambientParticle" -> plot.setAmbientParticle(value);

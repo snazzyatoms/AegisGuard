@@ -2542,6 +2542,7 @@ transfer_confirm_accept: '&aConferma trasferimento'
 transfer_confirm_accept_lore:
 - '&7Trasferisci questo appezzamento adesso.'
 transfer_confirm_success: '&aTrama trasferita a &f{PLAYER}&a.'
+transfer_refund_notice: '&7Il rimborso di &f{AMOUNT}&7 non si applica piu; torna a te solo se riottieni questo claim.'
 button_giftblocks: '&aRegala ClaimBlocks'
 giftblocks_button_lore:
 - '&7Regalo disponibile ClaimBlocks'

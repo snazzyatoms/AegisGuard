@@ -737,6 +737,18 @@ public class SelectionService implements Listener {
             p.sendMessage(color(plugin.gui().tr(p, "unclaim_confirm_prompt",
                     "&eRun &f/ag unclaim confirm&e within 30s to delete this claim. Area: {AREA}.",
                     Vars.of("AREA", String.valueOf(plot.getArea())))));
+            // Tell the owner up front whether the payer-bound refund applies (#212).
+            double refund = com.aegisguard.economy.RefundMath.expectedRefund(plugin, plot,
+                    p.getUniqueId());
+            if (refund > 0.0) {
+                p.sendMessage(color(plugin.gui().tr(p, "unclaim_confirm_refund",
+                        "&7Unclaim refund: &f{AMOUNT}&7.",
+                        Vars.of("AMOUNT", com.aegisguard.economy.RefundMath.format(plugin, refund,
+                                plot.getPurchaseCurrency())))));
+            } else if (plot.getPurchasePrice() > 0.0) {
+                p.sendMessage(color(plugin.gui().tr(p, "unclaim_confirm_no_refund",
+                        "&7No unclaim refund applies to this claim.")));
+            }
             return;
         }
 

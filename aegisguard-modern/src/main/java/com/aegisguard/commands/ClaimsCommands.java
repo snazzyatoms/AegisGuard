@@ -101,7 +101,7 @@ final class ClaimsCommands extends CommandBase {
             if (claimed == null) {
                 return;
             }
-            claimed.recordPurchase(cost, "VAULT");
+            claimed.recordPurchase(cost, "VAULT", p.getUniqueId());
             plugin.store().savePlot(claimed);
 
             sendKey(p, "claim_success_vault",

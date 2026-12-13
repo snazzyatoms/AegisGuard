@@ -2543,6 +2543,7 @@ transfer_confirm_accept: '&aÜbertragung bestätigen'
 transfer_confirm_accept_lore:
 - '&7Dieses Grundstück jetzt übertragen.'
 transfer_confirm_success: '&aPlot übertragen auf &f{PLAYER}&a.'
+transfer_refund_notice: '&7Die Erstattung von &f{AMOUNT}&7 gilt nicht mehr; sie fallt dir nur wieder zu, wenn du den Claim zuruckerhaltst.'
 button_giftblocks: '&aClaimBlocks verschenken'
 giftblocks_button_lore:
 - '&7Verfügbare ClaimBlocks verschenken'

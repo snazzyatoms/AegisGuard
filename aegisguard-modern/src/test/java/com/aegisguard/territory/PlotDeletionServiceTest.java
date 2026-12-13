@@ -339,4 +339,76 @@ class PlotDeletionServiceTest {
         verify(life, never()).addSettlement(any(), anyDouble(), anyString());
         verify(claimBlocks, never()).adjustAvailableBlocks(any(), anyLong());
     }
+
+    // ---------------------------------------------------------------
+    // #212 — the refund belongs to whoever paid, not whoever owns
+    // ---------------------------------------------------------------
+
+    @Test
+    void unclaimByANonPayerOwnerRefundsNobody() {
+        // Gifted plot: the record stays bound to the giver, so the new owner
+        // unclaiming must not collect the giver's refund.
+        TerritoryLifeService life = stubTerritoryLife();
+        UUID giver = UUID.randomUUID();
+        plot.recordPurchase(200.0, "VAULT", giver);
+        config.set("economy.refund_on_unclaim", true);
+        config.set("economy.refund_percent", 50.0);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        verify(life, never()).addSettlement(any(), anyDouble(), anyString());
+        verify(life, never()).queueNoticeKey(any(), eq("unclaim_refund_paid"), anyString(), any());
+    }
+
+    @Test
+    void unboundLegacyRecordRefundsNobody() {
+        TerritoryLifeService life = stubTerritoryLife();
+        plot.restorePurchaseRecord(new Plot.PurchaseRecord(200.0, "VAULT", null));
+        config.set("economy.refund_on_unclaim", true);
+        config.set("economy.refund_percent", 50.0);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        verify(life, never()).addSettlement(any(), anyDouble(), anyString());
+    }
+
+    @Test
+    void refundPercentAboveOneHundredCannotMint() {
+        // A misconfigured 500% must clamp at 100 — never pay out more than paid in.
+        TerritoryLifeService life = stubTerritoryLife();
+        plot.recordPurchase(200.0, "VAULT", owner);
+        config.set("economy.refund_on_unclaim", true);
+        config.set("economy.refund_percent", 500.0);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        verify(life).addSettlement(eq(owner), eq(200.0), eq("Unclaim refund"));
+    }
+
+    @Test
+    void aliceToBobWorkedExample() {
+        // Alice buys a claim for 200, sells it to Bob for 500, Bob unclaims:
+        // Bob gets 50% of the capped basis (200) = 100; Alice gets nothing.
+        TerritoryLifeService life = stubTerritoryLife();
+        UUID alice = UUID.randomUUID();
+        UUID bob = UUID.randomUUID();
+        Plot sold = new Plot(UUID.randomUUID(), bob, "Bob", "world", 0, 0, 16, 16);
+        sold.recordPurchase(200.0, "VAULT", alice);            // Alice's original purchase
+        com.aegisguard.economy.PurchaseRebase.afterSale(plugin, sold, bob, 500.0,
+                new Plot.PurchaseRecord(200.0, "VAULT", alice));
+        assertEquals(bob, sold.getPurchasePayer());
+        assertEquals(200.0, sold.getPurchasePrice(), "re-sale caps at Alice's original price");
+
+        config.set("economy.refund_on_unclaim", true);
+        config.set("economy.refund_percent", 50.0);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(sold, DeletionReason.UNCLAIM, bob).removed());
+        }
+        verify(life).addSettlement(eq(bob), eq(100.0), eq("Unclaim refund"));
+        verify(life, never()).addSettlement(eq(alice), anyDouble(), anyString());
+    }
 }

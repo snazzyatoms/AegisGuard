@@ -293,6 +293,11 @@ public class ClaimMergeGUI {
             other.getRoleNicknames().clear();
             other.getGuestPasses().clear();
             carry.apply();
+            // Refund basis: the survivor inherits the sum of what the merging
+            // owner actually paid for both plots (#212); a component paid by
+            // someone else contributes nothing, and the merge fee never adds.
+            carry.setPreviousRecord(base.purchaseRecord());
+            com.aegisguard.economy.PurchaseRebase.afterMerge(base, other, player.getUniqueId());
             // The deletion may hop to the global region on Folia; the merge
             // commits or rolls back where it actually lands (#127 review).
             plugin.plotDeletion().delete(other,

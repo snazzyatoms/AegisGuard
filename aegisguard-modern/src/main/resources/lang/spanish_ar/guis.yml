@@ -2758,6 +2758,7 @@ transfer_confirm_accept: '&aConfirmar transferencia'
 transfer_confirm_accept_lore:
 - '&7Transferir este terreno ahora.'
 transfer_confirm_success: '&aTerreno transferido a &f{PLAYER}&a.'
+transfer_refund_notice: '&7El reembolso de &f{AMOUNT}&7 ya no aplica; solo regresa a ti si recuperas este reclamo.'
 button_giftblocks: '&aRegalar ClaimBlocks'
 giftblocks_button_lore:
 - '&7Regala ClaimBlocks disponibles'

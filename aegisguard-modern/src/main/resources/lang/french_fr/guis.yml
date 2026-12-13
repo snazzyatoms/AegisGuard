@@ -2543,6 +2543,7 @@ transfer_confirm_accept: '&aConfirmer le transfert'
 transfer_confirm_accept_lore:
 - '&7Transférez cette parcelle maintenant.'
 transfer_confirm_success: '&aTracé transféré à &f{PLAYER}&a.'
+transfer_refund_notice: '&7Le remboursement de &f{AMOUNT}&7 ne s''applique plus ; il ne vous revient que si vous recuperez ce claim.'
 button_giftblocks: '&aOffrir des blocs de claim'
 giftblocks_button_lore:
 - '&7Cadeau disponible ClaimBlocks'

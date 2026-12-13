@@ -775,4 +775,43 @@ class ArchitectureRulesTest {
             }
         }).check(production);
     }
+
+    /**
+     * #212 — the purchase record is payer-bound: only the claim recorder, the
+     * sale re-base, the player merge, the stores, and {@code Plot} itself may
+     * write it, so no transfer path can silently hand the refund along.
+     */
+    @Test
+    void onlyRefundOwnersWritePurchaseRecord() {
+        JavaClasses production = productionClasses();
+        java.util.Set<String> allowed = java.util.Set.of(
+                "com.aegisguard.data.Plot",
+                "com.aegisguard.data.YMLDataStore",
+                "com.aegisguard.data.SQLDataStore",
+                "com.aegisguard.commands.ClaimsCommands",
+                "com.aegisguard.economy.PurchaseRebase",
+                "com.aegisguard.economy.RefundPayerMigration",
+                "com.aegisguard.claim.MergeCarry",
+                "com.aegisguard.gui.ClaimMergeGUI",
+                "com.aegisguard.gui.PlotMarketGUI",
+                "com.aegisguard.gui.ConvertToServerGUI");
+        classes().that(new DescribedPredicate<>("are not a purchase-record writer") {
+            @Override
+            public boolean test(JavaClass input) {
+                return input.getName().startsWith("com.aegisguard.")
+                        && !allowed.contains(input.getName());
+            }
+        }).should(new ArchCondition<>("not call Plot.recordPurchase/restorePurchaseRecord") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                item.getMethodCallsFromSelf().forEach(call -> {
+                    if ("com.aegisguard.data.Plot".equals(call.getTargetOwner().getName())
+                            && ("recordPurchase".equals(call.getName())
+                            || "restorePurchaseRecord".equals(call.getName()))) {
+                        events.add(SimpleConditionEvent.violated(call, call.getDescription()));
+                    }
+                });
+            }
+        }).check(production);
+    }
 }

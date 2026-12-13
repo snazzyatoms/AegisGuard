@@ -510,6 +510,8 @@ public class ConvertToServerGUI {
         }
 
         plugin.store().changePlotOwner(plot, Plot.SERVER_OWNER_UUID, "Server");
+        // Server zones are never refunded — clear the purchase record (#212).
+        plot.restorePurchaseRecord(null);
         applyTarget(actor, plot, resolved);
         plugin.store().savePlot(plot);
         plugin.claimBlocks().invalidateOwnerCache(previousOwner);

@@ -594,6 +594,8 @@ public class AegisGuard extends JavaPlugin {
             });
             loadPersistentState("plot groups", () -> {
                 if (groupManager != null) groupManager.load();
+                // Self-heal links to plots deleted before detachPlot existed (#199).
+                if (groupManager != null && store() != null) groupManager.cleanupMissingPlotLinks();
                 if (networkSocialSync != null) networkSocialSync.pullGroups(groupManager);
             });
             loadPersistentState("routes and route progress", () -> {

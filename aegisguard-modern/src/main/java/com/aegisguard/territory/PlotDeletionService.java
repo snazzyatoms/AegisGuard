@@ -143,6 +143,13 @@ public final class PlotDeletionService {
                     "ERROR", error);
             return new Result(false, t);
         }
+        // The row is gone — free the group's link so it can claim or disband
+        // without waiting for /ag reload (#199). detachPlot is a no-op unless
+        // this plot is the linked one.
+        if (plot.isGroupPlot() && plot.getGroupId() != null && plugin.groups() != null) {
+            Safe.run(() -> plugin.groups().detachPlot(plot.getGroupId(), plot.getPlotId()),
+                    "PlotDeletionService.detachGroupPlot");
+        }
         if (reason.invalidateOwnerClaimBlocks()
                 && !plot.isServerZone()
                 && plugin.cfg() != null

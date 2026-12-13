@@ -170,6 +170,38 @@ class PlotDeletionServiceTest {
     }
 
     // ---------------------------------------------------------------
+    // #199 — deleting a group plot frees the group's link
+    // ---------------------------------------------------------------
+
+    @Test
+    void deletingAGroupPlotDetachesTheGroupLink() {
+        com.aegisguard.groups.GroupManager groupManager = mock(com.aegisguard.groups.GroupManager.class);
+        when(plugin.groups()).thenReturn(groupManager);
+        UUID groupId = UUID.randomUUID();
+        plot.setGroupPlot(true);
+        plot.setGroupId(groupId);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            for (DeletionReason reason : DeletionReason.values()) {
+                reset(groupManager);
+                assertTrue(service.delete(plot, reason, owner).removed(), reason + " should remove");
+                verify(groupManager, times(1)).detachPlot(groupId, plot.getPlotId());
+            }
+        }
+    }
+
+    @Test
+    void deletingAPlainPlotNeverTouchesGroups() {
+        com.aegisguard.groups.GroupManager groupManager = mock(com.aegisguard.groups.GroupManager.class);
+        when(plugin.groups()).thenReturn(groupManager);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+            assertTrue(service.delete(plot, DeletionReason.UNCLAIM, owner).removed());
+        }
+        verify(groupManager, never()).detachPlot(any(), any());
+    }
+
+    // ---------------------------------------------------------------
     // #188 — economy.refund_on_unclaim / refund_percent
     // ---------------------------------------------------------------
 

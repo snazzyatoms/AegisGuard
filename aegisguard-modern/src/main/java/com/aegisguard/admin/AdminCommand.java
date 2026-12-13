@@ -1581,6 +1581,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
 
         int oldX1 = current.getX1(), oldZ1 = current.getZ1(), oldX2 = current.getX2(), oldZ2 = current.getZ2();
         List<Zone> transferredZones = new ArrayList<>(adjacent.getZones());
+        // TradeStalls and beacons are physical assets — they carry to the
+        // surviving zone instead of dying with the absorbed one (#209, #112).
+        com.aegisguard.claim.MergeCarry carry =
+                com.aegisguard.claim.MergeCarry.capture(plugin, adjacent, current);
         if (plugin.snapshots() != null) {
             plugin.snapshots().createSnapshot(current, ClaimSnapshot.SnapshotType.PRE_MERGE,
                     "Before server-zone merge by " + player.getName(), player.getUniqueId());
@@ -1594,6 +1598,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             int z2 = Math.max(current.getZ2(), adjacent.getZ2());
             adjacent.getZones().clear();
             current.getZones().addAll(transferredZones);
+            carry.apply();
             // Deletion may hop to the global region on Folia; commit or roll
             // back where the removal actually lands (#127 review).
             plugin.plotDeletion().delete(adjacent,
@@ -1604,6 +1609,12 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                                 throw new IllegalStateException("removePlot failed", result.error());
                             }
                             plugin.store().updatePlotBounds(current, x1, z1, x2, z2);
+                            plugin.store().savePlot(current);
+                            if (plugin.beacons() != null) {
+                                // beacons.yml is a whole-file write — keep it off the region thread (#126).
+                                if (plugin.scheduler() != null) plugin.scheduler().runAsync(() -> plugin.beacons().save());
+                                else plugin.beacons().save();
+                            }
                             if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
                             plugin.territoryLife().logKey(current.getPlotId(), player.getUniqueId(), "SERVER_ZONE_MERGE",
                                     "activity_detail_server_zone_merge",
@@ -1615,6 +1626,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                         } catch (Exception error) {
                             current.getZones().removeAll(transferredZones);
                             adjacent.getZones().addAll(transferredZones);
+                            carry.rollback();
                             plugin.store().updatePlotBounds(current, oldX1, oldZ1, oldX2, oldZ2);
                             plugin.store().addPlot(adjacent);
                             plugin.store().savePlot(adjacent);
@@ -1626,6 +1638,7 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         } catch (Exception error) {
             current.getZones().removeAll(transferredZones);
             adjacent.getZones().addAll(transferredZones);
+            carry.rollback();
             plugin.store().updatePlotBounds(current, oldX1, oldZ1, oldX2, oldZ2);
             plugin.store().addPlot(adjacent);
             plugin.store().savePlot(adjacent);

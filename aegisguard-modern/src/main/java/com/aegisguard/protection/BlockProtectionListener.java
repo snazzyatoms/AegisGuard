@@ -541,8 +541,7 @@ public class BlockProtectionListener implements Listener {
             return;
         }
 
-        if (!plot.canInteractAt(shooter, hit.getLocation(), plugin, "REDSTONE")
-                && !plot.canInteractAt(shooter, hit.getLocation(), plugin, "INTERACT")) {
+        if (!plot.canUseWard(shooter, hit.getLocation(), plugin, "REDSTONE")) {
             e.setCancelled(true);
             DenialGuidance.send(plugin, shooter, plot, "REDSTONE", "cannot_interact");
             plugin.effects().playError(shooter);
@@ -737,7 +736,7 @@ public class BlockProtectionListener implements Listener {
         if (decorProtected && !canUseDecorativeEntity(plot, player, hanging.getLocation())
                 && !plot.canBuildAt(player, hanging.getLocation(), plugin, "BLOCK_BREAK")) {
             e.setCancelled(true);
-            DenialGuidance.send(plugin, player, plot, "INTERACT", "cannot_interact");
+            DenialGuidance.send(plugin, player, plot, "DECOR", "cannot_interact");
             plugin.effects().playError(player);
         } else if (!decorProtected && !plot.canBuildAt(player, hanging.getLocation(), plugin, "BLOCK_BREAK")) {
             e.setCancelled(true);
@@ -781,7 +780,7 @@ public class BlockProtectionListener implements Listener {
             if (!canUseDecorativeEntity(plot, player, stand.getLocation())
                     && !plot.canBuildAt(player, stand.getLocation(), plugin, "BLOCK_BREAK")) {
                 e.setCancelled(true);
-                DenialGuidance.send(plugin, player, plot, "INTERACT", "cannot_interact");
+                DenialGuidance.send(plugin, player, plot, "DECOR", "cannot_interact");
                 plugin.effects().playError(player);
             }
         } else if (!plot.canBuildAt(player, stand.getLocation(), plugin, "BLOCK_BREAK")) {
@@ -1035,7 +1034,7 @@ public class BlockProtectionListener implements Listener {
     }
 
     private boolean canUseDecorativeEntity(Plot plot, Player player, org.bukkit.Location location) {
-        return plot.canInteractAt(player, location, plugin, "INTERACT");
+        return plot.canUseWard(player, location, plugin, "DECOR");
     }
 
     private void denyInteract(Player player, Plot plot) {

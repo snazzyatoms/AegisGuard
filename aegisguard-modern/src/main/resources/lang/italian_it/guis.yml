@@ -2609,6 +2609,7 @@ button_decor_off: '&c🗿 Reparto decorazioni: disattivato'
 doors_toggle_lore:
 - '&7Proteggi porte, botole e cancelli'
 - '&7da uso esterno (separato dalla pietra rossa).'
+- '&7I visitatori hanno bisogno del permesso Doors o di un Pass Ospite.'
 - '&eFare clic per attivare/disattivare.'
 hopper_pipe_toggle_lore:
 - '&7Blocca i tubi degli oggetti della tramoggia'
@@ -2712,6 +2713,7 @@ lockdown_confirm_mode_line: '&7Modalità: &f{MODE}'
 lockdown_confirm_duration_line: '&7Durata: &f{DURATION}'
 role_flag_name_DOORS: '&bPorte'
 role_flag_name_DECOR: '&bReparto decorazioni'
+role_flag_name_INTERACTABLES: '&bInterattivi'
 button_admin_convert_server: '&cConverti grafico → Grafico server'
 admin_convert_server_lore:
 - '&7Cosa: converti la trama personale in cui ti trovi'

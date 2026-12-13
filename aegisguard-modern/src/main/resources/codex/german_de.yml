@@ -6873,6 +6873,8 @@ log_shutdown_flight_failed: 'Flight-Skills konnten nicht gespeichert werden: {ER
 log_shutdown_seasons_failed: 'Seasons konnten nicht gespeichert werden: {ERROR}'
 log_shutdown_arena_failed: 'Arena-Daten konnten nicht gespeichert werden: {ERROR}'
 log_auction_sweep_failed: 'Settlement-Sweep fehlgeschlagen: {ERROR}'
+log_auction_escrow_recovered: 'Gestrandetes Auktions-Escrow zurueckgeholt: {AMOUNT} an {BIDDER} auf Plot {PLOT} erstattet.'
+log_auction_escrow_recover_failed: 'Wiederherstellung gestrandeten Escrows fehlgeschlagen: {ERROR}'
 log_snap_legacy_schedule: 'Legacy-Server-Zonen-Schedule ist konfiguriert, aber unterdrueckt; Server-Zonen nutzen den begrenzten automatischen Backup-Koordinator.'
 log_caravan_tick_failed: 'Caravan-Tick-Fehler: {ERROR}'
 log_gathering_tick_failed: 'Gathering-Tick-Fehler: {ERROR}'

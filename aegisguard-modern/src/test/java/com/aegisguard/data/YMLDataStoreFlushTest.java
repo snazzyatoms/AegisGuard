@@ -31,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -293,6 +294,59 @@ class YMLDataStoreFlushTest {
         com.aegisguard.economy.RefundPayerMigration.run(plugin2);
 
         assertEquals(owner, back.getPurchasePayer(), "migration binds the legacy row to its owner");
+    }
+
+    // ---------------------------------------------------------------
+    // #222 — auction listing state round-trips through disk
+    // ---------------------------------------------------------------
+
+    private YMLDataStore reloadStore() {
+        AegisGuard plugin2 = mock(AegisGuard.class);
+        when(plugin2.getDataFolder()).thenReturn(temp.toFile());
+        when(plugin2.getLogger()).thenReturn(Logger.getAnonymousLogger());
+        when(plugin2.scheduler()).thenReturn(mock(AegisScheduler.class));
+        YMLDataStore loaded = new YMLDataStore(plugin2);
+        loaded.load();
+        return loaded;
+    }
+
+    @Test
+    void auctionListingRoundTripsThroughDisk() {
+        UUID bidder = UUID.randomUUID();
+        plot.setAuctionStartPrice(100.0);
+        plot.setAuctionEndTime(123456789L);
+        plot.setForAuction(true);
+        plot.setCurrentBid(150.0, bidder);
+        store.savePlot(plot);
+        runQueued();
+
+        YMLDataStore loaded = reloadStore();
+        Plot back = loaded.getPlot(owner, plot.getPlotId());
+        assertTrue(back.isForAuction());
+        assertEquals(100.0, back.getAuctionStartPrice());
+        assertEquals(123456789L, back.getAuctionEndTime());
+        assertEquals(150.0, back.getCurrentBid());
+        assertEquals(bidder, back.getCurrentBidder());
+        assertTrue(loaded.getPlotsForAuction().contains(back),
+                "getPlotsForAuction lists live auctions");
+    }
+
+    @Test
+    void legacyBidWithoutListingLoadsAsStrandedEscrow() {
+        // Pre-#222 files wrote only the bid: it must come back as stranded
+        // escrow (recoverStrandedEscrow refunds it), not a live auction.
+        UUID bidder = UUID.randomUUID();
+        plot.setCurrentBid(150.0, bidder);
+        store.savePlot(plot);
+        runQueued();
+
+        YMLDataStore loaded = reloadStore();
+        Plot back = loaded.getPlot(owner, plot.getPlotId());
+        assertFalse(back.isForAuction());
+        assertEquals(150.0, back.getCurrentBid());
+        assertEquals(bidder, back.getCurrentBidder());
+        assertTrue(loaded.getPlotsForAuction().isEmpty(),
+                "stranded escrow is not a live auction");
     }
 
     private void runQueued() {

@@ -1472,6 +1472,17 @@ public class AegisGuard extends JavaPlugin {
     }
 
     private void startAuctionSweepTask() {
+        // One-shot post-load recovery: bids stranded on plots that are no
+        // longer active auctions (pre-#222 files saved the bid without the
+        // listing) are refunded, cleared, and saved.
+        scheduler().runGlobalLater(() -> {
+            try {
+                plotAuctionService.recoverStrandedEscrow();
+            } catch (Exception t) {
+                log.warn("log_auction_escrow_recover_failed", "Stranded-escrow recovery failed: {ERROR}", t);
+            }
+        }, 60L);
+
         auctionSweepTask = runGlobalRepeating(() -> {
             if (plotAuctionService == null || !plotAuctionService.isEnabled()) return;
             try {

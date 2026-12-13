@@ -2096,6 +2096,8 @@ log_shutdown_flight_failed: 'Echec de la sauvegarde des competences de vol : {ER
 log_shutdown_seasons_failed: 'Echec de la sauvegarde des saisons : {ERROR}'
 log_shutdown_arena_failed: 'Echec de la sauvegarde des donnees d''arene : {ERROR}'
 log_auction_sweep_failed: 'Balayage des settlements echoue : {ERROR}'
+log_auction_escrow_recovered: 'Sequestre d''encheres echoue recupere : {AMOUNT} rendu a {BIDDER} sur le plot {PLOT}.'
+log_auction_escrow_recover_failed: 'Echec de la recuperation du sequestre echoue : {ERROR}'
 log_snap_legacy_schedule: 'Le planning legacy des zones serveur est configure mais supprime ; les zones serveur utilisent le coordinateur de backups automatiques borne.'
 log_caravan_tick_failed: 'Erreur de tick caravane : {ERROR}'
 log_gathering_tick_failed: 'Erreur de tick rassemblement : {ERROR}'

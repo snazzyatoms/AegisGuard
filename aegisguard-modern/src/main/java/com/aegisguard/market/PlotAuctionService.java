@@ -250,6 +250,33 @@ public final class PlotAuctionService {
     }
 
     /**
+     * One-shot post-load sweep (#222): files written before the auction
+     * listing state was persisted can carry a bid with no active auction —
+     * escrow that would otherwise sit stranded forever. Refund it once,
+     * clear the bid, and save. Runs on the global thread after enable.
+     */
+    public int recoverStrandedEscrow() {
+        int recovered = 0;
+        for (Plot plot : plugin.store().getAllPlots()) {
+            if (plot == null || plot.isForAuction()) continue;
+            UUID bidder = plot.getCurrentBidder();
+            double bid = plot.getCurrentBid();
+            if (bidder == null || bid <= 0.0D) continue;
+            refundBidder(bidder, bid, "Recovered auction escrow");
+            plot.setCurrentBid(0, null);
+            plugin.store().savePlot(plot);
+            plugin.store().setDirty(true);
+            recovered++;
+            log.warn("log_auction_escrow_recovered",
+                    "Recovered stranded auction escrow: {AMOUNT} returned to {BIDDER} on plot {PLOT}.",
+                    "AMOUNT", String.valueOf(bid),
+                    "BIDDER", String.valueOf(bidder),
+                    "PLOT", String.valueOf(plot.getPlotId()));
+        }
+        return recovered;
+    }
+
+    /**
      * Refund the escrowed high bid to its bidder. Callers clearing auction
      * state should use {@link #clearAuction} instead so the refund and the
      * clear happen under the same lock.

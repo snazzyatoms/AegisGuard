@@ -126,6 +126,12 @@ final class MarketCommands extends CommandBase {
             return;
         }
         long endAt = System.currentTimeMillis() + plugin.auctions().durationMillis();
+        // A stranded bid from a listing that never persisted must be refunded
+        // before the reset — never overwritten (#222).
+        if (plot.getCurrentBid() > 0 && plot.getCurrentBidder() != null) {
+            plugin.auctions().refundBidder(plot.getCurrentBidder(), plot.getCurrentBid(),
+                    "Recovered auction escrow");
+        }
         plot.setAuctionStartPrice(startPrice);
         plot.setCurrentBid(0, null);
         plot.setAuctionEndTime(endAt);

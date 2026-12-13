@@ -246,6 +246,14 @@ public final class ArenaService {
     private static final Set<String> ARENA_FAULT_KEYS = Set.of(
             "arena_not_ready", "arena_instance_unavailable", "arena_snapshot_failed");
 
+    /**
+     * Internal marker: the instanced floor paste is still in flight, so
+     * {@link #tryStart} must NOT record an outcome — the async continuation is
+     * the single place that does. A pending start is never a success and must
+     * never clear {@link #consecutiveStartFailures} (#200).
+     */
+    private static final String PENDING_START = "^@pending";
+
     private final Map<String, Integer> consecutiveStartFailures = new ConcurrentHashMap<>();
 
     /**
@@ -821,6 +829,7 @@ public final class ArenaService {
     public String tryStart(Player leader, String arenaId, String originServer) {
         ArenaDefinition def = getArena(arenaId);
         String err = tryStartInternal(leader, arenaId, originServer);
+        if (PENDING_START.equals(err)) return null;
         noteStartOutcome(def, err);
         return err;
     }
@@ -926,7 +935,7 @@ public final class ArenaService {
             var dispatch = plugin.scheduler().runEntity(leader, cont, null);
             if (!dispatch.accepted()) plugin.scheduler().runGlobal(cont);
         });
-        return null;
+        return PENDING_START;
     }
 
     /** Lift the instanced-start reservation for members not already in another run. */

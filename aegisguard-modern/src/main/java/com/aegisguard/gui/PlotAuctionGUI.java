@@ -328,13 +328,13 @@ public class PlotAuctionGUI {
             }
 
             // Write the new bid BEFORE refunding the old bidder and persist
-            // immediately: a crash inside the autosave window would otherwise
+            // synchronously: a crash inside the autosave window would otherwise
             // leave the file showing a refunded bidder as highest — they'd win
             // for free while the new bidder's escrow vanished (#223). If the
             // write fails, return the new bidder's money and rethrow.
             try {
                 plot.setCurrentBid(newBid, bidder.getUniqueId());
-                plugin.store().savePlot(plot);
+                plugin.store().savePlotSync(plot);
                 plugin.store().setDirty(true);
             } catch (RuntimeException stateFailed) {
                 auctions.refundBidder(bidder.getUniqueId(), newBid,

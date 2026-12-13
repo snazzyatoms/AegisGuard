@@ -105,7 +105,11 @@ class AuctionDurabilityTest {
         verify(life).addSettlement(eq(bidder), eq(250.0), anyString());
         assertEquals(0.0, stranded.getCurrentBid());
         assertNull(stranded.getCurrentBidder());
-        verify(store).savePlot(stranded);
+        // The cleared bid must hit disk before the payout — a crash in between
+        // must not let the sweep replay the refund on the next boot (#223).
+        InOrder order = inOrder(store, life);
+        order.verify(store).savePlotSync(stranded);
+        order.verify(life).addSettlement(eq(bidder), eq(250.0), anyString());
         // The live auction's bid is untouched.
         assertEquals(90.0, live.getCurrentBid());
     }
@@ -151,7 +155,7 @@ class AuctionDurabilityTest {
         assertEquals(bidderId, plot.getCurrentBidder());
 
         InOrder order = inOrder(store, auctions);
-        order.verify(store).savePlot(plot);
+        order.verify(store).savePlotSync(plot);
         order.verify(auctions).refundBidder(eq(oldBidder), eq(150.0), eq("Outbid refund"));
     }
 }

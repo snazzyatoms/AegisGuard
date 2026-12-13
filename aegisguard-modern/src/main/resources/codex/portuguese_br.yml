@@ -2132,6 +2132,18 @@ rent_confirm_deposit_refund_line: '&7Reembolso de depósito: &6{DEPOSIT}'
 rent_confirm_term_line: '&7Prazo: &b{DAYS} dia(s)'
 rent_confirm_total_line: '&7Total devido: &e{TOTAL}'
 rent_confirm_click_lore: '&aClique para confirmar e pagar'
+sale_confirm_title: "&6Confirmar compra"
+sale_confirm_name: "&aConfirmar compra"
+sale_confirm_plot_line: "&7Lote: &f{PLOT}"
+sale_confirm_size_line: "&7Tamanho: &e{SIZE}"
+sale_confirm_owner_line: "&7Dono: &f{OWNER}"
+sale_confirm_price_line: "&7Preço: &6{PRICE}"
+sale_confirm_claims_line: "&7Reivindicações após a compra: &f{AFTER}&7/&f{MAX}"
+sale_confirm_claims_unlimited_line: "&7Esta compra usa um espaço de reivindicação. Este mundo não tem limite."
+sale_confirm_claims_blocked_line: "&cVocê já tem {CURRENT} de {MAX} reivindicações. Confirmar não comprará este lote."
+sale_confirm_blocks_line: "&7Este lote usa &e{AREA} &7blocos de reivindicação, que passam a contar para você após a compra."
+sale_confirm_blocks_after_line: "&7Blocos de reivindicação livres após a compra: &e{LEFT}"
+sale_confirm_click_lore: "&aClique para pagar o preço mostrado acima"
 rent_confirm_cancel_click_lore: '&cClique para encerrar este contrato de locação'
 rent_confirm_missing: '&cEssa listagem não está mais disponível.'
 my_rentals_title: '&6Meus aluguéis'
@@ -3633,6 +3645,9 @@ market-buy-refund-basis: '&7Reembolso deste terreno: &f{AMOUNT}&7 ({PERCENT}% do
 'market-for-sale': '&a✔ Parcela listada para &6{PRICE}&a.'
 'market-not-for-sale': '&e✔ Listagem de parcela removida.'
 'market-listing-unavailable': '&cEssa listagem de mercado não está mais disponível.'
+market_price_changed: "&cO preço mudou de &6{OLD}&c para &6{NEW}&c. Você não foi cobrado."
+market_sale_confirm_expired: "&cEssa confirmação de compra expirou. Você não foi cobrado."
+market_sale_confirm_cancelled: "&7Compra cancelada. Você não foi cobrado."
 'market-transaction-busy': '&eOutro jogador já está processando essa listagem. Por favor, tente novamente.'
 'market-payment-failed': '&cA transação de mercado não pôde ser concluída. Todos os fundos retirados foram devolvidos.'
 'market-renting-disabled': '&cO aluguel de lote completo está desabilitado neste servidor.'
@@ -6541,7 +6556,7 @@ market_lore_size: '&7Tamanho: &e{SIZE}'
 market_lore_note: '&7Nota: &f{NOTE}'
 market_item_lore:
 - '&eClique Esquerdo: &7Pré-visualizar terreno'
-- '&aClique Direito: &7Comprar'
+- '&aClique Direito: &7Revisar e confirmar'
 quick_claim_button_lore:
 - '&7Reivindica um quadrado de tamanho padrão'
 - '&7ao redor de onde você está.'

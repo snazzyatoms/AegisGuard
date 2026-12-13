@@ -264,6 +264,9 @@ market-buy-refund-basis: '&7Remboursement pour ce claim : &f{AMOUNT}&7 ({PERCENT
 'market-for-sale': '&a✔ claim répertoriée pour &6{PRICE}&a.'
 'market-not-for-sale': '&e✔ Liste de claim supprimée.'
 'market-listing-unavailable': '&cCette liste de marché n''est plus disponible.'
+market_price_changed: "&cLe prix est passé de &6{OLD}&c à &6{NEW}&c. Tu n'as pas été débité."
+market_sale_confirm_expired: "&cCette confirmation d'achat a expiré. Tu n'as pas été débité."
+market_sale_confirm_cancelled: "&7Achat annulé. Tu n'as pas été débité."
 'market-transaction-busy': '&eUn autre joueur est déjà en train de traiter cette liste. Veuillez réessayer.'
 'market-payment-failed': '&cLa transaction de marché n''a pas pu être finalisée. Tous les fonds retirés ont été restitués.'
 'market-renting-disabled': '&cLa location de parcelles complètes est désactivée sur ce serveur.'

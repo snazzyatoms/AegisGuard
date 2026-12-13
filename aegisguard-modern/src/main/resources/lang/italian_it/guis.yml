@@ -2167,6 +2167,18 @@ rent_confirm_deposit_refund_line: '&7Rimborso del deposito: &6{DEPOSIT}'
 rent_confirm_term_line: '&7Durata: &b{DAYS} giorno/i'
 rent_confirm_total_line: '&7Totale dovuto: &e{TOTAL}'
 rent_confirm_click_lore: '&aFai clic per confermare e pagare'
+sale_confirm_title: "&6Conferma acquisto"
+sale_confirm_name: "&aConferma acquisto"
+sale_confirm_plot_line: "&7Lotto: &f{PLOT}"
+sale_confirm_size_line: "&7Dimensione: &e{SIZE}"
+sale_confirm_owner_line: "&7Proprietario: &f{OWNER}"
+sale_confirm_price_line: "&7Prezzo: &6{PRICE}"
+sale_confirm_claims_line: "&7Claim dopo l'acquisto: &f{AFTER}&7/&f{MAX}"
+sale_confirm_claims_unlimited_line: "&7Questo acquisto usa uno slot claim. Questo mondo non ha un limite."
+sale_confirm_claims_blocked_line: "&cHai già {CURRENT} claim su {MAX}. Confermare non comprerà questo lotto."
+sale_confirm_blocks_line: "&7Questo lotto usa &e{AREA} &7blocchi claim, che conteranno per te dopo l'acquisto."
+sale_confirm_blocks_after_line: "&7Blocchi claim liberi dopo l'acquisto: &e{LEFT}"
+sale_confirm_click_lore: "&aClicca per pagare il prezzo mostrato sopra"
 rent_confirm_cancel_click_lore: '&cFai clic per terminare questo contratto di noleggio'
 rent_confirm_missing: '&cL''elenco non è più disponibile.'
 my_rentals_title: '&6I miei affitti'
@@ -5243,7 +5255,7 @@ market_lore_size: '&7Dimensione: &e{SIZE}'
 market_lore_note: '&7Nota: &f{NOTE}'
 market_item_lore:
 - '&eClick Sinistro: &7Anteprima lotto'
-- '&aClick Destro: &7Acquista'
+- '&aClick Destro: &7Controlla e conferma'
 quick_claim_button_lore:
 - '&7Reclama un quadrato di dimensione standard'
 - '&7attorno a dove ti trovi.'

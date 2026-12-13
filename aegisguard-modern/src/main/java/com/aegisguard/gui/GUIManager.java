@@ -63,6 +63,7 @@ public class GUIManager {
 
     // Economy
     private final PlotMarketGUI plotMarketGUI;
+    private final SaleConfirmGUI saleConfirmGUI;
     private final PlotAuctionGUI plotAuctionGUI;
     private final LocalMarketGUI localMarketGUI;
     private final StallBrowseGUI stallBrowseGUI;
@@ -163,6 +164,7 @@ public class GUIManager {
         this.plotCosmeticsGUI = new PlotCosmeticsGUI(plugin);
         this.biomeGUI = new BiomeGUI(plugin);
         this.plotMarketGUI = new PlotMarketGUI(plugin);
+        this.saleConfirmGUI = new SaleConfirmGUI(plugin);
         this.plotAuctionGUI = new PlotAuctionGUI(plugin);
         this.localMarketGUI = new LocalMarketGUI(plugin);
         this.stallBrowseGUI = new StallBrowseGUI(plugin);
@@ -334,6 +336,7 @@ public class GUIManager {
 
     // Economy
     public PlotMarketGUI market() { return plotMarketGUI; }
+    public SaleConfirmGUI saleConfirm() { return saleConfirmGUI; }
     public PlotAuctionGUI auction() { return plotAuctionGUI; }
     public LocalMarketGUI localMarket() { return localMarketGUI; }
     public StallBrowseGUI stallBrowse() { return stallBrowseGUI; }

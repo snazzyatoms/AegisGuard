@@ -278,6 +278,9 @@ market-buy-refund-basis: '&7Unclaim refund for this claim: &f{AMOUNT}&7 ({PERCEN
 'market-for-sale': '&a✔ Claim listed for &6{PRICE}&a.'
 'market-not-for-sale': '&e✔ Claim listing removed.'
 'market-listing-unavailable': '&cThat market listing is no longer available.'
+market_price_changed: "&cThe price changed from &6{OLD}&c to &6{NEW}&c. Thou wast not charged."
+market_sale_confirm_expired: "&cThat purchase confirmation hath expired. Thou wast not charged."
+market_sale_confirm_cancelled: "&7Purchase cancelled. Thou wast not charged."
 'market-transaction-busy': '&eAnother player is already processing that listing. Please try again.'
 'market-payment-failed': '&cThe market transaction could not be completed. Any withdrawn funds were returned.'
 'market-renting-disabled': '&cFull-plot renting is disabled on this server.'

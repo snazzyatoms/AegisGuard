@@ -151,6 +151,12 @@ public class AGConfig {
         config.addDefault("market_hub.require_shop_flag_for_external_bridges", true);
         config.addDefault("market_hub.external_bridges.enabled", true);
 
+        // Plot-sale confirm (#225). The buyer pays the price shown on the
+        // confirm screen; a reprice while it is open refuses the debit.
+        // Timeout 0 leaves the confirm up until the player cancels.
+        config.addDefault("market.require_sale_confirm", true);
+        config.addDefault("market.sale_confirm_timeout_seconds", 60);
+
         // Offline ban sweep (#126). 0 = enable/reload only. Does nothing unless
         // admin.auto_remove_banned is true.
         config.addDefault("admin.banned_sweep_interval_minutes", 60);

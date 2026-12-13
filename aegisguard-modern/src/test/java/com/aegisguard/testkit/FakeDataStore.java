@@ -86,7 +86,16 @@ public class FakeDataStore implements IDataStore {
 
     @Override
     public void changePlotOwner(Plot plot, UUID newOwner, String newOwnerName) {
-        throw new UnsupportedOperationException("changePlotOwner not needed by tests");
+        if (plot == null || newOwner == null) return;
+        if (newOwner.equals(plot.getOwner())) {
+            plot.setOwnerName(newOwnerName);
+            savePlot(plot);
+            return;
+        }
+        plot.internalSetOwner(newOwner, newOwnerName);
+        plot.clearPlayerAccess();
+        plot.setHeir(null);
+        savePlot(plot);
     }
 
     @Override

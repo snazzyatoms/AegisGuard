@@ -7,6 +7,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.economy.Payouts;
+import com.aegisguard.market.PinnedQuote;
 import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * PlotMarketGUI
@@ -44,6 +46,24 @@ public class PlotMarketGUI {
     public PlotMarketGUI(AegisGuard plugin) {
         this.plugin = plugin;
     }
+
+    /** Outcome of {@link #confirmPurchase}. Failure results do not leave a debit behind. */
+    public enum BuyResult {
+        SUCCESS,
+        OWN_PLOT,
+        CLAIM_LIMIT,
+        BUSY,
+        PRICE_CHANGED,
+        UNAVAILABLE,
+        INSUFFICIENT,
+        PAYMENT_FAILED,
+        EXPIRED,
+        CANCELLED,
+        ALREADY_SETTLED
+    }
+
+    private record SaleCompleted(UUID sellerId, String sellerName, double price,
+                                 boolean refundBasis, double basis, int percent) {}
 
     public static class PlotMarketHolder implements InventoryHolder {
         private final int page;
@@ -290,7 +310,7 @@ public class PlotMarketGUI {
             }
             else if (GuiClicks.alternate(e)) {
                 if (plot.isForSale()) {
-                    handleBuy(player, plot);
+                    beginSale(player, plot, page);
                 } else if (plot.isForRent()) {
                     openRentConfirm(player, plot);
                 }
@@ -317,141 +337,352 @@ public class PlotMarketGUI {
         plugin.gui().rentConfirm().openPlotRent(player, plot, price, offer.deposit(), offer.termDays(), "market");
     }
 
-    private void handleBuy(Player buyer, Plot plot) {
-        // 1. Validation
-        if (plot.getOwner().equals(buyer.getUniqueId())) {
-            plugin.msg().send(buyer, "market-buy-own");
-            plugin.effects().playError(buyer);
+    /**
+     * Right-click on a sale. Confirmation is on by default so the buyer pays
+     * the price they were shown, not a price the seller changed while the
+     * market menu was open.
+     */
+    private void beginSale(Player player, Plot plot, int page) {
+        if (player == null || plot == null) return;
+        if (requireSaleConfirm()) {
+            if (plugin.gui() == null || plugin.gui().saleConfirm() == null) {
+                send(player, "market-listing-unavailable", null);
+                errorFx(player);
+                return;
+            }
+            plugin.gui().saleConfirm().open(player, plot, page);
             return;
         }
+        confirmPurchase(player, PinnedQuote.live(plot.getPlotId(), player.getUniqueId()), null);
+    }
 
-        int max = plugin.cfg().getWorldMaxClaims(buyer.getWorld());
+    private boolean requireSaleConfirm() {
+        if (plugin.cfg() == null || plugin.cfg().raw() == null) return true;
+        return plugin.cfg().raw().getBoolean("market.require_sale_confirm", true);
+    }
+
+    public BuyResult confirmPurchase(Player buyer, PinnedQuote quote, UUID expectedOwner) {
+        return confirmPurchase(buyer, quote, expectedOwner, System.currentTimeMillis());
+    }
+
+    /**
+     * Debit {@code quote}'s price and hand the plot over, or charge nothing.
+     *
+     * <p>The price, the listing, the owner and the balance are re-read under
+     * the shared plot lock. The withdraw happens in that same hold, so a
+     * reprice, a second buyer, or an auction settlement cannot land between
+     * the check and the charge. A failure after the withdraw refunds that
+     * same amount once.
+     */
+    public BuyResult confirmPurchase(Player buyer, PinnedQuote quote, UUID expectedOwner, long nowMillis) {
+        if (buyer == null || quote == null || !buyer.getUniqueId().equals(quote.playerId())) {
+            return BuyResult.UNAVAILABLE;
+        }
+        BuyResult early = refuseIfTerminal(buyer, quote, nowMillis);
+        if (early != null) return early;
+
+        AtomicReference<BuyResult> result = new AtomicReference<>(BuyResult.BUSY);
+        AtomicReference<SaleCompleted> completed = new AtomicReference<>();
+        boolean locked = PinnedQuote.underPlotLock(plugin.auctions(), quote.plotId(), () -> {
+            BuyResult outcome = purchaseUnderLock(buyer, quote, expectedOwner, nowMillis, completed);
+            result.set(outcome);
+        });
+        if (!locked) {
+            send(buyer, "market-transaction-busy", null);
+            errorFx(buyer);
+            return BuyResult.BUSY;
+        }
+        BuyResult done = result.get();
+        if (done == BuyResult.SUCCESS) {
+            afterSuccess(buyer, completed.get());
+        }
+        return done;
+    }
+
+    /**
+     * @return a terminal result when the quote can no longer charge, or null
+     *         when it is still open. An expiry this call discovers is announced;
+     *         one the timeout task already announced is not repeated.
+     */
+    private BuyResult refuseIfTerminal(Player buyer, PinnedQuote quote, long nowMillis) {
+        PinnedQuote.State before = quote.state();
+        if (quote.tryExpire(nowMillis)) {
+            send(buyer, "market_sale_confirm_expired", null);
+            errorFx(buyer);
+            return BuyResult.EXPIRED;
+        }
+        return switch (quote.state()) {
+            case EXPIRED -> BuyResult.EXPIRED;
+            case CANCELLED -> BuyResult.CANCELLED;
+            case CONSUMED -> BuyResult.ALREADY_SETTLED;
+            case OPEN -> before == PinnedQuote.State.OPEN ? null : BuyResult.ALREADY_SETTLED;
+        };
+    }
+
+    private BuyResult purchaseUnderLock(Player buyer, PinnedQuote quote, UUID expectedOwner,
+                                        long nowMillis, AtomicReference<SaleCompleted> completed) {
+        Plot live = findPlot(quote.plotId());
+        if (live == null || (expectedOwner != null && !expectedOwner.equals(live.getOwner()))) {
+            return refuseTaken(buyer, quote, nowMillis, BuyResult.UNAVAILABLE, null);
+        }
+        double livePrice = live.getSalePrice();
+        if (quote.pinsValue() && live.isForSale() && !quote.matchesLive(livePrice)) {
+            return refuseTaken(buyer, quote, nowMillis, BuyResult.PRICE_CHANGED, Vars.of(
+                    "OLD", formatMoney(quote.pinnedValue()),
+                    "NEW", formatMoney(livePrice)));
+        }
+        if (!purchasable(live)) {
+            return refuseTaken(buyer, quote, nowMillis, BuyResult.UNAVAILABLE, null);
+        }
+        if (buyer.getUniqueId().equals(live.getOwner())) {
+            return refuseTaken(buyer, quote, nowMillis, BuyResult.OWN_PLOT, null);
+        }
+
+        int max = plugin.cfg() == null ? 0 : plugin.cfg().getWorldMaxClaims(buyer.getWorld());
         int current = plugin.store().getPlots(buyer.getUniqueId()).size();
         if (current >= max && max > 0 && !plugin.isAdmin(buyer)) {
-            plugin.msg().send(buyer, "max_claims_reached", Vars.of("AMOUNT", String.valueOf(max)));
-            return;
+            send(buyer, "max_claims_reached", Vars.of("AMOUNT", String.valueOf(max)));
+            errorFx(buyer);
+            return BuyResult.CLAIM_LIMIT;
         }
 
-        double price = plot.getSalePrice();
-        if (!plot.isForSale() || !Double.isFinite(price) || price <= 0.0 || plot.hasActiveRental()
-                || plot.getZones().stream().anyMatch(zone -> zone.isRented())) {
-            plugin.msg().send(buyer, "market-listing-unavailable");
-            plugin.effects().playError(buyer);
-            return;
-        }
-
-        UUID transactionId = plot.getPlotId();
+        UUID transactionId = live.getPlotId();
         if (!activeTransactions.add(transactionId)) {
-            plugin.msg().send(buyer, "market-transaction-busy");
-            return;
+            send(buyer, "market-transaction-busy", null);
+            errorFx(buyer);
+            return BuyResult.BUSY;
         }
 
-        UUID sellerId = plot.getOwner();
-        OfflinePlayer seller = Bukkit.getOfflinePlayer(sellerId);
-        String candidateSellerName = seller.getName() == null ? plot.getOwnerName() : seller.getName();
-        final String sellerName = candidateSellerName == null || candidateSellerName.isBlank()
-                ? "Unknown" : candidateSellerName;
-
+        double price = quote.chargeAmount(livePrice);
+        UUID sellerId = live.getOwner();
         boolean buyerCharged = false;
         boolean sellerPaid = false;
         Plot.PurchaseRecord previous = null;
+        OfflinePlayer seller = null;
+        String sellerName = "Unknown";
         try {
-        if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
-            plugin.msg().send(buyer, "need_vault", Vars.of(
-                    "AMOUNT", plugin.eco().format(price, CurrencyType.VAULT)
-            ));
-            return;
-        }
-        buyerCharged = true;
+            seller = Bukkit.getOfflinePlayer(sellerId);
+            String candidateSellerName = seller.getName() == null ? live.getOwnerName() : seller.getName();
+            sellerName = candidateSellerName == null || candidateSellerName.isBlank()
+                    ? "Unknown" : candidateSellerName;
+            if (plugin.eco() == null
+                    || !plugin.eco().has(buyer, price, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
+                send(buyer, "need_vault", Vars.of("AMOUNT", formatMoney(price)));
+                errorFx(buyer);
+                return BuyResult.INSUFFICIENT;
+            }
+            if (!takeQuote(buyer, quote, nowMillis)) {
+                return mappedTerminal(quote);
+            }
+            if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
+                send(buyer, "need_vault", Vars.of("AMOUNT", formatMoney(price)));
+                errorFx(buyer);
+                return BuyResult.INSUFFICIENT;
+            }
+            buyerCharged = true;
 
-        if (plugin.vault() == null || !plugin.vault().deposit(seller, price)) {
-            Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale refund");
-            buyerCharged = false;
-            plugin.msg().send(buyer, "market-payment-failed");
-            plugin.console().warning("log_plot_sale_offline_seller",
-                    "Plot sale aborted: could not pay offline seller {SELLER}.",
-                    "SELLER", String.valueOf(sellerId));
-            return;
-        }
-        sellerPaid = true;
+            if (plugin.vault() == null || !plugin.vault().deposit(seller, price)) {
+                Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale refund");
+                buyerCharged = false;
+                if (plugin.console() != null) {
+                    plugin.console().warning("log_plot_sale_offline_seller",
+                            "Plot sale aborted: could not pay offline seller {SELLER}.",
+                            "SELLER", String.valueOf(sellerId));
+                }
+                send(buyer, "market-payment-failed", null);
+                errorFx(buyer);
+                return BuyResult.PAYMENT_FAILED;
+            }
+            sellerPaid = true;
 
-        plot.setForSale(false, 0); // Remove from market
-        plot.setForRent(false, 0);
-        previous = plot.purchaseRecord();
-        plugin.store().changePlotOwner(plot, buyer.getUniqueId(), buyer.getName());
-        // Real sale: the buyer becomes the refund payer with a basis capped by
-        // the original claim price (#212); a rollback restores the record.
-        com.aegisguard.economy.PurchaseRebase.afterSale(plugin, plot,
-                buyer.getUniqueId(), price, previous);
-        plugin.store().savePlot(plot);
-        plugin.territoryLife().clearOffer(plot.getPlotId());
-        plugin.territoryLife().logKey(plot.getPlotId(), buyer.getUniqueId(), "PLOT_SOLD",
-                "activity_detail_plot_sold",
-                "Ownership transferred from " + sellerName + " to " + buyer.getName() + " for " + price + ".",
-                Vars.of(
-                        "SELLER", sellerName == null ? "" : sellerName,
-                        "BUYER", buyer.getName(),
-                        "PRICE", String.valueOf(price)));
-        if (plugin.getDiscord() != null) {
-            plugin.getDiscord().sendEventKey("market_sale",
-                    "discord_event_market_sale_title", "Plot sold",
-                    "discord_event_market_sale_description",
-                    "{BUYER} bought {PLOT} from {SELLER} for {PRICE}.",
-                    Vars.of(
-                            "BUYER", buyer.getName(),
-                            "PLOT", String.valueOf(plot.getPlotId()),
-                            "SELLER", sellerName == null ? "" : sellerName,
-                            "PRICE", String.valueOf(price)),
-                    0x2ECC71);
-        }
-        plugin.getClaimBlockManager().invalidateOwnerCache(sellerId);
-        plugin.getClaimBlockManager().invalidateOwnerCache(buyer.getUniqueId());
-        if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
+            live.setForSale(false, 0);
+            live.setForRent(false, 0);
+            previous = live.purchaseRecord();
+            plugin.store().changePlotOwner(live, buyer.getUniqueId(), buyer.getName());
+            // Real sale: the buyer becomes the refund payer with a basis capped by
+            // the original claim price (#212); a rollback restores the record.
+            com.aegisguard.economy.PurchaseRebase.afterSale(plugin, live,
+                    buyer.getUniqueId(), price, previous);
+            plugin.store().savePlot(live);
+            if (plugin.territoryLife() != null) {
+                plugin.territoryLife().clearOffer(live.getPlotId());
+                plugin.territoryLife().logKey(live.getPlotId(), buyer.getUniqueId(), "PLOT_SOLD",
+                        "activity_detail_plot_sold",
+                        "Ownership transferred from " + sellerName + " to " + buyer.getName() + " for " + price + ".",
+                        Vars.of(
+                                "SELLER", sellerName,
+                                "BUYER", buyer.getName(),
+                                "PRICE", String.valueOf(price)));
+            }
+            if (plugin.getDiscord() != null) {
+                plugin.getDiscord().sendEventKey("market_sale",
+                        "discord_event_market_sale_title", "Plot sold",
+                        "discord_event_market_sale_description",
+                        "{BUYER} bought {PLOT} from {SELLER} for {PRICE}.",
+                        Vars.of(
+                                "BUYER", buyer.getName(),
+                                "PLOT", String.valueOf(live.getPlotId()),
+                                "SELLER", sellerName,
+                                "PRICE", String.valueOf(price)),
+                        0x2ECC71);
+            }
+            if (plugin.getClaimBlockManager() != null) {
+                plugin.getClaimBlockManager().invalidateOwnerCache(sellerId);
+                plugin.getClaimBlockManager().invalidateOwnerCache(buyer.getUniqueId());
+            }
+            if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
 
-        plugin.msg().send(buyer, "market-buy-success", Vars.of(
-                "PRICE", plugin.eco().format(price, CurrencyType.VAULT),
-                "PLAYER", sellerName
-        ));
-        if (plot.getPurchasePrice() > 0.0) {
-            double basis = com.aegisguard.economy.RefundMath.expectedRefund(plugin, plot,
-                    buyer.getUniqueId());
-            plugin.msg().send(buyer, "market-buy-refund-basis", Vars.of(
-                    "AMOUNT", com.aegisguard.economy.RefundMath.format(plugin, basis, "VAULT"),
-                    "PERCENT", String.valueOf((int) com.aegisguard.economy.RefundMath.percent(plugin))));
-        }
-        plugin.effects().playClaimSuccess(buyer);
-
-        Player sellerPlayer = seller.getPlayer();
-        if (sellerPlayer != null && seller.isOnline()) {
-            plugin.runMain(sellerPlayer, () -> plugin.msg().send(sellerPlayer, "market-sold", Vars.of(
-                    "PRICE", plugin.eco().format(price, CurrencyType.VAULT), "PLAYER", buyer.getName())));
-        }
-
-        buyer.closeInventory();
+            boolean refundBasis = live.getPurchasePrice() > 0.0D;
+            double basis = 0.0D;
+            int percent = 0;
+            if (refundBasis) {
+                basis = com.aegisguard.economy.RefundMath.expectedRefund(plugin, live, buyer.getUniqueId());
+                percent = (int) com.aegisguard.economy.RefundMath.percent(plugin);
+            }
+            completed.set(new SaleCompleted(sellerId, sellerName, price, refundBasis, basis, percent));
+            return BuyResult.SUCCESS;
         } catch (RuntimeException transactionError) {
-            plugin.console().severe("log_plot_sale_failed",
-                    "Plot sale transaction failed for {ID}: {ERROR}",
-                    "ID", String.valueOf(transactionId),
-                    "ERROR", transactionError.getMessage() == null ? "" : transactionError.getMessage());
-            if (sellerPaid && plugin.vault() != null && !plugin.vault().charge(seller, price)) {
-                plugin.console().severe("log_plot_sale_reverse_failed",
-                        "Could not reverse seller payment for failed plot sale {ID}.",
-                        "ID", String.valueOf(transactionId));
+            if (plugin.console() != null) {
+                plugin.console().severe("log_plot_sale_failed",
+                        "Plot sale transaction failed for {ID}: {ERROR}",
+                        "ID", String.valueOf(transactionId),
+                        "ERROR", transactionError.getMessage() == null ? "" : transactionError.getMessage());
             }
-            if (buyerCharged) Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale rollback");
-            if (plot.getOwner().equals(buyer.getUniqueId())) {
-                plugin.store().changePlotOwner(plot, sellerId, sellerName);
-                // Only roll the record back when the hand-off actually reached
-                // the buyer — before `previous` is captured it is null, and a
-                // blanket restore would wipe the seller's existing record.
-                plot.restorePurchaseRecord(previous);
+            try {
+                if (sellerPaid && plugin.vault() != null && !plugin.vault().charge(seller, price)
+                        && plugin.console() != null) {
+                    plugin.console().severe("log_plot_sale_reverse_failed",
+                            "Could not reverse seller payment for failed plot sale {ID}.",
+                            "ID", String.valueOf(transactionId));
+                }
+            } catch (RuntimeException reverseFailed) {
+                if (plugin.console() != null) {
+                    plugin.console().severe("log_plot_sale_reverse_failed",
+                            "Could not reverse seller payment for failed plot sale {ID}.",
+                            "ID", String.valueOf(transactionId));
+                }
             }
-            plot.setForSale(true, price);
-            plugin.store().savePlot(plot);
-            plugin.msg().send(buyer, "market-payment-failed");
+            if (buyerCharged) {
+                Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale rollback");
+            }
+            try {
+                if (buyer.getUniqueId().equals(live.getOwner())) {
+                    plugin.store().changePlotOwner(live, sellerId, sellerName);
+                    // Only roll the record back when the hand-off actually reached
+                    // the buyer — before `previous` is captured it is null, and a
+                    // blanket restore would wipe the seller's existing record.
+                    live.restorePurchaseRecord(previous);
+                }
+                live.setForSale(true, price);
+                plugin.store().savePlot(live);
+            } catch (RuntimeException rollbackFailed) {
+                if (plugin.console() != null) {
+                    plugin.console().severe("log_plot_sale_failed",
+                            "Plot sale transaction failed for {ID}: {ERROR}",
+                            "ID", String.valueOf(transactionId),
+                            "ERROR", rollbackFailed.getMessage() == null ? "" : rollbackFailed.getMessage());
+                }
+            }
+            send(buyer, "market-payment-failed", null);
+            errorFx(buyer);
+            return BuyResult.PAYMENT_FAILED;
         } finally {
             activeTransactions.remove(transactionId);
         }
+    }
+
+    /** Consume the quote. An expiry discovered here is announced and does not charge. */
+    private boolean takeQuote(Player buyer, PinnedQuote quote, long nowMillis) {
+        PinnedQuote.State before = quote.state();
+        if (quote.tryConsume(nowMillis)) return true;
+        if (quote.state() == PinnedQuote.State.EXPIRED && before == PinnedQuote.State.OPEN) {
+            send(buyer, "market_sale_confirm_expired", null);
+            errorFx(buyer);
+        }
+        return false;
+    }
+
+    private BuyResult mappedTerminal(PinnedQuote quote) {
+        return switch (quote.state()) {
+            case EXPIRED -> BuyResult.EXPIRED;
+            case CANCELLED -> BuyResult.CANCELLED;
+            case CONSUMED -> BuyResult.ALREADY_SETTLED;
+            case OPEN -> BuyResult.BUSY;
+        };
+    }
+
+    /**
+     * Close the quote, then explain why nothing was charged. If cancel or the
+     * timeout won the race, that path already spoke and this stays quiet.
+     */
+    private BuyResult refuseTaken(Player buyer, PinnedQuote quote, long nowMillis,
+                                  BuyResult reason, Map<String, String> vars) {
+        if (!takeQuote(buyer, quote, nowMillis)) return mappedTerminal(quote);
+        switch (reason) {
+            case PRICE_CHANGED -> send(buyer, "market_price_changed", vars);
+            case OWN_PLOT -> send(buyer, "market-buy-own", null);
+            case UNAVAILABLE -> send(buyer, "market-listing-unavailable", null);
+            default -> send(buyer, "market-listing-unavailable", null);
+        }
+        errorFx(buyer);
+        return reason;
+    }
+
+    private void afterSuccess(Player buyer, SaleCompleted sale) {
+        if (sale == null) return;
+        send(buyer, "market-buy-success", Vars.of(
+                "PRICE", formatMoney(sale.price),
+                "PLAYER", sale.sellerName));
+        if (sale.refundBasis) {
+            send(buyer, "market-buy-refund-basis", Vars.of(
+                    "AMOUNT", com.aegisguard.economy.RefundMath.format(plugin, sale.basis, "VAULT"),
+                    "PERCENT", String.valueOf(sale.percent)));
+        }
+        if (plugin.effects() != null) plugin.effects().playClaimSuccess(buyer);
+        buyer.closeInventory();
+
+        OfflinePlayer seller = Bukkit.getOfflinePlayer(sale.sellerId);
+        Player sellerPlayer = seller.getPlayer();
+        if (sellerPlayer != null && seller.isOnline() && plugin.scheduler() != null) {
+            plugin.scheduler().runEntity(sellerPlayer, () -> send(sellerPlayer, "market-sold", Vars.of(
+                    "PRICE", formatMoney(sale.price),
+                    "PLAYER", buyer.getName())), null);
+        }
+    }
+
+    private Plot findPlot(UUID plotId) {
+        if (plotId == null || plugin.store() == null) return null;
+        for (Plot candidate : plugin.store().getAllPlots()) {
+            if (candidate != null && plotId.equals(candidate.getPlotId())) return candidate;
+        }
+        return null;
+    }
+
+    private boolean purchasable(Plot plot) {
+        if (plot == null || !plot.isForSale()) return false;
+        double price = plot.getSalePrice();
+        if (!Double.isFinite(price) || price <= 0.0D) return false;
+        if (plot.hasActiveRental()) return false;
+        for (var zone : plot.getZones()) {
+            if (zone != null && zone.isRented()) return false;
+        }
+        return true;
+    }
+
+    private String formatMoney(double amount) {
+        if (plugin.eco() == null) return String.valueOf(amount);
+        String formatted = plugin.eco().format(amount, CurrencyType.VAULT);
+        return formatted == null || formatted.isBlank() ? String.valueOf(amount) : formatted;
+    }
+
+    private void send(Player player, String key, Map<String, String> vars) {
+        if (player == null || plugin.msg() == null || key == null) return;
+        if (vars == null || vars.isEmpty()) plugin.msg().send(player, key);
+        else plugin.msg().send(player, key, vars);
+    }
+
+    private void errorFx(Player player) {
+        if (player != null && plugin.effects() != null) plugin.effects().playError(player);
     }
 
     public void executeRent(Player renter, Plot plot) {

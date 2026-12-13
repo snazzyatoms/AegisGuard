@@ -262,6 +262,9 @@ market-buy-refund-basis: '&7Erstattung fur diesen Claim: &f{AMOUNT}&7 ({PERCENT}
 'market-for-sale': '&a ✔ Claim aufgeführt für &6{PRICE}&a.'
 'market-not-for-sale': '&e ✔ Anspruchseintrag entfernt.'
 'market-listing-unavailable': '&cDieser Markteintrag ist nicht mehr verfügbar.'
+market_price_changed: "&cDer Preis hat sich von &6{OLD}&c auf &6{NEW}&c geändert. Es wurde nichts abgebucht."
+market_sale_confirm_expired: "&cDiese Kaufbestätigung ist abgelaufen. Es wurde nichts abgebucht."
+market_sale_confirm_cancelled: "&7Kauf abgebrochen. Es wurde nichts abgebucht."
 'market-transaction-busy': '&eEin anderer Spieler bearbeitet diese Auflistung bereits. Bitte versuchen Sie es erneut.'
 'market-payment-failed': '&cDie Markttransaktion konnte nicht abgeschlossen werden. Alle abgehobenen Gelder wurden zurückerstattet.'
 'market-renting-disabled': '&cDie Vermietung kompletter Grundstücke ist auf diesem Server deaktiviert.'

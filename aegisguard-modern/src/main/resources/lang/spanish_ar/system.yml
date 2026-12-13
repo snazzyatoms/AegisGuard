@@ -206,6 +206,9 @@ market-buy-refund-basis: '&7Reembolso por este reclamo: &f{AMOUNT}&7 ({PERCENT}%
 'market-for-sale': '&a✔ Parcela listada por &6{PRICE}&a.'
 'market-not-for-sale': '&e✔ Anuncio de parcela eliminado.'
 'market-listing-unavailable': '&cThat market listing is no longer available.'
+market_price_changed: "&cEl precio cambió de &6{OLD}&c a &6{NEW}&c. No te cobramos."
+market_sale_confirm_expired: "&cEsa confirmación de compra venció. No te cobramos."
+market_sale_confirm_cancelled: "&7Compra cancelada. No te cobramos."
 'market-transaction-busy': '&eAnother player is already processing that listing. Please try again.'
 'market-payment-failed': '&cThe market transaction could not be completed. Any withdrawn funds were returned.'
 'market-renting-disabled': '&cFull-plot renting is disabled on this server.'

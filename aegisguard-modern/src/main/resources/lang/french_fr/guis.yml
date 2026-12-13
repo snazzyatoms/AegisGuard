@@ -2168,6 +2168,18 @@ rent_confirm_deposit_refund_line: '&7Remboursement du dépôt : &6{DEPOSIT}'
 rent_confirm_term_line: '&7Durée : &b{DAYS} jour(s)'
 rent_confirm_total_line: '&7Total dû : &e{TOTAL}'
 rent_confirm_click_lore: '&aCliquez pour confirmer et payer'
+sale_confirm_title: "&6Confirmer l'achat"
+sale_confirm_name: "&aConfirmer l'achat"
+sale_confirm_plot_line: "&7Parcelle : &f{PLOT}"
+sale_confirm_size_line: "&7Taille : &e{SIZE}"
+sale_confirm_owner_line: "&7Propriétaire : &f{OWNER}"
+sale_confirm_price_line: "&7Prix : &6{PRICE}"
+sale_confirm_claims_line: "&7Parcelles après l'achat : &f{AFTER}&7/&f{MAX}"
+sale_confirm_claims_unlimited_line: "&7Cet achat utilise un emplacement de parcelle. Ce monde n'a pas de limite."
+sale_confirm_claims_blocked_line: "&cTu détiens déjà {CURRENT} parcelles sur {MAX}. Confirmer n'achètera pas cette parcelle."
+sale_confirm_blocks_line: "&7Cette parcelle occupe &e{AREA} &7blocs de claim, qui compteront pour toi après l'achat."
+sale_confirm_blocks_after_line: "&7Blocs de claim libres après l'achat : &e{LEFT}"
+sale_confirm_click_lore: "&aCliquez pour payer le prix affiché ci-dessus"
 rent_confirm_cancel_click_lore: '&cCliquez pour mettre fin à ce contrat de location'
 rent_confirm_missing: '&cCette liste n''est plus disponible.'
 my_rentals_title: '&6Mes locations'
@@ -5248,7 +5260,7 @@ market_lore_size: '&7Taille : &e{SIZE}'
 market_lore_note: '&7Note : &f{NOTE}'
 market_item_lore:
 - '&eClic Gauche : &7Aperçu de la parcelle'
-- '&aClic Droit : &7Acheter'
+- '&aClic Droit : &7Vérifier et confirmer'
 quick_claim_button_lore:
 - '&7Réclame un carré de taille standard'
 - '&7autour de ta position.'

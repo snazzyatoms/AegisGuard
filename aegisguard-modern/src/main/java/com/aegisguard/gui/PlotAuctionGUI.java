@@ -6,6 +6,8 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.market.PinnedQuote;
+import com.aegisguard.market.PlotAuctionService;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -19,10 +21,13 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * PlotAuctionGUI
@@ -57,7 +62,7 @@ public class PlotAuctionGUI {
 
     public void open(Player player, int page) {
         List<Plot> allPlots = new ArrayList<>(plugin.store().getPlotsForAuction());
-        allPlots.sort(Comparator.comparingDouble(Plot::getCurrentBid));
+        sortEndingSoonest(allPlots);
 
         int maxPages = (int) Math.ceil((double) allPlots.size() / PLOTS_PER_PAGE);
         if (page < 0) page = 0;
@@ -122,39 +127,7 @@ public class PlotAuctionGUI {
                 );
                 meta.setDisplayName(itemName);
 
-                List<String> lore = new ArrayList<>();
-
-                // Localized world/size lines
-                lore.add(line(player,
-                        "auction_lore_world",
-                        "&7World: &f{WORLD}",
-                        Vars.of("WORLD", plot.getWorld())
-                ));
-
-                int sizeX = (plot.getX2() - plot.getX1() + 1);
-                int sizeZ = (plot.getZ2() - plot.getZ1() + 1);
-                lore.add(line(player,
-                        "auction_lore_size",
-                        "&7Size: &a{X}x{Z}",
-                        Vars.of("X", String.valueOf(sizeX), "Z", String.valueOf(sizeZ))
-                ));
-
-                lore.add(" ");
-
-                String bidStr = plugin.eco().format(plot.getCurrentBid(), CurrencyType.VAULT);
-
-                lore.add(line(player,
-                        "auction_current_bid",
-                        "&7Current Bid: &e{AMOUNT}",
-                        Vars.of("AMOUNT", bidStr)
-                ));
-
-                lore.add(line(player,
-                        "auction_highest_bidder",
-                        "&7Highest Bidder: &f{PLAYER}",
-                        Vars.of("PLAYER", bidderName)
-                ));
-
+                List<String> lore = listingLore(player, plot, System.currentTimeMillis(), bidderName);
                 lore.add(" ");
 
                 // Action hints
@@ -162,7 +135,7 @@ public class PlotAuctionGUI {
                         "auction_item_lore",
                         List.of(
                                 "&eLeft-click: &7Teleport to the plot.",
-                                "&cRight-click: &7Place a bid."
+                                "&cRight-click: &7Review and confirm a bid."
                         )
                 ));
 
@@ -255,10 +228,85 @@ public class PlotAuctionGUI {
                     plugin.effects().playConfirm(player);
                 }
             } else if (GuiClicks.alternate(e)) {
+                if (beginBid(player, plot, currentPage)) return;
                 bidOnPlot(player, plot);
                 open(player, currentPage);
             }
         }
+    }
+
+    public enum BidResult {
+        ACCEPTED, BUSY, ENDED, OWN_PLOT, ALREADY_HIGHEST, CLAIM_LIMIT,
+        CHANGED, INSUFFICIENT, REJECTED, DELETED, EXPIRED, CANCELLED,
+        FAILED, UNAVAILABLE
+    }
+
+    /** Ending soonest first. Listings with no end time sort last. */
+    public static void sortEndingSoonest(List<Plot> plots) {
+        if (plots == null || plots.size() < 2) return;
+        plots.sort(Comparator
+                .comparingLong(PlotAuctionGUI::endKey)
+                .thenComparing(plot -> plot.getPlotId() == null ? "" : plot.getPlotId().toString()));
+    }
+
+    private static long endKey(Plot plot) {
+        if (plot == null) return Long.MAX_VALUE;
+        long end = plot.getAuctionEndTime();
+        return end <= 0L ? Long.MAX_VALUE : end;
+    }
+
+    /**
+     * Listing lines: world, size, current bid, time left, the next bid, and
+     * the seller cut / house fee on that next bid.
+     */
+    public List<String> listingLore(Player player, Plot plot, long nowMillis, String bidderName) {
+        List<String> lore = new ArrayList<>();
+        if (plot == null) return lore;
+        String world = plot.getWorld() == null ? "" : plot.getWorld();
+        lore.add(line(player, "auction_lore_world", "&7World: &f{WORLD}", Vars.of("WORLD", world)));
+        int sizeX = plot.getX2() - plot.getX1() + 1;
+        int sizeZ = plot.getZ2() - plot.getZ1() + 1;
+        lore.add(line(player, "auction_lore_size", "&7Size: &a{X}x{Z}",
+                Vars.of("X", String.valueOf(sizeX), "Z", String.valueOf(sizeZ))));
+        lore.add(" ");
+        lore.add(line(player, "auction_current_bid", "&7Current Bid: &e{AMOUNT}",
+                Vars.of("AMOUNT", PlotAuctionService.money(plugin, plot.getCurrentBid()))));
+        lore.add(line(player, "auction_highest_bidder", "&7Highest Bidder: &f{PLAYER}",
+                Vars.of("PLAYER", bidderName == null ? "" : bidderName)));
+        lore.add(line(player, "auction_lore_time", "&7Time left: &f{TIME}",
+                Vars.of("TIME", formatRemaining(player, plot, nowMillis))));
+
+        PlotAuctionService auctions = plugin.auctions();
+        if (auctions == null) return lore;
+        double next = PlotAuctionService.nextBidAmount(plot, auctions.minBidIncrease());
+        double percent = auctions.ownerCutPercent();
+        lore.add(line(player, "auction_lore_next_bid", "&7Next bid: &e{AMOUNT}",
+                Vars.of("AMOUNT", PlotAuctionService.money(plugin, next))));
+        lore.add(line(player, "auction_lore_seller_cut",
+                "&7If the next bid wins, seller receives &a{PERCENT}% &7(&6{CUT}&7)",
+                Vars.of("PERCENT", PlotAuctionService.percentText(percent),
+                        "CUT", PlotAuctionService.money(plugin, auctions.sellerProceeds(next)))));
+        lore.add(line(player, "auction_lore_house_fee",
+                "&7House fee: &c{FEE} &7({FEE_PERCENT}%)",
+                Vars.of("FEE", PlotAuctionService.money(plugin, auctions.houseFee(next)),
+                        "FEE_PERCENT", PlotAuctionService.percentText(100.0D - percent))));
+        return lore;
+    }
+
+    /**
+     * Right-click. When confirmation is required, open that screen and do not
+     * charge. Returns true when the auction list must not be redrawn over it.
+     */
+    private boolean beginBid(Player player, Plot plot, int page) {
+        PlotAuctionService auctions = plugin.auctions();
+        if (auctions == null || !auctions.requireConfirm()) return false;
+        if (plugin.gui() == null || plugin.gui().bidConfirm() == null) {
+            send(player, "auction_disabled", null);
+            error(player);
+            return true;
+        }
+        plugin.gui().bidConfirm().open(player, plot, page);
+        return true;
     }
 
     // Bids serialize on PlotAuctionService's shared per-plot lock so the
@@ -266,102 +314,258 @@ public class PlotAuctionGUI {
     // settlement sweep, a cancel, or a transfer clearing auction state on
     // another region thread (#104).
     private void bidOnPlot(Player bidder, Plot plot) {
-        if (plot.getOwner().equals(bidder.getUniqueId())) {
-            plugin.msg().send(bidder, "auction-bid-own");
-            plugin.effects().playError(bidder);
+        if (bidder == null || plot == null || plot.getPlotId() == null) return;
+        if (plot.getOwner() != null && plot.getOwner().equals(bidder.getUniqueId())) {
+            send(bidder, "auction-bid-own", null);
+            error(bidder);
             return;
+        }
+        confirmBid(bidder, plot, PinnedQuote.live(plot.getPlotId(), bidder.getUniqueId()),
+                plot.getCurrentBid(), plot.getCurrentBidder(), false, System.currentTimeMillis());
+    }
+
+    /**
+     * Charge {@code quote}'s bid under the plot lock, or charge nothing.
+     * A pinned quote is refused when the current bid (or the next amount)
+     * moved. The quote is consumed before withdraw; a rejected withdraw is
+     * reopened; a failure after money moved refunds that amount once.
+     * The new bid, including any anti-snipe extension, is saved before the
+     * previous bidder is refunded (#223).
+     */
+    public BidResult confirmBid(Player bidder, Plot fallback, PinnedQuote quote, double expectedCurrentBid,
+                                UUID expectedBidder, boolean enforceSnapshot, long nowMillis) {
+        if (bidder == null || quote == null || !bidder.getUniqueId().equals(quote.playerId())) {
+            return BidResult.UNAVAILABLE;
+        }
+        BidResult early = refuseIfTerminal(bidder, quote, nowMillis);
+        if (early != null) return early;
+
+        PlotAuctionService auctions = plugin.auctions();
+        if (auctions == null || quote.plotId() == null) {
+            send(bidder, "market-transaction-busy", null);
+            error(bidder);
+            return BidResult.BUSY;
+        }
+        AtomicReference<BidResult> result = new AtomicReference<>(BidResult.BUSY);
+        boolean locked = PinnedQuote.underPlotLock(auctions, quote.plotId(), () ->
+                result.set(bidUnderLock(bidder, fallback, quote, expectedCurrentBid, expectedBidder,
+                        enforceSnapshot, nowMillis, auctions)));
+        if (!locked) {
+            send(bidder, "market-transaction-busy", null);
+            error(bidder);
+            return BidResult.BUSY;
+        }
+        return result.get();
+    }
+
+    private BidResult bidUnderLock(Player bidder, Plot fallback, PinnedQuote quote, double expectedCurrentBid,
+                                   UUID expectedBidder, boolean enforceSnapshot, long nowMillis,
+                                   PlotAuctionService auctions) {
+        Plot live = resolvePlot(quote, fallback);
+        if (live == null || !live.isForAuction() || ended(live, nowMillis)) {
+            return refuse(bidder, quote, nowMillis, BidResult.ENDED, null);
+        }
+        if (bidder.getUniqueId().equals(live.getOwner())) {
+            return refuse(bidder, quote, nowMillis, BidResult.OWN_PLOT, null);
+        }
+        if (bidder.getUniqueId().equals(live.getCurrentBidder())) {
+            return refuse(bidder, quote, nowMillis, BidResult.ALREADY_HIGHEST, null);
         }
 
-        com.aegisguard.market.PlotAuctionService auctions = plugin.auctions();
-        if (auctions == null || !auctions.tryLockPlot(plot.getPlotId())) {
-            plugin.msg().send(bidder, "market-transaction-busy");
-            return;
+        double liveNext = PlotAuctionService.nextBidAmount(live, auctions.minBidIncrease());
+        if (quote.pinsValue() && !quote.matchesLive(liveNext)) {
+            return refuse(bidder, quote, nowMillis, BidResult.CHANGED, Vars.of(
+                    "OLD", PlotAuctionService.money(plugin, quote.pinnedValue()),
+                    "NEW", PlotAuctionService.money(plugin, liveNext)));
         }
+        if (enforceSnapshot && (Double.compare(live.getCurrentBid(), expectedCurrentBid) != 0
+                || !Objects.equals(live.getCurrentBidder(), expectedBidder))) {
+            return refuse(bidder, quote, nowMillis, BidResult.CHANGED, Vars.of(
+                    "OLD", PlotAuctionService.money(plugin, quote.pinsValue()
+                            ? quote.pinnedValue() : expectedCurrentBid),
+                    "NEW", PlotAuctionService.money(plugin, liveNext)));
+        }
+        if (!(liveNext > 0.0D) || !Double.isFinite(liveNext) || !quote.matchesLive(liveNext)) {
+            return refuse(bidder, quote, nowMillis, BidResult.UNAVAILABLE, null);
+        }
+
+        int max = plugin.cfg() == null ? 0 : plugin.cfg().getWorldMaxClaims(bidder.getWorld());
+        int held = plugin.store() == null ? 0 : plugin.store().getPlots(bidder.getUniqueId()).size();
+        if (max > 0 && !plugin.isAdmin(bidder) && held >= max) {
+            send(bidder, "max_claims_reached", Vars.of("AMOUNT", String.valueOf(max)));
+            error(bidder);
+            return BidResult.CLAIM_LIMIT;
+        }
+
+        double newBid = quote.chargeAmount(liveNext);
+        if (plugin.eco() == null
+                || !plugin.eco().has(bidder, newBid, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
+            send(bidder, "need_vault", Vars.of("AMOUNT", PlotAuctionService.money(plugin, newBid)));
+            error(bidder);
+            return BidResult.INSUFFICIENT;
+        }
+        // Consume before any debit. A quote that expires or is cancelled here
+        // never reaches withdraw.
+        if (!takeQuote(bidder, quote, nowMillis)) return mapped(quote);
+        if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
+            // The provider rejected the debit, so no money moved. Reopen the
+            // same confirm instead of burning it.
+            quote.reopen();
+            send(bidder, "auction_charge_rejected", null);
+            error(bidder);
+            return BidResult.REJECTED;
+        }
+
+        // A delete can win the race after the charge. That helper refunds once;
+        // do not refund again and do not reopen (#122).
+        if (auctions.abortBidIfPlotDeleted(live, bidder.getUniqueId(), newBid)) {
+            send(bidder, "auction-ended", null);
+            error(bidder);
+            return BidResult.DELETED;
+        }
+
+        double previousBid = live.getCurrentBid();
+        UUID previousBidder = live.getCurrentBidder();
+        long previousEnd = live.getAuctionEndTime();
+        int previousExtensions = live.getAuctionExtensions();
+        boolean extended = false;
         try {
-            // Re-read inside the guard — a clear may have run since this
-            // handler's checks, and isEnded can flip on the sweep tick.
-            if (!plot.isForAuction() || auctions.isEnded(plot)) {
-                plugin.msg().send(bidder, "auction-ended");
-                plugin.effects().playError(bidder);
-                return;
-            }
-            if (bidder.getUniqueId().equals(plot.getCurrentBidder())) {
-                plugin.msg().send(bidder, "auction-already-highest");
-                plugin.effects().playError(bidder);
-                return;
-            }
-
-            // Same claim limit the market purchase enforces — an auction win
-            // must not hand over a plot the bidder could not have bought (#107).
-            int max = plugin.cfg().getWorldMaxClaims(bidder.getWorld());
-            if (max > 0 && !plugin.isAdmin(bidder)
-                    && plugin.store().getPlots(bidder.getUniqueId()).size() >= max) {
-                plugin.msg().send(bidder, "max_claims_reached",
-                        Vars.of("AMOUNT", String.valueOf(max)));
-                plugin.effects().playError(bidder);
-                return;
-            }
-
-            // Re-read inside the guard — a bid may have landed since this
-            // handler's checks ran.
-            double currentBid = plot.getCurrentBid();
-            java.util.UUID currentBidder = plot.getCurrentBidder();
-            double minIncrease = auctions.minBidIncrease();
-            // First bid must clear the listing's start price, not just the raise.
-            double newBid = currentBidder == null
-                    ? Math.max(plot.getAuctionStartPrice(), minIncrease)
-                    : currentBid + minIncrease;
-
-            if (!plugin.eco().withdraw(bidder, newBid, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
-                plugin.msg().send(bidder, "need_vault",
-                        Vars.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
-                plugin.effects().playError(bidder);
-                return;
-            }
-
-            // A delete can win the race after the charge. Return the money and
-            // do not write the bid onto a plot that is going away (#122).
-            if (auctions.abortBidIfPlotDeleted(plot, bidder.getUniqueId(), newBid)) {
-                plugin.msg().send(bidder, "auction-ended");
-                plugin.effects().playError(bidder);
-                return;
-            }
-
-            // Write the new bid BEFORE refunding the old bidder and persist
-            // synchronously: a crash inside the autosave window would otherwise
-            // leave the file showing a refunded bidder as highest — they'd win
-            // for free while the new bidder's escrow vanished (#223). If the
-            // write fails, return the new bidder's money and rethrow.
-            try {
-                plot.setCurrentBid(newBid, bidder.getUniqueId());
-                plugin.store().savePlotSync(plot);
-                plugin.store().setDirty(true);
-            } catch (RuntimeException stateFailed) {
-                auctions.refundBidder(bidder.getUniqueId(), newBid,
-                        "Auction bid refunded: bid write failed");
-                throw stateFailed;
-            }
-
-            // Refund old bidder — checked deposit with a Settlements fallback so a
-            // rejected refund is queued for recovery, never dropped (#111).
-            if (currentBidder != null && currentBid > 0) {
-                final double refund = currentBid;
-                auctions.refundBidder(currentBidder, refund, "Outbid refund");
-                OfflinePlayer oldBidder = Bukkit.getOfflinePlayer(currentBidder);
-                Player oldOnline = oldBidder.getPlayer();
-                if (oldOnline != null) {
-                    plugin.runMain(oldOnline, () ->
-                            plugin.msg().send(oldOnline, "auction-outbid",
-                                    Vars.of("PLAYER", bidder.getName())));
-                }
-            }
-
-            plugin.msg().send(bidder, "auction-bid-success",
-                    Vars.of("AMOUNT", plugin.eco().format(newBid, CurrencyType.VAULT)));
-            plugin.effects().playConfirm(bidder);
-        } finally {
-            auctions.unlockPlot(plot.getPlotId());
+            live.setCurrentBid(newBid, bidder.getUniqueId());
+            extended = auctions.applyAntiSnipe(live, nowMillis);
+            plugin.store().savePlotSync(live);
+            plugin.store().setDirty(true);
+        } catch (RuntimeException stateFailed) {
+            live.setCurrentBid(previousBid, previousBidder);
+            live.setAuctionEndTime(previousEnd);
+            live.setAuctionExtensions(previousExtensions);
+            // Money already moved. Refund it once. Do not reopen the quote.
+            auctions.refundBidder(bidder.getUniqueId(), newBid,
+                    "Auction bid refunded: bid write failed");
+            send(bidder, "auction_bid_failed", null);
+            error(bidder);
+            return BidResult.FAILED;
         }
+
+        // Refund the previous high bidder only after the new bid is durable (#223).
+        if (previousBidder != null && previousBid > 0.0D) {
+            auctions.refundBidder(previousBidder, previousBid, "Outbid refund");
+            OfflinePlayer oldBidder = Bukkit.getOfflinePlayer(previousBidder);
+            Player oldOnline = oldBidder.getPlayer();
+            if (oldOnline != null) {
+                plugin.runMain(oldOnline, () ->
+                        send(oldOnline, "auction-outbid", Vars.of("PLAYER", bidder.getName())));
+            }
+        }
+
+        send(bidder, "auction-bid-success",
+                Vars.of("AMOUNT", PlotAuctionService.money(plugin, newBid)));
+        if (extended) {
+            int left = Math.max(0, auctions.antiSnipeMaxExtensions() - live.getAuctionExtensions());
+            send(bidder, "auction_bid_extended", Vars.of(
+                    "SECONDS", String.valueOf(auctions.antiSnipeExtendSeconds()),
+                    "LEFT", String.valueOf(left)));
+        }
+        if (plugin.effects() != null) plugin.effects().playConfirm(bidder);
+        return BidResult.ACCEPTED;
+    }
+
+    private boolean ended(Plot plot, long nowMillis) {
+        if (plot == null || !plot.isForAuction()) return true;
+        long end = plot.getAuctionEndTime();
+        return end > 0L && end <= nowMillis;
+    }
+
+    /**
+     * The store's copy when the plot is still indexed. A store that cannot
+     * list plots ({@code getAllPlots} null) keeps {@code fallback}. A store
+     * that lists plots and does not contain this id has dropped it.
+     */
+    private Plot resolvePlot(PinnedQuote quote, Plot fallback) {
+        if (quote == null || plugin.store() == null) return fallback;
+        try {
+            Collection<Plot> all = plugin.store().getAllPlots();
+            if (all == null) return fallback;
+            for (Plot candidate : all) {
+                if (candidate != null && quote.plotId().equals(candidate.getPlotId())) return candidate;
+            }
+            return null;
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
+    }
+
+    private BidResult refuseIfTerminal(Player bidder, PinnedQuote quote, long nowMillis) {
+        PinnedQuote.State before = quote.state();
+        if (quote.tryExpire(nowMillis)) {
+            send(bidder, "auction_confirm_expired", null);
+            error(bidder);
+            return BidResult.EXPIRED;
+        }
+        return switch (quote.state()) {
+            case EXPIRED -> BidResult.EXPIRED;
+            case CANCELLED -> BidResult.CANCELLED;
+            case CONSUMED -> BidResult.CANCELLED;
+            case OPEN -> before == PinnedQuote.State.OPEN ? null : BidResult.CANCELLED;
+        };
+    }
+
+    private boolean takeQuote(Player bidder, PinnedQuote quote, long nowMillis) {
+        PinnedQuote.State before = quote.state();
+        if (quote.tryConsume(nowMillis)) return true;
+        if (quote.state() == PinnedQuote.State.EXPIRED && before == PinnedQuote.State.OPEN) {
+            send(bidder, "auction_confirm_expired", null);
+            error(bidder);
+        }
+        return false;
+    }
+
+    private BidResult mapped(PinnedQuote quote) {
+        return switch (quote.state()) {
+            case EXPIRED -> BidResult.EXPIRED;
+            case CANCELLED -> BidResult.CANCELLED;
+            case CONSUMED -> BidResult.CANCELLED;
+            case OPEN -> BidResult.BUSY;
+        };
+    }
+
+    private BidResult refuse(Player bidder, PinnedQuote quote, long nowMillis,
+                             BidResult reason, Map<String, String> vars) {
+        if (!takeQuote(bidder, quote, nowMillis)) return mapped(quote);
+        switch (reason) {
+            case CHANGED -> send(bidder, "auction_bid_changed", vars);
+            case OWN_PLOT -> send(bidder, "auction-bid-own", null);
+            case ALREADY_HIGHEST -> send(bidder, "auction-already-highest", null);
+            case UNAVAILABLE -> send(bidder, "auction-ended", null);
+            default -> send(bidder, "auction-ended", null);
+        }
+        error(bidder);
+        return reason;
+    }
+
+    private String formatRemaining(Player player, Plot plot, long nowMillis) {
+        long end = plot == null ? 0L : plot.getAuctionEndTime();
+        long remain = end <= 0L ? 0L : Math.max(0L, end - nowMillis);
+        if (remain <= 0L) {
+            return line(player, "auction_time_ended", "&cEnded", null);
+        }
+        long seconds = remain / 1000L;
+        return line(player, "auction_time_format",
+                "{DAYS}d {HOURS}h {MINUTES}m {SECONDS}s",
+                Vars.of(
+                        "DAYS", String.valueOf(seconds / 86_400L),
+                        "HOURS", String.valueOf((seconds % 86_400L) / 3_600L),
+                        "MINUTES", String.valueOf((seconds % 3_600L) / 60L),
+                        "SECONDS", String.valueOf(seconds % 60L)));
+    }
+
+    private void send(Player player, String key, Map<String, String> vars) {
+        if (player == null || plugin.msg() == null || key == null) return;
+        if (vars == null || vars.isEmpty()) plugin.msg().send(player, key);
+        else plugin.msg().send(player, key, vars);
+    }
+
+    private void error(Player player) {
+        if (player != null && plugin.effects() != null) plugin.effects().playError(player);
     }
 
     // --------------------------------------------------
@@ -394,7 +598,15 @@ public class PlotAuctionGUI {
                 ? plugin.msg().get(p, key) : plugin.msg().get(p, key, vars),
                 null, "PlotAuctionGUI.line");
 
-        if (s == null || s.isBlank() || s.equalsIgnoreCase(key) || s.contains("[Missing")) s = fallback;
+        if (s == null || s.isBlank() || s.equalsIgnoreCase(key) || s.contains("[Missing")) {
+            s = fallback == null ? "" : fallback;
+            if (vars != null) {
+                for (Map.Entry<String, String> entry : vars.entrySet()) {
+                    String value = entry.getValue() == null ? "" : entry.getValue();
+                    s = s.replace("{" + entry.getKey() + "}", value);
+                }
+            }
+        }
         return GUIManager.color(s);
     }
 

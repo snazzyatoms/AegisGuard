@@ -65,6 +65,7 @@ public class GUIManager {
     private final PlotMarketGUI plotMarketGUI;
     private final SaleConfirmGUI saleConfirmGUI;
     private final PlotAuctionGUI plotAuctionGUI;
+    private final BidConfirmGUI bidConfirmGUI;
     private final LocalMarketGUI localMarketGUI;
     private final StallBrowseGUI stallBrowseGUI;
     private final StallPurchaseConfirmGUI stallPurchaseConfirmGUI;
@@ -166,6 +167,7 @@ public class GUIManager {
         this.plotMarketGUI = new PlotMarketGUI(plugin);
         this.saleConfirmGUI = new SaleConfirmGUI(plugin);
         this.plotAuctionGUI = new PlotAuctionGUI(plugin);
+        this.bidConfirmGUI = new BidConfirmGUI(plugin);
         this.localMarketGUI = new LocalMarketGUI(plugin);
         this.stallBrowseGUI = new StallBrowseGUI(plugin);
         this.stallPurchaseConfirmGUI = new StallPurchaseConfirmGUI(plugin);
@@ -338,6 +340,7 @@ public class GUIManager {
     public PlotMarketGUI market() { return plotMarketGUI; }
     public SaleConfirmGUI saleConfirm() { return saleConfirmGUI; }
     public PlotAuctionGUI auction() { return plotAuctionGUI; }
+    public BidConfirmGUI bidConfirm() { return bidConfirmGUI; }
     public LocalMarketGUI localMarket() { return localMarketGUI; }
     public StallBrowseGUI stallBrowse() { return stallBrowseGUI; }
     public StallPurchaseConfirmGUI stallBuyConfirm() { return stallPurchaseConfirmGUI; }

@@ -4082,7 +4082,7 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eLeft-click: &7Teleport to the plot.'
-- '&cRight-click or sneak-click: &7Place a bid.'
+- "&cRight-click: &7Review and confirm a bid."
 
 auction_item_name: '&6{PLOT}'
 
@@ -4118,6 +4118,25 @@ auction_create_lore:
 - '&7Auction one of your plots.'
 
 auction_no_auctions: '&7No active auctions.'
+auction_lore_world: "&7World: &f{WORLD}"
+auction_lore_size: "&7Size: &a{X}x{Z}"
+auction_current_bid: "&7Current Bid: &e{AMOUNT}"
+auction_highest_bidder: "&7Highest Bidder: &f{PLAYER}"
+auction_lore_time: "&7Time left: &f{TIME}"
+auction_lore_next_bid: "&7Next bid: &e{AMOUNT}"
+auction_lore_seller_cut: "&7If the next bid wins, seller receives &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7House fee: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS}d {HOURS}h {MINUTES}m {SECONDS}s"
+auction_time_ended: "&cEnded"
+bid_confirm_title: "&6Confirm Bid"
+bid_confirm_name: "&aConfirm Bid"
+bid_confirm_plot_line: "&7Plot: &f{PLOT}"
+bid_confirm_current_line: "&7Current bid: &e{AMOUNT}"
+bid_confirm_charge_line: "&7You will pay: &6{AMOUNT}"
+bid_confirm_time_line: "&7Time left: &f{TIME}"
+bid_confirm_cut_line: "&7Seller receives: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7House fee on this bid: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aClick to place the bid shown above"
 
 biome_badlands: '&cBadlands'
 

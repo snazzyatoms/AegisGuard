@@ -157,6 +157,24 @@ public class AGConfig {
         config.addDefault("market.require_sale_confirm", true);
         config.addDefault("market.sale_confirm_timeout_seconds", 60);
 
+        // Plot auctions (#224). All of these are read by PlotAuctionService
+        // (the confirm timeout by BidConfirmGUI). Defaults match config.yml.
+        config.addDefault("auction.enabled", true);
+        config.addDefault("auction.duration_days", 3);
+        config.addDefault("auction.min_bid_increase", 50.0D);
+        config.addDefault("auction.owner_cut_percent", 50.0D);
+        config.addDefault("auction.min_days", 1);
+        config.addDefault("auction.max_days", 14);
+        config.addDefault("auction.min_start_price", 1.0D);
+        config.addDefault("auction.require_confirm", true);
+        config.addDefault("auction.confirm_timeout_seconds", 60);
+        config.addDefault("auction.anti_snipe.enabled", true);
+        config.addDefault("auction.anti_snipe.window_seconds", 120);
+        config.addDefault("auction.anti_snipe.extend_seconds", 120);
+        config.addDefault("auction.anti_snipe.max_extensions", 10);
+        config.addDefault("auction.cancel.allow_with_bids", false);
+        config.addDefault("auction.cancel.min_remaining_seconds", 0);
+
         // Offline ban sweep (#126). 0 = enable/reload only. Does nothing unless
         // admin.auto_remove_banned is true.
         config.addDefault("admin.banned_sweep_interval_minutes", 60);

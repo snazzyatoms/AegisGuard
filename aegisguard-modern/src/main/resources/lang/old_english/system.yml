@@ -346,8 +346,8 @@ price_must_positive: '&cPrice must be positive.'
 'auction-already-highest': '&eThou art already the highest bidder.'
 'auction-outbid': '&e{PLAYER} has outbid thee.'
 'auction-bid-success': '&a✔ Bid of &6{AMOUNT}&a accepted. Thou art now the highest bidder.'
-'auction-sold': '&a✔ Thy claim was sold to {PLAYER} for &6{AMOUNT}&a.'
-'auction-won': '&a✔ Thou won the auction for {PLOT_OWNER}''s claim for &6{AMOUNT}&a!'
+'auction-sold': "&a✔ Thy claim was sold to {PLAYER} for &6{AMOUNT}&a. Thou receivest &6{CUT}&a. House fee: &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ Thou hast won the auction for {PLOT_OWNER}'s claim for &6{AMOUNT}&a. House fee: &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eThy bid matched the highest bid.'
 'auction-bid-too-low': '&c❌ Bid too low. Minimum increase: &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ Thou dost not have enough funds to place that bid.'
@@ -1064,7 +1064,8 @@ arena_disabled: '&cDisabled'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cUnknown arena subcommand.'
 arena_players_only: '&cPlayers only.'
-arena_no_permission: '&cThou hast not permission.'
+arena_no_permission: '&cThou hast not permission.'
+
 arena_main_world_only: '&cArenas may be wrought only within &f{WORLD}&c.'
 arena_list_header: '&6Arenas:'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8active={ACTIVE}'
@@ -1467,7 +1468,8 @@ admin_network_offline: '&7Network: &cdark&7. Set &fnetwork.enabled&7 with a shar
 admin_network_header: '&6Network &8- &f{SERVER} &7(&f{LABEL}&7)'
 admin_network_empty: '&7No realms be registered yet.'
 admin_network_entry: '{STATE} &f{SERVER} &8(&7{PLAYERS} online, v{VERSION}{SELF}&8)'
-admin_network_arrivals: '&7Pending arrivals: &f{COUNT}&7 - relayed channels: alliance/group/staff.'
+admin_network_arrivals: '&7Pending arrivals: &f{COUNT}&7 - relayed channels: alliance/group/staff.'
+
 admin_network_bus_lag: '&eMessage-bus lag: &f{LAG} &7events behind — a rising count means this backend falls behind.'
 admin_help_network: '&e/agadmin network [find|broadcast] &8- Cross-server tidings'
 
@@ -1697,15 +1699,25 @@ admin_heir_cleared: '&aCleared the plot''s heir.'
 admin_heir_owner: '&eThe plot owner cannot also be the heir.'
 admin_heir_set: '&aSet the plot''s heir to &f{PLAYER}&a.'
 auction_disabled: '&cAuctions are disabled on this server.'
-auction_start_usage: '&cUsage: /ag auction start <starting bid>'
+auction_start_usage: "&cUsage: /ag auction start <price> [days]"
 auction_not_listed: '&eThis claim is not on auction.'
-auction_cancelled: '&e✔ Auction ended; the highest bid was refunded.'
-auction_listed: '&a✔ Claim listed on auction: opening bid &6{PRICE}&a, ends in &e{DAYS}&a day(s).'
+auction_cancelled: "&e✔ Auction undone. Returned &6{AMOUNT}&e. Thou wouldst receive &6{CUT}&e ({PERCENT}%). House fee: &6{FEE}&e."
+auction_listed: "&a✔ Claim set upon the auction: opening bid &6{PRICE}&a, endeth in &e{DAYS}&a day(s). Thou receivest &6{PERCENT}%&a (&6{CUT}&a). House fee: &6{FEE}&a."
 auction-ended: '&cThat auction hath already ended.'
 auction_escrow_refunded: '&aYour auction bid of &6{AMOUNT}&a was refunded.'
 auction_escrow_queued: "&eThy auction bid of &6{AMOUNT}&e could not be returned anon; 'twas placed in thy Settlements inbox."
 auction_state_busy: "&eYon auction is occupied; attempt again shortly."
 auction_ended_no_bids: '&eYour plot auction ended with no bids.'
+auction_cancel_has_bids: "&cThou canst not undo this auction once a bid hath been laid."
+auction_cancel_too_late: "&cThou canst not undo this auction with under {SECONDS} seconds remaining."
+auction_days_invalid: "&cThe auction's length must lie between {MIN} and {MAX} days."
+auction_start_price_low: "&cThe opening bid must be at least &6{AMOUNT}&c."
+auction_bid_extended: "&eA late bid lengthened this auction by {SECONDS} seconds. {LEFT} lengthenings remain."
+auction_bid_changed: "&cThe next bid changed from &6{OLD}&c to &6{NEW}&c. Thou wast not charged."
+auction_confirm_expired: "&cThat bid confirmation hath expired. Thou wast not charged."
+auction_confirm_cancelled: "&7Bid undone. Thou wast not charged."
+auction_charge_rejected: "&cThe payment could not be taken. Thou wast not charged. Try once more."
+auction_bid_failed: "&cThe bid could not be saved. Thy payment was returned."
 activity_detail_auction_settled: 'Auction settled: the winning bidder now owns the plot.'
 first_claim_too_large: '&cThy first claim is too large for a starter claim.'
 claim_hint_first_claim: '&7Try a smaller first claim, then expand it later.'

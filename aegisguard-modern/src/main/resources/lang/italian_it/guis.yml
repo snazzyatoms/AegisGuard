@@ -4085,7 +4085,7 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eClick sinistro: &7Teletrasporto al lotto.'
-- '&cClick destro o furtivo: &7Fai un''offerta.'
+- "&cClick destro: &7Controlla e conferma l'offerta."
 
 auction_item_name: '&6{PLOT}'
 
@@ -4121,6 +4121,25 @@ auction_create_lore:
 - '&7Metti all''asta uno dei tuoi lotti.'
 
 auction_no_auctions: '&7Nessuna asta attiva.'
+auction_lore_world: "&7Mondo: &f{WORLD}"
+auction_lore_size: "&7Dimensione: &a{X}x{Z}"
+auction_current_bid: "&7Offerta attuale: &e{AMOUNT}"
+auction_highest_bidder: "&7Miglior offerente: &f{PLAYER}"
+auction_lore_time: "&7Tempo rimasto: &f{TIME}"
+auction_lore_next_bid: "&7Prossima offerta: &e{AMOUNT}"
+auction_lore_seller_cut: "&7Se vince la prossima offerta, il venditore riceve &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7Commissione: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS} g {HOURS} h {MINUTES} min {SECONDS} s"
+auction_time_ended: "&cTerminata"
+bid_confirm_title: "&6Conferma offerta"
+bid_confirm_name: "&aConferma offerta"
+bid_confirm_plot_line: "&7Lotto: &f{PLOT}"
+bid_confirm_current_line: "&7Offerta attuale: &e{AMOUNT}"
+bid_confirm_charge_line: "&7Pagherai: &6{AMOUNT}"
+bid_confirm_time_line: "&7Tempo rimasto: &f{TIME}"
+bid_confirm_cut_line: "&7Il venditore riceve: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7Commissione su questa offerta: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aClicca per fare l'offerta mostrata sopra"
 
 biome_badlands: '&cBadlands'
 

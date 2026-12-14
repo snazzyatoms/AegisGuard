@@ -1079,6 +1079,7 @@ public class SQLDataStore implements IDataStore {
         add.accept("auctionActive", String.valueOf(plot.isForAuction()));
         add.accept("auctionStart", String.valueOf(plot.getAuctionStartPrice()));
         add.accept("auctionEnd", String.valueOf(plot.getAuctionEndTime()));
+        add.accept("auctionExtensions", String.valueOf(plot.getAuctionExtensions()));
         add.accept("currentBid", String.valueOf(plot.getCurrentBid()));
         UUID bidder = plot.getCurrentBidder();
         add.accept("currentBidder", bidder != null ? bidder.toString() : null);
@@ -1210,6 +1211,7 @@ public class SQLDataStore implements IDataStore {
 
                     case "auctionStart" -> plot.setAuctionStartPrice(Double.parseDouble(value));
                     case "auctionEnd" -> plot.setAuctionEndTime(Long.parseLong(value));
+                    case "auctionExtensions" -> plot.setAuctionExtensions(Integer.parseInt(value));
                     case "auctionActive" -> {
                         if (Boolean.parseBoolean(value)) plot.setForAuction(true);
                     }

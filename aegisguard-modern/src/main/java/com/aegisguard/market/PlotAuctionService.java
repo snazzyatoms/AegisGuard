@@ -4,12 +4,14 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.IDataStore;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.Payouts;
+import com.aegisguard.economy.RefundMath;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.territory.TerritoryLifeService;
 import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
@@ -98,13 +100,193 @@ public final class PlotAuctionService {
 
     /** Seller's share of the winning bid; the remainder is the house fee. */
     public double ownerCutPercent() {
-        return Math.max(0.0D, Math.min(100.0D,
-                plugin.getConfig().getDouble("auction.owner_cut_percent", 50.0D)));
+        return cutPercent(config());
     }
 
     /** Minimum raise a new bid must add over the current bid. */
     public double minBidIncrease() {
-        return Math.max(0.0D, plugin.getConfig().getDouble("auction.min_bid_increase", 50.0D));
+        ConfigurationSection config = config();
+        return Math.max(0.0D, config == null ? 50.0D : config.getDouble("auction.min_bid_increase", 50.0D));
+    }
+
+    /** Seller's share of {@code hammer}, using the configured cut. */
+    public double sellerProceeds(double hammer) {
+        return sellerCut(hammer, ownerCutPercent());
+    }
+
+    /** House fee on {@code hammer}: the part of the winning bid the seller does not receive. */
+    public double houseFee(double hammer) {
+        return houseFee(hammer, ownerCutPercent());
+    }
+
+    public boolean requireConfirm() {
+        ConfigurationSection config = config();
+        return config == null || config.getBoolean("auction.require_confirm", true);
+    }
+
+    public boolean antiSnipeEnabled() {
+        ConfigurationSection config = config();
+        return config == null || config.getBoolean("auction.anti_snipe.enabled", true);
+    }
+
+    public int antiSnipeWindowSeconds() {
+        return configInt("auction.anti_snipe.window_seconds", 120, 0, 86_400);
+    }
+
+    public int antiSnipeExtendSeconds() {
+        return configInt("auction.anti_snipe.extend_seconds", 120, 0, 86_400);
+    }
+
+    public int antiSnipeMaxExtensions() {
+        return configInt("auction.anti_snipe.max_extensions", 10, 0, 10_000);
+    }
+
+    /** Owners may cancel after a bid exists. Admins ignore this. Default false. */
+    public boolean cancelAllowedWithBids() {
+        ConfigurationSection config = config();
+        return config != null && config.getBoolean("auction.cancel.allow_with_bids", false);
+    }
+
+    /**
+     * Owners cannot cancel when fewer than this many seconds remain.
+     * {@code 0} turns the clock check off. Admins ignore it.
+     */
+    public int cancelMinRemainingSeconds() {
+        return configInt("auction.cancel.min_remaining_seconds", 0, 0, 86_400 * 30);
+    }
+
+    /**
+     * One anti-snipe step. Call under the plot lock, before the durable save.
+     * A bid inside the window extends the end by {@code extend_seconds} and
+     * counts once, until {@code max_extensions}. Returns false when the clock
+     * did not move.
+     */
+    public boolean applyAntiSnipe(@Nullable Plot plot, long nowMillis) {
+        if (plot == null || !antiSnipeEnabled()) return false;
+        int windowSeconds = antiSnipeWindowSeconds();
+        int extendSeconds = antiSnipeExtendSeconds();
+        int max = antiSnipeMaxExtensions();
+        if (windowSeconds <= 0 || extendSeconds <= 0 || max <= 0) return false;
+        long end = plot.getAuctionEndTime();
+        if (end <= 0L) return false;
+        long remaining = end - nowMillis;
+        if (remaining <= 0L || remaining >= windowSeconds * 1000L) return false;
+        if (plot.getAuctionExtensions() >= max) return false;
+        plot.setAuctionEndTime(end + extendSeconds * 1000L);
+        plot.setAuctionExtensions(plot.getAuctionExtensions() + 1);
+        return true;
+    }
+
+    /** The amount the next bidder must pay. First bid clears the start price and the raise. */
+    public static double nextBidAmount(@Nullable Plot plot, double minIncrease) {
+        if (plot == null) return 0.0D;
+        double raise = Math.max(0.0D, minIncrease);
+        if (!Double.isFinite(raise)) raise = 0.0D;
+        if (plot.getCurrentBidder() == null) {
+            return Math.max(plot.getAuctionStartPrice(), raise);
+        }
+        return plot.getCurrentBid() + raise;
+    }
+
+    public double nextBidAmount(@Nullable Plot plot) {
+        return nextBidAmount(plot, minBidIncrease());
+    }
+
+    public static int minDays(@Nullable ConfigurationSection config) {
+        return clampInt(config, "auction.min_days", 1, 1, 365);
+    }
+
+    public static int maxDays(@Nullable ConfigurationSection config) {
+        return Math.max(minDays(config), clampInt(config, "auction.max_days", 14, 1, 365));
+    }
+
+    /**
+     * Days a listing should run. {@code null} requested days uses
+     * {@code durationMillis} clamped into min..max. An explicit length outside
+     * that range returns {@code -1}.
+     */
+    public static int resolveDays(@Nullable ConfigurationSection config,
+                                  @Nullable Integer requested, long durationMillis) {
+        int min = minDays(config);
+        int max = maxDays(config);
+        if (requested == null) {
+            long raw = durationMillis / 86_400_000L;
+            int days = (int) Math.max(1L, Math.min(365L, raw));
+            if (days < min) return min;
+            if (days > max) return max;
+            return days;
+        }
+        if (requested < min || requested > max) return -1;
+        return requested;
+    }
+
+    public static double minStartPrice(@Nullable ConfigurationSection config) {
+        double value = config == null ? 1.0D : config.getDouble("auction.min_start_price", 1.0D);
+        if (!Double.isFinite(value) || value < 0.0D) return 0.0D;
+        return value;
+    }
+
+    /** {@code auction.owner_cut_percent} clamped to 0-100. Null config uses 50. */
+    public static double cutPercent(@Nullable ConfigurationSection config) {
+        double value = config == null ? 50.0D : config.getDouble("auction.owner_cut_percent", 50.0D);
+        if (!Double.isFinite(value)) return 50.0D;
+        return Math.max(0.0D, Math.min(100.0D, value));
+    }
+
+    /** Seller's share of a hammer price at {@code percent} (already 0-100). */
+    public static double sellerCut(double hammer, double percent) {
+        if (!(hammer > 0.0D) || !Double.isFinite(hammer)) return 0.0D;
+        double pct = Math.max(0.0D, Math.min(100.0D, percent));
+        double pay = hammer * (pct / 100.0D);
+        return (pay > 0.0D && Double.isFinite(pay)) ? pay : 0.0D;
+    }
+
+    /** House fee: hammer minus {@link #sellerCut(double, double)}. */
+    public static double houseFee(double hammer, double percent) {
+        if (!(hammer > 0.0D) || !Double.isFinite(hammer)) return 0.0D;
+        double fee = hammer - sellerCut(hammer, percent);
+        return (fee > 0.0D && Double.isFinite(fee)) ? fee : 0.0D;
+    }
+
+    /**
+     * One money formatter for auction text. {@link RefundMath#format} is the
+     * swap point for #231; a blank result falls back to the raw number.
+     */
+    public static String money(@Nullable AegisGuard plugin, double amount) {
+        String formatted = RefundMath.format(plugin, amount, "VAULT");
+        if (formatted == null || formatted.isBlank()) return String.valueOf(amount);
+        return formatted;
+    }
+
+    /** Whole percents print without a fraction so lore stays short. */
+    public static String percentText(double percent) {
+        double clamped = Math.max(0.0D, Math.min(100.0D, percent));
+        if (Math.abs(clamped - Math.rint(clamped)) < 1.0e-9D) {
+            return String.valueOf((long) Math.rint(clamped));
+        }
+        return String.valueOf(clamped);
+    }
+
+    public enum CancelStatus {
+        CLEARED, NOT_LISTED, BUSY, HAS_BIDS, TOO_LATE
+    }
+
+    /** Why a cancel did or did not run, plus the fee figures for the message. */
+    public static final class CancelOutcome {
+        public final CancelStatus status;
+        public final double refunded;
+        public final double sellerCut;
+        public final double houseFee;
+        public final String percent;
+
+        public CancelOutcome(CancelStatus status, double refunded, double sellerCut,
+                             double houseFee, String percent) {
+            this.status = status;
+            this.refunded = refunded;
+            this.sellerCut = sellerCut;
+            this.houseFee = houseFee;
+            this.percent = percent == null ? "" : percent;
+        }
     }
 
     /** True when the auction timer has run out and the sweep may settle it. */
@@ -151,6 +333,7 @@ public final class PlotAuctionService {
         double bid = plot.getCurrentBid();
         double startPrice = plot.getAuctionStartPrice();
         long endTime = plot.getAuctionEndTime();
+        int extensions = plot.getAuctionExtensions();
         // Clear + persist BEFORE refunding: an async save can land after a
         // crash window and let the stranded-escrow sweep replay the refund
         // on the next boot (#223).
@@ -164,6 +347,7 @@ public final class PlotAuctionService {
                 plot.setAuctionStartPrice(startPrice);
                 plot.setCurrentBid(bid, bidder);
                 plot.setAuctionEndTime(endTime);
+                plot.setAuctionExtensions(extensions);
                 throw writeFailed;
             }
         }
@@ -335,9 +519,59 @@ public final class PlotAuctionService {
         return paid;
     }
 
-    /** Owner/staff cancel: refund escrow, then clear auction state. */
+    /**
+     * Owner cancel. Refuses when the listing has a bid and
+     * {@code auction.cancel.allow_with_bids} is false, and when the clock is
+     * inside {@code auction.cancel.min_remaining_seconds}. A second call after
+     * a successful cancel is a no-op (the escrow was already returned).
+     */
     public boolean cancelAuction(@Nullable Plot plot) {
-        return clearAuction(plot, "Auction cancelled");
+        return cancelAuction(plot, false);
+    }
+
+    /**
+     * @param admin staff bypass the bid and clock rules; the escrow is still
+     *              refunded exactly once
+     */
+    public boolean cancelAuction(@Nullable Plot plot, boolean admin) {
+        CancelStatus status = cancel(plot, admin, System.currentTimeMillis()).status;
+        return status == CancelStatus.CLEARED || status == CancelStatus.NOT_LISTED;
+    }
+
+    /** Rule-checked cancel under the plot lock. Nothing is refunded on a refusal. */
+    public CancelOutcome cancel(@Nullable Plot plot, boolean admin, long nowMillis) {
+        if (plot == null || !plot.isForAuction()) {
+            return new CancelOutcome(CancelStatus.NOT_LISTED, 0, 0, 0, percentText(ownerCutPercent()));
+        }
+        if (!tryLockPlot(plot.getPlotId())) {
+            return new CancelOutcome(CancelStatus.BUSY, 0, 0, 0, percentText(ownerCutPercent()));
+        }
+        try {
+            if (!plot.isForAuction()) {
+                return new CancelOutcome(CancelStatus.NOT_LISTED, 0, 0, 0, percentText(ownerCutPercent()));
+            }
+            String percent = percentText(ownerCutPercent());
+            boolean hasBid = plot.getCurrentBidder() != null && plot.getCurrentBid() > 0.0D;
+            if (!admin && hasBid && !cancelAllowedWithBids()) {
+                return new CancelOutcome(CancelStatus.HAS_BIDS, plot.getCurrentBid(),
+                        sellerProceeds(plot.getCurrentBid()), houseFee(plot.getCurrentBid()), percent);
+            }
+            int minSeconds = cancelMinRemainingSeconds();
+            if (!admin && minSeconds > 0) {
+                long remaining = plot.getAuctionEndTime() - nowMillis;
+                if (plot.getAuctionEndTime() <= 0L || remaining < minSeconds * 1000L) {
+                    return new CancelOutcome(CancelStatus.TOO_LATE, plot.getCurrentBid(),
+                            sellerProceeds(plot.getCurrentBid()), houseFee(plot.getCurrentBid()), percent);
+                }
+            }
+            double bid = plot.getCurrentBid();
+            double cut = sellerProceeds(bid);
+            double fee = houseFee(bid);
+            clearAuctionUnderLock(plot, "Auction cancelled");
+            return new CancelOutcome(CancelStatus.CLEARED, bid, cut, fee, percent);
+        } finally {
+            unlockPlot(plot.getPlotId());
+        }
     }
 
     /**
@@ -409,7 +643,7 @@ public final class PlotAuctionService {
             return true;
         }
 
-        double ownerPay = bid * (ownerCutPercent() / 100.0D);
+        double ownerPay = sellerProceeds(bid);
         if (ownerPay > 0.0D
                 && (plugin.vault() == null
                 || !plugin.vault().deposit(Bukkit.getOfflinePlayer(sellerId), ownerPay))) {
@@ -438,9 +672,14 @@ public final class PlotAuctionService {
         if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
 
         if (life != null) {
+            String amountText = money(plugin, bid);
+            String feeText = money(plugin, houseFee(bid));
+            String cutText = money(plugin, ownerPay);
+            String percent = percentText(ownerCutPercent());
             life.queueNoticeKey(bidderId, "auction-won",
-                    "&a✔ You won the auction for {PLOT_OWNER}'s claim for &6{AMOUNT}&a!",
-                    Vars.of("PLOT_OWNER", sellerName, "AMOUNT", String.valueOf(bid)));
+                    "&a✔ You won the auction for {PLOT_OWNER}'s claim for &6{AMOUNT}&a. House fee: &6{FEE}&a ({PERCENT}%).",
+                    Vars.of("PLOT_OWNER", sellerName, "AMOUNT", amountText,
+                            "FEE", feeText, "PERCENT", percent));
             if (plot.getPurchasePrice() > 0.0) {
                 double basis = com.aegisguard.economy.RefundMath.expectedRefund(plugin, plot, bidderId);
                 life.queueNoticeKey(bidderId, "market-buy-refund-basis",
@@ -449,12 +688,30 @@ public final class PlotAuctionService {
                                 "PERCENT", String.valueOf((int) com.aegisguard.economy.RefundMath.percent(plugin))));
             }
             life.queueNoticeKey(sellerId, "auction-sold",
-                    "&a✔ Your claim was sold to {PLAYER} for &6{AMOUNT}&a.",
-                    Vars.of("PLAYER", winnerName, "AMOUNT", String.valueOf(bid)));
+                    "&a✔ Your claim was sold to {PLAYER} for &6{AMOUNT}&a. You receive &6{CUT}&a. House fee: &6{FEE}&a ({PERCENT}%).",
+                    Vars.of("PLAYER", winnerName, "AMOUNT", amountText,
+                            "CUT", cutText, "FEE", feeText, "PERCENT", percent));
             life.logKey(plot.getPlotId(), bidderId, "AUCTION_SETTLED",
                     "activity_detail_auction_settled",
                     "Auction settled: bid " + bid + " won by " + winnerName + ".", Vars.of());
         }
         return true;
+    }
+
+    private ConfigurationSection config() {
+        if (plugin == null) return null;
+        return plugin.getConfig();
+    }
+
+    private int configInt(String path, int def, int min, int max) {
+        return clampInt(config(), path, def, min, max);
+    }
+
+    private static int clampInt(@Nullable ConfigurationSection config, String path,
+                                int def, int min, int max) {
+        int value = config == null ? def : config.getInt(path, def);
+        if (value < min) return min;
+        if (value > max) return max;
+        return value;
     }
 }

@@ -251,8 +251,8 @@ wilderness_revert_end: '&7Tâche de restauration de la nature sauvage terminée.
 'auction-already-highest': '&eVous êtes déjà le plus offrant.'
 'auction-outbid': '&e{PLAYER} vous a surenchéri.'
 'auction-bid-success': '&a✔ Offre de &6{AMOUNT}&a acceptée. Vous êtes désormais le plus offrant.'
-'auction-sold': '&a✔ Votre claims a été vendu à {PLAYER} pour &6{AMOUNT}&a.'
-'auction-won': '&a ✔ Vous avez remporté l''enchère pour la claim de {PLOT_OWNER}pour &6{AMOUNT}&a !'
+'auction-sold': "&a✔ Votre claim a été vendu à {PLAYER} pour &6{AMOUNT}&a. Vous recevez &6{CUT}&a. Frais de la maison : &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ Vous avez remporté l'enchère pour le claim de {PLOT_OWNER} pour &6{AMOUNT}&a. Frais de la maison : &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eVotre enchère correspond à l''enchère la plus élevée.'
 'auction-bid-too-low': '&c❌ Enchère trop basse. Augmentation minimale : &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ Vous ne disposez pas de suffisamment de fonds pour placer cette enchère.'
@@ -1007,7 +1007,8 @@ arena_disabled: '&cDésactivée'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cSous-commande d''arène inconnue.'
 arena_players_only: '&cJoueurs uniquement.'
-arena_no_permission: '&cPermission refusée.'
+arena_no_permission: '&cPermission refusée.'
+
 arena_main_world_only: '&cLes arènes ne peuvent être construites que dans &f{WORLD}&c.'
 arena_list_header: '&6Arènes :'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8actives={ACTIVE}'
@@ -1514,7 +1515,8 @@ admin_network_offline: '&7Reseau : &chors ligne&7. Activez &fnetwork.enabled&7 a
 admin_network_header: '&6Reseau &8- &f{SERVER} &7(&f{LABEL}&7)'
 admin_network_empty: '&7Aucun serveur enregistre pour le moment.'
 admin_network_entry: '{STATE} &f{SERVER} &8(&7{PLAYERS} en ligne, v{VERSION}{SELF}&8)'
-admin_network_arrivals: '&7Arrivees en attente : &f{COUNT}&7 - canaux relayes : alliance/groupe/staff.'
+admin_network_arrivals: '&7Arrivees en attente : &f{COUNT}&7 - canaux relayes : alliance/groupe/staff.'
+
 admin_network_bus_lag: '&eRetard du bus d''événements : &f{LAG} &7événements en attente — une valeur croissante indique que ce backend prend du retard.'
 admin_help_network: '&e/agadmin network [find|broadcast] &8- Reseau (BungeeCord)'
 
@@ -1744,15 +1746,25 @@ admin_heir_cleared: '&aHéritier de la parcelle effacé.'
 admin_heir_owner: '&eLe propriétaire de la parcelle ne peut pas aussi être l''héritier.'
 admin_heir_set: '&aHéritier de la parcelle défini sur &f{PLAYER}&a.'
 auction_disabled: '&cLes enchères sont désactivées sur ce serveur.'
-auction_start_usage: '&cUtilisation : /ag auction start <mise de départ>'
+auction_start_usage: "&cUtilisation : /ag auction start <prix> [jours]"
 auction_not_listed: '&eCette parcelle n''est pas aux enchères.'
-auction_cancelled: '&e✔ Enchère terminée ; l''offre la plus haute a été remboursée.'
-auction_listed: '&a✔ Parcelle mise aux enchères : mise de départ &6{PRICE}&a, fin dans &e{DAYS}&a jour(s).'
+auction_cancelled: "&e✔ Enchère annulée. Remboursé &6{AMOUNT}&e. Vous auriez reçu &6{CUT}&e ({PERCENT}%). Frais de la maison : &6{FEE}&e."
+auction_listed: "&a✔ Parcelle mise aux enchères : mise de départ &6{PRICE}&a, fin dans &e{DAYS}&a jour(s). Vous recevez &6{PERCENT}%&a (&6{CUT}&a). Frais de la maison : &6{FEE}&a."
 auction-ended: '&cCette enchère est déjà terminée.'
 auction_escrow_refunded: '&aVotre offre d''enchère de &6{AMOUNT}&a a été remboursée.'
 auction_escrow_queued: "&eVotre enchère de &6{AMOUNT}&e n'a pas pu être remboursée ; elle a été ajoutée à votre boîte de règlements."
 auction_state_busy: "&eCette enchère est occupée ; réessayez dans un instant."
 auction_ended_no_bids: '&eVotre enchère de parcelle s''est terminée sans offre.'
+auction_cancel_has_bids: "&cVous ne pouvez pas annuler cette enchère après une offre."
+auction_cancel_too_late: "&cVous ne pouvez pas annuler cette enchère s'il reste moins de {SECONDS} secondes."
+auction_days_invalid: "&cLa durée de l'enchère doit être entre {MIN} et {MAX} jours."
+auction_start_price_low: "&cLa mise de départ doit être d'au moins &6{AMOUNT}&c."
+auction_bid_extended: "&eAnti-snipe a prolongé cette enchère de {SECONDS} secondes. {LEFT} prolongations restantes."
+auction_bid_changed: "&cLa prochaine offre est passée de &6{OLD}&c à &6{NEW}&c. Vous n'avez pas été débité."
+auction_confirm_expired: "&cCette confirmation d'offre a expiré. Vous n'avez pas été débité."
+auction_confirm_cancelled: "&7Offre annulée. Vous n'avez pas été débité."
+auction_charge_rejected: "&cLe paiement n'a pas pu être pris. Vous n'avez pas été débité. Réessayez."
+auction_bid_failed: "&cL'offre n'a pas pu être enregistrée. Votre paiement a été rendu."
 activity_detail_auction_settled: 'Enchère réglée : le meilleur enchérisseur possède désormais la parcelle.'
 first_claim_too_large: '&cVotre première parcelle est trop grande pour un claim de départ.'
 claim_hint_first_claim: '&7Essayez une première parcelle plus petite, puis agrandissez-la plus tard.'

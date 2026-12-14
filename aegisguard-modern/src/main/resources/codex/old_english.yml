@@ -6573,6 +6573,7 @@ log_leveling_radius_reward_ignored: 'Ignored unsafe RADIUS ascension reward at l
 log_flightskills_save_failed: 'Could not save flight-skills.yml: {ERROR}'
 log_admingui_reload_config_failed: 'reloadConfig failed: {ERROR}'
 log_admingui_codex_reload_failed: 'Codex reload failed: {ERROR}'
+reload_busy: '&eA reload be already underway, bide a moment.'
 log_admingui_reload_block_failed: 'runMainGlobal reload block failed: {ERROR}'
 log_admingui_store_load_failed: 'store.load failed: {ERROR}'
 log_admingui_codex_refresh_failed: 'Codex refresh failed: {ERROR}'
@@ -6861,3 +6862,4 @@ onboarding_book_author: 'AegisGuard'
 onboarding_book_pages:
 - '&0Hail! Hold the Aegis Scepter, right-click a corner, left-click the other, then run /ag claim.'
 - '&0Or stand upon open land and run /ag quickclaim to claim around thee forthwith.'
+log_reload_failed: 'The reload hath failed: {ERROR}'

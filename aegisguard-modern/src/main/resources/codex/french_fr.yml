@@ -6686,6 +6686,7 @@ log_leveling_radius_reward_ignored: 'Recompense d''ascension RADIUS dangereuse i
 log_flightskills_save_failed: 'Impossible de sauvegarder flight-skills.yml : {ERROR}'
 log_admingui_reload_config_failed: 'Echec de reloadConfig : {ERROR}'
 log_admingui_codex_reload_failed: 'Echec du rechargement du Codex : {ERROR}'
+reload_busy: '&eUn rechargement est déjà en cours, patientez un instant.'
 log_admingui_reload_block_failed: 'Echec du bloc de rechargement runMainGlobal : {ERROR}'
 log_admingui_store_load_failed: 'Echec de store.load : {ERROR}'
 log_admingui_codex_refresh_failed: 'Echec du rafraichissement du Codex : {ERROR}'
@@ -6974,3 +6975,4 @@ onboarding_book_author: 'AegisGuard'
 onboarding_book_pages:
 - '&0Bienvenue ! Tiens le Sceptre d''Égide, clic droit sur un coin, clic gauche sur l''autre, puis lance /ag claim.'
 - '&0Ou tiens-toi sur un terrain libre et lance /ag quickclaim pour revendiquer autour de toi.'
+log_reload_failed: 'Échec du rechargement : {ERROR}'

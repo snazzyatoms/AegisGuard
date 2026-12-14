@@ -6695,6 +6695,7 @@ log_leveling_radius_reward_ignored: 'Unsichere RADIUS-Aufstiegsbelohnung auf Stu
 log_flightskills_save_failed: 'flight-skills.yml konnte nicht gespeichert werden: {ERROR}'
 log_admingui_reload_config_failed: 'reloadConfig fehlgeschlagen: {ERROR}'
 log_admingui_codex_reload_failed: 'Codex-Neuladen fehlgeschlagen: {ERROR}'
+reload_busy: '&eEin Neuladen läuft bereits, bitte kurz warten.'
 log_admingui_reload_block_failed: 'runMainGlobal-Reload-Block fehlgeschlagen: {ERROR}'
 log_admingui_store_load_failed: 'store.load fehlgeschlagen: {ERROR}'
 log_admingui_codex_refresh_failed: 'Codex-Aktualisierung fehlgeschlagen: {ERROR}'
@@ -6983,3 +6984,4 @@ onboarding_book_author: 'AegisGuard'
 onboarding_book_pages:
 - '&0Willkommen! Halte das Aegis-Zepter, Rechtsklick auf eine Ecke, Linksklick auf die andere, dann /ag claim.'
 - '&0Oder steh auf freiem Land und nutze /ag quickclaim für einen Sofort-Claim um dich.'
+log_reload_failed: 'Neuladen fehlgeschlagen: {ERROR}'

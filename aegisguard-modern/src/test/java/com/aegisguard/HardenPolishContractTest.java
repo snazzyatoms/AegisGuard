@@ -63,8 +63,11 @@ class HardenPolishContractTest {
     void transferSettlesDepositsBeforeOwnershipChange() throws Exception {
         String transfer = Files.readString(JAVA_ROOT.resolve("gui/TransferConfirmGUI.java"));
         String life = Files.readString(JAVA_ROOT.resolve("territory/TerritoryLifeService.java"));
-        assertTrue(transfer.contains("settleBeforeTransfer"));
-        assertTrue(transfer.contains("settleBeforeOwnershipChange"));
+        // #240/#242: transfers route through the shared OwnershipChange path,
+        // which owns the settleBeforeOwnershipChange call now.
+        assertTrue(transfer.contains("ownershipChange().change"));
+        String owner = Files.readString(JAVA_ROOT.resolve("territory/OwnershipChange.java"));
+        assertTrue(owner.contains("settleBeforeOwnershipChange"));
         String escrow = Files.readString(JAVA_ROOT.resolve("territory/PlotEscrow.java"));
         assertTrue(escrow.contains("settleTenants"));
         assertTrue(escrow.contains("clearAuction"));

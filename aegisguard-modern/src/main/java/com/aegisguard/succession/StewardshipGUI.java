@@ -121,16 +121,34 @@ public final class StewardshipGUI {
             player.closeInventory();
             return;
         }
-        if ("assume".equals(action) && plugin.succession() != null && plugin.succession().assume(player, plot)) {
-            player.sendMessage(GUIManager.color(t(player, "stewardship_assume_ok",
-                    "&aYou are now the owner of this plot.")));
-            open(player, plot);
-            return;
+        if ("assume".equals(action) && plugin.succession() != null) {
+            switch (plugin.succession().assume(player, plot)) {
+                case DONE -> {
+                    player.sendMessage(GUIManager.color(t(player, "stewardship_assume_ok",
+                            "&aYou are now the owner of this plot.")));
+                    open(player, plot);
+                    return;
+                }
+                case BUSY -> player.sendMessage(GUIManager.color(t(player, "auction_state_busy",
+                        "&eThat auction is busy right now; try again in a moment.")));
+                default -> player.sendMessage(GUIManager.color(t(player, "succession_assume_denied",
+                        "&cYou cannot assume this plot. You must be the heir and the owner must be inactive.")));
+            }
         }
-        if ("rollback".equals(action) && plugin.succession() != null && plugin.succession().rollback(player, plot)) {
-            player.sendMessage(GUIManager.color(t(player, "stewardship_rollback_ok",
-                    "&aOwnership transfer was rolled back.")));
-            open(player, plugin.store().getPlotById(holder.plotId()));
+        if ("rollback".equals(action) && plugin.succession() != null) {
+            switch (plugin.succession().rollback(player, plot)) {
+                case DONE -> {
+                    player.sendMessage(GUIManager.color(t(player, "stewardship_rollback_ok",
+                            "&aOwnership transfer was rolled back.")));
+                    open(player, plugin.store().getPlotById(holder.plotId()));
+                }
+                case STAFF_ONLY -> player.sendMessage(GUIManager.color(t(player, "succession_rollback_staff_only",
+                        "&cOnly staff can undo a plot gift.")));
+                case BUSY -> player.sendMessage(GUIManager.color(t(player, "auction_state_busy",
+                        "&eThat auction is busy right now; try again in a moment.")));
+                default -> player.sendMessage(GUIManager.color(t(player, "succession_rollback_denied",
+                        "&cNo recent transfer is available to roll back.")));
+            }
         }
     }
 

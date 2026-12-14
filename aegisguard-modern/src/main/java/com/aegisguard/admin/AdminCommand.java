@@ -1404,14 +1404,6 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             String newName = target.getName() == null
                     ? target.getUniqueId().toString() : target.getName();
 
-            com.aegisguard.territory.PlotEscrow escrow = plugin.plotEscrow();
-            if (escrow == null || escrow.settleBeforeOwnershipChange(plot, player.getUniqueId(),
-                    "Auction ended by staff reassignment")
-                    == com.aegisguard.territory.PlotEscrow.Result.BUSY) {
-                sendLocalized(player, "auction_state_busy",
-                        "&eThat auction is busy right now; try again in a moment.");
-                return;
-            }
             // snapshots.auto_snapshot.before_destructive_staff — ownership
             // reassignment wipes roles/renters (#188).
             if (plugin.getSnapshotManager() != null
@@ -1421,12 +1413,16 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
                                 "Before staff owner reassignment by " + player.getName(), player.getUniqueId()),
                         "AdminCommand.preOwnerSnapshot");
             }
-            plot.setForSale(false, 0);
-            plot.setForRent(false, 0);
-            plot.clearRenter();
-            plugin.territoryLife().clearOffer(plot.getPlotId());
-            plugin.store().changePlotOwner(plot, target.getUniqueId(), newName);
-            plugin.store().savePlot(plot);
+            com.aegisguard.territory.OwnershipChange.Result res = plugin.ownershipChange() == null
+                    ? com.aegisguard.territory.OwnershipChange.Result.BUSY
+                    : plugin.ownershipChange().change(plot, target.getUniqueId(), newName,
+                            player.getUniqueId(), com.aegisguard.territory.OwnershipChange.Reason.STAFF_REASSIGN,
+                            com.aegisguard.territory.OwnershipChange.Options.none());
+            if (res != com.aegisguard.territory.OwnershipChange.Result.DONE) {
+                sendLocalized(player, "auction_state_busy",
+                        "&eThat auction is busy right now; try again in a moment.");
+                return;
+            }
             if (plugin.territoryLife() != null) {
                 // The refund-payer migration reads this handoff evidence (#212).
                 plugin.territoryLife().logKey(plot.getPlotId(), player.getUniqueId(),

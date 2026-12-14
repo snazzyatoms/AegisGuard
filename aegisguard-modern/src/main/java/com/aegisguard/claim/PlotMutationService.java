@@ -136,7 +136,13 @@ public class PlotMutationService {
         }
         int required = last.actorRank() >= 0 ? last.actorRank()
                 : plot.rolePriority("owner", plugin);
-        if (plot.editorPriority(actor, plugin) < required) return Outcome.HIERARCHY_DENIED;
+        int editorRank = plot.editorPriority(actor, plugin);
+        // A different actor must strictly outrank whoever made the change; the
+        // original actor may always undo their own edit at the same rank.
+        boolean sameActor = actor != null && actor.getUniqueId().equals(last.actor());
+        if (sameActor ? editorRank < required : editorRank <= required) {
+            return Outcome.HIERARCHY_DENIED;
+        }
 
         boolean restoring = last.previous() != null && !last.previous().isBlank();
         tagRoleActor(plot, actor);

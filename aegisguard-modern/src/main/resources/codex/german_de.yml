@@ -4144,6 +4144,7 @@ claim_blocks_insufficient: '&c❌ Nicht genügend Anspruchsblöcke. &7Benötigt:
 claim_blocks_first_claim_limit: '&c❌ Erste Anspruchsgrenze: maximale Fläche &6{MAX}&c.'
 claim_blocks_earn_notify: '&7(+{AMOUNT} Anspruchssperren) &8Saldo: &f{BALANCE}'
 claim_blocks_earned_levelup: '&d✦ Levelaufstiegsbelohnung: &b+{AMOUNT}&d Fordere Blöcke ein! &7Gesamt: &e{TOTAL}&7.'
+claim_blocks_earned_level_already: '&7Der Aufstiegsbonus für Stufe {LEVEL} wurde dir bereits gewährt.'
 claim_blocks_received_starter: '&b✦ Starter-Ledger: &a+{AMOUNT}&b Anspruchssperren gewährt. &7Gesamt: &e{TOTAL}&7.'
 claim_blocks_received_bonus: '&d✦ Gewährter Bonus: &b+{AMOUNT}&d Anspruchssperren. &7Gesamt: &e{TOTAL}&7.'
 claim_blocks_purchased: '&6✦ Kauf abgeschlossen: &b+{AMOUNT}&6 Anspruchssperren. &7Gesamt: &e{TOTAL}&7.'

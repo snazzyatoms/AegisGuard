@@ -4137,6 +4137,7 @@ claim_blocks_insufficient: '&c❌ Pas assez de blocs de claim. &7Nécessaire : 
 claim_blocks_first_claim_limit: '&c❌ Première limite de claim : superficie maximale &6{MAX}&c.'
 claim_blocks_earn_notify: '&7(+{AMOUNT} Blocs de claim) &8Solde : &f{BALANCE}'
 claim_blocks_earned_levelup: '&d✦ Récompense de niveau supérieur : &b+{AMOUNT}&d Réclamez des blocs ! &7Total : &e{TOTAL}&7.'
+claim_blocks_earned_level_already: '&7Le bonus d''ascension du niveau {LEVEL} vous a déjà été accordé.'
 claim_blocks_received_starter: '&b✦ Grand livre de démarrage : &a+{AMOUNT}&b Blocs de claim accordés. &7Total : &e{TOTAL}&7.'
 claim_blocks_received_bonus: '&d✦ Bonus accordé : &b+{AMOUNT}&d Réclamez des blocs. &7Total : &e{TOTAL}&7.'
 claim_blocks_purchased: '&6✦ Achat terminé : &b+{AMOUNT}&6 Réclamez des blocs. &7Total : &e{TOTAL}&7.'

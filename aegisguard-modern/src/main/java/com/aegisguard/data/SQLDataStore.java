@@ -1056,6 +1056,7 @@ public class SQLDataStore implements IDataStore {
         add.accept("horizonRank", String.valueOf(plot.getHorizonRank()));
         add.accept("horizonExpansionRank", String.valueOf(plot.getHorizonExpansionRank()));
         add.accept("horizonRenown", String.valueOf(plot.getHorizonRenown()));
+        add.accept("horizonExpansionHighWater", String.valueOf(plot.getHorizonExpansionHighWater()));
         add.accept("horizonClimate", plot.getHorizonClimate());
         add.accept("ascensionFocus", plot.getAscensionFocus());
         add.accept("ascensionFocusChangedAt", String.valueOf(plot.getAscensionFocusChangedAt()));
@@ -1183,6 +1184,7 @@ public class SQLDataStore implements IDataStore {
                     case "horizonRank" -> plot.setHorizonRank(Integer.parseInt(value));
                     case "horizonExpansionRank" -> plot.setHorizonExpansionRank(Integer.parseInt(value));
                     case "horizonRenown" -> plot.setHorizonRenown(Long.parseLong(value));
+                    case "horizonExpansionHighWater" -> plot.setHorizonExpansionHighWater(Long.parseLong(value));
                     case "horizonClimate" -> plot.setHorizonClimate(value);
                     case "ascensionFocus" -> plot.setAscensionFocus(value);
                     case "ascensionFocusChangedAt" -> plot.setAscensionFocusChangedAt(Long.parseLong(value));

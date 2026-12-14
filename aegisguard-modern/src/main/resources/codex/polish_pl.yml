@@ -4126,6 +4126,7 @@ claim_blocks_insufficient: '&c❌ Za mało blokad roszczeń. &7Potrzebne: &e{NEE
 claim_blocks_first_claim_limit: '&c❌ Pierwszy limit roszczeń: maksymalny obszar &6{MAX}&c.'
 claim_blocks_earn_notify: '&7(+{AMOUNT} Bloki roszczeń) &8Saldo: &f{BALANCE}'
 claim_blocks_earned_levelup: '&d✦ Nagroda za awans: &b+{AMOUNT}&d Odbierz bloki! &7Łącznie: &e{TOTAL}&7.'
+claim_blocks_earned_level_already: '&7Bonus wstąpienia za poziom {LEVEL} został już przyznany.'
 claim_blocks_received_starter: '&b✦ Księga startowa: &a+{AMOUNT}&b Przyznane blokady roszczeń. &7Łącznie: &e{TOTAL}&7.'
 claim_blocks_received_bonus: '&d✦ Przyznana premia: &b+{AMOUNT}&d Blokady roszczeń. &7Łącznie: &e{TOTAL}&7.'
 claim_blocks_purchased: '&6✦ Zakup ukończony: &b+{AMOUNT}&6 Odbierz bloki. &7Łącznie: &e{TOTAL}&7.'

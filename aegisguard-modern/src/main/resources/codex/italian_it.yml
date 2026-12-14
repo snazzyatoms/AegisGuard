@@ -4135,6 +4135,7 @@ claim_blocks_insufficient: '&c❌ Blocchi di claim insufficienti. &7Necessario: 
 claim_blocks_first_claim_limit: '&c❌ Primo limite di claim: area massima &6{MAX}&c.'
 claim_blocks_earn_notify: '&7(+{AMOUNT} Blocchi richieste) &8Saldo: &f{BALANCE}'
 claim_blocks_earned_levelup: '&d✦ Ricompensa aumento di livello: &b+{AMOUNT}&d Richiedi blocchi! &7Totale: &e{TOTAL}&7.'
+claim_blocks_earned_level_already: '&7Il bonus di ascesa per il livello {LEVEL} ti è già stato concesso.'
 claim_blocks_received_starter: '&b✦ Registro iniziale: &a+{AMOUNT}&b Blocchi claim concessi. &7Totale: &e{TOTAL}&7.'
 claim_blocks_received_bonus: '&d✦ Bonus concesso: &b+{AMOUNT}&d Richiedi blocchi. &7Totale: &e{TOTAL}&7.'
 claim_blocks_purchased: '&6✦ Acquisto completato: &b+{AMOUNT}&6 Richiedi blocchi. &7Totale: &e{TOTAL}&7.'

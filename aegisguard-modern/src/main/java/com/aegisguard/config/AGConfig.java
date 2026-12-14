@@ -148,6 +148,8 @@ public class AGConfig {
         // Level-up earn (optional; language packs include messages)
         config.addDefault("claim_blocks.earn.level_up.enabled", false);
         config.addDefault("claim_blocks.earn.level_up.amount", 0L);
+        config.addDefault("claim_blocks.earn.level_up.once_per_player_level", true);
+        config.addDefault("claim_blocks.earn.level_up.sellable", false);
 
         // First-claim limiter (optional; language packs include messages)
         config.addDefault("claim_blocks.gift.allow_starter_blocks", false);

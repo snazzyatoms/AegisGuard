@@ -193,9 +193,18 @@ public final class HorizonService implements Listener {
 
     public void recordExpansion(Plot plot, long addedBlocks) {
         if (!isEligiblePlot(plot) || addedBlocks <= 0L) return;
+        // Only genuinely new area earns renown — shrinking then re-expanding
+        // to a size already rewarded pays nothing (#239). Callers record the
+        // expansion after it applies, so getArea() is already post-expansion.
+        long postArea = plot.getArea();
+        long unpaidArea = Math.min(addedBlocks,
+                Math.max(0L, postArea - plot.getHorizonExpansionHighWater()));
+        if (unpaidArea <= 0L) return;
         double rate = Math.max(0.0D, plugin.getConfig().getDouble("expansions.horizons.renown.expansion_per_block", 0.05D));
         long cap = Math.max(0L, plugin.getConfig().getLong("expansions.horizons.renown.expansion_cap", 1_500L));
-        addRenown(plot, Math.min(cap, Math.max(1L, Math.round(addedBlocks * rate))));
+        addRenown(plot, Math.min(cap, Math.max(1L, Math.round(unpaidArea * rate))));
+        plot.raiseHorizonExpansionHighWater(postArea);
+        plugin.store().savePlot(plot);
     }
 
     public void recordVisit(Plot plot, UUID visitorId) {

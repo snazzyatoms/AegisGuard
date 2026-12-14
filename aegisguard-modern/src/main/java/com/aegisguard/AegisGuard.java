@@ -111,6 +111,7 @@ public class AegisGuard extends JavaPlugin {
 
     // Claim Block Manager (1.2.4+)
     private ClaimBlockManager claimBlockManager;
+    private com.aegisguard.claimblocks.LevelBonusLedger levelBonusLedger;
 
     // Claim Block Exchange Service (1.2.5+)
     private ClaimBlockExchangeService claimBlockExchange;
@@ -257,6 +258,9 @@ public class AegisGuard extends JavaPlugin {
      * Alias for getClaimBlockManager() - compatibility method
      */
     public ClaimBlockManager claimBlocks() { return claimBlockManager; }
+
+    /** #239: per-player ledger of ascension levels whose bonus was already paid. */
+    public com.aegisguard.claimblocks.LevelBonusLedger levelBonusLedger() { return levelBonusLedger; }
 
     // Exchange service getter
     public ClaimBlockExchangeService exchange() { return claimBlockExchange; }
@@ -541,6 +545,7 @@ public class AegisGuard extends JavaPlugin {
         // ClaimBlocks (1.2.4+)
         claimBlockManager = new ClaimBlockManager(this);
         claimBlockExchange = new ClaimBlockExchangeService(this);
+        levelBonusLedger = new com.aegisguard.claimblocks.LevelBonusLedger(this);
 
         // --- HOOKS ---
         protectionHooks = new ProtectionHookManager(this);
@@ -983,6 +988,15 @@ public class AegisGuard extends JavaPlugin {
             if (claimBlockManager != null) claimBlockManager.save();
         } catch (Exception t) {
             console().warning("log_save_claim_blocks_failed", "Failed to save claim blocks: {ERROR}",
+                    "ERROR", t.getMessage() == null ? "" : t.getMessage());
+        }
+
+        // Synchronous ledger flush — recordPaid's async save is dropped once the
+        // scheduler is down, and a lost marker re-pays the level bonus (#239).
+        try {
+            if (levelBonusLedger != null) levelBonusLedger.save();
+        } catch (Exception t) {
+            console().warning("log_save_level_bonus_failed", "Failed to save the level-bonus ledger: {ERROR}",
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 

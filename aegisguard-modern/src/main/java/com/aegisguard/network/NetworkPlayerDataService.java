@@ -213,6 +213,13 @@ public final class NetworkPlayerDataService {
         }
 
         Safe.run(() -> {
+            String rewarded = fields.get("claim.level_rewarded");
+            if (rewarded != null && !rewarded.isBlank() && plugin.levelBonusLedger() != null) {
+                plugin.levelBonusLedger().absorb(player.getUniqueId(), (int) parseLong(rewarded));
+            }
+        }, "NetworkPlayerDataService.applyLevelBonus");
+
+        Safe.run(() -> {
             String style = fields.get("pref.style");
             if (style != null && !style.isBlank() && plugin.codex() != null) {
                 String applied = style;
@@ -300,6 +307,17 @@ public final class NetworkPlayerDataService {
                 }
             }
         }, "NetworkPlayerDataService.collectClaim");
+
+        Safe.run(() -> {
+            if (plugin.levelBonusLedger() != null) {
+                // Once-per-player level bonus must hold across backends — take
+                // the max of the local mark and the row's, never regress it.
+                int local = plugin.levelBonusLedger().peekMaxRewarded(playerId);
+                int remote = (int) parseLong(fields.get("claim.level_rewarded"));
+                int best = Math.max(local, remote);
+                if (best > 0) fields.put("claim.level_rewarded", String.valueOf(best));
+            }
+        }, "NetworkPlayerDataService.collectLevelBonus");
 
         Safe.run(() -> {
             if (plugin.notifications() != null) {

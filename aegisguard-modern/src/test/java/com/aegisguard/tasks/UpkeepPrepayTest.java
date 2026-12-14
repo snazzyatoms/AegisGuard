@@ -105,11 +105,14 @@ class UpkeepPrepayTest {
     }
 
     @Test
-    void overduePrepayResetsClockToNowWithoutShortening() {
+    void overduePrepayIsRefusedUntilTheCollectorSettlesArrears() {
         UUID owner = UUID.randomUUID();
         Plot plot = plot(owner, NOW - INTERVAL_MS * 5); // long overdue
-        assertEquals(UpkeepPrepay.Result.SUCCESS, prepay.prepay(plot, owner, NOW));
-        assertEquals(NOW, plot.getLastUpkeepPayment());
+        // #243 — prepay can no longer skip back-due periods; the collector
+        // charges them on its scan instead.
+        assertEquals(UpkeepPrepay.Result.ARREARS_DUE, prepay.prepay(plot, owner, NOW));
+        assertEquals(0, ports.charges);
+        assertEquals(NOW - INTERVAL_MS * 5, plot.getLastUpkeepPayment());
     }
 
     @Test

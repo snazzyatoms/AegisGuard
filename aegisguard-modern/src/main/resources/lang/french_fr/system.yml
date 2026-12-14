@@ -567,6 +567,7 @@ notify_group_plot_created: '&a{PLAYER} a créé le tracé de groupe pour &e{GROU
 notify_group_disbanded: '&c{PLAYER} a dissous le groupe &6{GROUP}&c.'
 notify_plot_renamed: '&e{PLAYER} renommé {OLD_NAME}&een &b{NEW_NAME}&e.'
 notify_upkeep_due: '&cL''entretien est à prévoir pour {CLAIM}. Montant requis : &6{AMOUNT}&c.'
+upkeep_arrears_due: '&cCette parcelle doit &6{AMOUNT}&c d''arriéré d''entretien ({PERIODS} période(s)).'
 notify_group_upkeep_due: '&e{CLAIM} a une maintenance non rémunérée. Montant requis : &6{AMOUNT}&e.'
 claims_disabled_in_world: '&cLes nouvelles claims sont désactivées dans ce monde.'
 guest_pass_disabled: '&cLes Pass Invités sont désactivés sur ce serveur.'

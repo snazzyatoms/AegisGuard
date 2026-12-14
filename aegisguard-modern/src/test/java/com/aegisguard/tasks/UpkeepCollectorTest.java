@@ -139,7 +139,8 @@ class UpkeepCollectorTest {
         assertEquals(1, charged);
         assertEquals(1, p.charges);
         assertEquals(List.of(owner), p.chargedOwners);
-        assertEquals(NOW, plot.getLastUpkeepPayment());
+        // paid-through date advances one period; the clock is not reset to now (#243)
+        assertEquals(NOW - 1_000L, plot.getLastUpkeepPayment());
         verify(store).savePlot(plot);
     }
 

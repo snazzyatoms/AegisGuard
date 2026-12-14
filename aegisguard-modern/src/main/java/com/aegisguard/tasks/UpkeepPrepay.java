@@ -41,7 +41,9 @@ public final class UpkeepPrepay {
         /** Vault rejected the charge. */
         CHARGE_FAILED,
         /** Same plot clicked again inside the cooldown window. */
-        COOLDOWN
+        COOLDOWN,
+        /** Missed periods must be collected by the upkeep scan first (#243). */
+        ARREARS_DUE
     }
 
     private static final long CLICK_COOLDOWN_MS = 2_000L;
@@ -100,6 +102,8 @@ public final class UpkeepPrepay {
             return Result.NOT_OWNER;
         }
         if (charged == null) return Result.DISABLED;
+        long arrears = arrearsPeriods(plot, now);
+        if (arrears > 0) return Result.ARREARS_DUE; // the collector settles back-due periods
         if (!canExtend(plot, now)) return Result.NOT_DUE;
         // Reserve the click only once the payer is authorized and the plot can
         // extend — rejected clicks must not consume the owner's cooldown.
@@ -111,6 +115,18 @@ public final class UpkeepPrepay {
         plot.setLastUpkeepPayment(Math.max(lastPaid, now - settings.intervalMs()) + settings.intervalMs());
         store.savePlot(plot);
         return Result.SUCCESS;
+    }
+
+    /**
+     * Missed upkeep periods outstanding on {@code plot} — 0 when the clock is
+     * fresh, the plot is current, or {@code upkeep.forgive_arrears} is on (#243).
+     */
+    public long arrearsPeriods(@Nullable Plot plot, long now) {
+        if (plot == null || settings.forgiveArrears()) return 0L;
+        long interval = settings.intervalMs();
+        long lastPaid = plot.getLastUpkeepPayment();
+        if (interval <= 0L || lastPaid <= 0L) return 0L;
+        return Math.max(0L, (now - lastPaid) / interval);
     }
 
     /**

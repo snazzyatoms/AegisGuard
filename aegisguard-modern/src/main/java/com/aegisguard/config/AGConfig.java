@@ -105,6 +105,11 @@ public class AGConfig {
         config.addDefault("protections.liquid_flow", true);
         config.addDefault("zoning.default_deposit", 0.0D);
 
+        // Upkeep arrears are real debt (#243): the collector charges missed
+        // periods (bounded per scan) and advances the paid-through date.
+        config.addDefault("upkeep.max_arrears_periods", -1);
+        config.addDefault("upkeep.forgive_arrears", false);
+
         // ✅ First-join welcome sequence (#228)
         config.addDefault("starter_kit.first_join.welcome.enabled", true);
         config.addDefault("starter_kit.first_join.welcome.title", true);

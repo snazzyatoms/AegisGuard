@@ -614,6 +614,20 @@ final class SocialCommands extends CommandBase {
                 sendKey(player, "transfer_self", "&cYou already own this plot.");
                 return;
             }
+            // #226: refuse early when the recipient is already at the claim
+            // cap — the confirm GUI re-checks before the ownership change.
+            org.bukkit.World plotWorld = Bukkit.getWorld(plot.getWorld());
+            if (com.aegisguard.selection.ClaimLimits.transferClaimLimitEnabled(plugin)
+                    && !com.aegisguard.selection.ClaimLimits.canReceive(
+                            plugin, recipient.getUniqueId(), plotWorld)) {
+                int max = com.aegisguard.selection.ClaimLimits.maxClaims(plugin, plotWorld);
+                sendKey(player, "transfer_recipient_at_limit",
+                        "&c{PLAYER} already owns the maximum of {MAX} claims.",
+                        Vars.of(
+                                "PLAYER", Optional.ofNullable(recipient.getName()).orElse(args[1]),
+                                "MAX", String.valueOf(max)));
+                return;
+            }
             plugin.gui().transferConfirm().open(player, plot, recipient);
         });
     }

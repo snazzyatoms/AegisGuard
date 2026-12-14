@@ -210,6 +210,16 @@ succession:
 
 
 # ==============================================================================
+# Plot Transfers
+# ==============================================================================
+# Free ownership transfers between players (/ag transfer <player>).
+transfer:
+  # Enforce claims.max_claims_per_player (and per-world overrides) on the
+  # recipient, matching what claiming, buying, and winning an auction check.
+  enforce_claim_limit: true
+
+
+# ==============================================================================
 # Caravans & Trade Routes
 # ==============================================================================
 # Real-time shipments between public teleport-beacon pads: players pack cargo,

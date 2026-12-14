@@ -101,6 +101,7 @@ public class AGConfig {
         config.addDefault("hooks.coreprotect.user", "#aegisguard");
         config.addDefault("claims.merging.enabled", true);
         config.addDefault("claims.merging.require_alignment", true);
+        config.addDefault("transfer.enforce_claim_limit", true);
         config.addDefault("protections.liquid_flow", true);
         config.addDefault("zoning.default_deposit", 0.0D);
 

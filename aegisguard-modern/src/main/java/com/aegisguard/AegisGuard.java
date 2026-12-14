@@ -988,6 +988,15 @@ public class AegisGuard extends JavaPlugin {
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
+        // Synchronous ledger flush — recordPaid's async save is dropped once the
+        // scheduler is down, and a lost marker re-pays the level bonus (#239).
+        try {
+            if (levelBonusLedger != null) levelBonusLedger.save();
+        } catch (Exception t) {
+            console().warning("log_save_level_bonus_failed", "Failed to save the level-bonus ledger: {ERROR}",
+                    "ERROR", t.getMessage() == null ? "" : t.getMessage());
+        }
+
         try {
             if (claimBlockExchange != null) claimBlockExchange.shutdown();
         } catch (Exception t) {

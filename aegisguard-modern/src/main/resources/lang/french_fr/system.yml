@@ -850,6 +850,7 @@ log_paper_tnt_prime_failed: 'Impossible d''activer la garde d''allumage TNT Pape
 log_guest_pass_freeze_failed: 'Échec du gel des sessions Guest Pass : {ERROR}'
 log_save_plot_store_failed: 'Échec de l''enregistrement du stockage des terrains : {ERROR}'
 log_save_claim_blocks_failed: 'Échec de l''enregistrement des claim blocks : {ERROR}'
+log_save_level_bonus_failed: 'Échec de l''enregistrement du registre de bonus de niveau : {ERROR}'
 log_claimblocks_exchange_shutdown_failed: 'Échec de l''arrêt de l''échange ClaimBlocks : {ERROR}'
 log_save_snapshots_failed: 'Échec de l''enregistrement des instantanés : {ERROR}'
 log_save_expansions_failed: 'Échec de l''enregistrement des demandes d''expansion : {ERROR}'

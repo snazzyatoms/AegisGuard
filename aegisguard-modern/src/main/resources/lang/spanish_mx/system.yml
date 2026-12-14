@@ -871,6 +871,7 @@ log_paper_tnt_prime_failed: 'No se pudo activar la protección de ignición de T
 log_guest_pass_freeze_failed: 'No se pudieron congelar las sesiones de Guest Pass: {ERROR}'
 log_save_plot_store_failed: 'No se pudo guardar el almacén de terrenos: {ERROR}'
 log_save_claim_blocks_failed: 'No se pudieron guardar los claim blocks: {ERROR}'
+log_save_level_bonus_failed: 'No se pudo guardar el registro de bonificación de nivel: {ERROR}'
 log_claimblocks_exchange_shutdown_failed: 'No se pudo cerrar el intercambio de ClaimBlocks: {ERROR}'
 log_save_snapshots_failed: 'No se pudieron guardar las instantáneas: {ERROR}'
 log_save_expansions_failed: 'No se pudieron guardar las solicitudes de expansión: {ERROR}'

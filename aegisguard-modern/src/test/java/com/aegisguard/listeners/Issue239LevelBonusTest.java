@@ -137,4 +137,74 @@ class Issue239LevelBonusTest {
         LevelBonusLedger reloaded = new LevelBonusLedger(plugin);
         assertEquals(2, reloaded.maxRewardedLevel(player.getUniqueId()));
     }
+
+    @Test
+    void rewardEntriesCombineWithBasePayout() {
+        // Base per_level (600) + a configured CLAIM_BLOCKS reward must pay
+        // together under the same once-per-level check — recording the level
+        // for the base payout first used to suppress the reward entry.
+        plugin.getConfig().set("leveling.rewards.2",
+                java.util.List.of("CLAIM_BLOCKS:150", "MEMBERS:2"));
+        Plot plot = plotAt(2);
+        int membersBefore = plot.getMaxMembers();
+
+        levelUp(plot, 2);
+        assertEquals(750L, blocks.getOrCreate(player.getUniqueId()).getGiftedBlocks());
+        assertEquals(membersBefore + 2, plot.getMaxMembers());
+
+        levelUp(plotAt(2), 2);
+        assertEquals(750L, blocks.getOrCreate(player.getUniqueId()).getGiftedBlocks());
+    }
+
+    @Test
+    void recordPaidPushesSharedRow() {
+        com.aegisguard.network.NetworkPlayerDataService netData =
+                mock(com.aegisguard.network.NetworkPlayerDataService.class);
+        when(plugin.networkPlayerData()).thenReturn(netData);
+
+        ledger.recordPaid(player.getUniqueId(), 2);
+        org.mockito.Mockito.verify(netData).push(player.getUniqueId());
+    }
+
+    @Test
+    void absorbMergesSharedMarkWithoutRegressing() {
+        ledger.recordPaid(player.getUniqueId(), 5);
+        ledger.absorb(player.getUniqueId(), 3);
+        assertEquals(5, ledger.peekMaxRewarded(player.getUniqueId()));
+        ledger.absorb(player.getUniqueId(), 7);
+        assertEquals(7, ledger.peekMaxRewarded(player.getUniqueId()));
+    }
+
+    @Test
+    void peekNeverSeeds() {
+        TestPlugin.store(plugin).addPlot(plotAt(4));
+        assertEquals(-1, ledger.peekMaxRewarded(player.getUniqueId()));
+        // The first real check still seeds from live plots.
+        assertEquals(4, ledger.maxRewardedLevel(player.getUniqueId()));
+    }
+
+    @Test
+    void expansionHighWaterUsesAlreadyAppliedArea() {
+        // Callers record an expansion AFTER the bounds changed — getArea() is
+        // already post-expansion, so the high-water mark must not add the delta
+        // again or a later smaller expansion underpays renown.
+        plugin.getConfig().set("expansions.horizons.unlock_level", 2);
+        when(plugin.getName()).thenReturn("AegisGuard");
+        com.aegisguard.horizons.HorizonService horizons =
+                new com.aegisguard.horizons.HorizonService(plugin);
+        Plot plot = plotAt(3);
+        TestPlugin.store(plugin).addPlot(plot);
+
+        // Expansion applied: 11x11 (121) -> 20x20 (400).
+        plot.setBounds(0, 0, 19, 19);
+        horizons.recordExpansion(plot, 279L);
+        long afterFirst = plot.getHorizonRenown();
+        assertEquals(400L, plot.getHorizonExpansionHighWater());
+
+        // A smaller follow-up: 400 -> 625. unpaid = 625 - 400 = 225.
+        plot.setBounds(0, 0, 24, 24);
+        horizons.recordExpansion(plot, 225L);
+        assertEquals(afterFirst + 11L, plot.getHorizonRenown());
+        assertEquals(625L, plot.getHorizonExpansionHighWater());
+    }
 }

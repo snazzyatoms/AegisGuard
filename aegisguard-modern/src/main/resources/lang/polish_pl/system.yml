@@ -842,6 +842,7 @@ log_paper_tnt_prime_failed: 'Nie można włączyć zabezpieczenia zapłonu TNT P
 log_guest_pass_freeze_failed: 'Nie udało się zamrozić sesji Guest Pass: {ERROR}'
 log_save_plot_store_failed: 'Nie udało się zapisać magazynu działek: {ERROR}'
 log_save_claim_blocks_failed: 'Nie udało się zapisać claim blocks: {ERROR}'
+log_save_level_bonus_failed: 'Nie udało się zapisać rejestru premii za poziom: {ERROR}'
 log_claimblocks_exchange_shutdown_failed: 'Nie udało się wyłączyć wymiany ClaimBlocks: {ERROR}'
 log_save_snapshots_failed: 'Nie udało się zapisać migawek: {ERROR}'
 log_save_expansions_failed: 'Nie udało się zapisać wniosków o ekspansję: {ERROR}'

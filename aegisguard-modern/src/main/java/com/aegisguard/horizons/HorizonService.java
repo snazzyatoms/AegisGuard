@@ -195,13 +195,8 @@ public final class HorizonService implements Listener {
         if (!isEligiblePlot(plot) || addedBlocks <= 0L) return;
         // Only genuinely new area earns renown — shrinking then re-expanding
         // to a size already rewarded pays nothing (#239). Callers record the
-        // expansion before it applies, so the post-expansion area is derived.
-        long postArea;
-        try {
-            postArea = Math.addExact(plot.getArea(), addedBlocks);
-        } catch (ArithmeticException e) {
-            postArea = Long.MAX_VALUE;
-        }
+        // expansion after it applies, so getArea() is already post-expansion.
+        long postArea = plot.getArea();
         long unpaidArea = Math.min(addedBlocks,
                 Math.max(0L, postArea - plot.getHorizonExpansionHighWater()));
         if (unpaidArea <= 0L) return;

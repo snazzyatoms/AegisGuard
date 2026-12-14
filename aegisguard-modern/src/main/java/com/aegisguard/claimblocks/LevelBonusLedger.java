@@ -67,7 +67,42 @@ public final class LevelBonusLedger {
         maxRewarded.put(uuid, level);
         dirty = true;
         saveAsync();
+        // Mirror the marker into the shared player-data row so a plot leveled
+        // on another backend can't pay the shared account twice.
+        Safe.run(() -> {
+            if (plugin.networkPlayerData() != null) plugin.networkPlayerData().push(uuid);
+        }, "LevelBonusLedger.networkPush");
         return true;
+    }
+
+    /**
+     * Stored high-water mark without seeding ({@code -1} when absent). Used by
+     * the shared-row collector, which must not fabricate ledger entries.
+     */
+    public int peekMaxRewarded(UUID uuid) {
+        if (uuid == null) return -1;
+        Integer value = maxRewarded.get(uuid);
+        return value == null ? -1 : value;
+    }
+
+    /**
+     * Raises the local mark from a network-shared row. A fresh entry folds in
+     * the plot-derived seed first so this backend can't regress below the
+     * baseline live plots already imply.
+     */
+    public void absorb(UUID uuid, int level) {
+        if (uuid == null || level <= 0) return;
+        boolean[] advanced = {false};
+        maxRewarded.compute(uuid, (id, current) -> {
+            int base = current == null ? seedFromPlots(id) : current;
+            if (level <= base) return base;
+            advanced[0] = true;
+            return level;
+        });
+        if (advanced[0]) {
+            dirty = true;
+            saveAsync();
+        }
     }
 
     private int seedFromPlots(UUID uuid) {

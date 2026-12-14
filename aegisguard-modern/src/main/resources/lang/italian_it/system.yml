@@ -849,6 +849,7 @@ log_paper_tnt_prime_failed: 'Impossibile attivare la guardia di innesco TNT Pape
 log_guest_pass_freeze_failed: 'Impossibile congelare le sessioni Guest Pass: {ERROR}'
 log_save_plot_store_failed: 'Salvataggio dello store dei lotti non riuscito: {ERROR}'
 log_save_claim_blocks_failed: 'Salvataggio dei claim blocks non riuscito: {ERROR}'
+log_save_level_bonus_failed: 'Salvataggio del registro dei bonus di livello non riuscito: {ERROR}'
 log_claimblocks_exchange_shutdown_failed: 'Arresto dello scambio ClaimBlocks non riuscito: {ERROR}'
 log_save_snapshots_failed: 'Salvataggio degli snapshot non riuscito: {ERROR}'
 log_save_expansions_failed: 'Salvataggio delle richieste di espansione non riuscito: {ERROR}'

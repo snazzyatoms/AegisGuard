@@ -154,6 +154,11 @@ final class ClaimsCommands extends CommandBase {
                     && !blocks.getOrCreate(uuid).hasClaimedStarter()
                     && !p.hasPermission("aegis.admin.bypass-limits")) {
                 long maxStarter = plugin.cfg().getFirstClaimLimitMaxArea();
+                // The cap cannot demand a claim below the world's minimum
+                // radius — SelectionService applies the same floor (#227).
+                int minRadius = Math.max(1, plugin.cfg().getWorldMinRadius(p.getWorld()));
+                long minArea = (2L * minRadius + 1L) * (2L * minRadius + 1L);
+                maxStarter = Math.max(maxStarter, minArea);
                 if (area > maxStarter) {
                     sendKey(p, "claim_blocks_first_claim_limit",
                             "&c❌ First claim limit: max area &6{MAX}&c.",

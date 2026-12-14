@@ -425,7 +425,11 @@ public class SelectionService implements Listener {
             boolean starterEnabled = plugin.cfg().isFirstClaimLimitEnabled();
             long firstClaimLimit = plugin.cfg().getFirstClaimLimitMaxArea();
 
-            if (starterEnabled && !blocks.hasClaimedStarter() && ctx.area > firstClaimLimit) {
+            // The cap can never demand a claim below the legal minimum —
+            // under the shipped defaults (min_radius 5, max_area 100) the
+            // smallest legal claim (11×11 = 121) already exceeds the cap.
+            if (starterEnabled && !blocks.hasClaimedStarter()
+                    && ctx.area > Math.max(firstClaimLimit, minimumClaimArea(ctx.world))) {
                 denyClaim(p, "first_claim_too_large", null,
                         "claim_hint_first_claim", "&7Try a smaller first claim, then expand it later.");
                 return null;
@@ -621,7 +625,8 @@ public class SelectionService implements Listener {
             // The leader's first-claim cap applies here too — a group must not be
             // a way to claim a huge area before ever claiming a starter plot.
             boolean starterEnabled = plugin.cfg().isFirstClaimLimitEnabled();
-            long firstClaimLimit = plugin.cfg().getFirstClaimLimitMaxArea();
+            long firstClaimLimit = Math.max(plugin.cfg().getFirstClaimLimitMaxArea(),
+                    minimumClaimArea(ctx.world));
             if (starterEnabled && ctx.area > firstClaimLimit && plugin.claimBlocks() != null
                     && !plugin.claimBlocks().getOrCreate(payer).hasClaimedStarter()) {
                 denyClaim(p, "first_claim_too_large", null,
@@ -808,6 +813,17 @@ public class SelectionService implements Listener {
     // ------------------------------------------------------------
     // Config helpers
     // ------------------------------------------------------------
+
+    /**
+     * The smallest legal claim's area for the world — {@code (2*minRadius+1)^2}.
+     * The first-claim cap is floored at this so it can bound starter size
+     * without demanding a claim the minimum-radius rule would reject.
+     */
+    private long minimumClaimArea(org.bukkit.World world) {
+        int minRadius = plugin.cfg() == null ? 1 : Math.max(1, plugin.cfg().getWorldMinRadius(world));
+        long side = 2L * minRadius + 1L;
+        return side * side;
+    }
 
     private boolean rejectIfOutsideClaimLimits(Player p, SelectionContext ctx, int maxRadius, int maxArea) {
         if (p.hasPermission("aegis.admin.bypass") || p.hasPermission("aegis.admin.bypass-limits")) {

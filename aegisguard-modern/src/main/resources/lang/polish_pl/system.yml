@@ -380,6 +380,7 @@ snapshot_restore_summary: '&ePodsumowanie przywracania: &f{TYPE}&7| &f{REASON}&7
   potwierdzić.'
 usage_rename: '&cUsage: /ag zmień nazwę <Nazwa>'
 rename_too_long: 'Nazwa &c jest za długa (maks. {MAX} znaków).'
+text_too_long: '&cTen tekst jest zbyt długi (maks. {MAX} znaków).'
 plot_renamed: '&a✔ Zmieniono nazwę działki na: &r{NAME}'
 usage_setdesc: '&cUżycie: /ag setdesc <Opis>'
 plot_desc_updated: '&a✔ Zaktualizowano opis działki.'

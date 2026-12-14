@@ -556,7 +556,9 @@ public class GroupManager {
         PlotGroup group = getGroupForPlayer(leaderId);
         if (group == null) return "group_chat_not_member";
         if (leaderId == null || !leaderId.equals(group.getLeader())) return "group_chat_rename_denied";
-        String cleaned = com.aegisguard.chat.PlotChatService.sanitizeTitle(title);
+        // The command path already permission-gated codes via PlayerText — keep
+        // permitted § colors, drop raw & markers, cap on visible length.
+        String cleaned = com.aegisguard.chat.PlotChatService.sanitizeTitleColored(title);
         if (cleaned.isBlank()) return "group_chat_rename_usage";
         group.setChatTitle(cleaned);
         saveAsync();

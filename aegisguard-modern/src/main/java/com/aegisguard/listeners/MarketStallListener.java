@@ -223,7 +223,7 @@ public class MarketStallListener implements Listener {
             return false;
         }
 
-        String title = sanitizeTitle(rawTitle, player.getName() + "'s Stall");
+        String title = sanitizeTitle(player, rawTitle, player.getName() + "'s Stall");
         MarketStall stall = new MarketStall(
                 player.getUniqueId(),
                 player.getName(),
@@ -359,8 +359,10 @@ public class MarketStallListener implements Listener {
         return ChatColor.stripColor(line == null ? "" : line).trim().toLowerCase(Locale.ROOT);
     }
 
-    private String sanitizeTitle(String raw, String fallback) {
-        String stripped = ChatColor.stripColor(raw == null ? "" : raw).trim();
+    private String sanitizeTitle(Player player, String raw, String fallback) {
+        com.aegisguard.util.PlayerText.Result result = plugin.playerText()
+                .sanitize(player, raw, 32, com.aegisguard.util.PlayerText.Policy.FIELD);
+        String stripped = ChatColor.stripColor(result.text()).trim();
         if (stripped.isBlank()) return fallback;
         return stripped.length() > 32 ? stripped.substring(0, 32) : stripped;
     }

@@ -143,6 +143,7 @@ public class AegisGuard extends JavaPlugin {
      * IMPORTANT: This class must NOT depend on messages.yml anymore.
      */
     private MessagesUtil messages;
+    private com.aegisguard.util.PlayerText playerText;
 
     private WorldRulesManager worldRules;
     private EffectUtil effectUtil;
@@ -314,6 +315,9 @@ public class AegisGuard extends JavaPlugin {
      */
     public MessagesUtil msg() { return messages; }
 
+    /** Player-authored text sanitizer (length caps + colour/format permission gating). */
+    public com.aegisguard.util.PlayerText playerText() { return playerText; }
+
     /** Localized console logging using localization.default_language. */
     public ConsoleMessages console() {
         if (console == null) console = new ConsoleMessages(this);
@@ -433,6 +437,7 @@ public class AegisGuard extends JavaPlugin {
         }
 
         messages = new MessagesUtil(this);
+        playerText = new com.aegisguard.util.PlayerText(this);
         com.aegisguard.hooks.BedrockClients.bind(this);
 
         // --- DATA STORE ---

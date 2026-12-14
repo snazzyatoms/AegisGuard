@@ -3882,6 +3882,7 @@ snapshot_restore_summary: '&eResumen de restauración: &f{TYPE} &7| &f{REASON} &
 visit_not_owner: '&cYa no eres dueño de esa parcela.'
 usage_rename: '&cUso: /ag rename <Nombre>'
 rename_too_long: '&cEl nombre es demasiado largo (Máx {MAX} caracteres).'
+text_too_long: '&cEse texto es muy largo (máx. {MAX} caracteres).'
 plot_renamed: '&a✔ Parcela renombrada a: &r{NAME}'
 usage_setdesc: '&cUso: /ag setdesc <Descripción>'
 plot_desc_updated: '&a✔ Descripción de la parcela actualizada.'

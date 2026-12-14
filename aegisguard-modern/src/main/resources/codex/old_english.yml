@@ -3717,6 +3717,7 @@ snapshot_restore_summary: '&eRestore summary: &f{TYPE} &7| &f{REASON} &7| age &f
 visit_not_owner: '&cThou no longer ownest that claim.'
 usage_rename: '&cUsage: /ag rename <n>'
 rename_too_long: '&cName is too long (Max {MAX} chars).'
+text_too_long: '&cThat text runneth too long ({MAX} characters at most).'
 plot_renamed: '&a✔ Claim renamed to: &r{NAME}'
 usage_setdesc: '&cUsage: /ag setdesc <Description>'
 plot_desc_updated: '&a✔ Claim description updated.'

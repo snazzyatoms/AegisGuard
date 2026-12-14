@@ -389,6 +389,7 @@ snapshot_restore_summary: '&eRésumé de la restauration : &f{TYPE}&7| &f{REASO
   confirmer.'
 usage_rename: '&cUtilisation : /ag renommer <Nom>'
 rename_too_long: '&cLe nom est trop long (Max {MAX} caractères).'
+text_too_long: '&cCe texte est trop long ({MAX} caractères max).'
 plot_renamed: '&a✔ claim renommée : &r{NAME}'
 usage_setdesc: '&cUtilisation : /ag setdesc <Description>'
 plot_desc_updated: '&a✔ Description de la claim mise à jour.'

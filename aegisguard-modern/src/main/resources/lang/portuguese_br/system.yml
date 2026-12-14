@@ -1598,6 +1598,8 @@ stewardship_rollback_ok: '&aA transferência de propriedade foi revertida.'
 succession_assume_denied: '&cVocê não pode assumir este lote. Você precisa ser o herdeiro e o dono deve estar inativo.'
 succession_disabled: '&cA sucessão está desativada.'
 succession_rollback_denied: '&cNenhuma transferência recente disponível para reverter.'
+succession_rollback_staff_only: '&cSomente a equipe pode desfazer um presente de terreno.'
+succession_rollback_recipient_notice: '&e{PLAYER} reverteu a transferência de &f{PLOT}&e; você não é mais o dono.'
 transfer_cooldown: '&cAguarde {SECONDS}s antes de transferir este lote novamente.'
 
 # ======================================

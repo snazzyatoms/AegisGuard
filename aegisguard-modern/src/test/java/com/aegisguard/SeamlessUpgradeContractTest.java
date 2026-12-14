@@ -34,7 +34,7 @@ class SeamlessUpgradeContractTest {
         assertFalse(admin.contains("Already on 1.4.0"));
         assertFalse(admin.contains("1.4.0 target"));
         assertFalse(admin.contains("1.3.0 upgrade"));
-        assertTrue(admin.contains("reloadAegisGuard(true)"));
+        assertTrue(admin.contains("reloadAegisGuard(true, sender"));
         assertTrue(admin.contains("configMigration()"));
         int transitionIdx = admin.indexOf("private void handleTransition");
         assertTrue(transitionIdx > 0);

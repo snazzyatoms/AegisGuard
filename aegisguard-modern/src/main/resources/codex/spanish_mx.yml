@@ -6099,6 +6099,7 @@ log_leveling_radius_reward_ignored: 'Recompensa de ascension RADIUS insegura ign
 log_flightskills_save_failed: 'No se pudo guardar flight-skills.yml: {ERROR}'
 log_admingui_reload_config_failed: 'reloadConfig fallo: {ERROR}'
 log_admingui_codex_reload_failed: 'La recarga del Codex fallo: {ERROR}'
+reload_busy: '&eYa hay una recarga en curso, espera un momento.'
 log_admingui_reload_block_failed: 'El bloque de recarga runMainGlobal fallo: {ERROR}'
 log_admingui_store_load_failed: 'store.load fallo: {ERROR}'
 log_admingui_codex_refresh_failed: 'La actualizacion del Codex fallo: {ERROR}'
@@ -6387,3 +6388,4 @@ onboarding_book_author: 'AegisGuard'
 onboarding_book_pages:
 - '&0¡Bienvenido! Sostén el Cetro de la Égida, clic derecho en una esquina, clic izquierdo en la otra, luego ejecuta /ag claim.'
 - '&0O quédate en tierra libre y ejecuta /ag quickclaim para reclamar a tu alrededor.'
+log_reload_failed: 'Error al recargar: {ERROR}'

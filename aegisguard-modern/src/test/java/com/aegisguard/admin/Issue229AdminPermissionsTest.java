@@ -112,7 +112,7 @@ class Issue229AdminPermissionsTest {
     void reloadOnlyModeratorReloadsButCannotRestore() {
         grant("aegis.admin.access", "aegis.admin.reload");
         assertTrue(command.onCommand(mod, cmd(), "agadmin", new String[]{"reload"}));
-        verify(plugin).reloadAegisGuard(true);
+        verify(plugin).reloadAegisGuard(eq(true), any(), any());
 
         command.onCommand(mod, cmd(), "agadmin", new String[]{"restore", "here"});
         verify(plugin.msg()).send(mod, "no_perm");
@@ -123,7 +123,7 @@ class Issue229AdminPermissionsTest {
         grant(); // nothing
         command.onCommand(mod, cmd(), "agadmin", new String[]{"reload"});
         verify(plugin.msg()).send(mod, "no_perm");
-        verify(plugin, never()).reloadAegisGuard(anyBoolean());
+        verify(plugin, never()).reloadAegisGuard(anyBoolean(), any(), any());
     }
 
     // ------------------------------------------------------------------

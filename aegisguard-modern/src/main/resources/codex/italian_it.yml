@@ -6685,6 +6685,7 @@ log_leveling_radius_reward_ignored: 'Ricompensa di ascensione RADIUS non sicura 
 log_flightskills_save_failed: 'Impossibile salvare flight-skills.yml: {ERROR}'
 log_admingui_reload_config_failed: 'reloadConfig fallito: {ERROR}'
 log_admingui_codex_reload_failed: 'Ricarica del Codex fallita: {ERROR}'
+reload_busy: '&eUn ricaricamento è già in corso, attendi un momento.'
 log_admingui_reload_block_failed: 'Blocco di ricarica runMainGlobal fallito: {ERROR}'
 log_admingui_store_load_failed: 'store.load fallito: {ERROR}'
 log_admingui_codex_refresh_failed: 'Aggiornamento del Codex fallito: {ERROR}'
@@ -6973,3 +6974,4 @@ onboarding_book_author: 'AegisGuard'
 onboarding_book_pages:
 - '&0Benvenuto! Tieni lo Scettro dell''Egida, clic destro su un angolo, clic sinistro sull''altro, poi esegui /ag claim.'
 - '&0Oppure stai su un terreno libero ed esegui /ag quickclaim per rivendicare intorno a te.'
+log_reload_failed: 'Ricaricamento fallito: {ERROR}'

@@ -371,19 +371,9 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
 
         sendKey(sender, "reload_start", "&7Reloading AegisGuard settings and language packs...");
 
-        long start = System.currentTimeMillis();
-        try {
-            // This should re-read config + re-seed missing bundles + reload Codex
-            plugin.reloadAegisGuard(refreshGuis);
-        } catch (Exception t) {
-            sendKey(sender, "reload_failed", "&cReload failed: &7{ERROR}", Vars.of("ERROR", String.valueOf(t.getMessage())));
-            if (sender instanceof Player pp) plugin.effects().playError(pp);
-            return;
-        }
-
-        long ms = System.currentTimeMillis() - start;
-        sendKey(sender, "reload_done", "&aReload complete. &7({MS}ms)", Vars.of("MS", String.valueOf(ms)));
-        if (sender instanceof Player pp) plugin.effects().playConfirm(pp);
+        // Serialized, mostly-async reload: sends reload_busy/reload_done/
+        // reload_failed to the sender itself (#232).
+        plugin.reloadAegisGuard(refreshGuis, sender, null);
     }
 
 

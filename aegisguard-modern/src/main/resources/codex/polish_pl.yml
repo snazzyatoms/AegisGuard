@@ -6677,6 +6677,7 @@ log_leveling_radius_reward_ignored: 'Zignorowano niebezpieczna nagrode wniebowst
 log_flightskills_save_failed: 'Nie mozna zapisac flight-skills.yml: {ERROR}'
 log_admingui_reload_config_failed: 'reloadConfig nie powiodl sie: {ERROR}'
 log_admingui_codex_reload_failed: 'Ponowne zaladowanie Codex nie powiodlo sie: {ERROR}'
+reload_busy: '&ePrzeładowanie już trwa, odczekaj chwilę.'
 log_admingui_reload_block_failed: 'Blok ponownego ladowania runMainGlobal nie powiodl sie: {ERROR}'
 log_admingui_store_load_failed: 'store.load nie powiodl sie: {ERROR}'
 log_admingui_codex_refresh_failed: 'Odswiezenie Codex nie powiodlo sie: {ERROR}'
@@ -6965,3 +6966,4 @@ onboarding_book_author: 'AegisGuard'
 onboarding_book_pages:
 - '&0Witaj! Trzymaj Berło Egidy, kliknij prawym na jeden róg, lewym na drugi, potem wpisz /ag claim.'
 - '&0Albo stań na wolnym terenie i wpisz /ag quickclaim, aby przejąć ziemię wokół siebie.'
+log_reload_failed: 'Przeładowanie nie powiodło się: {ERROR}'

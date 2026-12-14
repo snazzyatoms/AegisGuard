@@ -972,29 +972,6 @@ public class AdminGUI {
         sendKey(player, "admin_reloading", "&eReloading AegisGuard settings...");
 
         plugin.runGlobalAsync(() -> {
-            try {
-                plugin.runMainGlobal(() -> {
-                    try {
-                        // Prefer central reload pipeline if present
-                        tryInvokeReloadAegisGuard(true);
-                    } catch (RuntimeException t) {
-                        // Fallback
-                        try { plugin.reloadConfig(); } catch (RuntimeException ex) {
-                            log.warn("log_admingui_reload_config_failed", "reloadConfig failed: {ERROR}", ex);
-                        }
-                        tryInvokeNoArg(plugin.cfg(), "reload", "load", "refresh", "reloadAll", "reloadConfig");
-                        tryInvokeNoArg(plugin.worldRules(), "reload", "load", "refresh");
-                        try {
-                            if (plugin.codex() != null) plugin.codex().reload();
-                        } catch (RuntimeException ex) {
-                            log.warn("log_admingui_codex_reload_failed", "Codex reload failed: {ERROR}", ex);
-                        }
-                    }
-                });
-            } catch (RuntimeException t) {
-                log.warn("log_admingui_reload_block_failed", "runMainGlobal reload block failed: {ERROR}", t);
-            }
-
             // Store load can be heavy; keep async
             try {
                 if (plugin.store() != null) plugin.store().load();
@@ -1002,11 +979,10 @@ public class AdminGUI {
                 log.warn("log_admingui_store_load_failed", "store.load failed: {ERROR}", t);
             }
 
-            plugin.runMain(player, () -> {
-                sendKey(player, "admin_reload_complete", "&aReload complete.");
-                plugin.effects().playConfirm(player);
-                open(player, from);
-            });
+            // Serialized central reload (#232): sends busy/done/failed to the
+            // player; reopen the menu only after the reload is applied.
+            plugin.reloadAegisGuard(true, player,
+                    () -> plugin.runMain(player, () -> open(player, from)));
         });
     }
 
@@ -1365,15 +1341,7 @@ public class AdminGUI {
         p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
     }
 
-    private void tryInvokeReloadAegisGuard(boolean refreshMenus) {
-        try {
-            Method m = plugin.getClass().getMethod("reloadAegisGuard", boolean.class);
-            m.setAccessible(true);
-            m.invoke(plugin, refreshMenus);
-        } catch (ReflectiveOperationException | RuntimeException t) {
-            throw new RuntimeException(t);
-        }
-    }
+
 
     private static void tryInvokeNoArg(Object target, String... methodNames) {
         if (target == null || methodNames == null) return;

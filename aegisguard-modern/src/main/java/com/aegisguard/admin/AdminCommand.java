@@ -80,10 +80,9 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof Player player)) {
             if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
-                plugin.reloadAegisGuard(true);
-                sendLocalized(sender, "admin_console_reload_complete", "&aAegisGuard reload complete.");
-                plugin.console().info("log_admin_console_reload",
-                        "AegisGuard was reloaded from the server console.");
+                plugin.reloadAegisGuard(true, sender,
+                        () -> plugin.console().info("log_admin_console_reload",
+                                "AegisGuard was reloaded from the server console."));
                 return true;
             }
             if (args.length > 0 && args[0].equalsIgnoreCase("health")) {
@@ -311,17 +310,16 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             plugin.msg().send(player, "no_perm");
             return;
         }
-        plugin.reloadAegisGuard(true);
-        plugin.msg().send(player, "reload_success");
-        if (plugin.getNotificationManager() != null) {
-            plugin.getNotificationManager().notifyAdmins(
-                    "aegis.admin",
-                    "admin_notify_reloaded",
-                    "&6[Admin] &e{PLAYER} &7reloaded AegisGuard.",
-                    Vars.of("PLAYER", player.getName())
-            );
-        }
-        plugin.effects().playConfirm(player);
+        plugin.reloadAegisGuard(true, player, () -> {
+            if (plugin.getNotificationManager() != null) {
+                plugin.getNotificationManager().notifyAdmins(
+                        "aegis.admin",
+                        "admin_notify_reloaded",
+                        "&6[Admin] &e{PLAYER} &7reloaded AegisGuard.",
+                        Vars.of("PLAYER", player.getName())
+                );
+            }
+        });
     }
 
     private void handleStaffChat(Player player, String[] args) {
@@ -1276,24 +1274,25 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        plugin.reloadAegisGuard(true);
-        int after = plugin.getConfig().getInt("config_schema", plugin.getConfig().getInt("config-version", 0));
-        sendLocalized(sender, "admin_transition_ran",
-                "&aConfig and language merge re-ran. Schema is now &f{SCHEMA}&a.",
-                Vars.of("SCHEMA", String.valueOf(after)));
+        plugin.reloadAegisGuard(true, sender, () -> {
+            int after = plugin.getConfig().getInt("config_schema", plugin.getConfig().getInt("config-version", 0));
+            sendLocalized(sender, "admin_transition_ran",
+                    "&aConfig and language merge re-ran. Schema is now &f{SCHEMA}&a.",
+                    Vars.of("SCHEMA", String.valueOf(after)));
 
-        ConfigMigrationService migration = plugin.configMigration();
-        File backup = migration == null ? null : migration.backup();
-        File report = migration == null ? null : migration.lastReport();
-        sendLocalized(sender, "admin_transition_backup",
-                "&7Config backup: &f{PATH}",
-                Vars.of("PATH", backup != null ? backup.getAbsolutePath() : "none"));
-        sendLocalized(sender, "admin_transition_report",
-                "&7Migration report: &f{PATH}",
-                Vars.of("PATH", report != null ? report.getAbsolutePath()
-                        : "plugins/AegisGuard/reports/config-migration-*.txt"));
-        sendLocalized(sender, "admin_transition_doctor_optional",
-                "&7Doctor is optional. Use &e/agadmin doctor scan &7only if something looks wrong.");
+            ConfigMigrationService migration = plugin.configMigration();
+            File backup = migration == null ? null : migration.backup();
+            File report = migration == null ? null : migration.lastReport();
+            sendLocalized(sender, "admin_transition_backup",
+                    "&7Config backup: &f{PATH}",
+                    Vars.of("PATH", backup != null ? backup.getAbsolutePath() : "none"));
+            sendLocalized(sender, "admin_transition_report",
+                    "&7Migration report: &f{PATH}",
+                    Vars.of("PATH", report != null ? report.getAbsolutePath()
+                            : "plugins/AegisGuard/reports/config-migration-*.txt"));
+            sendLocalized(sender, "admin_transition_doctor_optional",
+                    "&7Doctor is optional. Use &e/agadmin doctor scan &7only if something looks wrong.");
+        });
     }
 
     private static String formatAgeMillis(long ageMillis) {

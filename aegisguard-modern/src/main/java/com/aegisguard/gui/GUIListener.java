@@ -729,47 +729,19 @@ public class GUIListener implements Listener {
             return;
         }
 
-        // FULL reload
+        // FULL reload — serialized central pipeline (#232): busy/done/failed
+        // feedback goes to the player; GUIs reopen only after apply.
         if (soft) {
             plugin.effects().playMenuFlip(player);
             sendKey(player, "admin_reloading_soft", "&eReloading (soft)...");
-
-            plugin.runGlobalAsync(() -> {
-                try {
-                    plugin.runMainGlobal(() -> tryInvokeReloadAegisGuard(false));
-                    plugin.runMain(player, () -> plugin.effects().playConfirm(player));
-                } catch (RuntimeException t) {
-                    plugin.runMain(player, () -> {
-                        plugin.effects().playError(player);
-                        player.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                                "&cReload failed: &7" + (t.getMessage() == null ? "unknown" : t.getMessage())));
-                    });
-                }
-            });
+            plugin.reloadAegisGuard(false, player, null);
             return;
         }
 
         plugin.effects().playMenuFlip(player);
         sendKey(player, "admin_reloading", "&eReloading AegisGuard...");
-
-        plugin.runGlobalAsync(() -> {
-            try {
-                plugin.runMainGlobal(() -> tryInvokeReloadAegisGuard(true));
-            } catch (RuntimeException t) {
-                plugin.runMain(player, () -> {
-                    plugin.effects().playError(player);
-                    player.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                            "&cReload failed: &7" + (t.getMessage() == null ? "unknown" : t.getMessage())));
-                });
-                return;
-            }
-
-            plugin.runMain(player, () -> {
-                plugin.effects().playConfirm(player);
-                sendKey(player, "admin_reload_complete", "&aReload complete.");
-                tryReopenSameGui(player, holder);
-            });
-        });
+        plugin.reloadAegisGuard(true, player,
+                () -> plugin.runMain(player, () -> tryReopenSameGui(player, holder)));
     }
 
     private String getAction(ItemStack item) {
@@ -795,17 +767,6 @@ public class GUIListener implements Listener {
         p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
     }
 
-    private void tryInvokeReloadAegisGuard(boolean refreshMenus) {
-        try {
-            // Prefer reloadAegisGuard(boolean) if present
-            Method m = plugin.getClass().getMethod("reloadAegisGuard", boolean.class);
-            m.setAccessible(true);
-            m.invoke(plugin, refreshMenus);
-        } catch (ReflectiveOperationException | RuntimeException t) {
-            // If it exists but fails, bubble up
-            throw new RuntimeException(t);
-        }
-    }
 
     // --------------------------
     // Reopen logic (unchanged core, kept compatible)

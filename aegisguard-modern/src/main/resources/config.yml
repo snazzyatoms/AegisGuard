@@ -1856,6 +1856,25 @@ teleport_beacons:
 
 
 # ==============================================================================
+# Player-authored text (names, descriptions, greetings, chat)
+# ==============================================================================
+# Length caps count the VISIBLE characters only — colour/format codes are free.
+# Colour codes (&0-&f, hex &x) apply only for players with aegis.text.color
+# (granted to everyone by default); format codes (&k-&o, &r) need
+# aegis.text.format (operators only by default, since &k obfuscation can be
+# abused for noise). Disallowed codes are removed on write; stored values are
+# never migrated.
+text:
+  max_name_length: 32
+  max_description_length: 128
+  max_greeting_length: 96
+  chat:
+    # When true, chat bodies honour the same aegis.text.* permission gate as
+    # stored fields. Set false to let everyone use codes in chat messages.
+    allow_colors_by_permission: true
+
+
+# ==============================================================================
 # Aegis Frequency (1.4.0+)
 # ==============================================================================
 # Same-server private chat for plot members. /ag chat toggles Frequency for the

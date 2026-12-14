@@ -49,7 +49,16 @@ final class SocialCommands extends CommandBase {
                     sendKey(p, "group_already_in_group", "&cYou are already in a group. Leave it before creating another.");
                     return;
                 }
-                String name = String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim();
+                int maxName = Math.max(1, plugin.getConfig().getInt("text.max_name_length", 32));
+                com.aegisguard.util.PlayerText.Result nameResult = plugin.playerText()
+                        .sanitize(p, String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim(),
+                                maxName, com.aegisguard.util.PlayerText.Policy.FIELD);
+                if (nameResult.overLimit()) {
+                    sendKey(p, "text_too_long", "&cThat text is too long (Max {MAX} chars).",
+                            com.aegisguard.util.Vars.of("MAX", String.valueOf(maxName)));
+                    return;
+                }
+                String name = nameResult.text();
                 PlotGroup created = plugin.groups().createGroup(p.getUniqueId(), name);
                 if (created == null) {
                     sendKey(p, "group_create_failed_name_taken", "&cThat group name is unavailable, or you are already grouped.");

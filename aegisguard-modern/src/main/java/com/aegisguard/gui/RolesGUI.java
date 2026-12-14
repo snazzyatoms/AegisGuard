@@ -1438,6 +1438,17 @@ public class RolesGUI implements Listener {
             return;
         }
 
+        int maxNick = Math.max(1, plugin.getConfig().getInt("text.max_name_length", 32));
+        com.aegisguard.util.PlayerText.Result nickSanitized = plugin.playerText()
+                .sanitize(player, raw, maxNick, com.aegisguard.util.PlayerText.Policy.FIELD);
+        if (nickSanitized.overLimit()) {
+            player.sendMessage(GUIManager.color(t(player, "text_too_long",
+                    com.aegisguard.util.Vars.of("MAX", String.valueOf(maxNick)),
+                    "&cThat text is too long (Max {MAX} chars).")));
+            openManageMenu(player, plot, target, 0);
+            return;
+        }
+        raw = nickSanitized.text();
         var nickOutcome = plugin.plotMutations().setRoleNickname(player, plot, prompt.targetId(), raw);
         String applied = plot.getRoleNickname(prompt.targetId());
         if (nickOutcome != com.aegisguard.claim.PlotMutationService.Outcome.OK || applied == null) {

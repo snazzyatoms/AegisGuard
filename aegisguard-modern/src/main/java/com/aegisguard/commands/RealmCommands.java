@@ -1,5 +1,6 @@
 package com.aegisguard.commands;
 
+import com.aegisguard.util.PlayerText;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
@@ -30,14 +31,15 @@ final class RealmCommands extends CommandBase {
             return;
         }
 
-        String name = Arrays.stream(args).skip(1).collect(Collectors.joining(" "));
-        name = ChatColor.translateAlternateColorCodes('&', name);
-
-        if (name.length() > 32) {
-            sendKey(p, "rename_too_long", "&cName is too long (Max {MAX} chars).",
-                    Vars.of("MAX", "32"));
+        String raw = Arrays.stream(args).skip(1).collect(Collectors.joining(" "));
+        int maxName = Math.max(1, plugin.getConfig().getInt("text.max_name_length", 32));
+        PlayerText.Result nameResult = plugin.playerText().sanitize(p, raw, maxName, PlayerText.Policy.FIELD);
+        if (nameResult.overLimit()) {
+            sendKey(p, "text_too_long", "&cThat text is too long (Max {MAX} chars).",
+                    Vars.of("MAX", String.valueOf(maxName)));
             return;
         }
+        String name = nameResult.text();
 
         String oldName = getReadablePlotName(plot);
         plot.setEntryTitle(name);
@@ -78,8 +80,15 @@ final class RealmCommands extends CommandBase {
             return;
         }
 
-        String desc = Arrays.stream(args).skip(1).collect(Collectors.joining(" "));
-        desc = ChatColor.translateAlternateColorCodes('&', desc);
+        String rawDesc = Arrays.stream(args).skip(1).collect(Collectors.joining(" "));
+        int maxDesc = Math.max(1, plugin.getConfig().getInt("text.max_description_length", 128));
+        PlayerText.Result descResult = plugin.playerText().sanitize(p, rawDesc, maxDesc, PlayerText.Policy.FIELD);
+        if (descResult.overLimit()) {
+            sendKey(p, "text_too_long", "&cThat text is too long (Max {MAX} chars).",
+                    Vars.of("MAX", String.valueOf(maxDesc)));
+            return;
+        }
+        String desc = descResult.text();
 
         plot.setDescription(desc);
 
@@ -125,15 +134,15 @@ final class RealmCommands extends CommandBase {
                 sendKey(p, "usage_notice_add", "&cUsage: /ag notice add <text>");
                 return;
             }
-            String text = Arrays.stream(args).skip(2).collect(Collectors.joining(" "));
-            text = ChatColor.translateAlternateColorCodes('&', text);
-
+            String rawNotice = Arrays.stream(args).skip(2).collect(Collectors.joining(" "));
             int maxLength = Math.max(1, plugin.getConfig().getInt("realm_profiles.noticeboard.max_length", 200));
-            if (text.length() > maxLength) {
+            PlayerText.Result noticeResult = plugin.playerText().sanitize(p, rawNotice, maxLength, PlayerText.Policy.FIELD);
+            if (noticeResult.overLimit()) {
                 sendKey(p, "notice_too_long", "&cThat notice is too long (Max {MAX} chars).",
                         Vars.of("MAX", String.valueOf(maxLength)));
                 return;
             }
+            String text = noticeResult.text();
 
             int maxEntries = Math.max(1, plugin.getConfig().getInt("realm_profiles.noticeboard.max_entries", 8));
             plot.postNotice(com.aegisguard.profile.PlotNotice.post(p.getUniqueId(), p.getName(), text), maxEntries);
@@ -198,7 +207,15 @@ final class RealmCommands extends CommandBase {
             return;
         }
 
-        String msg = Arrays.stream(args).skip(1).collect(Collectors.joining(" "));
+        String rawMsg = Arrays.stream(args).skip(1).collect(Collectors.joining(" "));
+        int maxGreeting = Math.max(1, plugin.getConfig().getInt("text.max_greeting_length", 96));
+        PlayerText.Result greetingResult = plugin.playerText().sanitize(p, rawMsg, maxGreeting, PlayerText.Policy.FIELD);
+        if (greetingResult.overLimit()) {
+            sendKey(p, "text_too_long", "&cThat text is too long (Max {MAX} chars).",
+                    Vars.of("MAX", String.valueOf(maxGreeting)));
+            return;
+        }
+        String msg = greetingResult.text();
         if (isWelcome) plot.setWelcomeMessage(msg);
         else plot.setFarewellMessage(msg);
 

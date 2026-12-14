@@ -388,6 +388,7 @@ snapshot_restore_summary: '&eZusammenfassung wiederherstellen: &f{TYPE}&7| &f{RE
   erneut Umschalt-Links drücken.'
 usage_rename: '&cVerwendung: /ag <Name> umbenennen'
 rename_too_long: '&cName ist zu lang (max. {MAX} Zeichen).'
+text_too_long: '&cDieser Text ist zu lang (max. {MAX} Zeichen).'
 plot_renamed: '&a ✔ Claim umbenannt in: &r{NAME}'
 usage_setdesc: '&cVerwendung: /ag setdesc <Beschreibung>'
 plot_desc_updated: '&a ✔ Anspruchsbeschreibung aktualisiert.'

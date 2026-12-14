@@ -183,7 +183,16 @@ final class ChatCommands extends CommandBase {
                 sendKey(p, "group_chat_not_member", "&cYou are not in a group.");
                 return;
             }
-            String title = String.join(" ", Arrays.copyOfRange(args, 3, args.length)).trim();
+            int maxTitle = Math.max(1, plugin.getConfig().getInt("text.max_name_length", 32));
+            com.aegisguard.util.PlayerText.Result titleResult = plugin.playerText()
+                    .sanitize(p, String.join(" ", Arrays.copyOfRange(args, 3, args.length)).trim(),
+                            maxTitle, com.aegisguard.util.PlayerText.Policy.FIELD);
+            if (titleResult.overLimit()) {
+                sendKey(p, "text_too_long", "&cThat text is too long (Max {MAX} chars).",
+                        com.aegisguard.util.Vars.of("MAX", String.valueOf(maxTitle)));
+                return;
+            }
+            String title = titleResult.text();
             String error = plugin.groups().setChatTitle(p.getUniqueId(), title);
             if (error == null) {
                 com.aegisguard.groups.PlotGroup group = plugin.groups().getGroupForPlayer(p.getUniqueId());

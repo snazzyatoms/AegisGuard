@@ -166,6 +166,8 @@ permissions:
       aegis.chat.alliance: true
       aegis.chat.group: true
       aegis.gathering: true
+      aegis.text.color: true
+      aegis.text.format: true
 
   aegis.admin:
     description: Recommended administrative permissions.
@@ -178,6 +180,7 @@ permissions:
       aegis.market.manage: true
       aegis.reload: true
       aegis.bypass: true
+      aegis.text.format: true
       aegis.convert: true
       aegis.admin.wand: true
       aegis.admin.migrate: true
@@ -404,6 +407,14 @@ permissions:
   aegis.beacon:
     description: Allows /ag beacon - open the Teleport Beacon manager and create pads on claims you manage.
     default: true
+
+  aegis.text.color:
+    description: Use colour codes (&0-&f, hex) in plot names, descriptions, greetings, nicknames, group titles and AegisGuard chat messages.
+    default: true
+
+  aegis.text.format:
+    description: Use format codes (&k obfuscation, &l, &m, &n, &o, &r) in player-authored text. Staff-only by default since format codes can produce visual noise.
+    default: op
 
   aegis.chat:
     description: Use Aegis Frequency plot chat (/ag chat) on claims you belong to.

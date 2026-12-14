@@ -1,5 +1,6 @@
 package com.aegisguard.chat;
 
+import com.aegisguard.util.PlayerText;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.alliance.Alliance;
@@ -237,7 +238,7 @@ public final class PlotChatService {
 
     public SendResult sendPlot(Player speaker, String rawMessage) {
         if (speaker == null) return SendResult.NEED_MEMBER;
-        String message = clip(rawMessage);
+        String message = sanitizeChat(speaker, clip(rawMessage));
         if (message.isEmpty()) return SendResult.EMPTY;
 
         Plot plot = resolvePlot(speaker);
@@ -260,7 +261,7 @@ public final class PlotChatService {
     public SendResult sendAlliance(Player speaker, String rawMessage) {
         if (!isAllianceChatEnabled()) return SendResult.DISABLED;
         if (speaker == null) return SendResult.NEED_MEMBER;
-        String message = clip(rawMessage);
+        String message = sanitizeChat(speaker, clip(rawMessage));
         if (message.isEmpty()) return SendResult.EMPTY;
         Alliance alliance = resolveAlliance(speaker);
         if (alliance == null) {
@@ -283,7 +284,7 @@ public final class PlotChatService {
     public SendResult sendGroup(Player speaker, String rawMessage) {
         if (!isGroupChatEnabled()) return SendResult.DISABLED;
         if (speaker == null) return SendResult.NEED_MEMBER;
-        String message = clip(rawMessage);
+        String message = sanitizeChat(speaker, clip(rawMessage));
         if (message.isEmpty()) return SendResult.EMPTY;
         PlotGroup group = resolveGroup(speaker);
         if (group == null) {
@@ -307,7 +308,7 @@ public final class PlotChatService {
     public SendResult sendParty(Player speaker, String rawMessage) {
         if (!isPartyEnabled()) return SendResult.DISABLED;
         if (speaker == null) return SendResult.NEED_MEMBER;
-        String message = clip(rawMessage);
+        String message = sanitizeChat(speaker, clip(rawMessage));
         if (message.isEmpty()) return SendResult.EMPTY;
         PartyService.PartyView view = resolvePartyView(speaker);
         if (view == null || !view.memberIds().contains(speaker.getUniqueId())) {
@@ -326,10 +327,10 @@ public final class PlotChatService {
     private String formatParty(Player speaker, String label, String message) {
         String template = translate(speaker, "party_chat_format",
                 "&8[&d{PARTY}&8] &f{PLAYER}&7: &f{MESSAGE}");
-        return ChatColor.translateAlternateColorCodes('&', template
-                .replace("{PARTY}", label == null ? translate(speaker, "party_label", "Party") : label)
-                .replace("{PLAYER}", speaker.getName())
-                .replace("{MESSAGE}", message));
+        return ChatColor.translateAlternateColorCodes('&', PlayerText.fill(template, Vars.of(
+                "PARTY", label == null ? translate(speaker, "party_label", "Party") : label,
+                "PLAYER", speaker.getName(),
+                "MESSAGE", message)));
     }
 
     private PartyService.PartyView resolvePartyView(Player speaker) {
@@ -346,7 +347,7 @@ public final class PlotChatService {
             }
             return SendResult.DENIED;
         }
-        String message = clip(rawMessage);
+        String message = sanitizeChat(speaker, clip(rawMessage));
         if (message.isEmpty()) return SendResult.EMPTY;
         String line = formatStaff(speaker, message);
         Set<UUID> staff = new HashSet<>();
@@ -477,40 +478,36 @@ public final class PlotChatService {
     public String format(Player speaker, Plot plot, String message) {
         String template = translate(speaker, "plot_chat_format",
                 "&8[&b{PLOT}&8] &f{PLAYER}&7: &f{MESSAGE}");
-        String filled = template
-                .replace("{PLOT}", plotLabel(plot))
-                .replace("{PLAYER}", speaker.getName())
-                .replace("{MESSAGE}", message);
-        return ChatColor.translateAlternateColorCodes('&', filled);
+        return ChatColor.translateAlternateColorCodes('&', PlayerText.fill(template, Vars.of(
+                "PLOT", plotLabel(plot),
+                "PLAYER", speaker.getName(),
+                "MESSAGE", message)));
     }
 
     public String formatAlliance(Player speaker, Alliance alliance, String message) {
         String template = translate(speaker, "alliance_chat_format",
                 "&8[&d{ALLIANCE}&8] &f{PLAYER}&7: &f{MESSAGE}");
-        String filled = template
-                .replace("{ALLIANCE}", allianceLabel(alliance))
-                .replace("{PLAYER}", speaker.getName())
-                .replace("{MESSAGE}", message);
-        return ChatColor.translateAlternateColorCodes('&', filled);
+        return ChatColor.translateAlternateColorCodes('&', PlayerText.fill(template, Vars.of(
+                "ALLIANCE", allianceLabel(alliance),
+                "PLAYER", speaker.getName(),
+                "MESSAGE", message)));
     }
 
     public String formatGroup(Player speaker, PlotGroup group, String message) {
         String template = translate(speaker, "group_chat_format",
                 "&8[&a{GROUP}&8] &f{PLAYER}&7: &f{MESSAGE}");
-        String filled = template
-                .replace("{GROUP}", groupLabel(group))
-                .replace("{PLAYER}", speaker.getName())
-                .replace("{MESSAGE}", message);
-        return ChatColor.translateAlternateColorCodes('&', filled);
+        return ChatColor.translateAlternateColorCodes('&', PlayerText.fill(template, Vars.of(
+                "GROUP", groupLabel(group),
+                "PLAYER", speaker.getName(),
+                "MESSAGE", message)));
     }
 
     public String formatStaff(Player speaker, String message) {
         String template = translate(speaker, "staff_chat_format",
                 "&8[&cStaff&8] &f{PLAYER}&7: &f{MESSAGE}");
-        String filled = template
-                .replace("{PLAYER}", speaker.getName())
-                .replace("{MESSAGE}", message);
-        return ChatColor.translateAlternateColorCodes('&', filled);
+        return ChatColor.translateAlternateColorCodes('&', PlayerText.fill(template, Vars.of(
+                "PLAYER", speaker.getName(),
+                "MESSAGE", message)));
     }
 
     /**
@@ -538,10 +535,11 @@ public final class PlotChatService {
             case "PARTY" -> "{PARTY}";
             default -> "{STAFF}";
         };
-        String filled = template
-                .replace(token, label == null ? channel : label)
-                .replace("{PLAYER}", senderName == null ? "?" : senderName)
-                .replace("{MESSAGE}", message == null ? "" : message);
+        String filled = PlayerText.fill(template, Vars.of(
+                token.substring(1, token.length() - 1),
+                        (label == null ? channel : label).replace("§", ""),
+                "PLAYER", (senderName == null ? "?" : senderName).replace("§", ""),
+                "MESSAGE", (message == null ? "" : message).replace("§", "")));
         if (!filled.contains("{ALLIANCE}") && !filled.contains("{GROUP}") && !filled.contains("{STAFF}")
                 && !filled.contains("{PLOT}") && !filled.contains("{PARTY}")
                 && !channel.equalsIgnoreCase("STAFF")) {
@@ -624,6 +622,13 @@ public final class PlotChatService {
         }
         channelByPlayer.put(playerId, channel);
         if (channel != Channel.PLOT) tunedPlotByPlayer.remove(playerId);
+    }
+
+    /** Strip disallowed colour/format codes from a speaker's chat body (no extra cap; clip() owns length). */
+    private String sanitizeChat(Player speaker, String message) {
+        return Safe.get(() -> plugin.playerText() == null ? message
+                        : plugin.playerText().sanitize(speaker, message, 0, PlayerText.Policy.CHAT).text(),
+                message, "PlotChatService.sanitizeChat");
     }
 
     private String clip(String rawMessage) {

@@ -188,6 +188,10 @@ public class AGConfig {
         // Offline ban sweep (#126). 0 = enable/reload only. Does nothing unless
         // admin.auto_remove_banned is true.
         config.addDefault("admin.banned_sweep_interval_minutes", 60);
+        config.addDefault("text.max_name_length", 32);
+        config.addDefault("text.max_description_length", 128);
+        config.addDefault("text.max_greeting_length", 96);
+        config.addDefault("text.chat.allow_colors_by_permission", true);
         config.addDefault("debug.thread_checks", false);
 
         // -------------------------------

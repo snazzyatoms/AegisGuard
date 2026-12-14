@@ -87,6 +87,7 @@ public class AegisGuard extends JavaPlugin {
     private GUIManager gui;
     private ProtectionManager protection;
     private SelectionService selection;
+    private com.aegisguard.onboarding.WelcomeService welcomeService;
     private com.aegisguard.admin.ServerZoneStewardship serverZoneStewardship;
     private VaultHook vault;
     private EconomyManager ecoManager;
@@ -229,6 +230,7 @@ public class AegisGuard extends JavaPlugin {
     public ProtectionManager protection() { return protection; }
     public ProtectionManager getProtectionManager() { return protection; }
     public SelectionService selection() { return selection; }
+    public com.aegisguard.onboarding.WelcomeService onboarding() { return welcomeService; }
     public com.aegisguard.admin.ServerZoneStewardship serverZoneStewardship() { return serverZoneStewardship; }
     public SelectionService getSelection() { return selection; }
     public AegisCommand playerCommand() { return playerCommand; }
@@ -460,6 +462,7 @@ public class AegisGuard extends JavaPlugin {
         gui = new GUIManager(this);
         protection = new ProtectionManager(this);
         selection = new SelectionService(this);
+        welcomeService = new com.aegisguard.onboarding.WelcomeService(this);
         serverZoneStewardship = new com.aegisguard.admin.ServerZoneStewardship(this);
         worldRules = new WorldRulesManager(this);
         effectUtil = new EffectUtil(this);

@@ -442,6 +442,25 @@ starter_kit:
     # leaving it on the ground.
     note_disappears_on_drop: true
 
+    # First-join welcome: a title, an actionbar nudge, and a clickable chat
+    # card with a computed quick-claim line, shown ~2s after the items land.
+    welcome:
+      enabled: true
+      # "Welcome to <server>" title + subtitle.
+      title: true
+      # Clickable card: wand help, the claimable quick-claim preview, and
+      # [Quick Claim] / [Open Menu] / [Guide] buttons. Also resent by /ag guide.
+      chat_card: true
+      # One actionbar reminder while the Scepter is in hand.
+      actionbar: true
+      # Give a written "Settler's Guide" book too (the quickstart note stays).
+      give_guide_book: false
+      # Also welcome players who joined before AegisGuard was installed and
+      # still own no claim. Never repeats once shown.
+      backfill_existing: false
+      # Ticks after join before the welcome fires (40 = ~2 seconds).
+      delay_ticks: 40
+
 
 # ==============================================================================
 # Localization

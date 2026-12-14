@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.claimblocks.ClaimBlockData;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.groups.PlotGroup;
 import com.aegisguard.hooks.DiscordWebhook;
 import com.aegisguard.hooks.protection.ProtectionHookManager;
@@ -355,99 +356,10 @@ public class SelectionService implements Listener {
 
     private Plot confirmClaimLocked(Player p, SelectionContext ctx, boolean isServerClaim) {
 
-        World selectedWorld = Bukkit.getWorld(ctx.worldName);
-        if (!isServerClaim && !p.hasPermission("aegis.admin.bypass")
-                && !plugin.worldRules().allowClaims(selectedWorld)) {
-            denyClaim(p, "claims_disabled_in_world", null,
-                    "claim_hint_world_disabled", "&7Claiming is turned off in this world. Try a claimable world.");
+        ClaimDenial denial = claimDenial(p, ctx, isServerClaim);
+        if (denial != null) {
+            denyClaim(p, denial.key(), denial.vars(), denial.hintKey(), denial.hintFallback());
             return null;
-        }
-
-        // Limits (supports 1.2.5 + 1.2.6 config styles)
-        int maxRadius = getWorldInt(ctx.worldName, "max_radius",
-                plugin.cfg().raw().getInt("claims.max_radius_global",
-                        plugin.cfg().raw().getInt("claims.max_radius", 200)));
-
-        int maxArea = getWorldInt(ctx.worldName, "max_area",
-                plugin.cfg().raw().getInt("claims.max_area", 50000));
-
-        if (rejectIfOutsideClaimLimits(p, ctx, maxRadius, maxArea)) return null;
-
-        // Guardrail: enforce max_claims_per_player for personal claims (quick-claim + normal claim).
-        // Skipped for server claims and admins/bypass, matching the PlotMarketGUI purchase cap.
-        if (!isServerClaim && !hasClaimLimitBypass(p)) {
-            int maxClaims = plugin.cfg().getWorldMaxClaims(ctx.world);
-            if (maxClaims > 0) {
-                int current = plugin.store().getPlots(p.getUniqueId()).size();
-                if (current >= maxClaims) {
-                    denyClaim(p, "max_claims_reached", Vars.of("AMOUNT", String.valueOf(maxClaims)),
-                            "claim_hint_max_claims",
-                            "&7Unclaim a plot you no longer need, or ask staff to raise your limit.");
-                    return null;
-                }
-            }
-        }
-
-        // Overlap checks against Aegis plots (robust AABB overlap, not only corners)
-        for (Plot other : plugin.store().getPlotsInWorld(ctx.worldName)) {
-            if (other == null) continue;
-
-            // Ignore if selection equals same plot bounds is irrelevant here, since we are creating a new plot.
-            int oMinX = Math.min(other.getX1(), other.getX2());
-            int oMaxX = Math.max(other.getX1(), other.getX2());
-            int oMinZ = Math.min(other.getZ1(), other.getZ2());
-            int oMaxZ = Math.max(other.getZ1(), other.getZ2());
-
-            boolean overlaps = (ctx.minX <= oMaxX && ctx.maxX >= oMinX) && (ctx.minZ <= oMaxZ && ctx.maxZ >= oMinZ);
-            if (overlaps) {
-                denyClaim(p, "claim_overlap", null,
-                        "claim_hint_overlap",
-                        "&7Move to open land or pick a spot that doesn't touch another claim.");
-                return null;
-            }
-        }
-
-        // Compatibility: if other protection plugin present, yield if configured
-        ProtectionHookManager hooks = plugin.protectionHooks();
-        if (hooks != null && hooks.isAreaProtectedElsewhere(ctx.worldName, ctx.minX, ctx.minZ, ctx.maxX, ctx.maxZ)) {
-            denyClaim(p, "claim_external_protection_conflict", null,
-                    "claim_hint_external", "&7That land is protected by another plugin. Pick a different spot.");
-            return null;
-        }
-
-        // ClaimBlock economy checks (existing behavior preserved)
-        boolean claimBlocksEnabled = plugin.cfg().raw().getBoolean("claim_blocks.enabled", true);
-        if (!isServerClaim && claimBlocksEnabled && !p.hasPermission("aegis.admin.bypass-limits")) {
-
-            ClaimBlockData blocks = plugin.claimBlocks().getOrCreate(p.getUniqueId());
-
-            // First claim limit
-            boolean starterEnabled = plugin.cfg().isFirstClaimLimitEnabled();
-            long firstClaimLimit = plugin.cfg().getFirstClaimLimitMaxArea();
-
-            // The cap can never demand a claim below the legal minimum —
-            // under the shipped defaults (min_radius 5, max_area 100) the
-            // smallest legal claim (11×11 = 121) already exceeds the cap.
-            if (starterEnabled && !blocks.hasClaimedStarter()
-                    && ctx.area > Math.max(firstClaimLimit, minimumClaimArea(ctx.world))) {
-                denyClaim(p, "first_claim_too_large", null,
-                        "claim_hint_first_claim", "&7Try a smaller first claim, then expand it later.");
-                return null;
-            }
-
-            boolean perBlock = plugin.cfg().raw().getBoolean("claim_blocks.require_per_block", true);
-            int required = perBlock ? ctx.area : 1;
-
-            if (!plugin.claimBlocks().canAfford(p.getUniqueId(), required)) {
-                long shortfall = Math.max(1L,
-                        required - plugin.claimBlocks().getAvailableBlocks(p.getUniqueId()));
-                denyClaim(p, "claim_blocks_not_enough",
-                        Vars.of("AMOUNT", String.valueOf(shortfall)),
-                        "claim_hint_need_blocks", "&7Earn or buy more Claim Blocks, then try again.");
-                return null;
-            }
-            // Land is counted in used plot area after the plot is created.
-            // Do not also spend() that area or expansion will drive the ledger negative.
         }
 
         // --- CREATION ---
@@ -493,6 +405,7 @@ public class SelectionService implements Listener {
         }
 
         // Mark starter claim as used AFTER successful save
+        boolean claimBlocksEnabled = plugin.cfg().raw().getBoolean("claim_blocks.enabled", true);
         if (!isServerClaim && claimBlocksEnabled) {
             boolean starterEnabled = plugin.cfg().isFirstClaimLimitEnabled();
             if (starterEnabled) {
@@ -582,7 +495,11 @@ public class SelectionService implements Listener {
         int maxArea = getWorldInt(ctx.worldName, "max_area",
                 plugin.cfg().raw().getInt("claims.max_area", 50000));
 
-        if (rejectIfOutsideClaimLimits(p, ctx, maxRadius, maxArea)) return null;
+        ClaimDenial limits = outsideClaimLimitsDenial(p, ctx, maxRadius, maxArea);
+        if (limits != null) {
+            denyClaim(p, limits.key(), limits.vars(), limits.hintKey(), limits.hintFallback());
+            return null;
+        }
 
         // Group plots are owned by the leader, so the same per-player claim cap
         // applies — otherwise a group becomes a way around max_claims_per_player.
@@ -815,6 +732,150 @@ public class SelectionService implements Listener {
     // ------------------------------------------------------------
 
     /**
+     * The reason a claim would be denied, or {@code null} when it may proceed.
+     * {@link #confirmClaimLocked} sends it via {@link #denyClaim};
+     * {@link #previewQuickClaim} reads the key for the onboarding card —
+     * one validator chain, two consumers (#228).
+     */
+    private record ClaimDenial(String key, java.util.Map<String, String> vars,
+                               String hintKey, String hintFallback) {}
+
+    /**
+     * What a no-argument quick-claim centered on the player would do:
+     * {@code allowed} plus the deny key when not, the claimed area, and the
+     * displayed cost under the active economy split (#228). Runs the same
+     * validators as {@link #confirmClaimPlot} without mutating selection
+     * state, charging, or messaging.
+     */
+    public record QuickClaimPreview(boolean allowed, String denyKey, long area,
+                                    int radius, double cost, CurrencyType currency) {}
+
+    public QuickClaimPreview previewQuickClaim(Player p, int radius) {
+        if (p == null) return null;
+        org.bukkit.Location center = p.getLocation();
+        World world = center == null ? null : center.getWorld();
+        int r = Math.max(0, radius);
+        int cx = center == null ? 0 : center.getBlockX();
+        int cz = center == null ? 0 : center.getBlockZ();
+        SelectionContext ctx = new SelectionContext(center, center, world,
+                world == null ? "" : world.getName(),
+                cx - r, cx + r, cz - r, cz + r, 2 * r + 1, 2 * r + 1);
+        ClaimDenial denial = world == null
+                ? new ClaimDenial("claims_disabled_in_world", null, null, null)
+                : claimDenial(p, ctx, false);
+        QuickClaimSizing sizing = new QuickClaimSizing(plugin);
+        boolean useVault = !useClaimBlocksEconomy();
+        return new QuickClaimPreview(denial == null, denial == null ? null : denial.key(),
+                ctx.area, r, useVault ? sizing.vaultCost(ctx.area) : sizing.claimBlockCost(ctx.area),
+                useVault ? CurrencyType.VAULT : CurrencyType.CLAIM_BLOCKS);
+    }
+
+    private boolean useClaimBlocksEconomy() {
+        return plugin.cfg() != null && plugin.cfg().raw() != null
+                && plugin.cfg().raw().getBoolean("claim_blocks.enabled", true)
+                && plugin.getClaimBlockManager() != null;
+    }
+
+    /**
+     * The full personal-claim validator chain — the same checks
+     * {@code confirmClaimLocked} ran inline, extracted so previews and the
+     * real path cannot drift (#228). Order preserved.
+     */
+    private ClaimDenial claimDenial(Player p, SelectionContext ctx, boolean isServerClaim) {
+        World selectedWorld = Bukkit.getWorld(ctx.worldName);
+        if (!isServerClaim && !p.hasPermission("aegis.admin.bypass")
+                && !plugin.worldRules().allowClaims(selectedWorld)) {
+            return new ClaimDenial("claims_disabled_in_world", null,
+                    "claim_hint_world_disabled", "&7Claiming is turned off in this world. Try a claimable world.");
+        }
+
+        // Limits (supports 1.2.5 + 1.2.6 config styles)
+        int maxRadius = getWorldInt(ctx.worldName, "max_radius",
+                plugin.cfg().raw().getInt("claims.max_radius_global",
+                        plugin.cfg().raw().getInt("claims.max_radius", 200)));
+
+        int maxArea = getWorldInt(ctx.worldName, "max_area",
+                plugin.cfg().raw().getInt("claims.max_area", 50000));
+
+        ClaimDenial limits = outsideClaimLimitsDenial(p, ctx, maxRadius, maxArea);
+        if (limits != null) return limits;
+
+        // Guardrail: enforce max_claims_per_player for personal claims (quick-claim + normal claim).
+        // Skipped for server claims and admins/bypass, matching the PlotMarketGUI purchase cap.
+        if (!isServerClaim && !hasClaimLimitBypass(p)) {
+            int maxClaims = plugin.cfg().getWorldMaxClaims(ctx.world);
+            if (maxClaims > 0) {
+                int current = plugin.store().getPlots(p.getUniqueId()).size();
+                if (current >= maxClaims) {
+                    return new ClaimDenial("max_claims_reached",
+                            Vars.of("AMOUNT", String.valueOf(maxClaims)),
+                            "claim_hint_max_claims",
+                            "&7Unclaim a plot you no longer need, or ask staff to raise your limit.");
+                }
+            }
+        }
+
+        // Overlap checks against Aegis plots (robust AABB overlap, not only corners)
+        for (Plot other : plugin.store().getPlotsInWorld(ctx.worldName)) {
+            if (other == null) continue;
+
+            int oMinX = Math.min(other.getX1(), other.getX2());
+            int oMaxX = Math.max(other.getX1(), other.getX2());
+            int oMinZ = Math.min(other.getZ1(), other.getZ2());
+            int oMaxZ = Math.max(other.getZ1(), other.getZ2());
+
+            boolean overlaps = (ctx.minX <= oMaxX && ctx.maxX >= oMinX) && (ctx.minZ <= oMaxZ && ctx.maxZ >= oMinZ);
+            if (overlaps) {
+                return new ClaimDenial("claim_overlap", null,
+                        "claim_hint_overlap",
+                        "&7Move to open land or pick a spot that doesn't touch another claim.");
+            }
+        }
+
+        // Compatibility: if other protection plugin present, yield if configured
+        ProtectionHookManager hooks = plugin.protectionHooks();
+        if (hooks != null && hooks.isAreaProtectedElsewhere(ctx.worldName, ctx.minX, ctx.minZ, ctx.maxX, ctx.maxZ)) {
+            return new ClaimDenial("claim_external_protection_conflict", null,
+                    "claim_hint_external", "&7That land is protected by another plugin. Pick a different spot.");
+        }
+
+        // ClaimBlock economy checks (existing behavior preserved)
+        boolean claimBlocksEnabled = plugin.cfg().raw().getBoolean("claim_blocks.enabled", true);
+        if (!isServerClaim && claimBlocksEnabled && !p.hasPermission("aegis.admin.bypass-limits")) {
+
+            ClaimBlockData blocks = plugin.claimBlocks().getOrCreate(p.getUniqueId());
+
+            // First claim limit
+            boolean starterEnabled = plugin.cfg().isFirstClaimLimitEnabled();
+            long firstClaimLimit = plugin.cfg().getFirstClaimLimitMaxArea();
+
+            // The cap can never demand a claim below the legal minimum —
+            // under the shipped defaults (min_radius 5, max_area 100) the
+            // smallest legal claim (11×11 = 121) already exceeds the cap.
+            if (starterEnabled && !blocks.hasClaimedStarter()
+                    && ctx.area > Math.max(firstClaimLimit, minimumClaimArea(ctx.world))) {
+                return new ClaimDenial("first_claim_too_large", null,
+                        "claim_hint_first_claim", "&7Try a smaller first claim, then expand it later.");
+            }
+
+            boolean perBlock = plugin.cfg().raw().getBoolean("claim_blocks.require_per_block", true);
+            int required = perBlock ? ctx.area : 1;
+
+            if (!plugin.claimBlocks().canAfford(p.getUniqueId(), required)) {
+                long shortfall = Math.max(1L,
+                        required - plugin.claimBlocks().getAvailableBlocks(p.getUniqueId()));
+                return new ClaimDenial("claim_blocks_not_enough",
+                        Vars.of("AMOUNT", String.valueOf(shortfall)),
+                        "claim_hint_need_blocks", "&7Earn or buy more Claim Blocks, then try again.");
+            }
+            // Land is counted in used plot area after the plot is created.
+            // Do not also spend() that area or expansion will drive the ledger negative.
+        }
+
+        return null;
+    }
+
+    /**
      * The smallest legal claim's area for the world — {@code (2*minRadius+1)^2}.
      * The first-claim cap is floored at this so it can bound starter size
      * without demanding a claim the minimum-radius rule would reject.
@@ -825,33 +886,26 @@ public class SelectionService implements Listener {
         return side * side;
     }
 
-    private boolean rejectIfOutsideClaimLimits(Player p, SelectionContext ctx, int maxRadius, int maxArea) {
+    private ClaimDenial outsideClaimLimitsDenial(Player p, SelectionContext ctx, int maxRadius, int maxArea) {
         if (p.hasPermission("aegis.admin.bypass") || p.hasPermission("aegis.admin.bypass-limits")) {
-            return false;
+            return null;
         }
         int halfWidth = ctx.width / 2;
         int halfDepth = ctx.depth / 2;
         int minRadius = Math.max(1, plugin.cfg().getWorldMinRadius(ctx.world));
         if (halfWidth < minRadius || halfDepth < minRadius) {
-            denyClaim(p, "claim_too_small", Vars.of("MIN", String.valueOf(minRadius)),
+            return new ClaimDenial("claim_too_small", Vars.of("MIN", String.valueOf(minRadius)),
                     "claim_hint_too_small",
                     "&7Expand your selection so both sides meet the minimum radius.");
-            return true;
         }
         int worldMax = plugin.cfg().getWorldMaxRadius(ctx.world);
-        if (ctx.radius > maxRadius || Math.max(halfWidth, halfDepth) > worldMax) {
-            denyClaim(p, "claim_too_large", null,
+        if (ctx.radius > maxRadius || Math.max(halfWidth, halfDepth) > worldMax
+                || ctx.area > maxArea) {
+            return new ClaimDenial("claim_too_large", null,
                     "claim_hint_too_large",
                     "&7Shrink the selection, or use /ag quickclaim for a default-size plot.");
-            return true;
         }
-        if (ctx.area > maxArea) {
-            denyClaim(p, "claim_too_large", null,
-                    "claim_hint_too_large",
-                    "&7Shrink the selection, or use /ag quickclaim for a default-size plot.");
-            return true;
-        }
-        return false;
+        return null;
     }
 
     /**

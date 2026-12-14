@@ -113,6 +113,7 @@ starter_note_lore:
 - ' '
 - '&7Für tiefergehende Hilfe öffnen Sie den Codex'
 - '&7im Hauptmenü.'
+- '&eSofort-Claim: &b/ag quickclaim'
 starter_note_discard_lore: '&8Lassen Sie diese Notiz fallen, um sie zu verwerfen.'
 button_plot_status: '&b📊 Anspruchsstatus'
 plot_status_button_title: '&b✦ Anspruchsstatus'

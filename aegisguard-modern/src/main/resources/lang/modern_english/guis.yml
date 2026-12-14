@@ -113,6 +113,7 @@ starter_note_lore:
 - '&eRight-click: &7first corner'
 - '&eLeft-click: &7second corner'
 - '&eClaim land: &b/ag claim'
+- '&eInstant claim: &b/ag quickclaim'
 - ' '
 - '&7For deeper help, open the Codex'
 - '&7inside the main menu.'

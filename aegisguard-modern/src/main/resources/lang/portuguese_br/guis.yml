@@ -113,6 +113,7 @@ starter_note_lore:
 - ' '
 - '&7Para ajuda mais profunda, abra o Codex'
 - '&7dentro do menu principal.'
+- '&eQuick claim instantâneo: &b/ag quickclaim'
 starter_note_discard_lore: '&8Abandone esta nota para descartá-la.'
 button_plot_status: '&b📊 Status da parcela'
 plot_status_button_title: '&b✦ Status da parcela'

@@ -909,6 +909,7 @@ starter_note_lore:
 - '&eClic derecho: &7primera esquina'
 - '&eClic izquierdo: &7segunda esquina'
 - '&eReclama terreno: &b/ag claim'
+- '&eReclamo instantáneo: &b/ag quickclaim'
 - ' '
 - '&7Para más ayuda, abre el Códice'
 - '&7dentro del menú principal.'

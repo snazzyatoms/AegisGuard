@@ -1,9 +1,7 @@
-# ======================================
-# AegisGuard v1.4.0 - Codex: Polski
+# ===============================# AegisGuard v1.4.0 - Codex: Polski
 # Language ID: polish_pl
 # Fallback bundle mirrored from lang/polish_pl/
-# ======================================
-
+# ===============================
 button_back: '&e⟵ Wróć'
 back_lore:
 - '&7Wróć do poprzedniej strony.'
@@ -6092,10 +6090,8 @@ beacon_create_cooldown: '&eWiążesz beacony zbyt szybko. Spróbuj za &f{SECONDS
 visit_filter_live: 'Na żywo'
 routes_season_featured_line: '&6★ Wyróżnione w sezonie staffa'
 
-# ======================================
-# 1.4.5 - Własne kopie zapasowe (/ag backup)
-# ======================================
-backup_disabled: '&cWłasne kopie zapasowe są wyłączone na tym serwerze.'
+# ===============================# 1.4.5 - Własne kopie zapasowe (/ag backup)
+# ===============================backup_disabled: '&cWłasne kopie zapasowe są wyłączone na tym serwerze.'
 backup_denied: '&cNie masz uprawnień do własnych kopii zapasowych.'
 backup_stand_on_own_plot: '&cStań na własnej działce, aby zarządzać jej kopiami.'
 backup_gui_own_plot: '&cKopiami możesz zarządzać tylko na własnej działce.'
@@ -6159,10 +6155,8 @@ audit_restore_withdrawn: "Wycofano prośbę o przywrócenie {ID}"
 audit_restore_failed: "Zatwierdzone przywrócenie nie powiodło się dla {ID}"
 audit_restore_expired: "Prośba o przywrócenie wygasła {ID}"
 
-# ======================================
-# 1.4.5 - Drużyny (/ag party)
-# ======================================
-party_disabled: '&cDrużyny są wyłączone na tym serwerze.'
+# ===============================# 1.4.5 - Drużyny (/ag party)
+# ===============================party_disabled: '&cDrużyny są wyłączone na tym serwerze.'
 party_create_failed: '&cNie udało się utworzyć drużyny.'
 party_created: '&aUtworzono drużynę: &f{PARTY}&a. Zaproś znajomych przez &f/ag party invite <gracz>&a.'
 party_invite_usage: '&eUżycie: /ag party invite <gracz>'
@@ -6228,10 +6222,8 @@ log_parties_save_failed: 'Nie udało się zapisać parties.yml; zmiany pozostaj�
 log_parties_row_skipped: 'Pominięto uszkodzony wiersz parties.yml: {ERROR}'
 log_parties_backup_failed: 'Nie udało się skopiować parties.yml do {FILE} przed zapisem: {ERROR}'
 
-# ======================================
-# 1.4.5 - Przeglądarka kopii (/ag backup)
-# ======================================
-backup_gui_title: '&6Kopie — {PLOT}'
+# ===============================# 1.4.5 - Przeglądarka kopii (/ag backup)
+# ===============================backup_gui_title: '&6Kopie — {PLOT}'
 backup_warning_name: '&e⚠ Przeczytaj przed przywróceniem'
 backup_warning_lore:
 - '&7Kopie zapisują dane działki — ustawienia,'
@@ -6283,10 +6275,8 @@ backup_new_lore:
 - '&7Zapisuje tę działkę od razu.'
 - '&7Jak /ag backup.'
 
-# ======================================
-# 1.4.5 - Mapa drużyny
-# ======================================
-button_admin_restore_queue: "&dProśby o przywrócenie"
+# ===============================# 1.4.5 - Mapa drużyny
+# ===============================button_admin_restore_queue: "&dProśby o przywrócenie"
 admin_restore_queue_lore:
 - "&7Co: zatwierdzaj lub odrzucaj prośby właścicieli."
 - "&7Kiedy: gracze czekają w trybie administracji."
@@ -6944,3 +6934,11 @@ settings_grief_notify_off_name: '&cAlerty grief: OFF'
 settings_grief_notify_lore: '&7Powtarzane próby griefingu na twoich działkach.'
 notify_category_grief: 'Alerty grief'
 transfer_recipient_at_limit: '&c{PLAYER} posiada już maksymalną liczbę działek ({MAX}).'
+# --- Quick-Claim ---
+quickclaim_disabled: '&cSzybkie przejmowanie jest wyłączone na tym serwerze.'
+quickclaim_radius_capped: '&ePromień ograniczony do {MAX}.'
+quickclaim_usage: '&eUżycie: /ag quickclaim [radius]'
+quickclaim_radius_reduced: '&ePromień szybkiego przejęcia zmniejszony do &6{RADIUS}&e ({AREA} bloków): {REASON}'
+quickclaim_reason_first_claim: '&7twoje pierwsze przejęcie ma maksymalny rozmiar'
+quickclaim_reason_balance: '&7twoje środki nie wystarczą na większy obszar'
+quickclaim_reason_world: '&7ten świat ogranicza promień przejęcia'

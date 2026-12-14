@@ -113,6 +113,11 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
         claims.runClaim(player);
     }
 
+    /** GUI quick-claim entry point: the same default-radius path as /ag quickclaim. */
+    public void runQuickClaim(Player player) {
+        claims.handleQuickClaim(player, new String[]{"quickclaim"});
+    }
+
 
 
     // --------------------------------------------------

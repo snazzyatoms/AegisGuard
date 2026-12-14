@@ -25,18 +25,7 @@ public final class TeleportUtil {
     /**
      * Detects whether the current server environment has Entity#teleportAsync(Location).
      */
-    private static final boolean HAS_TELEPORT_ASYNC;
-
-    static {
-        boolean hasAsync;
-        try {
-            Entity.class.getMethod("teleportAsync", Location.class);
-            hasAsync = true;
-        } catch (NoSuchMethodException ex) {
-            hasAsync = false;
-        }
-        HAS_TELEPORT_ASYNC = hasAsync;
-    }
+    private static final boolean HAS_TELEPORT_ASYNC = Compat.hasTeleportAsync();
 
     private TeleportUtil() {
         // Utility class
@@ -64,7 +53,7 @@ public final class TeleportUtil {
         // If API supports teleportAsync, use it first
         if (HAS_TELEPORT_ASYNC) {
             try {
-                entity.teleportAsync(loc).whenComplete((success, throwable) -> {
+                Compat.teleportAsync(entity, loc).whenComplete((success, throwable) -> {
                     if (throwable != null) {
                         plugin.getLogger().log(Level.WARNING,
                                 "teleportAsync failed for " + entity.getName() +
@@ -225,15 +214,7 @@ public final class TeleportUtil {
      * Paper/Spigot without the Folia API treat every call as owned (single main thread).
      */
     public static boolean regionOwns(Location location) {
-        if (location == null || location.getWorld() == null) return false;
-        try {
-            return Bukkit.isOwnedByCurrentRegion(location);
-        } catch (NoSuchMethodError | NoClassDefFoundError ignored) {
-            return true;
-        } catch (Exception | LinkageError e) {
-            Safe.note("TeleportUtil.regionOwnsLoc", e);
-            return false;
-        }
+        return Compat.isOwnedByCurrentRegion(location);
     }
 
     /**
@@ -242,14 +223,7 @@ public final class TeleportUtil {
      */
     public static boolean regionOwns(Entity entity) {
         if (entity == null || !entity.isValid()) return false;
-        try {
-            return Bukkit.isOwnedByCurrentRegion(entity);
-        } catch (NoSuchMethodError | NoClassDefFoundError ignored) {
-            return true;
-        } catch (Exception | LinkageError e) {
-            Safe.note("TeleportUtil.regionOwnsEnt", e);
-            return false;
-        }
+        return Compat.isOwnedByCurrentRegion(entity);
     }
 
     /**

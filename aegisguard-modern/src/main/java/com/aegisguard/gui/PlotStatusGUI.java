@@ -324,8 +324,7 @@ public class PlotStatusGUI {
 
     /** Time stamps in the clicking player's own locale (#184). */
     private static String formatPlayerTime(Player player, long epochMs) {
-        java.util.Locale locale = player != null && player.locale() != null
-                ? player.locale() : java.util.Locale.getDefault();
+        java.util.Locale locale = com.aegisguard.util.Compat.locale(player);
         return new java.text.SimpleDateFormat("MMM d, HH:mm", locale)
                 .format(new java.util.Date(epochMs));
     }

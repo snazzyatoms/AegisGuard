@@ -1,5 +1,6 @@
 package com.aegisguard.arena;
 
+import com.aegisguard.util.Compat;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
@@ -1777,7 +1778,7 @@ public final class ArenaService {
             if (w == null && dest.worldName() != null) w = Bukkit.getWorld(dest.worldName());
             if (w == null) return;
             teleportAllow.add(player.getUniqueId());
-            player.teleportAsync(new Location(w, dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch()));
+            Compat.teleportAsync(player, new Location(w, dest.x(), dest.y(), dest.z(), dest.yaw(), dest.pitch()));
         });
     }
 
@@ -2056,7 +2057,7 @@ public final class ArenaService {
         for (UUID mobId : new ArrayList<>(run.getActiveMobIds())) {
             Entity entity = null;
             for (World world : Bukkit.getWorlds()) {
-                entity = world.getEntity(mobId);
+                entity = Compat.entityByUuid(world, mobId);
                 if (entity != null) break;
             }
             if (entity != null && entity.isValid()) {

@@ -445,11 +445,7 @@ public class BlockProtectionListener implements Listener {
      * border-crossing and the ward keeps cancelling it.
      */
     private static Location fallingOrigin(FallingBlock falling) {
-        try {
-            return falling.getOrigin();
-        } catch (LinkageError noPaperApi) {
-            return null;
-        }
+        return com.aegisguard.util.Compat.fallingOrigin(falling);
     }
 
     /** Frost Walker / snow-golem trails forming blocks inside claims. */

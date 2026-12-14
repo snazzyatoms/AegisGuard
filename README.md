@@ -74,6 +74,7 @@ It runs on **Paper, Purpur, Spigot, and Folia** with **Java 21+**. **1.4.0** is 
 | Minecraft | `1.20+` |
 | Java | `21+` |
 | Platforms | Spigot, Paper, Purpur, Folia, and compatible Bukkit server forks |
+| Server API | One artifact for every platform — the plugin compiles against the **Spigot API** (`mvn -Pspigot-api clean compile` proves it in CI) while Paper and Folia features are bound reflectively at runtime through `Compat`/`FoliaBridge`. Paper-only listeners (mob-boundary moves, TNT priming) skip registration on pure Spigot |
 | Economy | Vault with a supported economy provider |
 | Networks | BungeeCord or Velocity for cross-server travel, remote arenas, and broadcasts |
 | Maps | Dynmap, BlueMap, and Pl3xMap integration paths |

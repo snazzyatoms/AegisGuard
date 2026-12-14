@@ -24,7 +24,8 @@ class FoliaRestoreFoundationContractTest {
         assertTrue(scheduler.contains("REJECTED_SHUTDOWN"));
         assertTrue(scheduler.contains("REJECTED_RETIRED_ENTITY"));
         assertTrue(scheduler.contains("cancelTasks(plugin)"));
-        assertTrue(scheduler.contains("Bukkit.isOwnedByCurrentRegion(location)"));
+        assertTrue(scheduler.contains("isOwnedByCurrentRegion(location)"),
+                "Region ownership must be verified inside dispatched tasks");
     }
 
     @Test

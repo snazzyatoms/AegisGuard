@@ -789,7 +789,8 @@ public class AegisGuard extends JavaPlugin {
      */
     private void registerAliasCommand(String name, String description) {
         try {
-            org.bukkit.command.CommandMap map = getServer().getCommandMap();
+            org.bukkit.command.CommandMap map = com.aegisguard.util.Compat.commandMap(getServer());
+            if (map == null) return;
             org.bukkit.command.Command command = new org.bukkit.command.Command(name) {
                 @Override
                 public boolean execute(org.bukkit.command.CommandSender sender, String label, String[] args) {
@@ -815,7 +816,9 @@ public class AegisGuard extends JavaPlugin {
     private void unregisterAliasCommands() {
         if (dynamicCommands.isEmpty()) return;
         Safe.run(() -> {
-            var known = getServer().getCommandMap().getKnownCommands();
+            org.bukkit.command.CommandMap map = com.aegisguard.util.Compat.commandMap(getServer());
+            if (map == null) return;
+            var known = com.aegisguard.util.Compat.knownCommands(map);
             for (String key : dynamicCommands) known.remove(key);
         }, "AegisGuard.unregisterAliases");
         dynamicCommands.clear();

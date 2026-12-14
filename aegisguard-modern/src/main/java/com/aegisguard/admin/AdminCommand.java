@@ -98,7 +98,9 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (!player.hasPermission("aegis.admin")) {
+        // aegis.admin.access — granted by aegis.admin and by every granular
+        // aegis.admin.* node — is all the command itself requires (#229).
+        if (!player.hasPermission(AdminPermissions.ACCESS)) {
             plugin.msg().send(player, "no_perm");
             return true;
         }
@@ -109,6 +111,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         }
 
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (!AdminPermissions.canUse(player, sub, args)) {
+            plugin.msg().send(player, "no_perm");
+            return true;
+        }
         switch (sub) {
             case "reload" -> handleReload(player);
             case "bypass" -> handleBypass(player);
@@ -118,7 +124,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             case "claim" -> handleServerClaim(player);
             case "migrate" -> handleMigrate(player, args);
             case "doctor" -> runDoctor(player, args);
-            case "health" -> StaffHealthCheck.report(plugin, player);
+            case "health" -> {
+                if (AdminPermissions.canUse(player, "health", args)) {
+                    StaffHealthCheck.report(plugin, player);
+                } else {
+                    plugin.msg().send(player, "no_perm");
+                }
+            }
             case "snapshot" -> handleSnapshot(player, args);
             case "restore" -> handleRestore(player, args);
             case "restores", "restorequeue" -> handleRestores(player, args);
@@ -151,7 +163,19 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         if (!(sender instanceof Player)) return Collections.emptyList();
 
         if (args.length == 1) {
-            return StringUtil.copyPartialMatches(args[0], Arrays.asList(SUB_COMMANDS), new ArrayList<>());
+            // Only complete subcommands the sender's nodes allow (#229).
+            List<String> allowed = new ArrayList<>();
+            for (String sub : SUB_COMMANDS) {
+                if (AdminPermissions.canUse((Player) sender, sub, new String[]{sub})) {
+                    allowed.add(sub);
+                }
+            }
+            return StringUtil.copyPartialMatches(args[0], allowed, new ArrayList<>());
+        }
+
+        // Deeper completions belong to a subcommand the sender can run.
+        if (!AdminPermissions.canUse((Player) sender, args[0], args)) {
+            return Collections.emptyList();
         }
 
         if (args[0].equalsIgnoreCase("wand") && args.length == 2) {
@@ -170,8 +194,12 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args[0].equalsIgnoreCase("network") && args.length == 2) {
-            return StringUtil.copyPartialMatches(args[1],
-                    List.of("find", "broadcast"), new ArrayList<>());
+            List<String> networkSubs = new ArrayList<>(List.of("find"));
+            if (AdminPermissions.canUse((Player) sender, "network",
+                    new String[]{"network", "broadcast"})) {
+                networkSubs.add("broadcast");
+            }
+            return StringUtil.copyPartialMatches(args[1], networkSubs, new ArrayList<>());
         }
         if (args[0].equalsIgnoreCase("network") && args.length == 3
                 && args[1].equalsIgnoreCase("find")) {
@@ -279,6 +307,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleReload(Player player) {
+        if (!AdminPermissions.canUse(player, "reload", new String[]{"reload"})) {
+            plugin.msg().send(player, "no_perm");
+            return;
+        }
         plugin.reloadAegisGuard(true);
         plugin.msg().send(player, "reload_success");
         if (plugin.getNotificationManager() != null) {
@@ -822,6 +854,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleSnapshot(Player player, String[] args) {
+        if (!AdminPermissions.canUse(player, "snapshot", args)) {
+            plugin.msg().send(player, "no_perm");
+            return;
+        }
         if (plugin.getSnapshotManager() == null) {
             sendLocalized(player, "snapshots_unavailable", "&cSnapshot system is unavailable.");
             return;
@@ -856,6 +892,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleRestore(Player player, String[] args) {
+        if (!AdminPermissions.canUse(player, "restore", args)) {
+            plugin.msg().send(player, "no_perm");
+            return;
+        }
         if (plugin.getSnapshotManager() == null) {
             sendLocalized(player, "snapshots_disabled", "&cSnapshot system is unavailable.");
             return;
@@ -1036,6 +1076,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
      * BungeeCord network. Reports cleanly when networking is disabled.
      */
     private void handleNetwork(CommandSender sender, String[] args) {
+        if (!AdminPermissions.canUse(sender, "network", args)) {
+            if (sender instanceof Player p) plugin.msg().send(p, "no_perm");
+            return;
+        }
         var net = plugin.network();
         if (net == null || !net.isNetworked()) {
             sendLocalized(sender, "admin_network_offline",
@@ -1141,10 +1185,13 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
         });
     }
 
-    /** /agadmin network broadcast <message> — every backend, every player. */
+    /** /agadmin network broadcast <message> — every backend, every player.
+     *  Accepts the dedicated aegis.admin.network.broadcast node or the older
+     *  aegis.admin.broadcast grant (both resolve via AdminPermissions). */
     private void handleNetworkBroadcast(CommandSender sender, String[] args) {
         if (sender instanceof Player p
-                && !p.hasPermission("aegis.admin.broadcast") && !plugin.isAdmin(p)) {
+                && !AdminPermissions.canUse(p, "network",
+                        new String[]{"network", "broadcast"}) && !plugin.isAdmin(p)) {
             plugin.msg().send(p, "no_perm");
             return;
         }
@@ -1161,6 +1208,16 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
         sendLocalized(sender, "admin_network_broadcast_sent", "&aBroadcast sent to the network.");
+        if (plugin.audit() != null) {
+            String snippet = message.length() > 80 ? message.substring(0, 80) + "…" : message;
+            if (sender instanceof Player p) {
+                plugin.audit().record(AuditCategory.NETWORK_BROADCAST, p, null,
+                        "network broadcast: " + snippet);
+            } else {
+                plugin.audit().record(AuditCategory.NETWORK_BROADCAST, null,
+                        sender.getName(), null, "network broadcast: " + snippet);
+            }
+        }
     }
 
     private void sendAdminHelp(Player player) {
@@ -1274,6 +1331,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleAdminPlots(Player player, String[] args) {
+        if (!AdminPermissions.canUse(player, "plots", args)) {
+            plugin.msg().send(player, "no_perm");
+            return;
+        }
         if (args.length < 2) {
             sendLocalized(player, "admin_plots_usage",
                     "&eUsage: /agadmin plots <player>");
@@ -1434,6 +1495,10 @@ public class AdminCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleAdminInspect(Player player, String[] args) {
+        if (!AdminPermissions.canUse(player, "inspect", args)) {
+            plugin.msg().send(player, "no_perm");
+            return;
+        }
         if (args.length < 2) {
             Plot plot = plugin.store().getPlotAt(player.getLocation());
             if (plot == null) {

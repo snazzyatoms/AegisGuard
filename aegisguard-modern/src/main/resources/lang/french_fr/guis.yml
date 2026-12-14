@@ -1220,6 +1220,7 @@ audit_category_guest_pass: 'Pass invité'
 audit_category_lockdown: 'Verrouillage d''urgence'
 audit_category_alliance: 'Alliance'
 audit_category_restore_request: "Demande de restauration"
+audit_category_network_broadcast: 'Diffusion réseau'
 toggle_on: '&aON'
 toggle_off: '&cOFF'
 admin_toggle_format: '{NAME}: {STATE}'

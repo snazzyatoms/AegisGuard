@@ -1189,6 +1189,7 @@ audit_category_guest_pass: 'Gästepass'
 audit_category_lockdown: 'Notsperre'
 audit_category_alliance: 'Allianz'
 audit_category_restore_request: "Wiederherstellungsanfrage"
+audit_category_network_broadcast: 'Netzwerk-Rundruf'
 audit_category_moderation: 'Moderation'
 toggle_on: '&aEIN'
 toggle_off: '&cAUS'

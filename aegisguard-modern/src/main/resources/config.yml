@@ -1947,6 +1947,12 @@ visual_presence:
 visualization:
   # Particle used for claim borders when ProtocolLib is absent or disabled.
   particle: FLAME
+  # Particle-fallback borders only draw within this horizontal distance of the
+  # wand holder (blocks). Lower values save packets on very large claims.
+  max_distance: 32
+  # Hard cap on border particle packets sent per 1-second draw. For large
+  # claims the spacing widens automatically so the cap always holds.
+  max_particles_per_tick: 200
   protocol_lib:
     # Send fake block-change packets so the wand holder sees a solid border.
     enabled: true
@@ -3081,6 +3087,26 @@ arena:
       #   CONSUME_AND_ELIMINATE - totem is used up, player is still eliminated
       #   ALLOW                 - totem saves the player and they keep fighting
       totem_policy: CONSUME_AND_ELIMINATE
+
+# ==============================================================================
+# Staff permission matrix (/agadmin, #229)
+# ==============================================================================
+# /agadmin itself requires aegis.admin.access — granted automatically by
+# aegis.admin and by every granular node below (each lists it as a child), so
+# a moderator can be handed exactly one ability. Subcommands with no dedicated
+# node still require the aegis.admin bundle:
+#   aegis.admin.reload            /agadmin reload
+#   aegis.admin.snapshot          /agadmin snapshot
+#   aegis.admin.restore           /agadmin restore
+#   aegis.admin.inspect           /agadmin inspect
+#   aegis.admin.plots             /agadmin plots
+#   aegis.admin.health            /agadmin health
+#   aegis.admin.network           /agadmin network + network find
+#   aegis.admin.network.broadcast /agadmin network broadcast
+# Pre-existing leaf nodes already enforced inside handlers now unlock their
+# subcommand on their own too (audit, migrate, rentals, discover, activity,
+# restorequeue, season, skill, staffchat, discord, wand, bypass, merge,
+# manage, claim, convert, blocks view/manage, doctor repair).
 
 # ==============================================================================
 # Debug

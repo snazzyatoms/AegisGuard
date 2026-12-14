@@ -108,6 +108,7 @@ class AdminServerMergeTest {
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         when(player.getName()).thenReturn("Admin");
         when(player.hasPermission("aegis.admin")).thenReturn(true);
+        when(player.hasPermission("aegis.admin.access")).thenReturn(true);
         when(player.hasPermission("aegis.admin.merge")).thenReturn(true);
         when(player.getLocation()).thenReturn(new Location(world, 8, 64, 8));
 

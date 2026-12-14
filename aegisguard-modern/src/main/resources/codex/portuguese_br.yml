@@ -1188,6 +1188,7 @@ audit_category_guest_pass: 'Passe de Convidado'
 audit_category_lockdown: 'Bloqueio de emergência'
 audit_category_alliance: 'Aliança'
 audit_category_restore_request: "Pedido de restauração"
+audit_category_network_broadcast: 'Transmissão de rede'
 audit_category_moderation: 'Moderação'
 toggle_on: '&aON'
 toggle_off: '&cDESLIGADO'

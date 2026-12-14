@@ -1232,6 +1232,7 @@ audit_category_guest_pass: 'Guest Pass'
 audit_category_lockdown: 'Emergency Lockdown'
 audit_category_alliance: 'Alliance'
 audit_category_restore_request: "Restore Request"
+audit_category_network_broadcast: 'Network Broadcast'
 toggle_on: '&aON'
 toggle_off: '&cOFF'
 admin_toggle_format: '{NAME}: {STATE}'

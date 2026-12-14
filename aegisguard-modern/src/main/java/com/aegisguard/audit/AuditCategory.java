@@ -38,5 +38,8 @@ public enum AuditCategory {
     DISCORD_LINK,
 
     /** Staff-mode self-restore queue: filed, approved, denied, expired, or withdrawn. */
-    RESTORE_REQUEST
+    RESTORE_REQUEST,
+
+    /** Network broadcast sent by staff across every linked backend (#229). */
+    NETWORK_BROADCAST
 }

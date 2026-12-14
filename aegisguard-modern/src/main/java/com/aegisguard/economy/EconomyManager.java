@@ -231,7 +231,10 @@ public class EconomyManager {
         if (type == null) return formatPlain(amount);
 
         return switch (type) {
-            case VAULT -> plugin.vault() != null ? plugin.vault().format(amount) : formatPlain(amount);
+            case VAULT -> {
+                String formatted = plugin.vault() != null ? plugin.vault().format(amount) : null;
+                yield formatted == null || formatted.isBlank() ? formatPlain(amount) : formatted;
+            }
             case EXP -> toIntAmount(amount) + " XP";
             case LEVEL -> toIntAmount(amount) + " Levels";
             case ITEM -> {

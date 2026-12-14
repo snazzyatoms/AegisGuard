@@ -5259,6 +5259,9 @@ market_lore_note: '&7Notatka: &f{NOTE}'
 market_item_lore:
 - '&eLewy Klik: &7Podgląd działki'
 - '&aPrawy Klik: &7Sprawdź i potwierdź'
+market_item_lore_buy:
+- '&eLewy Klik: &7Podgląd działki'
+- '&aPrawy Klik: &7Kup'
 quick_claim_button_lore:
 - '&7Zajmij kwadrat domyślnego rozmiaru'
 - '&7wokół miejsca, w którym stoisz.'

@@ -5261,6 +5261,9 @@ market_lore_note: '&7Notiz: &f{NOTE}'
 market_item_lore:
 - '&eLinksklick: &7Grundstück-Vorschau'
 - '&aRechtsklick: &7Prüfen und bestätigen'
+market_item_lore_buy:
+- '&eLinksklick: &7Grundstück-Vorschau'
+- '&aRechtsklick: &7Kaufen'
 quick_claim_button_lore:
 - '&7Beanspruche ein Quadrat in Standardgröße'
 - '&7um deine Position herum.'

@@ -3648,6 +3648,7 @@ market-buy-refund-basis: '&7Zwrot za ten teren: &f{AMOUNT}&7 ({PERCENT}% zaplaco
 market_price_changed: "&cCena zmieniła się z &6{OLD}&c na &6{NEW}&c. Nic nie pobrano."
 market_sale_confirm_expired: "&cTo potwierdzenie zakupu wygasło. Nic nie pobrano."
 market_sale_confirm_cancelled: "&7Zakup anulowany. Nic nie pobrano."
+market_sale_charge_rejected: "&cNie udało się pobrać płatności. Nic nie pobrano. Spróbuj ponownie."
 'market-transaction-busy': '&eInny gracz już przetwarza tę ofertę. Spróbuj ponownie.'
 'market-payment-failed': '&cNie można zakończyć transakcji rynkowej. Wszelkie wycofane środki zostały zwrócone.'
 'market-renting-disabled': '&cWynajem całej działki jest wyłączony na tym serwerze.'
@@ -6559,6 +6560,9 @@ market_lore_note: '&7Notatka: &f{NOTE}'
 market_item_lore:
 - '&eLewy Klik: &7Podgląd działki'
 - '&aPrawy Klik: &7Sprawdź i potwierdź'
+market_item_lore_buy:
+- '&eLewy Klik: &7Podgląd działki'
+- '&aPrawy Klik: &7Kup'
 quick_claim_button_lore:
 - '&7Zajmij kwadrat domyślnego rozmiaru'
 - '&7wokół miejsca, w którym stoisz.'

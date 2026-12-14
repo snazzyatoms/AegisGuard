@@ -5255,6 +5255,9 @@ market_lore_note: '&7Note: &f{NOTE}'
 market_item_lore:
 - '&eLeft Click: &7Preview claim'
 - '&aRight Click: &7Review and confirm'
+market_item_lore_buy:
+- '&eLeft Click: &7Preview claim'
+- '&aRight Click: &7Purchase'
 quick_claim_button_lore:
 - '&7Claim a default-size square'
 - '&7around where you are standing.'

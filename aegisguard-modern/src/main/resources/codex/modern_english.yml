@@ -3645,6 +3645,7 @@ market-buy-refund-basis: '&7Unclaim refund for this claim: &f{AMOUNT}&7 ({PERCEN
 market_price_changed: "&cThe price changed from &6{OLD}&c to &6{NEW}&c. You were not charged."
 market_sale_confirm_expired: "&cThat purchase confirmation expired. You were not charged."
 market_sale_confirm_cancelled: "&7Purchase cancelled. You were not charged."
+market_sale_charge_rejected: "&cThe payment could not be taken. You were not charged. Try again."
 'market-transaction-busy': '&eAnother player is already processing that listing. Please try again.'
 'market-payment-failed': '&cThe market transaction could not be completed. Any withdrawn funds were returned.'
 'market-renting-disabled': '&cFull-plot renting is disabled on this server.'
@@ -6519,6 +6520,9 @@ market_lore_note: '&7Note: &f{NOTE}'
 market_item_lore:
 - '&eLeft Click: &7Preview claim'
 - '&aRight Click: &7Review and confirm'
+market_item_lore_buy:
+- '&eLeft Click: &7Preview claim'
+- '&aRight Click: &7Purchase'
 quick_claim_button_lore:
 - '&7Claim a default-size square'
 - '&7around where you are standing.'

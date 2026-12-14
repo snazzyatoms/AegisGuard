@@ -5257,6 +5257,9 @@ market_lore_note: '&7Nota: &f{NOTE}'
 market_item_lore:
 - '&eClique Esquerdo: &7Pré-visualizar terreno'
 - '&aClique Direito: &7Revisar e confirmar'
+market_item_lore_buy:
+- '&eClique Esquerdo: &7Pré-visualizar terreno'
+- '&aClique Direito: &7Comprar'
 quick_claim_button_lore:
 - '&7Reivindica um quadrado de tamanho padrão'
 - '&7ao redor de onde você está.'

@@ -3652,6 +3652,7 @@ market-buy-refund-basis: '&7Erstattung fur diesen Claim: &f{AMOUNT}&7 ({PERCENT}
 market_price_changed: "&cDer Preis hat sich von &6{OLD}&c auf &6{NEW}&c geändert. Es wurde nichts abgebucht."
 market_sale_confirm_expired: "&cDiese Kaufbestätigung ist abgelaufen. Es wurde nichts abgebucht."
 market_sale_confirm_cancelled: "&7Kauf abgebrochen. Es wurde nichts abgebucht."
+market_sale_charge_rejected: "&cDie Zahlung konnte nicht abgebucht werden. Es wurde nichts abgebucht. Versuche es erneut."
 'market-transaction-busy': '&eEin anderer Spieler bearbeitet diese Auflistung bereits. Bitte versuchen Sie es erneut.'
 'market-payment-failed': '&cDie Markttransaktion konnte nicht abgeschlossen werden. Alle abgehobenen Gelder wurden zurückerstattet.'
 'market-renting-disabled': '&cDie Vermietung kompletter Grundstücke ist auf diesem Server deaktiviert.'
@@ -6579,6 +6580,9 @@ market_lore_note: '&7Notiz: &f{NOTE}'
 market_item_lore:
 - '&eLinksklick: &7Grundstück-Vorschau'
 - '&aRechtsklick: &7Prüfen und bestätigen'
+market_item_lore_buy:
+- '&eLinksklick: &7Grundstück-Vorschau'
+- '&aRechtsklick: &7Kaufen'
 quick_claim_button_lore:
 - '&7Beanspruche ein Quadrat in Standardgröße'
 - '&7um deine Position herum.'

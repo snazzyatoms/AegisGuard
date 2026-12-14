@@ -8,11 +8,14 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <p>Plot sales (#225) and auction bids (#224) both show a number and charge
  * later. The holder keeps the number the player saw. {@link #tryConsume(long)}
- * is the only transition that may begin a debit, and it fails after cancel,
- * expiry, or a previous consume, so a double-click or a late timeout cannot
- * charge twice. Compare the live number with {@link #valuesMatch(double, double)}
- * and run the re-read plus the debit inside {@link #underPlotLock} so another
- * region thread cannot reprice or settle the same plot in between.
+ * is the only transition that may begin a debit: call it under the plot lock
+ * before {@code withdraw}. It fails after cancel, expiry, or a previous
+ * consume, so a double-click or a late timeout cannot charge twice.
+ * {@link #reopen()} is the only way back to OPEN, and only after a withdraw
+ * that moved no money. Compare the live number with
+ * {@link #valuesMatch(double, double)} and run the re-read plus the debit
+ * inside {@link #underPlotLock} so another region thread cannot reprice or
+ * settle the same plot in between.
  *
  * <p>#224 must use this quote (pin, consume, lock, compare) rather than a
  * second confirm mechanism.
@@ -84,9 +87,10 @@ public final class PinnedQuote {
     }
 
     /**
-     * Move OPEN → CONSUMED. Fails when the quote was cancelled, already
-     * consumed, or {@code nowMillis} is at or past the deadline (that path
-     * records EXPIRED instead).
+     * Move OPEN → CONSUMED. This is the only transition that may begin a debit,
+     * and it must happen before any withdraw. Fails when the quote was
+     * cancelled, already consumed, or {@code nowMillis} is at or past the
+     * deadline (that path records EXPIRED and must not be followed by a charge).
      */
     public boolean tryConsume(long nowMillis) {
         if (nowMillis >= expiresAtMillis) {
@@ -94,6 +98,16 @@ public final class PinnedQuote {
             return false;
         }
         return state.compareAndSet(State.OPEN, State.CONSUMED);
+    }
+
+    /**
+     * Move CONSUMED → OPEN after a withdraw that transferred nothing, so the
+     * same confirm can be retried. Does not run for a cancelled or expired
+     * quote. Callers that already took money must refund that amount once
+     * instead of reopening.
+     */
+    public boolean reopen() {
+        return state.compareAndSet(State.CONSUMED, State.OPEN);
     }
 
     /** Move OPEN → CANCELLED. A consumed or expired quote stays as it is. */

@@ -3765,6 +3765,7 @@ market-buy-refund-basis: '&7Reembolso por este reclamo: &f{AMOUNT}&7 ({PERCENT}%
 market_price_changed: "&cEl precio cambió de &6{OLD}&c a &6{NEW}&c. No se te cobró."
 market_sale_confirm_expired: "&cEsa confirmación de compra expiró. No se te cobró."
 market_sale_confirm_cancelled: "&7Compra cancelada. No se te cobró."
+market_sale_charge_rejected: "&cNo se pudo cobrar el pago. No se te cobró. Inténtalo de nuevo."
 'market-transaction-busy': '&eAnother player is already processing that listing. Please try again.'
 'market-payment-failed': '&cThe market transaction could not be completed. Any withdrawn funds were returned.'
 'market-renting-disabled': '&cFull-plot renting is disabled on this server.'
@@ -5981,6 +5982,9 @@ market_lore_note: '&7Nota: &f{NOTE}'
 market_item_lore:
 - '&eClic Izquierdo: &7Vista previa'
 - '&aClic Derecho: &7Revisar y confirmar'
+market_item_lore_buy:
+- '&eClic Izquierdo: &7Vista previa'
+- '&aClic Derecho: &7Comprar'
 quick_claim_button_lore:
 - '&7Reclama un cuadrado de tamaño fijo'
 - '&7alrededor de donde estás.'

@@ -1002,19 +1002,14 @@ public class GUIListener implements Listener {
             return;
         }
         if (holder instanceof SaleConfirmHolder castHolder) {
-            com.aegisguard.data.Plot salePlot = null;
-            if (plugin.store() != null && castHolder.getQuote() != null) {
-                for (com.aegisguard.data.Plot candidate : plugin.store().getAllPlots()) {
-                    if (candidate != null && castHolder.getQuote().plotId().equals(candidate.getPlotId())) {
-                        salePlot = candidate;
-                        break;
-                    }
-                }
+            // The confirm screen has no reload control. If a refresh still lands
+            // here, return to the market page instead of pinning a new price.
+            UUID origin = castHolder.getReturnPlotId();
+            if (origin != null && safeInvokeOpen(plugin.gui().market(), player,
+                    castHolder.getReturnPage(), origin)) {
+                return;
             }
-            if (salePlot != null && plugin.gui().saleConfirm() != null) {
-                plugin.gui().saleConfirm().open(player, salePlot, castHolder.getReturnPage(),
-                        castHolder.getReturnPlotId());
-            } else if (!safeInvokeOpen(plugin.gui().market(), player, castHolder.getReturnPage())) {
+            if (!safeInvokeOpen(plugin.gui().market(), player, castHolder.getReturnPage())) {
                 plugin.gui().openMain(player);
             }
             return;

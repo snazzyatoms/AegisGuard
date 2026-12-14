@@ -4936,6 +4936,9 @@ market_lore_note: '&7Nota: &f{NOTE}'
 market_item_lore:
 - '&eClic Izquierdo: &7Vista previa'
 - '&aClic Derecho: &7Revisar y confirmar'
+market_item_lore_buy:
+- '&eClic Izquierdo: &7Vista previa'
+- '&aClic Derecho: &7Comprá ahora'
 quick_claim_button_lore:
 - '&7Reclamá un cuadrado de tamaño fijo'
 - '&7alrededor de donde estás.'

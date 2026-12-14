@@ -387,19 +387,74 @@ class Issue225SaleConfirmTest {
     }
 
     @Test
-    void failedWithdrawLeavesTheQuoteRetryable() {
+    void failedWithdrawReopensTheQuoteWithoutRefunding() {
         economy.failCharges(true);
         PinnedQuote quote = pin(PRICE);
         assertEquals(BuyResult.INSUFFICIENT, market.confirmPurchase(buyer, quote, sellerId, NOW));
         assertEquals(PinnedQuote.State.OPEN, quote.state());
         assertEquals(500.0D, economy.balanceOf(buyerId));
+        assertEquals(0, depositsOf(buyerId));
+        assertEquals(0, depositsOf(sellerId));
         assertEquals(sellerId, plot.getOwner());
+        verify(plugin.msg()).send(buyer, "market_sale_charge_rejected");
 
         economy.failCharges(false);
         assertEquals(BuyResult.SUCCESS, market.confirmPurchase(buyer, quote, sellerId, NOW));
         assertEquals(buyerId, plot.getOwner());
         assertEquals(400.0D, economy.balanceOf(buyerId));
         assertEquals(PRICE, economy.balanceOf(sellerId));
+        assertEquals(0, depositsOf(buyerId), "a rejected withdraw must not be refunded, and the retry must not refund either");
+        assertEquals(1, depositsOf(sellerId));
+    }
+
+    @Test
+    void quoteThatDiesAroundWithdrawIsNotChargedTwice() {
+        PinnedQuote quote = pin(PRICE);
+        java.util.concurrent.atomic.AtomicInteger withdraws = new java.util.concurrent.atomic.AtomicInteger();
+        when(economy.eco().withdraw(any(), anyDouble(), any(), any())).thenAnswer(inv -> {
+            withdraws.incrementAndGet();
+            // The scheduler may try to expire the quote while the debit runs.
+            // Consume already won, so the quote cannot die and this charge stands.
+            assertFalse(quote.tryExpire(NOW + 120_000L));
+            assertFalse(quote.expireFromScheduler());
+            return economy.vault().charge(inv.getArgument(0), inv.getArgument(1));
+        });
+
+        assertEquals(BuyResult.SUCCESS, market.confirmPurchase(buyer, quote, sellerId, NOW));
+        assertEquals(1, withdraws.get());
+        assertEquals(PinnedQuote.State.CONSUMED, quote.state());
+        assertEquals(400.0D, economy.balanceOf(buyerId));
+        assertEquals(PRICE, economy.balanceOf(sellerId));
+        assertEquals(0, depositsOf(buyerId));
+
+        assertEquals(BuyResult.ALREADY_SETTLED, market.confirmPurchase(buyer, quote, sellerId, NOW));
+        assertEquals(1, withdraws.get());
+        assertEquals(400.0D, economy.balanceOf(buyerId));
+        assertEquals(0, depositsOf(buyerId));
+    }
+
+    @Test
+    void auctionListingIsNotPurchasable() {
+        plot.setForAuction(true);
+        assertEquals(BuyResult.UNAVAILABLE, market.confirmPurchase(buyer, pin(PRICE), sellerId, NOW));
+        assertTrue(economy.calls().isEmpty());
+        assertEquals(500.0D, economy.balanceOf(buyerId));
+        assertEquals(sellerId, plot.getOwner());
+        assertTrue(plot.isForSale());
+    }
+
+    @Test
+    void closeDropsAConsumedQuoteFromTheOpenSet() {
+        PinnedQuote quote = pin(PRICE);
+        assertTrue(quote.tryConsume(NOW));
+        confirm.remember(quote);
+        assertEquals(quote, confirm.tracked(buyerId));
+
+        confirm.onClose(buyer, new SaleConfirmHolder(quote, sellerId, 0, null));
+
+        assertEquals(null, confirm.tracked(buyerId));
+        assertEquals(PinnedQuote.State.CONSUMED, quote.state());
+        verify(plugin.msg(), never()).send(buyer, "market_sale_confirm_cancelled");
     }
 
     @Test

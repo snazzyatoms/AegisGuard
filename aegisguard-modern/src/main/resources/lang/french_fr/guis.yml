@@ -5261,6 +5261,9 @@ market_lore_note: '&7Note : &f{NOTE}'
 market_item_lore:
 - '&eClic Gauche : &7Aperçu de la parcelle'
 - '&aClic Droit : &7Vérifier et confirmer'
+market_item_lore_buy:
+- '&eClic Gauche : &7Aperçu de la parcelle'
+- '&aClic Droit : &7Acheter'
 quick_claim_button_lore:
 - '&7Réclame un carré de taille standard'
 - '&7autour de ta position.'

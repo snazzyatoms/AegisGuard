@@ -68,7 +68,7 @@ class Issue225SaleListingLockTest {
     }
 
     @Test
-    void sellWaitsForThePlotLock() throws Exception {
+    void sellIsRefusedWhileThePlotLockIsHeld() throws Exception {
         assertTrue(auctions.tryLockPlot(plot.getPlotId()));
         try {
             runOnOtherThread(() -> commands.handleSell(owner, new String[]{"sell", "250"}));
@@ -83,7 +83,7 @@ class Issue225SaleListingLockTest {
     }
 
     @Test
-    void unsellWaitsForThePlotLock() throws Exception {
+    void unsellIsRefusedWhileThePlotLockIsHeld() throws Exception {
         assertTrue(auctions.tryLockPlot(plot.getPlotId()));
         try {
             runOnOtherThread(() -> commands.handleUnsell(owner));

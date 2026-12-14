@@ -3654,6 +3654,7 @@ market-buy-refund-basis: '&7Remboursement pour ce claim : &f{AMOUNT}&7 ({PERCENT
 market_price_changed: "&cLe prix est passé de &6{OLD}&c à &6{NEW}&c. Tu n'as pas été débité."
 market_sale_confirm_expired: "&cCette confirmation d'achat a expiré. Tu n'as pas été débité."
 market_sale_confirm_cancelled: "&7Achat annulé. Tu n'as pas été débité."
+market_sale_charge_rejected: "&cLe paiement n'a pas pu être prélevé. Tu n'as pas été débité. Réessayez."
 'market-transaction-busy': '&eUn autre joueur est déjà en train de traiter cette liste. Veuillez réessayer.'
 'market-payment-failed': '&cLa transaction de marché n''a pas pu être finalisée. Tous les fonds retirés ont été restitués.'
 'market-renting-disabled': '&cLa location de parcelles complètes est désactivée sur ce serveur.'
@@ -6570,6 +6571,9 @@ market_lore_note: '&7Note : &f{NOTE}'
 market_item_lore:
 - '&eClic Gauche : &7Aperçu de la parcelle'
 - '&aClic Droit : &7Vérifier et confirmer'
+market_item_lore_buy:
+- '&eClic Gauche : &7Aperçu de la parcelle'
+- '&aClic Droit : &7Acheter'
 quick_claim_button_lore:
 - '&7Réclame un carré de taille standard'
 - '&7autour de ta position.'

@@ -82,10 +82,7 @@ public class SaleConfirmGUI {
         long now = System.currentTimeMillis();
         PinnedQuote quote = PinnedQuote.pin(
                 plot.getPlotId(), player.getUniqueId(), price, now, timeoutMillis());
-        PinnedQuote previous = openByPlayer.put(player.getUniqueId(), quote);
-        if (previous != null && previous.state() == PinnedQuote.State.OPEN) {
-            previous.tryCancel();
-        }
+        remember(quote);
 
         Inventory inv = Bukkit.createInventory(
                 new SaleConfirmHolder(quote, plot.getOwner(), Math.max(0, returnPage), returnPlotId),
@@ -221,12 +218,12 @@ public class SaleConfirmGUI {
      */
     public void onClose(Player player, SaleConfirmHolder holder) {
         if (holder == null || holder.getQuote() == null) return;
-        boolean online = player != null && player.isOnline();
-        if (holder.getQuote().tryCancel()) {
-            openByPlayer.remove(holder.getQuote().playerId(), holder.getQuote());
-            if (online) {
-                send(player, "market_sale_confirm_cancelled", Vars.of());
-            }
+        PinnedQuote quote = holder.getQuote();
+        // Drop the tracking entry even when the quote was already consumed,
+        // so a finished purchase does not linger until quit.
+        openByPlayer.remove(quote.playerId(), quote);
+        if (quote.tryCancel() && player != null && player.isOnline()) {
+            send(player, "market_sale_confirm_cancelled", Vars.of());
         }
     }
 
@@ -240,12 +237,25 @@ public class SaleConfirmGUI {
 
     public void cancel(Player player, SaleConfirmHolder holder, boolean notify) {
         if (holder == null || holder.getQuote() == null) return;
-        if (holder.getQuote().tryCancel()) {
-            openByPlayer.remove(holder.getQuote().playerId(), holder.getQuote());
-            if (notify && player != null) {
-                send(player, "market_sale_confirm_cancelled", Vars.of());
-            }
+        PinnedQuote quote = holder.getQuote();
+        openByPlayer.remove(quote.playerId(), quote);
+        if (quote.tryCancel() && notify && player != null) {
+            send(player, "market_sale_confirm_cancelled", Vars.of());
         }
+    }
+
+    /** Records the quote shown to its player. A previous open quote is cancelled. */
+    void remember(PinnedQuote quote) {
+        if (quote == null || quote.playerId() == null) return;
+        PinnedQuote previous = openByPlayer.put(quote.playerId(), quote);
+        if (previous != null && previous != quote && previous.state() == PinnedQuote.State.OPEN) {
+            previous.tryCancel();
+        }
+    }
+
+    /** The quote currently tracked for this player, if any. */
+    PinnedQuote tracked(UUID playerId) {
+        return playerId == null ? null : openByPlayer.get(playerId);
     }
 
     /** Quit: drop the open quote without a chat line. The close event may also run. */

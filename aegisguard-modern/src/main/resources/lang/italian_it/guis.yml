@@ -5256,6 +5256,9 @@ market_lore_note: '&7Nota: &f{NOTE}'
 market_item_lore:
 - '&eClick Sinistro: &7Anteprima lotto'
 - '&aClick Destro: &7Controlla e conferma'
+market_item_lore_buy:
+- '&eClick Sinistro: &7Anteprima lotto'
+- '&aClick Destro: &7Acquista'
 quick_claim_button_lore:
 - '&7Reclama un quadrato di dimensione standard'
 - '&7attorno a dove ti trovi.'

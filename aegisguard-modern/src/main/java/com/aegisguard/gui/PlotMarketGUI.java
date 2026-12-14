@@ -195,13 +195,15 @@ public class PlotMarketGUI {
 
                 lore.add(" ");
 
-                // Localized action hints (safe list)
-                List<String> hints = plugin.msg().getList(player, "market_item_lore");
+                // Rentals always confirm. Sales confirm unless the server turned that off,
+                // in which case the hint must say the click buys immediately.
+                boolean confirms = isRent || requireSaleConfirm();
+                String loreKey = confirms ? "market_item_lore" : "market_item_lore_buy";
+                List<String> hints = plugin.msg().getList(player, loreKey);
                 if (hints == null || hints.isEmpty()) {
-                    hints = List.of(
-                            "&eLeft Click: &7Preview claim",
-                            "&aRight Click: &7Purchase"
-                    );
+                    hints = confirms
+                            ? List.of("&eLeft Click: &7Preview claim", "&aRight Click: &7Review and confirm")
+                            : List.of("&eLeft Click: &7Preview claim", "&aRight Click: &7Purchase");
                 }
                 for (String s : hints) lore.add(GUIManager.color(s));
 
@@ -471,19 +473,20 @@ public class PlotMarketGUI {
                 errorFx(buyer);
                 return BuyResult.INSUFFICIENT;
             }
+            // Consume before any debit. A quote that expires or is cancelled
+            // here never reaches withdraw.
+            if (!takeQuote(buyer, quote, nowMillis)) {
+                return mappedTerminal(quote);
+            }
             if (!plugin.eco().withdraw(buyer, price, CurrencyType.VAULT, ChargeMode.REFUNDABLE)) {
-                // The quote stays open: the balance check can pass and the
-                // withdraw can still be rejected, and the screen must allow a retry.
-                send(buyer, "need_vault", Vars.of("AMOUNT", formatMoney(price)));
+                // The provider rejected the debit after the balance check, so no
+                // money moved. Reopen the same confirm instead of burning it.
+                quote.reopen();
+                send(buyer, "market_sale_charge_rejected", null);
                 errorFx(buyer);
                 return BuyResult.INSUFFICIENT;
             }
             buyerCharged = true;
-            if (!takeQuote(buyer, quote, nowMillis)) {
-                Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale refund");
-                buyerCharged = false;
-                return mappedTerminal(quote);
-            }
 
             if (plugin.vault() == null || !plugin.vault().deposit(seller, price)) {
                 Payouts.payOrQueue(plugin, buyer.getUniqueId(), price, "Plot sale refund");
@@ -656,14 +659,11 @@ public class PlotMarketGUI {
 
     private Plot findPlot(UUID plotId) {
         if (plotId == null || plugin.store() == null) return null;
-        for (Plot candidate : plugin.store().getAllPlots()) {
-            if (candidate != null && plotId.equals(candidate.getPlotId())) return candidate;
-        }
-        return null;
+        return plugin.store().getPlotById(plotId);
     }
 
     private boolean purchasable(Plot plot) {
-        if (plot == null || !plot.isForSale()) return false;
+        if (plot == null || !plot.isForSale() || plot.isForAuction()) return false;
         double price = plot.getSalePrice();
         if (!Double.isFinite(price) || price <= 0.0D) return false;
         if (plot.hasActiveRental()) return false;

@@ -3648,6 +3648,7 @@ market-buy-refund-basis: '&7Reembolso deste terreno: &f{AMOUNT}&7 ({PERCENT}% do
 market_price_changed: "&cO preço mudou de &6{OLD}&c para &6{NEW}&c. Você não foi cobrado."
 market_sale_confirm_expired: "&cEssa confirmação de compra expirou. Você não foi cobrado."
 market_sale_confirm_cancelled: "&7Compra cancelada. Você não foi cobrado."
+market_sale_charge_rejected: "&cO pagamento não pôde ser feito. Você não foi cobrado. Tente de novo."
 'market-transaction-busy': '&eOutro jogador já está processando essa listagem. Por favor, tente novamente.'
 'market-payment-failed': '&cA transação de mercado não pôde ser concluída. Todos os fundos retirados foram devolvidos.'
 'market-renting-disabled': '&cO aluguel de lote completo está desabilitado neste servidor.'
@@ -6557,6 +6558,9 @@ market_lore_note: '&7Nota: &f{NOTE}'
 market_item_lore:
 - '&eClique Esquerdo: &7Pré-visualizar terreno'
 - '&aClique Direito: &7Revisar e confirmar'
+market_item_lore_buy:
+- '&eClique Esquerdo: &7Pré-visualizar terreno'
+- '&aClique Direito: &7Comprar'
 quick_claim_button_lore:
 - '&7Reivindica um quadrado de tamanho padrão'
 - '&7ao redor de onde você está.'

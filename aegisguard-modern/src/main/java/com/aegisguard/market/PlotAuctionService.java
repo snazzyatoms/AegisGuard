@@ -609,7 +609,15 @@ public final class PlotAuctionService {
                 if (!plot.isForAuction()) continue;
                 long recheckedEnd = plot.getAuctionEndTime();
                 if (recheckedEnd > System.currentTimeMillis()) continue;
-                if (settlePlot(plot)) settled++;
+                try {
+                    if (settlePlot(plot)) settled++;
+                } catch (RuntimeException settleFailed) {
+                    // A failed durable write must not stall the rest of the
+                    // sweep — the auction stays listed and retries next pass.
+                    log.warn("log_auction_sweep_failed",
+                            "Settlement sweep failed: {ERROR}",
+                            "ERROR", String.valueOf(settleFailed));
+                }
             } finally {
                 unlockPlot(plot.getPlotId());
             }
@@ -625,8 +633,18 @@ public final class PlotAuctionService {
         String sellerName = plot.getOwnerName() == null ? String.valueOf(sellerId) : plot.getOwnerName();
 
         if (bidderId == null || bid <= 0.0D) {
+            double startPrice = plot.getAuctionStartPrice();
+            long endTime = plot.getAuctionEndTime();
             plot.setForAuction(false);
-            plugin.store().savePlot(plot);
+            try {
+                plugin.store().savePlotSync(plot);
+                plugin.store().setDirty(true);
+            } catch (RuntimeException writeFailed) {
+                plot.setForAuction(true);
+                plot.setAuctionStartPrice(startPrice);
+                plot.setAuctionEndTime(endTime);
+                throw writeFailed;
+            }
             if (life != null) {
                 life.queueNoticeKey(sellerId, "auction_ended_no_bids",
                         "&eYour plot auction ended with no bids.", Vars.of());
@@ -645,10 +663,22 @@ public final class PlotAuctionService {
         int claimMax = plugin.cfg().getWorldMaxClaims(limitWorld);
         if (claimMax > 0 && !winnerBypasses
                 && plugin.store().getPlots(bidderId).size() >= claimMax) {
-            refundEscrow(plot, "Auction closed: winner over claim limit");
+            // Clear + persist BEFORE refunding: refunding first and saving
+            // async lets a crash replay the refund on the next boot (#223).
+            double startPrice = plot.getAuctionStartPrice();
+            long endTime = plot.getAuctionEndTime();
             plot.setForAuction(false);
-            plugin.store().savePlot(plot);
-            plugin.store().setDirty(true);
+            try {
+                plugin.store().savePlotSync(plot);
+                plugin.store().setDirty(true);
+            } catch (RuntimeException writeFailed) {
+                plot.setForAuction(true);
+                plot.setAuctionStartPrice(startPrice);
+                plot.setCurrentBid(bid, bidderId);
+                plot.setAuctionEndTime(endTime);
+                throw writeFailed;
+            }
+            refundBidder(bidderId, bid, "Auction closed: winner over claim limit");
             if (life != null) {
                 life.queueNoticeKey(bidderId, "max_claims_reached",
                         "&cYou have reached the maximum number of claims ({AMOUNT}).",
@@ -663,18 +693,7 @@ public final class PlotAuctionService {
         }
 
         double ownerPay = sellerProceeds(bid);
-        if (ownerPay > 0.0D
-                && (plugin.vault() == null
-                || !plugin.vault().deposit(Bukkit.getOfflinePlayer(sellerId), ownerPay))) {
-            if (life != null) {
-                life.addSettlement(sellerId, ownerPay, "Auction sale proceeds");
-            }
-        }
 
-        // Tenants and listings must be settled before the hand-off — the same
-        // discipline player transfers use, or a rented plot changes hands
-        // mid-contract and the renter's deposit is orphaned.
-        if (life != null) life.settleTenants(plot, null);
         plot.setForSale(false, 0);
         plot.setForRent(false, 0);
         OfflinePlayer winner = Bukkit.getOfflinePlayer(bidderId);
@@ -687,7 +706,18 @@ public final class PlotAuctionService {
         // An auction win is a real purchase: re-base the refund record onto
         // the winner, capped by the original claim price (#212).
         com.aegisguard.economy.PurchaseRebase.afterSale(plugin, plot, bidderId, bid, previous);
-        plugin.store().savePlot(plot);
+        // The sale is durable BEFORE any money moves — paying first and
+        // saving async let a crash replay the whole settle on the next boot,
+        // paying the seller a second time (#223).
+        plugin.store().savePlotSync(plot);
+        plugin.store().setDirty(true);
+        // Tenants and listings are settled after the hand-off is durable —
+        // the same discipline player transfers use, or a rented plot changes
+        // hands mid-contract and the renter's deposit is orphaned.
+        if (life != null) life.settleTenants(plot, null);
+        if (ownerPay > 0.0D) {
+            Payouts.payOrQueue(plugin, sellerId, ownerPay, "Auction sale proceeds");
+        }
         if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
 
         if (life != null) {

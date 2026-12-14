@@ -35,7 +35,7 @@ public final class Payouts {
         } else {
             Log.of(plugin, "Economy").warn("log_economy_pay_unqueued",
                     "Could not pay {AMOUNT} to {PLAYER} and Settlements is unavailable{REASON}",
-                    "AMOUNT", String.valueOf(amount), "PLAYER", String.valueOf(playerId),
+                    "AMOUNT", EconomyManager.formatPlain(amount), "PLAYER", String.valueOf(playerId),
                     "REASON", reason == null || reason.isBlank() ? "" : " (" + reason + ")");
         }
         return false;
@@ -67,7 +67,7 @@ public final class Payouts {
         } else {
             Log.of(plugin, "Economy").warn("log_economy_pay_unqueued_typed",
                     "Could not pay {AMOUNT} {TYPE} to {PLAYER} and Settlements is unavailable{REASON}",
-                    "AMOUNT", String.valueOf(amount), "TYPE", String.valueOf(type),
+                    "AMOUNT", EconomyManager.formatPlain(amount), "TYPE", String.valueOf(type),
                     "PLAYER", String.valueOf(playerId),
                     "REASON", reason == null || reason.isBlank() ? "" : " (" + reason + ")");
         }

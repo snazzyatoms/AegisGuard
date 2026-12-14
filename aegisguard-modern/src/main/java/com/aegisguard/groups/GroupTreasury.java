@@ -193,7 +193,7 @@ public final class GroupTreasury {
     }
 
     private String format(double amount) {
-        return plugin.eco() == null ? String.valueOf(amount)
-                : plugin.eco().format(amount, CurrencyType.VAULT);
+        return plugin.eco() == null ? com.aegisguard.economy.EconomyManager.formatPlain(amount)
+                : plugin.eco().formatMoney(amount);
     }
 }

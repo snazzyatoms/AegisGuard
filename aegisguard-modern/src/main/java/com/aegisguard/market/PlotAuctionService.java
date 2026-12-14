@@ -3,6 +3,7 @@ package com.aegisguard.market;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.IDataStore;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.EconomyManager;
 import com.aegisguard.economy.Payouts;
 import com.aegisguard.economy.RefundMath;
 import com.aegisguard.scheduler.AegisScheduler;
@@ -254,7 +255,7 @@ public final class PlotAuctionService {
      */
     public static String money(@Nullable AegisGuard plugin, double amount) {
         String formatted = RefundMath.format(plugin, amount, "VAULT");
-        if (formatted == null || formatted.isBlank()) return String.valueOf(amount);
+        if (formatted == null || formatted.isBlank()) return EconomyManager.formatPlain(amount);
         return formatted;
     }
 
@@ -484,7 +485,7 @@ public final class PlotAuctionService {
             recovered++;
             log.warn("log_auction_escrow_recovered",
                     "Recovered stranded auction escrow: {AMOUNT} returned to {BIDDER} on plot {PLOT}.",
-                    "AMOUNT", String.valueOf(bid),
+                    "AMOUNT", money(plugin, bid),
                     "BIDDER", String.valueOf(bidder),
                     "PLOT", String.valueOf(plot.getPlotId()));
         }
@@ -514,11 +515,11 @@ public final class PlotAuctionService {
             if (paid) {
                 plugin.territoryLife().queueNoticeKey(bidder, "auction_escrow_refunded",
                         "&aYour auction bid of &6{AMOUNT}&a was refunded.",
-                        Vars.of("AMOUNT", String.valueOf(amount)));
+                        Vars.of("AMOUNT", money(plugin, amount)));
             } else {
                 plugin.territoryLife().queueNoticeKey(bidder, "auction_escrow_queued",
                         "&eYour auction bid of &6{AMOUNT}&e could not be returned right now; it was added to your Settlements inbox.",
-                        Vars.of("AMOUNT", String.valueOf(amount)));
+                        Vars.of("AMOUNT", money(plugin, amount)));
             }
         }
         return paid;

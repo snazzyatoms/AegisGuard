@@ -519,7 +519,7 @@ public class PlotMarketGUI {
                         Vars.of(
                                 "SELLER", sellerName,
                                 "BUYER", buyer.getName(),
-                                "PRICE", String.valueOf(price)));
+                                "PRICE", formatMoney(price)));
             }
             if (plugin.getDiscord() != null) {
                 plugin.getDiscord().sendEventKey("market_sale",
@@ -530,7 +530,7 @@ public class PlotMarketGUI {
                                 "BUYER", buyer.getName(),
                                 "PLOT", String.valueOf(live.getPlotId()),
                                 "SELLER", sellerName,
-                                "PRICE", String.valueOf(price)),
+                                "PRICE", formatMoney(price)),
                         0x2ECC71);
             }
             if (plugin.getClaimBlockManager() != null) {
@@ -674,9 +674,8 @@ public class PlotMarketGUI {
     }
 
     private String formatMoney(double amount) {
-        if (plugin.eco() == null) return String.valueOf(amount);
-        String formatted = plugin.eco().format(amount, CurrencyType.VAULT);
-        return formatted == null || formatted.isBlank() ? String.valueOf(amount) : formatted;
+        if (plugin.eco() == null) return com.aegisguard.economy.EconomyManager.formatPlain(amount);
+        return plugin.eco().formatMoney(amount);
     }
 
     private void send(Player player, String key, Map<String, String> vars) {
@@ -759,8 +758,8 @@ public class PlotMarketGUI {
                     "Rental started for " + days + " day(s); rent=" + price + ", deposit=" + offer.deposit() + ".",
                     Vars.of(
                             "DAYS", String.valueOf(days),
-                            "RENT", String.valueOf(price),
-                            "DEPOSIT", String.valueOf(offer.deposit())));
+                            "RENT", formatMoney(price),
+                            "DEPOSIT", formatMoney(offer.deposit())));
             if (plugin.getDiscord() != null) {
                 plugin.getDiscord().sendEventKey("rental_start",
                         "discord_event_rental_start_title", "Plot rental started",

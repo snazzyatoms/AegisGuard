@@ -4,6 +4,7 @@ import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.economy.CurrencyType;
+import com.aegisguard.economy.EconomyManager;
 import com.aegisguard.economy.Payouts;
 import com.aegisguard.api.events.PlotClaimEvent;
 import com.aegisguard.api.events.PlotDeleteEvent;
@@ -351,7 +352,7 @@ public final class TerritoryLifeService implements Listener {
                 log.warn("log_restore_zone_deposit_held",
                         "Zone {ZONE} on plot {PLOT} holds {HELD} with no renter; leaving the deposit in place.",
                         "ZONE", zone.getName(), "PLOT", String.valueOf(plot.getPlotId()),
-                        "HELD", String.valueOf(held));
+                        "HELD", money(held));
                 continue;
             }
             zone.takeHeldDeposit();
@@ -361,7 +362,7 @@ public final class TerritoryLifeService implements Listener {
                 if (plugin.vault() != null && plugin.vault().deposit(player, held)) {
                     queueNoticeKey(renter, "rental_deposit_refunded",
                             "&aRental deposit refunded: &6{AMOUNT}&a.",
-                            Vars.of("AMOUNT", String.valueOf(held)));
+                            Vars.of("AMOUNT", money(held)));
                 } else {
                     addSettlement(renter, held, "Zone deposit released by staff restore");
                 }
@@ -405,7 +406,7 @@ public final class TerritoryLifeService implements Listener {
                     if (key != null) kept.add(key);
                     log.warn("log_restore_zone_index_held",
                             "Zone deposit index {KEY} still holds {HELD} with no renter; leaving it in place.",
-                            "KEY", key, "HELD", String.valueOf(held));
+                            "KEY", key, "HELD", money(held));
                     continue;
                 }
                 zone.clearHeldDeposit();
@@ -629,7 +630,7 @@ public final class TerritoryLifeService implements Listener {
         if (Payouts.payOrQueue(plugin, contract.renterId(), contract.deposit(), reason)) {
             queueNoticeKey(contract.renterId(), "rental_deposit_refunded",
                     "&aRental deposit refunded: &6{AMOUNT}&a.",
-                    Vars.of("AMOUNT", String.valueOf(contract.deposit())));
+                    Vars.of("AMOUNT", money(contract.deposit())));
         }
     }
 
@@ -646,7 +647,7 @@ public final class TerritoryLifeService implements Listener {
         }
         plugin.console().warning("log_settlement_queued",
                 "Queued pending economy settlement of {AMOUNT} for {PLAYER}: {REASON}",
-                "AMOUNT", String.valueOf(amount),
+                "AMOUNT", money(amount),
                 "PLAYER", String.valueOf(playerId),
                 "REASON", reason == null ? "" : reason);
     }
@@ -719,12 +720,12 @@ public final class TerritoryLifeService implements Listener {
     private String settlementDeliveredNotice(PendingSettlement settlement) {
         String formatted = plugin.eco() != null
                 ? plugin.eco().format(settlement.amount(), settlement.type())
-                : String.valueOf(settlement.amount());
+                : EconomyManager.formatPlain(settlement.amount());
         String fallback = "&aA pending payment of &6" + formatted + " &ahas been delivered.";
         Player online = Bukkit.getPlayer(settlement.playerId());
         if (online == null || plugin.codex() == null) return fallback;
         String localized = plugin.codex().tr(online, "settlement_delivered",
-                Vars.of("AMOUNT", String.valueOf(settlement.amount())));
+                Vars.of("AMOUNT", formatted));
         if (localized == null || localized.isBlank() || localized.equals("settlement_delivered")) return fallback;
         return localized;
     }
@@ -838,7 +839,7 @@ public final class TerritoryLifeService implements Listener {
                     if (plugin.vault() != null && plugin.vault().deposit(renterOffline, held)) {
                         queueNoticeKey(renter, "rental_deposit_refunded",
                                 "&aRental deposit refunded: &6{AMOUNT}&a.",
-                                Vars.of("AMOUNT", String.valueOf(held)));
+                                Vars.of("AMOUNT", money(held)));
                     } else {
                         addSettlement(renter, held, "Zone deposit after plot deletion");
                     }
@@ -965,6 +966,12 @@ public final class TerritoryLifeService implements Listener {
     private static long number(Object value) { return value instanceof Number number ? number.longValue() : 0L; }
     private static double decimal(Object value) { return value instanceof Number number ? number.doubleValue() : 0.0D; }
     private static String safe(String value) { return value == null || value.isBlank() ? "unknown" : value; }
+
+    /** Money text for notices and logs — never a raw double (#231). */
+    private String money(double amount) {
+        return plugin.eco() != null ? plugin.eco().formatMoney(amount)
+                : EconomyManager.formatPlain(amount);
+    }
 
     private static CurrencyType currencyType(Object value) {
         if (value == null) return CurrencyType.VAULT;

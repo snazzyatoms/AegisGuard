@@ -521,7 +521,8 @@ public final class PlotAuctionService {
 
     /**
      * Owner cancel. Refuses when the listing has a bid and
-     * {@code auction.cancel.allow_with_bids} is false, and when the clock is
+     * {@code auction.cancel.allow_with_bids} is false, when the auction has
+     * already ended (settlement owns that outcome), and when the clock is
      * inside {@code auction.cancel.min_remaining_seconds}. A second call after
      * a successful cancel is a no-op (the escrow was already returned).
      */
@@ -551,6 +552,13 @@ public final class PlotAuctionService {
                 return new CancelOutcome(CancelStatus.NOT_LISTED, 0, 0, 0, percentText(ownerCutPercent()));
             }
             String percent = percentText(ownerCutPercent());
+            // Once the timer has hit, settlement owns the outcome. An owner
+            // must not refund the high bid in the gap before the sweep, even
+            // when the closing-window check is turned off.
+            if (!admin && auctionEnded(plot, nowMillis)) {
+                return new CancelOutcome(CancelStatus.TOO_LATE, plot.getCurrentBid(),
+                        sellerProceeds(plot.getCurrentBid()), houseFee(plot.getCurrentBid()), percent);
+            }
             boolean hasBid = plot.getCurrentBidder() != null && plot.getCurrentBid() > 0.0D;
             if (!admin && hasBid && !cancelAllowedWithBids()) {
                 return new CancelOutcome(CancelStatus.HAS_BIDS, plot.getCurrentBid(),
@@ -559,7 +567,7 @@ public final class PlotAuctionService {
             int minSeconds = cancelMinRemainingSeconds();
             if (!admin && minSeconds > 0) {
                 long remaining = plot.getAuctionEndTime() - nowMillis;
-                if (plot.getAuctionEndTime() <= 0L || remaining < minSeconds * 1000L) {
+                if (remaining < minSeconds * 1000L) {
                     return new CancelOutcome(CancelStatus.TOO_LATE, plot.getCurrentBid(),
                             sellerProceeds(plot.getCurrentBid()), houseFee(plot.getCurrentBid()), percent);
                 }
@@ -696,6 +704,12 @@ public final class PlotAuctionService {
                     "Auction settled: bid " + bid + " won by " + winnerName + ".", Vars.of());
         }
         return true;
+    }
+
+    /** True when the listing's timer has run out, matching {@link #isEnded(Plot)}. */
+    private static boolean auctionEnded(Plot plot, long nowMillis) {
+        long end = plot.getAuctionEndTime();
+        return end <= 0L || end <= nowMillis;
     }
 
     private ConfigurationSection config() {

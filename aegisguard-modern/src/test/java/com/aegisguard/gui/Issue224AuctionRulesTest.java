@@ -326,6 +326,29 @@ class Issue224AuctionRulesTest {
     }
 
     @Test
+    void ownerCannotCancelAfterTheAuctionHasEnded() {
+        plugin.getConfig().set("auction.cancel.allow_with_bids", true);
+        plugin.getConfig().set("auction.cancel.min_remaining_seconds", 0);
+        economy.setBalance(bidder, 0);
+
+        Plot ended = auction(NOW);
+        ended.setCurrentBid(90, bidderId);
+        assertEquals(CancelStatus.TOO_LATE, auctions.cancel(ended, false, NOW).status);
+
+        Plot past = auction(NOW - 1_000L);
+        past.setCurrentBid(90, bidderId);
+        assertEquals(CancelStatus.TOO_LATE, auctions.cancel(past, false, NOW).status);
+        assertTrue(past.isForAuction());
+        assertEquals(90, past.getCurrentBid());
+        assertTrue(economy.calls().isEmpty());
+
+        assertEquals(CancelStatus.CLEARED, auctions.cancel(past, true, NOW).status);
+        assertFalse(past.isForAuction());
+        assertEquals(90, economy.balanceOf(bidderId));
+        assertEquals(1, depositsOf(bidderId));
+    }
+
+    @Test
     void adminCancelRefundsABidNearTheEndExactlyOnce() {
         plugin.getConfig().set("auction.cancel.allow_with_bids", false);
         plugin.getConfig().set("auction.cancel.min_remaining_seconds", 600);

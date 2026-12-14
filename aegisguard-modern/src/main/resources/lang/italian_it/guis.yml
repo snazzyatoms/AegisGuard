@@ -1219,6 +1219,7 @@ audit_category_guest_pass: 'Passaggio ospite'
 audit_category_lockdown: 'Blocco di emergenza'
 audit_category_alliance: 'Alleanza'
 audit_category_restore_request: "Richiesta di ripristino"
+audit_category_network_broadcast: 'Trasmissione di rete'
 toggle_on: '&aON'
 toggle_off: '&cOFF'
 admin_toggle_format: '{NAME}: {STATE}'

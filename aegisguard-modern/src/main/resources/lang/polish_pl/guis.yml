@@ -1217,6 +1217,7 @@ audit_category_guest_pass: 'Przepustka gościnna'
 audit_category_lockdown: 'Blokada awaryjna'
 audit_category_alliance: 'Sojusz'
 audit_category_restore_request: "Prośba o przywrócenie"
+audit_category_network_broadcast: 'Transmisja sieciowa'
 toggle_on: '&aWŁ'
 toggle_off: '&cWYŁ'
 admin_toggle_format: '{NAME}: {STATE}'

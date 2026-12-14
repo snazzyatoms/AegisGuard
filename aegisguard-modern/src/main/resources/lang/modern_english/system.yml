@@ -1596,6 +1596,8 @@ stewardship_rollback_ok: '&aOwnership transfer was rolled back.'
 succession_assume_denied: '&cYou cannot assume this plot. You must be the heir and the owner must be inactive.'
 succession_disabled: '&cSuccession is disabled.'
 succession_rollback_denied: '&cNo recent transfer is available to roll back.'
+succession_rollback_staff_only: '&cOnly staff can undo a plot gift.'
+succession_rollback_recipient_notice: '&e{PLAYER} rolled back the transfer of &f{PLOT}&e; you no longer own it.'
 transfer_cooldown: '&cWait {SECONDS}s before transferring this plot again.'
 
 # ======================================

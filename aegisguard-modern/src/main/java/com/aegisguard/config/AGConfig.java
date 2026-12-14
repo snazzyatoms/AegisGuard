@@ -109,6 +109,11 @@ public class AGConfig {
         // periods (bounded per scan) and advances the paid-through date.
         config.addDefault("upkeep.max_arrears_periods", -1);
         config.addDefault("upkeep.forgive_arrears", false);
+        // Ownership handoffs (#240/#242): gifts are staff-rollback only by
+        // default; succession keeps the old owner's bans across an assume.
+        config.addDefault("succession.rollback.allow_previous_owner_on_gift", false);
+        config.addDefault("succession.keep_bans_on_assume", true);
+        config.addDefault("succession.keep_members_on_assume", false);
 
         // ✅ First-join welcome sequence (#228)
         config.addDefault("starter_kit.first_join.welcome.enabled", true);

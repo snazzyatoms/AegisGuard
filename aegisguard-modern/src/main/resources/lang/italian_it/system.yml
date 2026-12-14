@@ -1608,6 +1608,8 @@ stewardship_rollback_ok: '&aIl trasferimento di proprietà è stato annullato.'
 succession_assume_denied: '&cNon puoi assumere questo lotto. Devi essere l''erede e il proprietario deve essere inattivo.'
 succession_disabled: '&cLa successione è disattivata.'
 succession_rollback_denied: '&cNessun trasferimento recente può essere annullato.'
+succession_rollback_staff_only: '&cSolo lo staff può annullare un dono di terreno.'
+succession_rollback_recipient_notice: '&e{PLAYER} ha annullato il trasferimento di &f{PLOT}&e; non ne sei più proprietario.'
 transfer_cooldown: '&cAttendi {SECONDS}s prima di trasferire di nuovo questo lotto.'
 
 # ======================================

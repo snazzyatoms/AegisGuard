@@ -83,21 +83,21 @@ public class TransferConfirmGUI {
         }
         UUID previous = plot.getOwner();
         String previousName = plot.getOwnerName();
-        if (!settleBeforeTransfer(plot, player)) {
+        com.aegisguard.territory.OwnershipChange.Result res = plugin.ownershipChange() == null
+                ? com.aegisguard.territory.OwnershipChange.Result.BUSY
+                : plugin.ownershipChange().change(plot, recipient.getUniqueId(), name(recipient),
+                        player.getUniqueId(), com.aegisguard.territory.OwnershipChange.Reason.GIFT,
+                        com.aegisguard.territory.OwnershipChange.Options.none());
+        if (res != com.aegisguard.territory.OwnershipChange.Result.DONE) {
             player.sendMessage(GUIManager.color(tr(player, "auction_state_busy",
                     "&eThat auction is busy right now; try again in a moment.")));
             plugin.effects().playError(player);
             return;
         }
-        plot.setForSale(false, 0);
-        plot.setForRent(false, 0);
-        plot.clearRenter();
-        plugin.territoryLife().clearOffer(plot.getPlotId());
         Plot.PurchaseRecord paidByGiver = plot.purchaseRecord();
-        plugin.store().changePlotOwner(plot, recipient.getUniqueId(), name(recipient));
-        plugin.store().savePlot(plot);
         if (plugin.succession() != null) {
-            plugin.succession().recordTransfer(plot, previous, previousName, recipient.getUniqueId(), player);
+            plugin.succession().recordTransfer(plot, previous, previousName, recipient.getUniqueId(),
+                    player, com.aegisguard.succession.SuccessionService.Kind.GIFT);
         }
         if (plugin.getMapHooks() != null) plugin.getMapHooks().reload();
         plugin.effects().playConfirm(player);
@@ -123,15 +123,6 @@ public class TransferConfirmGUI {
      * ownership changes. Returns false when the plot lock is busy; nothing
      * was mutated and the caller must tell the player to retry.
      */
-    private boolean settleBeforeTransfer(Plot plot, Player actor) {
-        com.aegisguard.territory.PlotEscrow escrow = plugin.plotEscrow();
-        if (escrow == null) return false;
-        return escrow.settleBeforeOwnershipChange(plot,
-                actor == null ? null : actor.getUniqueId(),
-                "Auction ended by plot transfer")
-                != com.aegisguard.territory.PlotEscrow.Result.BUSY;
-    }
-
     private boolean canTransfer(Player owner, Plot plot, UUID recipient) {
         return recipient != null && !recipient.equals(owner.getUniqueId()) && plot.isOwner(owner.getUniqueId())
                 && plot.canManage(owner, plugin) && plugin.store().getPlotAt(owner.getLocation()) == plot

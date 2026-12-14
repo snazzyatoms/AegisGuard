@@ -2175,6 +2175,18 @@ rent_confirm_deposit_refund_line: '&7Deposit refund: &6{DEPOSIT}'
 rent_confirm_term_line: '&7Term: &b{DAYS} day(s)'
 rent_confirm_total_line: '&7Total due: &e{TOTAL}'
 rent_confirm_click_lore: '&aClick to confirm and pay the tithe'
+sale_confirm_title: "&6Confirm Thy Purchase"
+sale_confirm_name: "&aConfirm Purchase"
+sale_confirm_plot_line: "&7Claim: &f{PLOT}"
+sale_confirm_size_line: "&7Size: &e{SIZE}"
+sale_confirm_owner_line: "&7Owner: &f{OWNER}"
+sale_confirm_price_line: "&7Price: &6{PRICE}"
+sale_confirm_claims_line: "&7Claim slots after this purchase: &f{AFTER}&7/&f{MAX}"
+sale_confirm_claims_unlimited_line: "&7This purchase useth one claim slot. This world hath no claim limit."
+sale_confirm_claims_blocked_line: "&cThou already holdest {CURRENT} of {MAX} claims. Confirming will not buy this plot."
+sale_confirm_blocks_line: "&7This plot useth &e{AREA} &7claim blocks, which count against thee after thou buyest."
+sale_confirm_blocks_after_line: "&7Free claim blocks after purchase: &e{LEFT}"
+sale_confirm_click_lore: "&aClick to pay the price shown above"
 rent_confirm_cancel_click_lore: '&cClick to end this covenant'
 rent_confirm_missing: '&cThat listing is no longer available.'
 my_rentals_title: '&6My Holdings'
@@ -5193,7 +5205,10 @@ market_lore_size: '&7Size: &e{SIZE}'
 market_lore_note: '&7Note: &f{NOTE}'
 market_item_lore:
 - '&eLeft Click: &7Preview claim'
-- '&aRight Click: &7Purchase'
+- '&aRight Click: &7Look upon the price and confirm'
+market_item_lore_buy:
+- '&eLeft Click: &7Preview claim'
+- '&aRight Click: &7Buy the claim outright'
 quick_claim_button_lore:
 - '&7Claim a default-size square'
 - '&7around where thou standest.'

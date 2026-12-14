@@ -2165,6 +2165,18 @@ rent_confirm_deposit_refund_line: '&7Zwrot depozytu: &6{DEPOSIT}'
 rent_confirm_term_line: '&7Termin: &b{DAYS} dzień(y)'
 rent_confirm_total_line: '&7Całkowita należność: &e{TOTAL}'
 rent_confirm_click_lore: '&aKliknij, aby potwierdzić i zapłacić'
+sale_confirm_title: "&6Potwierdź zakup"
+sale_confirm_name: "&aPotwierdź zakup"
+sale_confirm_plot_line: "&7Działka: &f{PLOT}"
+sale_confirm_size_line: "&7Rozmiar: &e{SIZE}"
+sale_confirm_owner_line: "&7Właściciel: &f{OWNER}"
+sale_confirm_price_line: "&7Cena: &6{PRICE}"
+sale_confirm_claims_line: "&7Działki po zakupie: &f{AFTER}&7/&f{MAX}"
+sale_confirm_claims_unlimited_line: "&7Ten zakup zajmuje jedno miejsce na działkę. Ten świat nie ma limitu."
+sale_confirm_claims_blocked_line: "&cMasz już {CURRENT} z {MAX} działek. Potwierdzenie nie kupi tej działki."
+sale_confirm_blocks_line: "&7Ta działka zajmuje &e{AREA} &7bloków claim, które po zakupie liczą się dla ciebie."
+sale_confirm_blocks_after_line: "&7Wolne bloki claim po zakupie: &e{LEFT}"
+sale_confirm_click_lore: "&aKliknij, aby zapłacić cenę pokazaną powyżej"
 rent_confirm_cancel_click_lore: '&cKliknij, aby zakończyć tę umowę najmu'
 rent_confirm_missing: '&cTa lista nie jest już dostępna.'
 my_rentals_title: '&6Moje wypożyczenia'
@@ -5245,6 +5257,9 @@ market_lore_world: '&7Świat: &f{WORLD}'
 market_lore_size: '&7Rozmiar: &e{SIZE}'
 market_lore_note: '&7Notatka: &f{NOTE}'
 market_item_lore:
+- '&eLewy Klik: &7Podgląd działki'
+- '&aPrawy Klik: &7Sprawdź i potwierdź'
+market_item_lore_buy:
 - '&eLewy Klik: &7Podgląd działki'
 - '&aPrawy Klik: &7Kup'
 quick_claim_button_lore:

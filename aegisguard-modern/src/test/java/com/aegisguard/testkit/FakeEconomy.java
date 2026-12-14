@@ -31,6 +31,7 @@ public final class FakeEconomy {
     private final List<String> calls = new ArrayList<>();
     private boolean failCharges;
     private boolean failDeposits;
+    private UUID failDepositFor;
 
     public FakeEconomy() {
         when(vault.isEnabled()).thenReturn(true);
@@ -70,12 +71,21 @@ public final class FakeEconomy {
         balances.put(player.getUniqueId(), amount);
     }
 
+    public double balanceOf(UUID playerId) {
+        return balances.getOrDefault(playerId, 0.0D);
+    }
+
     public void failCharges(boolean fail) {
         failCharges = fail;
     }
 
     public void failDeposits(boolean fail) {
         failDeposits = fail;
+    }
+
+    /** Reject deposits to this player only; other deposits still credit. */
+    public void failDepositsFor(UUID playerId) {
+        failDepositFor = playerId;
     }
 
     /** Entries like {@code "charge <uuid> 12.5"} in call order. */
@@ -96,7 +106,9 @@ public final class FakeEconomy {
 
     private boolean deposit(OfflinePlayer player, double amount) {
         calls.add("deposit " + player.getUniqueId() + " " + amount);
-        if (failDeposits) return false;
+        if (failDeposits || (failDepositFor != null && failDepositFor.equals(player.getUniqueId()))) {
+            return false;
+        }
         balances.put(player.getUniqueId(), balance(player) + amount);
         return true;
     }

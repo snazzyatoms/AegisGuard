@@ -263,6 +263,10 @@ market-buy-refund-basis: '&7Rimborso per questo claim: &f{AMOUNT}&7 ({PERCENT}% 
 'market-for-sale': '&a ✔ Richiesta elencata per &6{PRICE}&a.'
 'market-not-for-sale': '&e ✔ Elenco claim rimosso.'
 'market-listing-unavailable': '&cQuella quotazione di mercato non è più disponibile.'
+market_price_changed: "&cIl prezzo è cambiato da &6{OLD}&c a &6{NEW}&c. Non ti è stato addebitato nulla."
+market_sale_confirm_expired: "&cQuella conferma di acquisto è scaduta. Non ti è stato addebitato nulla."
+market_sale_confirm_cancelled: "&7Acquisto annullato. Non ti è stato addebitato nulla."
+market_sale_charge_rejected: "&cIl pagamento non è stato prelevato. Non ti è stato addebitato nulla. Riprova."
 'market-transaction-busy': '&eUn altro giocatore sta già elaborando l''elenco. Per favore riprova.'
 'market-payment-failed': '&cNon è stato possibile completare la transazione di mercato. Tutti i fondi prelevati sono stati
   restituiti.'

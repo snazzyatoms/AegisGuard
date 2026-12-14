@@ -260,6 +260,10 @@ market-buy-refund-basis: '&7Reembolso deste terreno: &f{AMOUNT}&7 ({PERCENT}% do
 'market-for-sale': '&a✔ Parcela listada para &6{PRICE}&a.'
 'market-not-for-sale': '&e✔ Listagem de parcela removida.'
 'market-listing-unavailable': '&cEssa listagem de mercado não está mais disponível.'
+market_price_changed: "&cO preço mudou de &6{OLD}&c para &6{NEW}&c. Você não foi cobrado."
+market_sale_confirm_expired: "&cEssa confirmação de compra expirou. Você não foi cobrado."
+market_sale_confirm_cancelled: "&7Compra cancelada. Você não foi cobrado."
+market_sale_charge_rejected: "&cO pagamento não pôde ser feito. Você não foi cobrado. Tente de novo."
 'market-transaction-busy': '&eOutro jogador já está processando essa listagem. Por favor, tente novamente.'
 'market-payment-failed': '&cA transação de mercado não pôde ser concluída. Todos os fundos retirados foram devolvidos.'
 'market-renting-disabled': '&cO aluguel de lote completo está desabilitado neste servidor.'

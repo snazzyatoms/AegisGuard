@@ -2134,6 +2134,18 @@ rent_confirm_deposit_refund_line: '&7Anzahlungsrückerstattung: &6{DEPOSIT}'
 rent_confirm_term_line: '&7Laufzeit: &b{DAYS} Tag(e)'
 rent_confirm_total_line: '&7Gesamtbetrag fällig: &e{TOTAL}'
 rent_confirm_click_lore: '&aKlicken Sie zum Bestätigen und Bezahlen'
+sale_confirm_title: "&6Kauf bestätigen"
+sale_confirm_name: "&aKauf bestätigen"
+sale_confirm_plot_line: "&7Grundstück: &f{PLOT}"
+sale_confirm_size_line: "&7Größe: &e{SIZE}"
+sale_confirm_owner_line: "&7Besitzer: &f{OWNER}"
+sale_confirm_price_line: "&7Preis: &6{PRICE}"
+sale_confirm_claims_line: "&7Claims nach dem Kauf: &f{AFTER}&7/&f{MAX}"
+sale_confirm_claims_unlimited_line: "&7Dieser Kauf belegt einen Claim-Platz. Diese Welt hat kein Limit."
+sale_confirm_claims_blocked_line: "&cDu hältst bereits {CURRENT} von {MAX} Claims. Bestätigen kauft dieses Grundstück nicht."
+sale_confirm_blocks_line: "&7Dieses Grundstück belegt &e{AREA} &7Claim-Blöcke, die nach dem Kauf dir angerechnet werden."
+sale_confirm_blocks_after_line: "&7Freie Claim-Blöcke nach dem Kauf: &e{LEFT}"
+sale_confirm_click_lore: "&aKlicken, um den oben gezeigten Preis zu zahlen"
 rent_confirm_cancel_click_lore: '&cKlicken Sie hier, um diesen Mietvertrag zu beenden'
 rent_confirm_missing: '&cDieser Eintrag ist nicht mehr verfügbar.'
 my_rentals_title: '&6Meine Vermietungen'
@@ -3637,6 +3649,10 @@ market-buy-refund-basis: '&7Erstattung fur diesen Claim: &f{AMOUNT}&7 ({PERCENT}
 'market-for-sale': '&a ✔ Claim aufgeführt für &6{PRICE}&a.'
 'market-not-for-sale': '&e ✔ Anspruchseintrag entfernt.'
 'market-listing-unavailable': '&cDieser Markteintrag ist nicht mehr verfügbar.'
+market_price_changed: "&cDer Preis hat sich von &6{OLD}&c auf &6{NEW}&c geändert. Es wurde nichts abgebucht."
+market_sale_confirm_expired: "&cDiese Kaufbestätigung ist abgelaufen. Es wurde nichts abgebucht."
+market_sale_confirm_cancelled: "&7Kauf abgebrochen. Es wurde nichts abgebucht."
+market_sale_charge_rejected: "&cDie Zahlung konnte nicht abgebucht werden. Es wurde nichts abgebucht. Versuche es erneut."
 'market-transaction-busy': '&eEin anderer Spieler bearbeitet diese Auflistung bereits. Bitte versuchen Sie es erneut.'
 'market-payment-failed': '&cDie Markttransaktion konnte nicht abgeschlossen werden. Alle abgehobenen Gelder wurden zurückerstattet.'
 'market-renting-disabled': '&cDie Vermietung kompletter Grundstücke ist auf diesem Server deaktiviert.'
@@ -6562,6 +6578,9 @@ market_lore_world: '&7Welt: &f{WORLD}'
 market_lore_size: '&7Größe: &e{SIZE}'
 market_lore_note: '&7Notiz: &f{NOTE}'
 market_item_lore:
+- '&eLinksklick: &7Grundstück-Vorschau'
+- '&aRechtsklick: &7Prüfen und bestätigen'
+market_item_lore_buy:
 - '&eLinksklick: &7Grundstück-Vorschau'
 - '&aRechtsklick: &7Kaufen'
 quick_claim_button_lore:

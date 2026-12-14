@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
+import com.aegisguard.market.PinnedQuote;
 import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.entity.Player;
 import java.util.*;
@@ -18,8 +19,7 @@ final class MarketCommands extends CommandBase {
         sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
         return;
     }
-    if (plot.isServerZone() || plot.isGroupPlot() || plot.isForAuction() || plot.isForRent() || plot.hasActiveRental()
-            || plot.getZones().stream().anyMatch(zone -> zone.isRented() || zone.isListedForRent())) {
+    if (saleListingBlocked(plot)) {
         sendKey(p, "market-listing-conflict", "&cThis plot cannot be listed while another ownership or market state is active.");
         return;
     }
@@ -45,10 +45,36 @@ final class MarketCommands extends CommandBase {
         return;
     }
 
-    plot.setForSale(true, price);
-
-    plugin.store().savePlot(plot);
-    plugin.store().setDirty(true);
+    // Same per-plot lock as the buy confirm, so a reprice cannot land between
+    // the buyer's price check and the withdraw on another Folia region.
+    final boolean[] applied = {false};
+    final String[] denial = {null};
+    if (!withSaleLock(plot, () -> {
+        if (!plot.isOwner(p)) {
+            denial[0] = "owner";
+            return;
+        }
+        if (saleListingBlocked(plot)) {
+            denial[0] = "conflict";
+            return;
+        }
+        plot.setForSale(true, price);
+        plugin.store().savePlot(plot);
+        plugin.store().setDirty(true);
+        applied[0] = true;
+    })) {
+        sendKey(p, "market-transaction-busy",
+                "&eAnother player is already processing that listing. Please try again.");
+        return;
+    }
+    if ("owner".equals(denial[0])) {
+        sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
+        return;
+    }
+    if ("conflict".equals(denial[0]) || !applied[0]) {
+        sendKey(p, "market-listing-conflict", "&cThis plot cannot be listed while another ownership or market state is active.");
+        return;
+    }
 
     String formatted;
     if (plugin.eco() != null && plugin.eco().isVaultEnabled()) {
@@ -68,12 +94,49 @@ final class MarketCommands extends CommandBase {
             return;
         }
 
-        plot.setForSale(false, 0);
-
-        plugin.store().savePlot(plot);
-        plugin.store().setDirty(true);
+        final boolean[] applied = {false};
+        final String[] denial = {null};
+        if (!withSaleLock(plot, () -> {
+            if (!plot.canManage(p, plugin)) {
+                denial[0] = "owner";
+                return;
+            }
+            plot.setForSale(false, 0);
+            plugin.store().savePlot(plot);
+            plugin.store().setDirty(true);
+            applied[0] = true;
+        })) {
+            sendKey(p, "market-transaction-busy",
+                    "&eAnother player is already processing that listing. Please try again.");
+            return;
+        }
+        if ("owner".equals(denial[0]) || !applied[0]) {
+            sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
+            return;
+        }
 
         sendKey(p, "market-not-for-sale", "&e✔ Claim listing removed.");
+    }
+
+    /** Auction, rent, or an active tenant blocks a fresh sale listing. */
+    private boolean saleListingBlocked(Plot plot) {
+        return plot.isServerZone() || plot.isGroupPlot() || plot.isForAuction() || plot.isForRent()
+                || plot.hasActiveRental()
+                || plot.getZones().stream().anyMatch(zone -> zone.isRented() || zone.isListedForRent());
+    }
+
+    /**
+     * Hold the shared plot lock around a sale-flag write. When the auction
+     * service is absent there is no purchase path taking the lock, so the
+     * write proceeds.
+     */
+    private boolean withSaleLock(Plot plot, Runnable body) {
+        if (plot == null || body == null) return false;
+        if (plugin.auctions() == null || plot.getPlotId() == null) {
+            body.run();
+            return true;
+        }
+        return PinnedQuote.underPlotLock(plugin.auctions(), plot.getPlotId(), body);
     }
 
     /**

@@ -54,7 +54,17 @@ class PlaceholderContractTest {
             Map.entry("unclaim_confirm_no_refund", List.of()),
             Map.entry("transfer_refund_notice", List.of("AMOUNT")),
             Map.entry("market-buy-refund-basis", List.of("AMOUNT", "PERCENT")),
-            Map.entry("log_refund_legacy_bound", List.of("COUNT", "DENIED")));
+            Map.entry("log_refund_legacy_bound", List.of("COUNT", "DENIED")),
+            // #225 — pinned sale confirm
+            Map.entry("market_price_changed", List.of("OLD", "NEW")),
+            Map.entry("sale_confirm_plot_line", List.of("PLOT")),
+            Map.entry("sale_confirm_size_line", List.of("SIZE")),
+            Map.entry("sale_confirm_owner_line", List.of("OWNER")),
+            Map.entry("sale_confirm_price_line", List.of("PRICE")),
+            Map.entry("sale_confirm_claims_line", List.of("AFTER", "MAX")),
+            Map.entry("sale_confirm_claims_blocked_line", List.of("CURRENT", "MAX")),
+            Map.entry("sale_confirm_blocks_line", List.of("AREA")),
+            Map.entry("sale_confirm_blocks_after_line", List.of("LEFT")));
 
     @Test
     void tableAKeysRenderWithNoRawTokenInAnyPack() throws Exception {

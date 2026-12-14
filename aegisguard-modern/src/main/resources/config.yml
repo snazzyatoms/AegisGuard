@@ -2217,6 +2217,20 @@ upkeep:
 
 
 # ==============================================================================
+# Plot market
+# ==============================================================================
+# Sale listings (/ag sell, the market GUI). Rentals keep their own confirm.
+market:
+  # Right-click opens a confirm screen that pins the price the buyer saw.
+  # The debit is refused when the seller reprices before confirm. Set false
+  # to buy immediately at the price on the plot at the moment of the click.
+  require_sale_confirm: true
+  # Seconds the confirm stays valid. 0 waits until the player cancels.
+  # When it elapses the screen closes and nothing is charged.
+  sale_confirm_timeout_seconds: 60
+
+
+# ==============================================================================
 # Auctions
 # ==============================================================================
 # Canonical key: auction.enabled

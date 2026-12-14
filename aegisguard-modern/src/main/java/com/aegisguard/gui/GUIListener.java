@@ -81,6 +81,7 @@ import com.aegisguard.gui.ZoningGUI.ZoningHolder;
 import com.aegisguard.gui.ZoneBrowseGUI.ZoneBrowseHolder;
 import com.aegisguard.gui.ZoneTenantGUI.ZoneTenantHolder;
 import com.aegisguard.gui.RentConfirmGUI.RentConfirmHolder;
+import com.aegisguard.gui.SaleConfirmGUI.SaleConfirmHolder;
 import com.aegisguard.gui.MyRentalsGUI.MyRentalsHolder;
 import com.aegisguard.gui.ModerationGUI.ModerationHolder;
 import com.aegisguard.gui.MyTenantsGUI.MyTenantsHolder;
@@ -190,6 +191,7 @@ public class GUIListener implements Listener {
                 || holder instanceof ZoneBrowseHolder
                 || holder instanceof ZoneTenantHolder
                 || holder instanceof RentConfirmHolder
+                || holder instanceof SaleConfirmHolder
                 || holder instanceof MyRentalsHolder
                 || holder instanceof ModerationHolder
                 || holder instanceof MyTenantsHolder
@@ -373,6 +375,9 @@ public class GUIListener implements Listener {
         }
         else if (holder instanceof RentConfirmHolder castHolder) {
             plugin.gui().rentConfirm().handleClick(player, e, castHolder);
+        }
+        else if (holder instanceof SaleConfirmHolder castHolder) {
+            plugin.gui().saleConfirm().handleClick(player, e, castHolder);
         }
         else if (holder instanceof MyRentalsHolder castHolder) {
             plugin.gui().myRentals().handleClick(player, e, castHolder);
@@ -596,6 +601,11 @@ public class GUIListener implements Listener {
                 && plugin.gui().exchange() != null) {
             plugin.gui().exchange().closeSession(event.getPlayer().getUniqueId());
         }
+        if (event.getPlayer() instanceof Player closing
+                && event.getInventory().getHolder() instanceof SaleConfirmHolder saleHolder
+                && plugin.gui().saleConfirm() != null) {
+            plugin.gui().saleConfirm().onClose(closing, saleHolder);
+        }
     }
 
     @EventHandler
@@ -615,6 +625,9 @@ public class GUIListener implements Listener {
         }
         if (plugin.gui().storageMigrate() != null) {
             plugin.gui().storageMigrate().clearSession(playerId);
+        }
+        if (plugin.gui().saleConfirm() != null) {
+            plugin.gui().saleConfirm().onQuit(playerId);
         }
         com.aegisguard.guidance.DenialGuidance.evict(playerId);
         if (plugin.codex() != null) {
@@ -986,6 +999,19 @@ public class GUIListener implements Listener {
         }
         if (holder instanceof PlotMarketHolder) {
             if (!safeInvokeOpen(plugin.gui().market(), player, page)) safeInvokeOpen(plugin.gui().market(), player);
+            return;
+        }
+        if (holder instanceof SaleConfirmHolder castHolder) {
+            // The confirm screen has no reload control. If a refresh still lands
+            // here, return to the market page instead of pinning a new price.
+            UUID origin = castHolder.getReturnPlotId();
+            if (origin != null && safeInvokeOpen(plugin.gui().market(), player,
+                    castHolder.getReturnPage(), origin)) {
+                return;
+            }
+            if (!safeInvokeOpen(plugin.gui().market(), player, castHolder.getReturnPage())) {
+                plugin.gui().openMain(player);
+            }
             return;
         }
         if (holder instanceof LocalMarketHolder) {

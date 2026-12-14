@@ -560,6 +560,11 @@ public class ClaimBlockExchangeGUI {
                 send(p, "claimblocks_exchange_insufficient_blocks", "&cNot enough ClaimBlocks to sell.");
                 trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.85f);
             }
+            case GIFTED_NOT_SELLABLE -> {
+                send(p, "claimblocks_exchange_gifted_not_sellable",
+                        "&eGifted ClaimBlocks can be used for land but not sold.");
+                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.85f);
+            }
             case SELL_LOCKED -> {
                 send(p, "claimblocks_exchange_sell_locked", "&eSome purchased blocks are locked. Try again later.");
                 trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.9f);

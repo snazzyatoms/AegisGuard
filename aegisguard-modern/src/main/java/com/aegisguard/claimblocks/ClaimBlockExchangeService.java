@@ -32,6 +32,7 @@ public class ClaimBlockExchangeService {
         DAILY_CAP,
         INSUFFICIENT_FUNDS,
         INSUFFICIENT_BLOCKS,
+        GIFTED_NOT_SELLABLE,
         SELL_LOCKED,
         ERROR
     }
@@ -450,11 +451,19 @@ public class ClaimBlockExchangeService {
         long used = mgr.getUsedBlocks(uuid);
         long spent = mgr.getSpentBlocks(uuid);
 
-        long nonStarterTotal = cbd.getTotalNonStarter();
+        long nonStarterTotal = cbd.getSellableNonStarter();
         long nonStarterConsumed = Math.max(0L, (used + spent) - starter);
         long nonStarterRemaining = Math.max(0L, nonStarterTotal - nonStarterConsumed);
 
         if (nonStarterRemaining < blocks) {
+            // Gifted blocks are claimable but never sellable — name them when
+            // they are what the player is trying to sell (#238).
+            long giftedRemaining = Math.max(0L, cbd.getGiftedBlocks()
+                    - Math.max(0L, nonStarterConsumed - nonStarterTotal));
+            if (nonStarterRemaining + giftedRemaining >= blocks) {
+                return Result.err(ResultType.GIFTED_NOT_SELLABLE,
+                        "&eGifted ClaimBlocks can be used for land but not sold.");
+            }
             return Result.err(ResultType.INSUFFICIENT_BLOCKS,
                     "&cYou only have &e" + nonStarterRemaining + " &csellable ClaimBlocks (starter blocks cannot be sold).");
         }

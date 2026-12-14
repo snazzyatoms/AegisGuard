@@ -107,7 +107,8 @@ public class ClaimBlockManager {
     public long getTotalBlocks(UUID uuid) {
         ClaimBlockData user = getOrCreate(uuid);
         long starter = plugin.cfg().getClaimBlocksStarterAmount();
-        return starter + user.getEarnedBlocks() + user.getBonusBlocks() + user.getBoughtBlocks();
+        return starter + user.getEarnedBlocks() + user.getBonusBlocks() + user.getBoughtBlocks()
+                + user.getGiftedBlocks();
     }
 
     public long getUsedBlocks(UUID uuid) {
@@ -127,6 +128,19 @@ public class ClaimBlockManager {
 
     public long getSpentBlocks(UUID uuid) {
         return getOrCreate(uuid).getSpentBlocks();
+    }
+
+    /**
+     * Available blocks excluding the starter grant — what a player may give away
+     * when {@code claim_blocks.gift.allow_starter_blocks} is off (#238). Matches
+     * the exchange's non-starter consumption model: land and ledger spend eat
+     * the starter grant first.
+     */
+    public long nonStarterAvailable(UUID uuid) {
+        ClaimBlockData user = getOrCreate(uuid);
+        long starter = plugin.cfg().getClaimBlocksStarterAmount();
+        long nonStarterConsumed = Math.max(0L, (getUsedBlocks(uuid) + getSpentBlocks(uuid)) - starter);
+        return Math.max(0L, user.getTotalNonStarter() - nonStarterConsumed);
     }
 
     public long getAvailableBlocks(UUID uuid) {
@@ -196,6 +210,14 @@ public class ClaimBlockManager {
         long maximum = Math.max(1L, plugin.cfg().raw().getLong("claim_blocks.gift.max_amount", 1000L));
         if (amount <= 0 || amount > maximum) return new GiftResult(false, "amount_limit");
         if (getAvailableBlocks(sender.getUniqueId()) < amount) return new GiftResult(false, "insufficient_blocks");
+        // Starter blocks stay with the player: only blocks beyond the starter
+        // grant may be gifted away (#238). Otherwise every fresh alt account
+        // could launder its starter blocks into a main account's balance.
+        boolean allowStarter = plugin.cfg().raw()
+                .getBoolean("claim_blocks.gift.allow_starter_blocks", false);
+        if (!allowStarter && nonStarterAvailable(sender.getUniqueId()) < amount) {
+            return new GiftResult(false, "starter_not_giftable");
+        }
 
         String day = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
         String path = "gifts." + sender.getUniqueId() + "." + day;
@@ -215,7 +237,15 @@ public class ClaimBlockManager {
             if (starterBacked > 0 && !spend(senderId, starterBacked)) {
                 return new GiftResult(false, "insufficient_blocks");
             }
-            addBonus(recipient, amount);
+            // Gifts keep their provenance: they land in the recipient's gifted
+            // bucket (claimable, never sellable) unless the server opts in to
+            // sellable gifts (#238).
+            if (plugin.cfg().raw()
+                    .getBoolean("claim_blocks.gift.sellable_by_recipient", false)) {
+                addBonus(recipient, amount);
+            } else {
+                addGifted(recipient, amount);
+            }
             if (data != null) data.set(path, giftedToday + amount);
         }
         saveAsync();
@@ -266,6 +296,18 @@ public class ClaimBlockManager {
         saveAsync();
     }
 
+    /**
+     * Gifted blocks land in their own bucket: usable for land but never sellable
+     * through the exchange (#238). Deliberately records no sell-lock lot — the
+     * bucket is excluded from sell math entirely.
+     */
+    public void addGifted(UUID uuid, long amount) {
+        if (uuid == null || amount <= 0) return;
+        ClaimBlockData d = getOrCreate(uuid);
+        d.addGiftedBlocks(amount);
+        saveAsync();
+    }
+
     /** Set the usable ClaimBlock balance while preserving blocks already committed to plots/upgrades. */
     public long setAvailableBlocks(UUID uuid, long targetAvailable) {
         if (uuid == null) return 0L;
@@ -292,6 +334,10 @@ public class ClaimBlockManager {
                 long fromBought = Math.min(remove, d.getBoughtBlocks());
                 d.setBoughtBlocks(d.getBoughtBlocks() - fromBought);
                 d.consumeLotsFIFO(EnumSet.of(ClaimBlockData.LotType.BOUGHT, ClaimBlockData.LotType.EXCHANGE), fromBought);
+                remove -= fromBought;
+
+                long fromGifted = Math.min(remove, d.getGiftedBlocks());
+                d.setGiftedBlocks(d.getGiftedBlocks() - fromGifted);
             }
         }
         saveAsync();
@@ -532,6 +578,7 @@ public class ClaimBlockManager {
                         cbd.setEarnedBlocks(data.getLong(path + ".earned", 0));
                         cbd.setBonusBlocks(data.getLong(path + ".bonus", 0));
                         cbd.setBoughtBlocks(data.getLong(path + ".bought", 0));
+                        cbd.setGiftedBlocks(data.getLong(path + ".gifted", 0));
                         cbd.setSpentBlocks(data.getLong(path + ".spent", 0)); // ✅ NEW
                         cbd.setClaimedStarter(data.getBoolean(path + ".starter_claimed", false));
                         cbd.setPlaytimeEarningEnabled(data.getBoolean(path + ".playtime_earning_enabled", true));
@@ -574,6 +621,7 @@ public class ClaimBlockManager {
                 data.set(path + ".earned", cbd.getEarnedBlocks());
                 data.set(path + ".bonus", cbd.getBonusBlocks());
                 data.set(path + ".bought", cbd.getBoughtBlocks());
+                data.set(path + ".gifted", cbd.getGiftedBlocks());
                 data.set(path + ".spent", cbd.getSpentBlocks()); // ✅ NEW
                 data.set(path + ".starter_claimed", cbd.hasClaimedStarter());
                 data.set(path + ".playtime_earning_enabled", cbd.isPlaytimeEarningEnabled());

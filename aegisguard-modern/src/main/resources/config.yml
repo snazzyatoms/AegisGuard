@@ -956,6 +956,14 @@ claim_blocks:
     daily_limit: 5000
     # Largest single gift.
     max_amount: 1000
+    # When false (recommended), starter-grant blocks cannot be gifted away.
+    # Allowing it lets fresh alt accounts launder their starter balance into a
+    # main account's pool.
+    allow_starter_blocks: false
+    # When false (recommended), gifted blocks land in the recipient's gifted
+    # bucket — usable for land but never sellable through the exchange. Set
+    # true to restore pre-1.4.5 behaviour where gifts became sellable.
+    sellable_by_recipient: false
 
   # Starting balance for new players.
   starting_blocks: 500

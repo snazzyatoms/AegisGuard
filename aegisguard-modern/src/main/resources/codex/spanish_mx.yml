@@ -1,9 +1,7 @@
-# ======================================
-# AegisGuard v1.4.0 - Codex: Español (México)
+# ===============================# AegisGuard v1.4.0 - Codex: Español (México)
 # Language ID: spanish_mx
 # Fallback bundle mirrored from lang/spanish_mx/
-# ======================================
-
+# ===============================
 button_back: '&e⟵ Atrás'
 back_lore:
 - '&7Vuelve a la página anterior.'
@@ -5513,10 +5511,8 @@ beacon_create_cooldown: '&eVinculas beacons demasiado rápido. Intenta en &f{SEC
 visit_filter_live: 'En vivo'
 routes_season_featured_line: '&6★ Destacado en la temporada del staff'
 
-# ======================================
-# 1.4.5 - Respaldos propios (/ag backup)
-# ======================================
-backup_disabled: '&cLos respaldos propios están desactivados en este servidor.'
+# ===============================# 1.4.5 - Respaldos propios (/ag backup)
+# ===============================backup_disabled: '&cLos respaldos propios están desactivados en este servidor.'
 backup_denied: '&cNo tienes permiso para usar respaldos propios.'
 backup_stand_on_own_plot: '&cPárate en un terreno que poseas para gestionar sus respaldos.'
 backup_gui_own_plot: '&cSolo puedes gestionar respaldos en un terreno que te pertenece.'
@@ -5580,10 +5576,8 @@ audit_restore_withdrawn: "Solicitud de restauración retirada {ID}"
 audit_restore_failed: "La restauración aprobada falló para {ID}"
 audit_restore_expired: "La solicitud de restauración venció {ID}"
 
-# ======================================
-# 1.4.5 - Grupos (/ag party)
-# ======================================
-party_disabled: '&cLos grupos están desactivados en este servidor.'
+# ===============================# 1.4.5 - Grupos (/ag party)
+# ===============================party_disabled: '&cLos grupos están desactivados en este servidor.'
 party_create_failed: '&cNo se pudo crear un grupo ahora.'
 party_created: '&aGrupo formado: &f{PARTY}&a. Invita amigos con &f/ag party invite <jugador>&a.'
 party_invite_usage: '&eUso: /ag party invite <jugador>'
@@ -5649,10 +5643,8 @@ log_parties_save_failed: 'No se pudo guardar parties.yml; los cambios siguen en 
 log_parties_row_skipped: 'Se omite una fila mal formada de parties.yml: {ERROR}'
 log_parties_backup_failed: 'No se pudo copiar parties.yml a {FILE} antes de guardar: {ERROR}'
 
-# ======================================
-# 1.4.5 - Explorador de respaldos (/ag backup)
-# ======================================
-backup_gui_title: '&6Respaldos — {PLOT}'
+# ===============================# 1.4.5 - Explorador de respaldos (/ag backup)
+# ===============================backup_gui_title: '&6Respaldos — {PLOT}'
 backup_warning_name: '&e⚠ Lee antes de restaurar'
 backup_warning_lore:
 - '&7Los respaldos guardan los datos de tu terreno —'
@@ -5705,10 +5697,8 @@ backup_new_lore:
 - '&7Captura este terreno ahora mismo.'
 - '&7Igual que /ag backup.'
 
-# ======================================
-# 1.4.5 - Mapa del grupo
-# ======================================
-button_admin_restore_queue: "&dSolicitudes de restauración"
+# ===============================# 1.4.5 - Mapa del grupo
+# ===============================button_admin_restore_queue: "&dSolicitudes de restauración"
 admin_restore_queue_lore:
 - "&7Qué: aprobar o rechazar solicitudes de restauración."
 - "&7Cuándo: hay jugadores esperando en modo staff."
@@ -6365,6 +6355,7 @@ settings_grief_notify_on_name: '&aAlertas de grief: ON'
 settings_grief_notify_off_name: '&cAlertas de grief: OFF'
 settings_grief_notify_lore: '&7Intentos repetidos de grief en tus terrenos.'
 notify_category_grief: 'Alertas de grief'
+transfer_recipient_at_limit: '&c{PLAYER} ya posee el máximo de {MAX} terrenos.'
 # --- Quick-Claim ---
 quickclaim_disabled: '&cEl Quick-Claim está desactivado en este servidor.'
 quickclaim_radius_capped: '&eRadio limitado a {MAX}.'

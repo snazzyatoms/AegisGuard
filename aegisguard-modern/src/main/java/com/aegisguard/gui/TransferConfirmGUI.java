@@ -65,6 +65,9 @@ public class TransferConfirmGUI {
         Plot plot = find(holder.getPlotId());
         OfflinePlayer recipient = Bukkit.getOfflinePlayer(holder.getRecipientId());
         if (plot == null || !canTransfer(player, plot, recipient.getUniqueId())) {
+            if (plot != null && recipientAtLimit(plot, recipient.getUniqueId())) {
+                sendRecipientAtLimit(player, plot, name(recipient));
+            }
             plugin.effects().playError(player);
             player.closeInventory();
             return;
@@ -131,7 +134,28 @@ public class TransferConfirmGUI {
 
     private boolean canTransfer(Player owner, Plot plot, UUID recipient) {
         return recipient != null && !recipient.equals(owner.getUniqueId()) && plot.isOwner(owner.getUniqueId())
-                && plot.canManage(owner, plugin) && plugin.store().getPlotAt(owner.getLocation()) == plot;
+                && plot.canManage(owner, plugin) && plugin.store().getPlotAt(owner.getLocation()) == plot
+                && !recipientAtLimit(plot, recipient);
+    }
+
+    /**
+     * The recipient-side claim cap (#226): alt accounts could farm capped
+     * first claims and gift the land to a main account. Only counts when the
+     * recipient cannot bypass; the toggle turns the check off entirely.
+     */
+    private boolean recipientAtLimit(Plot plot, UUID recipient) {
+        return com.aegisguard.selection.ClaimLimits.transferClaimLimitEnabled(plugin)
+                && !com.aegisguard.selection.ClaimLimits.canReceive(
+                        plugin, recipient, Bukkit.getWorld(plot.getWorld()));
+    }
+
+    private void sendRecipientAtLimit(Player owner, Plot plot, String recipientName) {
+        int max = com.aegisguard.selection.ClaimLimits.maxClaims(plugin, Bukkit.getWorld(plot.getWorld()));
+        owner.sendMessage(GUIManager.color(tr(owner, "transfer_recipient_at_limit",
+                "&c{PLAYER} already owns the maximum of {MAX} claims.",
+                com.aegisguard.util.Vars.of(
+                        "PLAYER", recipientName,
+                        "MAX", String.valueOf(max)))));
     }
     private Plot find(UUID id) {
         return plugin.store().getAllPlots().stream()

@@ -8,6 +8,7 @@ import java.util.Queue;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -36,9 +37,11 @@ public final class ImmediateScheduler {
         AegisScheduler scheduler = mock(AegisScheduler.class);
         when(scheduler.isAccepting()).thenReturn(true);
         when(scheduler.runGlobal(any(Runnable.class))).thenAnswer(inv -> dispatch(inv.getArgument(0), sink));
-        when(scheduler.runEntity(any(Entity.class), any(Runnable.class), any(Runnable.class)))
+        // The retired callback is nullable — callers like OfflinePlayers.resume
+        // pass null, and any(Runnable.class) would not match it.
+        when(scheduler.runEntity(any(Entity.class), any(Runnable.class), nullable(Runnable.class)))
                 .thenAnswer(inv -> dispatch(inv.getArgument(1), sink));
-        when(scheduler.runEntityLater(any(Entity.class), any(Runnable.class), any(Runnable.class), anyLong()))
+        when(scheduler.runEntityLater(any(Entity.class), any(Runnable.class), nullable(Runnable.class), anyLong()))
                 .thenAnswer(inv -> dispatch(inv.getArgument(1), sink));
         when(scheduler.runAt(any(org.bukkit.Location.class), any(Runnable.class)))
                 .thenAnswer(inv -> dispatch(inv.getArgument(1), sink));

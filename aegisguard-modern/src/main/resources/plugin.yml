@@ -213,6 +213,7 @@ permissions:
       aegis.admin.restore: true
       aegis.admin.inspect: true
       aegis.admin.plots: true
+      aegis.admin.succession.rollback: true
       aegis.admin.health: true
       aegis.admin.network: true
       aegis.admin.network.broadcast: true
@@ -472,6 +473,12 @@ permissions:
 
   aegis.admin.plots:
     description: Allows /agadmin plots - list another player's plots.
+    default: op
+    children:
+      aegis.admin.access: true
+
+  aegis.admin.succession.rollback:
+    description: Allows staff to roll back a plot gift within the succession window (#240).
     default: op
     children:
       aegis.admin.access: true

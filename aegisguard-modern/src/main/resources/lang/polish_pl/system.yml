@@ -1605,6 +1605,8 @@ stewardship_rollback_ok: '&aPrzeniesienie własności zostało cofnięte.'
 succession_assume_denied: '&cNie możesz przejąć tej działki. Musisz być dziedzicem, a właściciel musi być nieaktywny.'
 succession_disabled: '&cDziedziczenie jest wyłączone.'
 succession_rollback_denied: '&cBrak niedawnego przeniesienia do cofnięcia.'
+succession_rollback_staff_only: '&cTylko administracja może cofnąć podarowanie działki.'
+succession_rollback_recipient_notice: '&e{PLAYER} cofnął przeniesienie działki &f{PLOT}&e; nie jesteś już jej właścicielem.'
 transfer_cooldown: '&cOdczekaj {SECONDS}s przed ponownym przeniesieniem tej działki.'
 
 # ======================================

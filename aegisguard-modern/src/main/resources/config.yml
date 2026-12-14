@@ -204,6 +204,15 @@ succession:
   transfer_cooldown_seconds: 3600
   # Window after a succession during which staff can roll the transfer back.
   rollback_window_seconds: 300
+  rollback:
+    # false: only staff (or aegis.admin.succession.rollback) may undo a plot
+    # gift — the giver cannot claw it back to scam a buyer. true restores the
+    # old behaviour where the giver may self-serve a rollback.
+    allow_previous_owner_on_gift: false
+  # Inheritance keeps the old owner's bans so banned players cannot walk back
+  # in after /ag succession assume. Members are still reset to the heir alone.
+  keep_bans_on_assume: true
+  keep_members_on_assume: false
   # During succession, lock co-owner management powers until the transfer settles.
   # Reserved: not used in 1.4.5 — kept for forward compatibility (#188).
   auto_lock_co_owners: true

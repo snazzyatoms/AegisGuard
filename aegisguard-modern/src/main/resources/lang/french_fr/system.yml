@@ -1612,6 +1612,8 @@ stewardship_rollback_ok: '&aLe transfert de propriété a été annulé.'
 succession_assume_denied: '&cVous ne pouvez pas reprendre cette parcelle. Vous devez être l''héritier et le propriétaire doit être inactif.'
 succession_disabled: '&cLa succession est désactivée.'
 succession_rollback_denied: '&cAucun transfert récent ne peut être annulé.'
+succession_rollback_staff_only: '&cSeul le staff peut annuler un don de parcelle.'
+succession_rollback_recipient_notice: '&e{PLAYER} a annulé le transfert de &f{PLOT}&e ; vous n''en êtes plus propriétaire.'
 transfer_cooldown: '&cAttendez {SECONDS} s avant de transférer à nouveau cette parcelle.'
 
 # ======================================

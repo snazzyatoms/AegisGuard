@@ -1604,6 +1604,8 @@ stewardship_rollback_ok: '&aLa transferencia de propiedad fue revertida.'
 succession_assume_denied: '&cNo puedes tomar esta parcela. Tienes que ser el heredero y el dueño debe estar inactivo.'
 succession_disabled: '&cLa sucesión está desactivada.'
 succession_rollback_denied: '&cNo hay ninguna transferencia reciente para revertir.'
+succession_rollback_staff_only: '&cSolo el staff puede deshacer un regalo de parcela.'
+succession_rollback_recipient_notice: '&e{PLAYER} revirtió la transferencia de &f{PLOT}&e; ya no eres el dueño.'
 transfer_cooldown: '&cEspera {SECONDS}s antes de transferir esta parcela otra vez.'
 
 # ======================================

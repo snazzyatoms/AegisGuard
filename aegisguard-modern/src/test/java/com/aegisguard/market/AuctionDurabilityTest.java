@@ -165,4 +165,29 @@ class AuctionDurabilityTest {
         order.verify(store).savePlotSync(plot);
         order.verify(auctions).refundBidder(eq(oldBidder), eq(150.0), eq("Outbid refund"));
     }
+
+    // ---------------------------------------------------------------
+    // #223 — the settled sale is durable before the seller is paid
+    // ---------------------------------------------------------------
+
+    @Test
+    void settleWritesTheSaleBeforePayingTheSeller() {
+        UUID seller = UUID.randomUUID();
+        UUID bidder = UUID.randomUUID();
+        Plot plot = auctionPlot(seller);
+        plot.setCurrentBid(200.0, bidder);
+        plot.setAuctionEndTime(System.currentTimeMillis() - 1_000L);
+        when(store.getAllPlots()).thenReturn(List.of(plot));
+        when(store.getPlots(any(UUID.class))).thenReturn(List.of());
+
+        PlotAuctionService real = new PlotAuctionService(plugin);
+        assertEquals(1, real.settleExpired());
+
+        // Vault is absent, so the seller's cut lands in the Settlements
+        // inbox — and it must queue only after the transfer hit disk.
+        InOrder order = inOrder(store, life);
+        order.verify(store).changePlotOwner(eq(plot), eq(bidder), anyString());
+        order.verify(store).savePlotSync(plot);
+        order.verify(life).addSettlement(eq(seller), anyDouble(), eq("Auction sale proceeds"));
+    }
 }

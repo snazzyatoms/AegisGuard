@@ -24,6 +24,8 @@ public class ClaimBlockData {
     private boolean playtimeEarningEnabled;
     /** True after 1.3.5 peeled duplicated plot-area spend out of {@code spentBlocks}. */
     private boolean landSpendReconciled;
+    /** True once the first-join welcome sequence has been shown (#228 give-once). */
+    private boolean onboardingShown;
 
     // Transient (not saved to DB, calculated at runtime)
     private transient long usedBlocksCache = 0;
@@ -125,6 +127,9 @@ public class ClaimBlockData {
 
     public boolean isLandSpendReconciled() { return landSpendReconciled; }
     public void setLandSpendReconciled(boolean reconciled) { this.landSpendReconciled = reconciled; }
+
+    public boolean hasSeenOnboarding() { return onboardingShown; }
+    public void setOnboardingShown(boolean shown) { this.onboardingShown = shown; }
 
     public long getUsedBlocksCache() { return usedBlocksCache; }
     public void setUsedBlocksCache(long used) {

@@ -536,6 +536,7 @@ public class ClaimBlockManager {
                         cbd.setClaimedStarter(data.getBoolean(path + ".starter_claimed", false));
                         cbd.setPlaytimeEarningEnabled(data.getBoolean(path + ".playtime_earning_enabled", true));
                         cbd.setLandSpendReconciled(data.getBoolean(path + ".land_spend_reconciled", false));
+                        cbd.setOnboardingShown(data.getBoolean(path + ".onboarding_shown", false));
 
                         // ✅ NEW (v1.2.5): Sell-Lock lots
                         List<String> lots = data.getStringList(path + ".sell_lock_lots");
@@ -577,6 +578,7 @@ public class ClaimBlockManager {
                 data.set(path + ".starter_claimed", cbd.hasClaimedStarter());
                 data.set(path + ".playtime_earning_enabled", cbd.isPlaytimeEarningEnabled());
                 data.set(path + ".land_spend_reconciled", cbd.isLandSpendReconciled());
+                data.set(path + ".onboarding_shown", cbd.hasSeenOnboarding());
 
                 // ✅ NEW (v1.2.5): Persist sell-lock lots
                 data.set(path + ".sell_lock_lots", cbd.serializeLots());

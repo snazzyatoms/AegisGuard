@@ -105,6 +105,15 @@ public class AGConfig {
         config.addDefault("protections.liquid_flow", true);
         config.addDefault("zoning.default_deposit", 0.0D);
 
+        // ✅ First-join welcome sequence (#228)
+        config.addDefault("starter_kit.first_join.welcome.enabled", true);
+        config.addDefault("starter_kit.first_join.welcome.title", true);
+        config.addDefault("starter_kit.first_join.welcome.chat_card", true);
+        config.addDefault("starter_kit.first_join.welcome.actionbar", true);
+        config.addDefault("starter_kit.first_join.welcome.give_guide_book", false);
+        config.addDefault("starter_kit.first_join.welcome.backfill_existing", false);
+        config.addDefault("starter_kit.first_join.welcome.delay_ticks", 40);
+
         // ✅ Leveling upgrade payment options (Vault vs Claim Blocks)
         config.addDefault("leveling.upgrades.allow_vault_payment", true);
         config.addDefault("leveling.upgrades.allow_block_payment", true);

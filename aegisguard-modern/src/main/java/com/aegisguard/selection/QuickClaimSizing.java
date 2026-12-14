@@ -124,7 +124,8 @@ public final class QuickClaimSizing {
         return 0;
     }
 
-    private long claimBlockCost(long area) {
+    /** Claim-block price of an area under the active pricing rules (#228 previews show this). */
+    public long claimBlockCost(long area) {
         ClaimPricingCalculator pricing = plugin.getPricingCalculator();
         if (pricing != null && pricing.isEnabled()) {
             return pricing.calculateClaimBlockCost(area);
@@ -132,7 +133,8 @@ public final class QuickClaimSizing {
         return area;
     }
 
-    private double vaultCost(long area) {
+    /** Vault price of an area under the active pricing rules (#228 previews show this). */
+    public double vaultCost(long area) {
         ClaimPricingCalculator pricing = plugin.getPricingCalculator();
         if (pricing != null && pricing.isEnabled()) {
             return pricing.calculateClaimCost(area);

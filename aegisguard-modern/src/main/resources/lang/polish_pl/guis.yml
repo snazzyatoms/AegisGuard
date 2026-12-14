@@ -113,6 +113,7 @@ starter_note_lore:
 - ' '
 - '&7Aby uzyskać głębszą pomoc, otwórz Kodeks'
 - '&7w menu głównym.'
+- '&eNatychmiastowe przejęcie: &b/ag quickclaim'
 starter_note_discard_lore: '&8Upuść tę notatkę, aby ją odrzucić.'
 button_plot_status: '&b📊 Status działki'
 plot_status_button_title: '&b✦ Status działki'

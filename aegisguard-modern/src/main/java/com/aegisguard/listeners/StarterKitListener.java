@@ -42,8 +42,12 @@ public class StarterKitListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
-        if (player.hasPlayedBefore()) return;
         if (!isStarterKitEnabled()) return;
+
+        // Welcome sequence runs ~2s later on the player's scheduler, after
+        // the items land; eligibility (first join vs backfill) is its call (#228).
+        if (plugin.onboarding() != null) plugin.onboarding().onFirstJoin(player);
+        if (player.hasPlayedBefore()) return;
 
         plugin.runMain(player, () -> giveStarterItems(player));
     }

@@ -229,7 +229,12 @@ public class AegisCommand extends CommandBase implements CommandExecutor, TabCom
 
             case "biome" -> claims.handleBiome(p);
 
-            case "guide" -> plugin.gui().walkthrough().open(p, 0);
+            case "guide" -> {
+                // Resend the clickable card — the item-free fallback — then
+                // open the walkthrough GUI when enabled (#228).
+                if (plugin.onboarding() != null) plugin.onboarding().sendCard(p);
+                plugin.gui().walkthrough().open(p, 0);
+            }
 
             case "market" -> market.openMarketMenu(p, args);
 

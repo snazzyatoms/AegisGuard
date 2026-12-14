@@ -15,6 +15,7 @@ public class ClaimBlockData {
     private long earnedBlocks;      // From playtime/events
     private long bonusBlocks;       // From admin commands/ranks
     private long boughtBlocks;      // From economy/marketplace
+    private long giftedBlocks;      // Received via /ag giftblocks — usable for land, never sellable
 
     // ✅ NEW: spent blocks (used for non-land purchases like leveling upgrades)
     private long spentBlocks;
@@ -77,6 +78,7 @@ public class ClaimBlockData {
         this.earnedBlocks = 0;
         this.bonusBlocks = 0;
         this.boughtBlocks = 0;
+        this.giftedBlocks = 0;
         this.spentBlocks = 0;
         this.claimedStarter = false;
         this.playtimeEarningEnabled = true;
@@ -96,6 +98,13 @@ public class ClaimBlockData {
     public void addBonusBlocks(long amount) {
         if (amount <= 0) return;
         this.bonusBlocks = Math.max(0, this.bonusBlocks + amount);
+    }
+
+    public long getGiftedBlocks() { return giftedBlocks; }
+    public void setGiftedBlocks(long gifted) { this.giftedBlocks = Math.max(0, gifted); }
+    public void addGiftedBlocks(long amount) {
+        if (amount <= 0) return;
+        this.giftedBlocks = Math.max(0, this.giftedBlocks + amount);
     }
 
     public long getBoughtBlocks() { return boughtBlocks; }
@@ -137,8 +146,18 @@ public class ClaimBlockData {
         this.lastUsedCacheUpdate = System.currentTimeMillis();
     }
 
-    /** Earned + Bonus + Bought (does NOT include starter config amount). */
+    /** Earned + Bonus + Bought + Gifted (does NOT include starter config amount). */
     public long getTotalNonStarter() {
+        return Math.max(0, earnedBlocks) + Math.max(0, bonusBlocks) + Math.max(0, boughtBlocks)
+                + Math.max(0, giftedBlocks);
+    }
+
+    /**
+     * Earned + Bonus + Bought — the portion of non-starter blocks the exchange may
+     * sell. Gifted blocks are deliberately excluded: gifts must never launder
+     * starter (or any) blocks into sellable currency (#238).
+     */
+    public long getSellableNonStarter() {
         return Math.max(0, earnedBlocks) + Math.max(0, bonusBlocks) + Math.max(0, boughtBlocks);
     }
 

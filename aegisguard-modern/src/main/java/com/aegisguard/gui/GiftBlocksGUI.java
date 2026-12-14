@@ -206,7 +206,10 @@ public class GiftBlocksGUI {
         }
         ClaimBlockManager.GiftResult result = manager.gift(sender, recipient, amount);
         if (!result.success()) {
-            sender.sendMessage(GUIManager.color(tr(sender, "giftblocks_failed_" + result.reason(),
+            String key = "starter_not_giftable".equals(result.reason())
+                    ? "claim_blocks_gift_starter_not_giftable"
+                    : "giftblocks_failed_" + result.reason();
+            sender.sendMessage(GUIManager.color(tr(sender, key,
                     "&cUnable to gift blocks: &7" + result.reason().replace('_', ' ') + "&c.")));
             plugin.effects().playError(sender);
             openPickPlayer(sender);

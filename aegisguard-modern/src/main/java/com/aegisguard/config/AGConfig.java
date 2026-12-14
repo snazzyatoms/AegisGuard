@@ -140,6 +140,8 @@ public class AGConfig {
         config.addDefault("claim_blocks.earn.level_up.amount", 0L);
 
         // First-claim limiter (optional; language packs include messages)
+        config.addDefault("claim_blocks.gift.allow_starter_blocks", false);
+        config.addDefault("claim_blocks.gift.sellable_by_recipient", false);
         config.addDefault("claim_blocks.first_claim_limit.enabled", true);
         config.addDefault(ConfigKeys.FIRST_CLAIM_MAX_AREA, ConfigKeys.FIRST_CLAIM_MAX_AREA_DEFAULT);
 

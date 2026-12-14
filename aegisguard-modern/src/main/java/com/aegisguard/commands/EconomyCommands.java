@@ -210,7 +210,10 @@ final class EconomyCommands extends CommandBase {
             }
             ClaimBlockManager.GiftResult result = manager.gift(sender, target.getUniqueId(), amount);
             if (!result.success()) {
-                sendKey(sender, "giftblocks_failed_" + result.reason(),
+                String key = "starter_not_giftable".equals(result.reason())
+                        ? "claim_blocks_gift_starter_not_giftable"
+                        : "giftblocks_failed_" + result.reason();
+                sendKey(sender, key,
                         "&cUnable to gift blocks: &7" + result.reason().replace('_', ' ') + "&c.");
                 return;
             }

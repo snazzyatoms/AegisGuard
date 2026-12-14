@@ -198,6 +198,7 @@ public final class NetworkPlayerDataService {
                 data.setEarnedBlocks(parseLong(fields.get("claim.earned")));
                 data.setBoughtBlocks(parseLong(fields.get("claim.bought")));
                 data.setBonusBlocks(parseLong(fields.get("claim.bonus")));
+                data.setGiftedBlocks(parseLong(fields.get("claim.gifted")));
                 data.setSpentBlocks(parseLong(fields.get("claim.spent")));
                 data.setClaimedStarter(Boolean.parseBoolean(fields.getOrDefault("claim.starter", "false")));
                 data.setPlaytimeEarningEnabled(Boolean.parseBoolean(fields.getOrDefault("claim.playtime", "true")));
@@ -289,6 +290,7 @@ public final class NetworkPlayerDataService {
                     fields.put("claim.earned", String.valueOf(data.getEarnedBlocks()));
                     fields.put("claim.bought", String.valueOf(data.getBoughtBlocks()));
                     fields.put("claim.bonus", String.valueOf(data.getBonusBlocks()));
+                    fields.put("claim.gifted", String.valueOf(data.getGiftedBlocks()));
                     fields.put("claim.spent", String.valueOf(data.getSpentBlocks()));
                     fields.put("claim.starter", String.valueOf(data.hasClaimedStarter()));
                     fields.put("claim.playtime", String.valueOf(data.isPlaytimeEarningEnabled()));

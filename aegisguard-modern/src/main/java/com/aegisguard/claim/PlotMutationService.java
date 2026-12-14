@@ -71,6 +71,7 @@ public class PlotMutationService {
     public Outcome setRole(Player actor, Plot plot, UUID member, String role) {
         if (plot == null || member == null || role == null || role.isBlank()) return Outcome.NO_PERMISSION;
         if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (!plot.canModifyMember(actor, member, plugin)) return Outcome.HIERARCHY_DENIED;
         if (!plot.canAssignRole(actor, role, plugin)) return Outcome.HIERARCHY_DENIED;
 
         String existing = plot.getRole(member);
@@ -81,6 +82,7 @@ public class PlotMutationService {
                 && !existing.equalsIgnoreCase("none");
         if (!alreadyCounted && plot.isAtMemberCapacity()) return Outcome.CAPACITY_FULL;
 
+        tagRoleActor(plot, actor);
         plugin.store().addPlayerRole(plot, member, role);
         String memberName = memberName(member);
         record(actor, plot, "MEMBER_ROLE", "activity_member_role",
@@ -93,9 +95,9 @@ public class PlotMutationService {
     /** Removes a member's role; store call self-persists. */
     public Outcome removeRole(Player actor, Plot plot, UUID member) {
         if (plot == null || member == null) return Outcome.NO_PERMISSION;
-        if (!canManage(actor, plot) || !plot.canModifyMember(actor, member, plugin)) {
-            return Outcome.NO_PERMISSION;
-        }
+        if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (!plot.canModifyMember(actor, member, plugin)) return Outcome.HIERARCHY_DENIED;
+        tagRoleActor(plot, actor);
         plugin.store().removePlayerRole(plot, member);
         String memberName = memberName(member);
         record(actor, plot, "MEMBER_REMOVED", "activity_member_removed",
@@ -105,10 +107,62 @@ public class PlotMutationService {
         return Outcome.OK;
     }
 
-    /** Undoes the last role change; audits as the GUI did. */
+    /** Tags who pressed the role button so a later undo can rank-check them (#241). */
+    private void tagRoleActor(Plot plot, Player actor) {
+        plot.tagRoleChangeActor(actor.getUniqueId(), plot.editorPriority(actor, plugin));
+    }
+
+    /**
+     * Undoes the last role change by replaying it through the normal store path —
+     * the same {@code canModifyMember}/{@code canAssignRole} gates as a fresh edit
+     * apply, plus the undoing actor must outrank whoever made the change (#241).
+     * The replay itself is recorded, so undoing an undo restores the change.
+     */
     public Outcome undoRoleChange(Player actor, Plot plot) {
         if (plot == null || !canManage(actor, plot)) return Outcome.NO_PERMISSION;
-        if (!plot.undoLastRoleChange()) return Outcome.NO_CHANGE;
+        Plot.RoleChange last = plot.peekLastRoleChange();
+        if (last == null) return Outcome.NO_CHANGE;
+        java.util.UUID target = last.target();
+        if (!java.util.Objects.equals(plot.getPlayerRoles().get(target), last.next())) {
+            return Outcome.NO_CHANGE;
+        }
+        if (plot.isMemberLocked(target) || plot.isOwner(target)
+                || !plot.canModifyMember(actor, target, plugin)) {
+            return Outcome.HIERARCHY_DENIED;
+        }
+        if (last.previous() != null && !last.previous().isBlank()
+                && !plot.canAssignRole(actor, last.previous(), plugin)) {
+            return Outcome.HIERARCHY_DENIED;
+        }
+        int required = last.actorRank() >= 0 ? last.actorRank()
+                : plot.rolePriority("owner", plugin);
+        int editorRank = plot.editorPriority(actor, plugin);
+        // A different known actor must strictly outrank whoever made the
+        // change; the original actor may undo their own edit at the same
+        // rank, and unknown-actor (system/legacy) records keep the old
+        // at-or-above gate.
+        boolean strict = last.actor() != null && actor != null
+                && !actor.getUniqueId().equals(last.actor());
+        if (strict ? editorRank <= required : editorRank < required) {
+            return Outcome.HIERARCHY_DENIED;
+        }
+
+        boolean restoring = last.previous() != null && !last.previous().isBlank();
+        tagRoleActor(plot, actor);
+        // Non-bypass replay: fires PlotRoleChangeEvent, honours the member lock —
+        // exactly what store().add/removePlayerRole does before persisting.
+        if (restoring) plot.setRole(target, last.previous());
+        else plot.removeRole(target);
+        String now = plot.getPlayerRoles().get(target);
+        boolean applied = restoring ? last.previous().equalsIgnoreCase(now) : now == null;
+        if (!applied) return Outcome.NO_CHANGE; // lock or a cancelled PlotRoleChangeEvent
+        plot.dropRoleChange(last);
+        // The replay recorded its own history entry — consume it too, or a
+        // second undo would silently redo the change.
+        Plot.RoleChange tail = plot.peekLastRoleChange();
+        if (tail != null && tail != last && java.util.Objects.equals(tail.target(), target)) {
+            plot.dropRoleChange(tail);
+        }
         persist(plot);
         audit(actor, plot, "Undid last role change");
         return Outcome.OK;
@@ -118,6 +172,7 @@ public class PlotMutationService {
     public Outcome setMemberLocked(Player actor, Plot plot, UUID member, String memberName, boolean locked) {
         if (plot == null || member == null) return Outcome.NO_PERMISSION;
         if (!canManage(actor, plot)) return Outcome.NO_PERMISSION;
+        if (!plot.canModifyMember(actor, member, plugin)) return Outcome.HIERARCHY_DENIED;
         boolean changed = locked ? plot.lockMember(member) : plot.unlockMember(member);
         if (!changed) return Outcome.NO_CHANGE;
         persist(plot);

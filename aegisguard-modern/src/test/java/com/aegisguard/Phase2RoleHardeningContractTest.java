@@ -69,14 +69,15 @@ class Phase2RoleHardeningContractTest {
         String command = TestSources.commandsPackage();
         assertTrue(command.contains("handleRoles"));
         assertTrue(command.contains("case \"roles\""));
-        assertTrue(command.contains("AuditCategory.ROLE_CHANGE"));
+        assertTrue(command.contains("undoRoleChange"));
         String rolesGui = Files.readString(JAVA.resolve("gui/RolesGUI.java"));
         assertTrue(rolesGui.contains("peekLastRoleChange"));
         assertTrue(rolesGui.contains("MEMBERS_PER_PAGE = 43"));
         // #133 — lock/undo mutations live in PlotMutationService now
         String mutations = Files.readString(JAVA.resolve("claim/PlotMutationService.java"));
         assertTrue(mutations.contains("lockMember"));
-        assertTrue(mutations.contains("undoLastRoleChange"));
+        assertTrue(mutations.contains("peekLastRoleChange"));
+        assertTrue(mutations.contains("dropRoleChange"));
         String category = Files.readString(JAVA.resolve("audit/AuditCategory.java"));
         assertTrue(category.contains("ROLE_CHANGE"));
         String gui = Files.readString(JAVA.resolve("audit/AuditAdminGUI.java"));

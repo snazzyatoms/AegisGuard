@@ -105,6 +105,10 @@ public class AGConfig {
         config.addDefault("protections.liquid_flow", true);
         config.addDefault("zoning.default_deposit", 0.0D);
 
+        // Upkeep arrears are real debt (#243): the collector charges missed
+        // periods (bounded per scan) and advances the paid-through date.
+        config.addDefault("upkeep.max_arrears_periods", -1);
+        config.addDefault("upkeep.forgive_arrears", false);
         // Ownership handoffs (#240/#242): gifts are staff-rollback only by
         // default; succession keeps the old owner's bans across an assume.
         config.addDefault("succession.rollback.allow_previous_owner_on_gift", false);

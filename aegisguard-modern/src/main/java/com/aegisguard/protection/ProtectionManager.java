@@ -7,6 +7,7 @@ import com.aegisguard.data.Plot;
 import com.aegisguard.guidance.DenialGuidance;
 import com.aegisguard.hooks.protection.HookAction;
 import com.aegisguard.scheduler.AegisScheduler;
+import com.aegisguard.util.Compat;
 import com.aegisguard.util.CompatParticle;
 import com.aegisguard.util.TeleportUtil;
 import com.aegisguard.util.Safe;
@@ -1750,7 +1751,7 @@ public class ProtectionManager implements Listener {
     }
 
     private boolean isHarmfulPotion(PotionMeta meta) {
-        PotionType base = meta.getBasePotionType();
+        PotionType base = Compat.basePotionType(meta);
         if (base != null) {
             for (PotionEffect fx : base.getPotionEffects()) {
                 if (harmfulPotionTypes().contains(fx.getType())) return true;
@@ -1765,7 +1766,7 @@ public class ProtectionManager implements Listener {
     }
 
     private boolean isHarmfulPotion(AreaEffectCloud cloud) {
-        PotionType base = cloud.getBasePotionType();
+        PotionType base = Compat.basePotionType(cloud);
         if (base != null) {
             for (PotionEffect fx : base.getPotionEffects()) {
                 if (harmfulPotionTypes().contains(fx.getType())) return true;

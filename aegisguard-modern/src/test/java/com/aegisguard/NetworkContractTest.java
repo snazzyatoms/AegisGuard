@@ -283,7 +283,7 @@ class NetworkContractTest {
         String main = read(JAVA.resolve("AegisGuard.java"));
         assertTrue(main.contains("registerAliasCommand(\"hub\""));
         assertTrue(main.contains("registerAliasCommand(\"lobby\""));
-        assertTrue(main.contains("getCommandMap()"),
+        assertTrue(main.contains("Compat.commandMap("),
                 "top-level aliases must go through the CommandMap");
         assertTrue(main.contains("unregisterAliasCommands"),
                 "aliases must be removed on disable so /reload leaves no stale commands");

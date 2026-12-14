@@ -16,6 +16,8 @@ jobs:
           # AegisGuard 1.4.5 uses Java 21 as its supported server and build baseline.
           java-version: "21"
           cache: maven
+      - name: Spigot API compile check
+        run: mvn --batch-mode -Pspigot-api clean compile -DskipTests -pl aegisguard-modern
       - name: Compile and test
         run: mvn --batch-mode clean verify
       - name: Upload standard server JAR

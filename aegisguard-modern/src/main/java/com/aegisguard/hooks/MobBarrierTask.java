@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Monster;
@@ -141,11 +142,12 @@ public class MobBarrierTask implements Runnable {
                 final int finalCx = cx;
                 final int finalCz = cz;
 
-                // Folia-safe scheduling per chunk region
+                // Folia-safe scheduling per chunk region — routes through AegisScheduler,
+                // which dispatches on the region scheduler when Folia is active.
                 if (plugin.isFolia()) {
-                    Bukkit.getRegionScheduler().run(plugin, world, finalCx, finalCz, scheduledTask -> {
-                        checkChunkForMobs(world, plot, finalCx, finalCz);
-                    });
+                    plugin.scheduler().runAt(
+                            new Location(world, (finalCx << 4) + 8, 64, (finalCz << 4) + 8),
+                            () -> checkChunkForMobs(world, plot, finalCx, finalCz));
                 } else {
                     checkChunkForMobs(world, plot, finalCx, finalCz);
                 }

@@ -2,7 +2,7 @@ package com.aegisguard.arena;
 
 import com.aegisguard.AegisGuard;
 import com.aegisguard.scheduler.AegisScheduler;
-import org.bukkit.Bukkit;
+import com.aegisguard.util.Compat;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 
@@ -101,13 +101,6 @@ public final class ArenaScheduler {
     }
 
     private static boolean probeCapabilities(boolean folia) {
-        if (!folia) return true;
-        try {
-            return Bukkit.getGlobalRegionScheduler() != null
-                    && Bukkit.getRegionScheduler() != null
-                    && Bukkit.getAsyncScheduler() != null;
-        } catch (Exception t) {
-            return false;
-        }
+        return !folia || Compat.hasFoliaSchedulers();
     }
 }

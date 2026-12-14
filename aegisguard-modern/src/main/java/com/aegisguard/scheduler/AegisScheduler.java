@@ -3,7 +3,6 @@ package com.aegisguard.scheduler;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
 import com.aegisguard.util.Safe;
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -19,6 +18,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>Callers select the ownership domain of their work instead of selecting a server scheduler
  * directly. Scheduling failures are reported as values so recovery workflows can fail closed.</p>
+ *
+ * <p>Folia's threaded-regions API is reached exclusively through {@link FoliaBridge}, which
+ * binds the scheduler objects and entity schedulers reflectively. No
+ * {@code io.papermc.paper.threadedregions} type appears in this class, so the artifact stays
+ * compilable against the Spigot API while still dispatching on the regionized schedulers at
+ * runtime on Folia.</p>
  */
 public final class AegisScheduler {
 
@@ -37,12 +42,14 @@ public final class AegisScheduler {
     private final AegisGuard plugin;
     private final Log log;
     private final boolean folia;
+    private final FoliaBridge foliaBridge;
     private final AtomicBoolean accepting = new AtomicBoolean(true);
 
     public AegisScheduler(AegisGuard plugin, boolean folia) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.log = Log.of(plugin, "Scheduler");
         this.folia = folia;
+        this.foliaBridge = folia ? FoliaBridge.open() : null;
     }
 
     public boolean isFolia() {
@@ -56,7 +63,7 @@ public final class AegisScheduler {
     public DispatchResult runGlobal(Runnable task) {
         if (!canAccept(task)) return rejectedFor(task);
         try {
-            if (folia) Bukkit.getGlobalRegionScheduler().run(plugin, ignored -> runGuarded("global", task));
+            if (folia) requireBridge().runGlobal(plugin, ignored -> runGuarded("global", task));
             else Bukkit.getScheduler().runTask(plugin, () -> runGuarded("main", task));
             return DispatchResult.ACCEPTED;
         } catch (Exception | LinkageError error) {
@@ -72,7 +79,8 @@ public final class AegisScheduler {
                 Bukkit.getScheduler().runTask(plugin, () -> runGuarded("entity-main", task));
                 return DispatchResult.ACCEPTED;
             }
-            ScheduledTask accepted = entity.getScheduler().run(
+            Object accepted = requireBridge().runEntity(
+                    entity,
                     plugin,
                     ignored -> runGuarded("entity", task),
                     () -> runGuarded("retired-entity", retired));
@@ -87,7 +95,7 @@ public final class AegisScheduler {
         if (location == null || location.getWorld() == null) return DispatchResult.REJECTED_INVALID_TARGET;
         Location target = location.clone();
         try {
-            if (folia) Bukkit.getRegionScheduler().run(plugin, target, ignored -> runGuarded("region", task));
+            if (folia) requireBridge().runRegion(plugin, target, ignored -> runGuarded("region", task));
             else Bukkit.getScheduler().runTask(plugin, () -> runGuarded("main-region", task));
             return DispatchResult.ACCEPTED;
         } catch (Exception | LinkageError error) {
@@ -98,7 +106,7 @@ public final class AegisScheduler {
     public DispatchResult runAsync(Runnable task) {
         if (!canAccept(task)) return rejectedFor(task);
         try {
-            if (folia) Bukkit.getAsyncScheduler().runNow(plugin, ignored -> runGuarded("async", task));
+            if (folia) requireBridge().runAsyncNow(plugin, ignored -> runGuarded("async", task));
             else Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> runGuarded("async", task));
             return DispatchResult.ACCEPTED;
         } catch (Exception | LinkageError error) {
@@ -112,7 +120,7 @@ public final class AegisScheduler {
         long period = Math.max(1L, periodTicks);
         try {
             if (folia) {
-                return Bukkit.getGlobalRegionScheduler().runAtFixedRate(
+                return requireBridge().runGlobalFixedRate(
                         plugin, ignored -> runGuarded("global-repeat", task), delay, period);
             }
             return Bukkit.getScheduler().runTaskTimer(
@@ -129,7 +137,7 @@ public final class AegisScheduler {
         long period = Math.max(1L, periodSeconds);
         try {
             if (folia) {
-                return Bukkit.getAsyncScheduler().runAtFixedRate(
+                return requireBridge().runAsyncFixedRate(
                         plugin, ignored -> runGuarded("async-repeat", task),
                         delay, period, TimeUnit.SECONDS);
             }
@@ -148,7 +156,8 @@ public final class AegisScheduler {
         long period = Math.max(1L, periodTicks);
         try {
             if (folia) {
-                return entity.getScheduler().runAtFixedRate(
+                return requireBridge().runEntityFixedRate(
+                        entity,
                         plugin, ignored -> runGuarded("entity-repeat", task),
                         () -> runGuarded("retired-entity-repeat", retired), delay, period);
             }
@@ -166,7 +175,8 @@ public final class AegisScheduler {
         long delay = Math.max(1L, delayTicks);
         try {
             if (folia) {
-                ScheduledTask accepted = entity.getScheduler().runDelayed(
+                Object accepted = requireBridge().runEntityDelayed(
+                        entity,
                         plugin, ignored -> runGuarded("entity-delayed", task),
                         () -> runGuarded("retired-entity-delayed", retired), delay);
                 return accepted == null ? DispatchResult.REJECTED_RETIRED_ENTITY : DispatchResult.ACCEPTED;
@@ -182,7 +192,7 @@ public final class AegisScheduler {
         if (!canAccept(task)) return rejectedFor(task);
         long delay = Math.max(1L, delayTicks);
         try {
-            if (folia) Bukkit.getGlobalRegionScheduler().runDelayed(
+            if (folia) requireBridge().runGlobalDelayed(
                     plugin, ignored -> runGuarded("global-delayed", task), delay);
             else Bukkit.getScheduler().runTaskLater(plugin, () -> runGuarded("main-delayed", task), delay);
             return DispatchResult.ACCEPTED;
@@ -194,7 +204,13 @@ public final class AegisScheduler {
     /** Verify ownership only from inside the dispatched task. */
     public boolean owns(Location location) {
         if (location == null || location.getWorld() == null) return false;
-        return !folia || Bukkit.isOwnedByCurrentRegion(location);
+        if (!folia) return true;
+        try {
+            return requireBridge().isOwnedByCurrentRegion(location);
+        } catch (Exception | LinkageError error) {
+            log.fine("log_scheduler_owns_failed", "Could not verify region ownership", error);
+            return false;
+        }
     }
 
     public void cancel(Object task) {
@@ -202,8 +218,6 @@ public final class AegisScheduler {
         try {
             if (task instanceof BukkitTask bukkitTask) {
                 bukkitTask.cancel();
-            } else if (task instanceof ScheduledTask scheduledTask) {
-                scheduledTask.cancel();
             } else {
                 Method cancel = task.getClass().getMethod("cancel");
                 cancel.invoke(task);
@@ -221,18 +235,20 @@ public final class AegisScheduler {
         } catch (Exception | LinkageError e) {
             Safe.note("AegisScheduler.shutdownBukkit", e);
         }
-        if (folia) {
+        if (foliaBridge != null) {
             try {
-                Bukkit.getGlobalRegionScheduler().cancelTasks(plugin);
+                foliaBridge.cancelTasks(plugin);
             } catch (Exception | LinkageError e) {
-                Safe.note("AegisScheduler.shutdownGlobal", e);
-            }
-            try {
-                Bukkit.getAsyncScheduler().cancelTasks(plugin);
-            } catch (Exception | LinkageError e) {
-                Safe.note("AegisScheduler.shutdownAsync", e);
+                Safe.note("AegisScheduler.shutdownFolia", e);
             }
         }
+    }
+
+    private FoliaBridge requireBridge() throws ReflectiveOperationException {
+        if (foliaBridge == null) {
+            throw new ReflectiveOperationException("Folia scheduler API is unavailable");
+        }
+        return foliaBridge;
     }
 
     private boolean canAccept(Runnable task) {

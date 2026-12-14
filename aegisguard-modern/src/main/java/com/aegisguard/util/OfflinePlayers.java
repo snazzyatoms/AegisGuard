@@ -58,14 +58,9 @@ public final class OfflinePlayers {
         if (name == null || name.isBlank()) return null;
         Player online = Bukkit.getPlayerExact(name);
         if (online != null) return online;
-        try {
-            return Bukkit.getOfflinePlayerIfCached(name); // Paper — never does I/O
-        } catch (Exception | LinkageError e) {
-            Safe.note("OfflinePlayers.cached", e);
-            // Spigot lacks getOfflinePlayerIfCached — the blocking lookup is our
-            // only option off-thread, so report "not cached" here.
-            return null;
-        }
+        // Paper's getOfflinePlayerIfCached never does I/O; on Spigot the only option
+        // would be a blocking lookup, so Compat returns null there ("not cached").
+        return Compat.offlinePlayerIfCached(name);
     }
 
     private static void resume(AegisGuard plugin, CommandSender sender, Runnable task) {

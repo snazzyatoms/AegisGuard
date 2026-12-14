@@ -15,6 +15,12 @@
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <release.output.dir>${maven.multiModuleProjectDirectory}/releases</release.output.dir>
+        <!-- Server API the plugin compiles against. The default build uses paper-api;
+             activate -Pspigot-api to compile against the Spigot API instead and prove
+             the artifact has no compile-time dependency on Paper-only surfaces. -->
+        <server.api.groupId>io.papermc.paper</server.api.groupId>
+        <server.api.artifactId>paper-api</server.api.artifactId>
+        <server.api.version>1.20.4-R0.1-SNAPSHOT</server.api.version>
     </properties>
 
     <repositories>
@@ -83,9 +89,9 @@
     <dependencies>
         <!-- Server API -->
         <dependency>
-            <groupId>io.papermc.paper</groupId>
-            <artifactId>paper-api</artifactId>
-            <version>1.20.4-R0.1-SNAPSHOT</version>
+            <groupId>${server.api.groupId}</groupId>
+            <artifactId>${server.api.artifactId}</artifactId>
+            <version>${server.api.version}</version>
             <scope>provided</scope>
         </dependency>
 
@@ -346,4 +352,38 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+          Compile check against the Spigot API: `mvn -Pspigot-api clean compile`.
+          Swaps the provided-scope server API for org.spigotmc:spigot-api and drops
+          PaperMobBoundaryListener (a Paper-only listener that is registered
+          reflectively at runtime). Everything else must compile — Paper/Folia-only
+          calls live behind com.aegisguard.util.Compat and scheduler.FoliaBridge.
+        -->
+        <profile>
+            <id>spigot-api</id>
+            <properties>
+                <server.api.groupId>org.spigotmc</server.api.groupId>
+                <server.api.artifactId>spigot-api</server.api.artifactId>
+                <server.api.version>1.20.4-R0.1-SNAPSHOT</server.api.version>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <version>3.11.0</version>
+                        <configuration>
+                            <release>${java.version}</release>
+                            <excludes>
+                                <exclude>com/aegisguard/protection/PaperMobBoundaryListener.java</exclude>
+                                <exclude>com/aegisguard/protection/PaperTNTPrimeListener.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

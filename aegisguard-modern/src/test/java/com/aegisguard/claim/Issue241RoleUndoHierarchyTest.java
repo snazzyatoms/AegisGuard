@@ -132,6 +132,26 @@ class Issue241RoleUndoHierarchyTest {
     }
 
     @Test
+    void sameRankPeerCannotUndoAnotherStewardsEdit() {
+        plot.setMaxMembers(10); // room for a second steward plus the member
+        UUID peerId = UUID.randomUUID();
+        Player peer = player(peerId);
+        plot.setRole(peerId, "steward", true);
+        plot.dropRoleChange(plot.peekLastRoleChange());
+
+        UUID member = UUID.randomUUID();
+        assertEquals(Outcome.OK, service.setRole(steward, plot, member, "member"));
+
+        // A peer at the same rank must strictly outrank the original actor.
+        assertEquals(Outcome.HIERARCHY_DENIED, service.undoRoleChange(peer, plot));
+        assertEquals("member", plot.getRole(member));
+
+        // The original actor may still undo their own change.
+        assertEquals(Outcome.OK, service.undoRoleChange(steward, plot));
+        assertNull(plot.getPlayerRoles().get(member));
+    }
+
+    @Test
     void undoOfALockedMemberIsDenied() {
         UUID member = UUID.randomUUID();
         assertEquals(Outcome.OK, service.setRole(owner, plot, member, "member"));

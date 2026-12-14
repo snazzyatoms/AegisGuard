@@ -62,9 +62,11 @@ public final class Alliance {
 
     public static String sanitizeChatTitle(String title) {
         if (title == null) return "";
-        String stripped = title.replaceAll("(?i)[&§][0-9A-FK-ORX]", "").trim();
-        if (stripped.length() > MAX_CHAT_TITLE) {
-            stripped = stripped.substring(0, MAX_CHAT_TITLE).trim();
+        // Keep §-sequences (PlayerText only emits them for permitted codes) but
+        // drop raw &-markers so nothing can be re-translated at display time.
+        String stripped = title.replaceAll("(?i)&[0-9A-FK-ORX]", "").trim();
+        if (com.aegisguard.util.PlayerText.visibleLength(stripped) > MAX_CHAT_TITLE) {
+            stripped = com.aegisguard.util.PlayerText.truncateVisible(stripped, MAX_CHAT_TITLE).trim();
         }
         return stripped;
     }

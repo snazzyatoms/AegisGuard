@@ -104,4 +104,58 @@ class Issue230PlayerTextTest {
         String out = PlayerText.fill("[{PLOT}] {OTHER}", Map.of("PLOT", "Home"));
         assertEquals("[Home] {OTHER}", out);
     }
+
+    @Test
+    void hexColorsTranslateToSectionFormWithPermission() {
+        Player p = TestPlayers.player("a", "aegis.text.color");
+        PlayerText.Result r = text.sanitize(p, "&x&F&F&0&0&0&0hi", 0, PlayerText.Policy.FIELD);
+        // Bukkit's translator does not understand &x — the complete sequence
+        // must become §x§R§R§G§G§B§B, not a literal "&x" plus legacy colors.
+        assertTrue(r.text().startsWith("§x§F§F§0§0§0§0"), "was: " + r.text());
+        assertFalse(r.text().contains("&x"));
+        assertEquals("hi", org.bukkit.ChatColor.stripColor(r.text().replace("§x", "")));
+    }
+
+    @Test
+    void hexColorsDropTogetherWithoutPermission() {
+        Player p = TestPlayers.player("a");
+        PlayerText.Result r = text.sanitize(p, "&x&F&F&0&0&0&0hi", 0, PlayerText.Policy.FIELD);
+        // The whole sequence is one color unit — dropping it must not leave the
+        // six &H components to be handled (and dropped) individually.
+        assertEquals("hi", r.text());
+    }
+
+    @Test
+    void incompleteHexSequenceDoesNotProduceAValidColor() {
+        Player p = TestPlayers.player("a", "aegis.text.color");
+        PlayerText.Result r = text.sanitize(p, "&x&F&F&0", 0, PlayerText.Policy.FIELD);
+        // Not a full &x&H&H&H&H&H&H sequence — no 7-pair hex color may form.
+        assertFalse(r.text().contains("&F"));
+        assertFalse(r.text().contains("§x§F§F§0§0§0§0"));
+    }
+
+    @Test
+    void visibleLengthIgnoresHexCodeSequences() {
+        // Bukkit's stripColor does not match §x — our counter must not either.
+        assertEquals(0, PlayerText.visibleLength("§x§F§F§0§0§0§0"));
+        assertEquals(2, PlayerText.visibleLength("§x§F§F§0§0§0§0hi"));
+    }
+
+    @Test
+    void coloredTitleSanitizerKeepsSectionCodesAndDropsMarkers() {
+        // PlayerText output (&-translated to §) survives; raw &-markers are
+        // dropped so nothing can be re-translated at display time (#230 Codex).
+        String cleaned = com.aegisguard.chat.PlotChatService.sanitizeTitleColored("§cRed &aTeam");
+        assertEquals("§cRed Team", cleaned);
+        String legacy = com.aegisguard.chat.PlotChatService.sanitizeTitleColored("&c&lBold");
+        assertEquals("Bold", legacy);
+    }
+
+    @Test
+    void coloredTitleSanitizerCapsOnVisibleLength() {
+        String cleaned = com.aegisguard.chat.PlotChatService.sanitizeTitleColored(
+                "§c" + "a".repeat(40));
+        assertEquals(32, PlayerText.visibleLength(cleaned));
+        assertTrue(cleaned.contains("§c"));
+    }
 }

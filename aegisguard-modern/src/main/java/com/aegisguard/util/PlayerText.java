@@ -1,7 +1,6 @@
 package com.aegisguard.util;
 
 import com.aegisguard.AegisGuard;
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -99,6 +98,19 @@ public final class PlayerText {
             char c = input.charAt(i);
             if (c == '&' && i + 1 < input.length()) {
                 char code = input.charAt(i + 1);
+                // A complete &x&H&H&H&H&H&H hex sequence is one color unit — Bukkit's
+                // translator does not understand &x, so emit the §x§H… form directly.
+                // When color is disallowed the whole sequence drops together.
+                if ((code == 'x' || code == 'X') && isHexSequence(input, i)) {
+                    if (allowColor) {
+                        out.append('§').append('x');
+                        for (int h = 0; h < 6; h++) {
+                            out.append('§').append(input.charAt(i + 3 + h * 2));
+                        }
+                    }
+                    i += 13;
+                    continue;
+                }
                 if (COLOR_CODES.indexOf(code) >= 0) {
                     if (allowColor) out.append('&').append(code);
                     i++;
@@ -115,13 +127,37 @@ public final class PlayerText {
         return out.toString();
     }
 
+    private static final String HEX_DIGITS = "0123456789abcdefABCDEF";
+
+    /** True when {@code &x} at {@code i} starts a full {@code &x&H&H&H&H&H&H} sequence. */
+    private static boolean isHexSequence(String input, int i) {
+        if (i + 13 >= input.length()) return false;
+        for (int h = 0; h < 6; h++) {
+            if (input.charAt(i + 2 + h * 2) != '&'
+                    || HEX_DIGITS.indexOf(input.charAt(i + 3 + h * 2)) < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Visible length of a {@code §}-translated string (code sequences excluded). */
-    static int visibleLength(String translated) {
-        return ChatColor.stripColor(translated == null ? "" : translated).length();
+    public static int visibleLength(String translated) {
+        if (translated == null) return 0;
+        int visible = 0;
+        for (int i = 0; i < translated.length(); i++) {
+            char c = translated.charAt(i);
+            if (c == '§' && i + 1 < translated.length()) {
+                i++; // every §-pair is invisible — Bukkit's stripColor misses §x hex
+                continue;
+            }
+            visible++;
+        }
+        return visible;
     }
 
     /** Truncate a {@code §}-translated string to {@code maxLen} visible chars; codes are kept free. */
-    static String truncateVisible(String translated, int maxLen) {
+    public static String truncateVisible(String translated, int maxLen) {
         StringBuilder out = new StringBuilder(translated.length());
         int visible = 0;
         for (int i = 0; i < translated.length() && visible < maxLen; i++) {

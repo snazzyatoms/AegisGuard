@@ -456,7 +456,7 @@ public final class PlotChatService {
         String name = plot.getPlotName();
         if (name == null || name.isBlank()) name = plot.getOwnerName();
         if (name == null || name.isBlank()) return "Plot";
-        return strip(name);
+        return stripMarkers(name);
     }
 
     public String allianceLabel(Alliance alliance) {
@@ -464,7 +464,7 @@ public final class PlotChatService {
         String title = alliance.getChatTitle();
         if (title == null || title.isBlank()) title = alliance.getName();
         if (title == null || title.isBlank()) return "Alliance";
-        return strip(title);
+        return stripMarkers(title);
     }
 
     public String groupLabel(PlotGroup group) {
@@ -472,7 +472,7 @@ public final class PlotChatService {
         String title = group.getChatTitle();
         if (title == null || title.isBlank()) title = group.getName();
         if (title == null || title.isBlank()) return "Group";
-        return strip(title);
+        return stripMarkers(title);
     }
 
     public String format(Player speaker, Plot plot, String message) {
@@ -658,6 +658,31 @@ public final class PlotChatService {
 
     private static String strip(String text) {
         return ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', text == null ? "" : text));
+    }
+
+    /**
+     * Drop raw {@code &}-code markers but keep {@code §} sequences. PlayerText only
+     * emits {@code §} codes for permission-gated codes, so keeping them displays
+     * permitted colors while preventing an {@code &} marker being re-translated
+     * into a color at display time.
+     */
+    private static final java.util.regex.Pattern AMP_CODES =
+            java.util.regex.Pattern.compile("(?i)&[0-9A-FK-ORX]");
+
+    private static String stripMarkers(String text) {
+        return text == null ? "" : AMP_CODES.matcher(text).replaceAll("");
+    }
+
+    /**
+     * Color-preserving variant of {@link #sanitizeTitle(String)} for callers whose
+     * input was already permission-gated by {@code PlayerText} — {@code §} codes
+     * survive, {@code &} markers do not, and the cap counts visible characters.
+     */
+    public static String sanitizeTitleColored(String rawTitle) {
+        if (rawTitle == null) return "";
+        String title = stripMarkers(rawTitle).trim();
+        return PlayerText.visibleLength(title) > TITLE_MAX
+                ? PlayerText.truncateVisible(title, TITLE_MAX).trim() : title;
     }
 
     public enum Channel { NONE, PLOT, ALLIANCE, GROUP, STAFF, PARTY }

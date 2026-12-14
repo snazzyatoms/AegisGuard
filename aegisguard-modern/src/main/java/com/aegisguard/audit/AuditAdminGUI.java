@@ -283,6 +283,7 @@ public class AuditAdminGUI {
             case CARAVAN -> Material.CHEST_MINECART;
             case DISCORD_LINK -> Material.CHAIN;
             case RESTORE_REQUEST -> Material.BOOK;
+            case NETWORK_BROADCAST -> Material.BEACON;
         };
     }
 

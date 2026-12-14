@@ -93,11 +93,21 @@ class Issue227QuickClaimSizingTest {
     }
 
     @Test
-    void defaultRadiusShrinksToTheFirstClaimCap() {
+    void firstClaimCapFloorsAtTheClaimMinimum() {
+        // Cap alone would give radius 4 (81 blocks), but min_radius 5 is the
+        // hard floor — a below-minimum attempt can never produce a claim.
         QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, 5);
-        // floor((floor(sqrt(100)) - 1) / 2) = 4 → a 9×9 = 81-block claim.
-        assertEquals(4, sized.radius());
-        assertEquals(81L, sized.area());
+        assertEquals(5, sized.radius());
+        assertNull(sized.reasonKey());
+    }
+
+    @Test
+    void firstClaimCapStillExplainsAReducedDefault() {
+        // Default 10 → cap 4 → floored to 5, still below the default: the
+        // first-claim reason stays attached to the announced reduction.
+        QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, 10);
+        assertEquals(5, sized.radius());
+        assertEquals(121L, sized.area());
         assertEquals("quickclaim_reason_first_claim", sized.reasonKey());
     }
 
@@ -120,11 +130,24 @@ class Issue227QuickClaimSizingTest {
 
     @Test
     void lowBlockBalanceReducesTheDefault() {
-        availableBlocks = 30L; // 5×5=25 fits at radius 2, 7×7=49 does not at radius 3.
-        QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, 5);
-        assertEquals(2, sized.radius());
-        assertEquals(25L, sized.area());
+        // First-claim cap is off for this player so the balance drives it:
+        // 13×13=169 fits at radius 6, 15×15=225 does not at radius 7.
+        when(data.hasClaimedStarter()).thenReturn(true);
+        availableBlocks = 200L;
+        QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, 10);
+        assertEquals(6, sized.radius());
+        assertEquals(169L, sized.area());
         assertEquals("quickclaim_reason_balance", sized.reasonKey());
+    }
+
+    @Test
+    void balanceBelowTheMinimumStillAttemptsTheMinimum() {
+        // 30 blocks cannot cover even the 121-block minimum — the floored
+        // attempt fails with the honest "not enough blocks" denial.
+        availableBlocks = 30L;
+        QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, 5);
+        assertEquals(5, sized.radius());
+        assertNull(sized.reasonKey());
     }
 
     @Test
@@ -136,10 +159,10 @@ class Issue227QuickClaimSizingTest {
         when(pricing.calculateClaimCost(anyLong()))
                 .thenAnswer(inv -> (double) (long) inv.getArgument(0));
         when(plugin.getPricingCalculator()).thenReturn(pricing);
-        economy.setBalance(player, 30.0D);
+        economy.setBalance(player, 200.0D);
 
-        QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, 5);
-        assertEquals(2, sized.radius());
+        QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, 10);
+        assertEquals(6, sized.radius());
         assertEquals("quickclaim_reason_balance", sized.reasonKey());
     }
 
@@ -148,8 +171,10 @@ class Issue227QuickClaimSizingTest {
         plugin.getConfig().set("claims.per_world.world.max_radius", 3);
         reconfig();
         QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, 5);
-        assertEquals(3, sized.radius());
-        assertEquals("quickclaim_reason_world", sized.reasonKey());
+        // worldMax 3 < min 5: the attempt floors at 5 and the world-limit
+        // denial answers honestly (a sub-minimum claim can never exist).
+        assertEquals(5, sized.radius());
+        assertNull(sized.reasonKey());
     }
 
     @Test
@@ -160,21 +185,24 @@ class Issue227QuickClaimSizingTest {
 
         new ClaimsCommands(plugin).handleQuickClaim(player, new String[]{"quickclaim"});
 
-        verify(selection).setSelectionAround(player, 4);
+        // First-claim cap wants 4; the minimum-radius floor lands at 5.
+        verify(selection).setSelectionAround(player, 5);
         verify(selection).confirmClaimPlot(player);
     }
 
     @Test
     void explicitRadiusKeepsTheNormalDenial() {
-        new ClaimsCommands(plugin).handleQuickClaim(player, new String[]{"quickclaim", "5"});
+        // 13×13 = 169 > max(100, the 121-block minimum) → ordinary denial.
+        new ClaimsCommands(plugin).handleQuickClaim(player, new String[]{"quickclaim", "6"});
 
-        verify(selection).setSelectionAround(player, 5);
+        verify(selection).setSelectionAround(player, 6);
         verify(selection, never()).confirmClaimPlot(any(Player.class));
     }
 
     @Test
     void claimHonoursTheFirstClaimToggle() {
-        selectionRadius.set(5); // 11×11 = 121 > the 100-block starter cap.
+        // 13×13 = 169 > max(100, the 121-block minimum) → still denied.
+        selectionRadius.set(6);
         Plot claimed = new Plot(UUID.randomUUID(), player.getUniqueId(), "Newbie",
                 "world", 0, 0, 10, 10);
         when(selection.confirmClaimPlot(any(Player.class))).thenReturn(claimed);
@@ -186,6 +214,19 @@ class Issue227QuickClaimSizingTest {
         plugin.getConfig().set("claim_blocks.first_claim_limit.enabled", false);
         reconfig();
         commands.handleClaim(player);
+        verify(selection).confirmClaimPlot(player);
+    }
+
+    @Test
+    void firstClaimAtTheMinimumLegalSizePassesTheCap() {
+        // 11×11 = 121 exceeds the 100-block cap but is the smallest claim
+        // min_radius 5 allows — the cap floors at the minimum legal size.
+        selectionRadius.set(5);
+        Plot claimed = new Plot(UUID.randomUUID(), player.getUniqueId(), "Newbie",
+                "world", 0, 0, 10, 10);
+        when(selection.confirmClaimPlot(any(Player.class))).thenReturn(claimed);
+
+        new ClaimsCommands(plugin).handleClaim(player);
         verify(selection).confirmClaimPlot(player);
     }
 }

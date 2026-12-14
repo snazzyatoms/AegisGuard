@@ -52,7 +52,11 @@ public final class QuickClaimSizing {
             reason = "quickclaim_reason_balance";
         }
 
-        radius = Math.max(1, radius);
+        // A radius below the configured minimum can never produce a legal
+        // claim, so the attempt floors at it. When the floor restores the
+        // requested radius the result is not a reduction and needs no reason.
+        radius = Math.max(radius, minRadius(player));
+        if (radius >= Math.max(1, requestedRadius)) reason = null;
         return new Result(radius, area(radius), reason);
     }
 
@@ -65,6 +69,11 @@ public final class QuickClaimSizing {
         if (plugin.cfg() == null) return Integer.MAX_VALUE;
         int max = plugin.cfg().getWorldMaxRadius(player == null ? null : player.getWorld());
         return Math.max(1, max);
+    }
+
+    private int minRadius(Player player) {
+        if (plugin.cfg() == null) return 1;
+        return Math.max(1, plugin.cfg().getWorldMinRadius(player == null ? null : player.getWorld()));
     }
 
     /**

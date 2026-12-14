@@ -145,19 +145,56 @@ public class PlotVisualizerTask implements Runnable {
         }
 
         // Draw at roughly the player’s feet/eye level so it feels "present"
-        int y = player.getLocation().getBlockY();
-        int step = 2;
+        Location playerLoc = player.getLocation();
+        int y = playerLoc.getBlockY();
 
-        // X edges
-        for (int x = plot.getX1(); x <= plot.getX2(); x += step) {
-            spawnParticle(new Location(playerWorld, x + 0.5, y, plot.getZ1() + 0.5));
-            spawnParticle(new Location(playerWorld, x + 0.5, y, plot.getZ2() + 0.5));
+        // #234: only draw the stretch of border near the player — a point
+        // hundreds of blocks away can never be seen but still costs a packet.
+        int maxDistance = Math.max(1, plugin.getConfig().getInt("visualization.max_distance", 32));
+        int maxParticles = Math.max(1, plugin.getConfig().getInt("visualization.max_particles_per_tick", 200));
+
+        double px = playerLoc.getX();
+        double pz = playerLoc.getZ();
+        int x1 = Math.max(plot.getX1(), (int) Math.floor(px - maxDistance));
+        int x2 = Math.min(plot.getX2(), (int) Math.ceil(px + maxDistance));
+        int z1 = Math.max(plot.getZ1(), (int) Math.floor(pz - maxDistance));
+        int z2 = Math.min(plot.getZ2(), (int) Math.ceil(pz + maxDistance));
+        if (x1 > x2 && z1 > z2) return;
+
+        // An edge only shows when its own coordinate is in range too, so a
+        // far border is not drawn just because the plot is wide.
+        boolean drawZ1 = Math.abs(plot.getZ1() - pz) <= maxDistance;
+        boolean drawZ2 = Math.abs(plot.getZ2() - pz) <= maxDistance;
+        boolean drawX1 = Math.abs(plot.getX1() - px) <= maxDistance;
+        boolean drawX2 = Math.abs(plot.getX2() - px) <= maxDistance;
+
+        // Widen the spacing for large plots so one tick stays under the cap:
+        // each edge step emits up to two packets.
+        int span = Math.max(0, x2 - x1) + Math.max(0, z2 - z1) + 2;
+        int step = Math.max(2, (int) Math.ceil(span * 2.0 / maxParticles));
+
+        int emitted = 0;
+        for (int x = x1; x <= x2; x += step) {
+            if (drawZ1 && emitted < maxParticles) {
+                spawnParticle(new Location(playerWorld, x + 0.5, y, plot.getZ1() + 0.5));
+                emitted++;
+            }
+            if (drawZ2 && emitted < maxParticles) {
+                spawnParticle(new Location(playerWorld, x + 0.5, y, plot.getZ2() + 0.5));
+                emitted++;
+            }
+            if (emitted >= maxParticles) return;
         }
-
-        // Z edges
-        for (int z = plot.getZ1(); z <= plot.getZ2(); z += step) {
-            spawnParticle(new Location(playerWorld, plot.getX1() + 0.5, y, z + 0.5));
-            spawnParticle(new Location(playerWorld, plot.getX2() + 0.5, y, z + 0.5));
+        for (int z = z1; z <= z2; z += step) {
+            if (drawX1 && emitted < maxParticles) {
+                spawnParticle(new Location(playerWorld, plot.getX1() + 0.5, y, z + 0.5));
+                emitted++;
+            }
+            if (drawX2 && emitted < maxParticles) {
+                spawnParticle(new Location(playerWorld, plot.getX2() + 0.5, y, z + 0.5));
+                emitted++;
+            }
+            if (emitted >= maxParticles) return;
         }
     }
 

@@ -113,7 +113,10 @@ public final class WelcomeService {
      */
     private String quickClaimLine(Player player) {
         if (!cfg("claims.quick_claim.enabled", true)) return null;
-        int requested = cfgInt("claims.quick_claim.default_radius", 5);
+        // The same clamp handleQuickClaim applies — the card must never
+        // advertise a bigger claim than its own button will make.
+        int requested = Math.min(cfgInt("claims.quick_claim.default_radius", 5),
+                Math.max(1, cfgInt("claims.quick_claim.max_radius", 25)));
         QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(player, requested);
         SelectionService.QuickClaimPreview preview = plugin.selection() == null
                 ? null : plugin.selection().previewQuickClaim(player, sized.radius());

@@ -764,10 +764,21 @@ public class SelectionService implements Listener {
                 ? new ClaimDenial("claims_disabled_in_world", null, null, null)
                 : claimDenial(p, ctx, false);
         QuickClaimSizing sizing = new QuickClaimSizing(plugin);
-        boolean useVault = !useClaimBlocksEconomy();
+        // Same split as ClaimsCommands.handleClaim: ClaimBlocks win, Vault only
+        // when it is the sole usable economy, free (cost 0) when neither is.
+        boolean useClaimBlocks = useClaimBlocksEconomy();
+        boolean useVault = !useClaimBlocks && useVaultEconomy();
         return new QuickClaimPreview(denial == null, denial == null ? null : denial.key(),
-                ctx.area, r, useVault ? sizing.vaultCost(ctx.area) : sizing.claimBlockCost(ctx.area),
-                useVault ? CurrencyType.VAULT : CurrencyType.CLAIM_BLOCKS);
+                ctx.area, r, useClaimBlocks ? sizing.claimBlockCost(ctx.area)
+                        : useVault ? sizing.vaultCost(ctx.area) : 0.0,
+                useClaimBlocks ? CurrencyType.CLAIM_BLOCKS : CurrencyType.VAULT);
+    }
+
+    private boolean useVaultEconomy() {
+        return plugin.cfg() != null && plugin.cfg().raw() != null
+                && plugin.cfg().raw().getBoolean("economy.enabled", true)
+                && plugin.cfg().raw().getBoolean("economy.use_vault", true)
+                && plugin.eco() != null && plugin.eco().isVaultEnabled();
     }
 
     private boolean useClaimBlocksEconomy() {

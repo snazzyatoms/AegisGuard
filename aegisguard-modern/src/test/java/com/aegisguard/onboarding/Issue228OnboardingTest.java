@@ -235,6 +235,30 @@ class Issue228OnboardingTest {
     }
 
     @Test
+    void cardClampsTheDefaultRadiusToTheQuickClaimCap() {
+        plugin.getConfig().set("claims.quick_claim.default_radius", 30);
+        plugin.getConfig().set("claims.quick_claim.max_radius", 25);
+        // Starter cap off the table so the max_radius clamp is the only limit.
+        when(data.hasClaimedStarter()).thenReturn(true);
+        when(player.hasPlayedBefore()).thenReturn(false);
+        when(selection.previewQuickClaim(eq(player), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(new SelectionService.QuickClaimPreview(
+                        true, null, 0L, 0, 0.0, CurrencyType.VAULT));
+        service.onFirstJoin(player);
+        // Never previews past the cap the button itself will honour.
+        verify(selection).previewQuickClaim(eq(player), eq(25));
+    }
+
+    @Test
+    void previewReportsZeroCostWhenNeitherEconomyIsActive() {
+        plugin.getConfig().set("claim_blocks.enabled", false);
+        when(economy.eco().isVaultEnabled()).thenReturn(false);
+        SelectionService real = new SelectionService(plugin);
+        var preview = real.previewQuickClaim(player, 5);
+        org.junit.jupiter.api.Assertions.assertEquals(0.0, preview.cost());
+    }
+
+    @Test
     void guideResendRepeatsTheCardWithoutTheOnceGuard() {
         when(selection.previewQuickClaim(eq(player), org.mockito.ArgumentMatchers.anyInt()))
                 .thenReturn(new SelectionService.QuickClaimPreview(

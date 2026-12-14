@@ -4088,7 +4088,10 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eLinksklick: &7Zum Grundstück teleportieren.'
-- '&cRechts- oder Schleichklick: &7Bieten.'
+- "&cRechtsklick: &7Gebot prüfen und bestätigen."
+auction_item_lore_instant:
+- '&eLinksklick: &7Zum Grundstück teleportieren.'
+- "&cRechtsklick: &7Gebot abgeben."
 
 auction_item_name: '&6{PLOT}'
 
@@ -4124,6 +4127,25 @@ auction_create_lore:
 - '&7Versteigere eines deiner Grundstücke.'
 
 auction_no_auctions: '&7Keine aktiven Auktionen.'
+auction_lore_world: "&7Welt: &f{WORLD}"
+auction_lore_size: "&7Größe: &a{X}x{Z}"
+auction_current_bid: "&7Aktuelles Gebot: &e{AMOUNT}"
+auction_highest_bidder: "&7Höchstbietender: &f{PLAYER}"
+auction_lore_time: "&7Restzeit: &f{TIME}"
+auction_lore_next_bid: "&7Nächstes Gebot: &e{AMOUNT}"
+auction_lore_seller_cut: "&7Gewinnt das nächste Gebot, erhält der Verkäufer &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7Hausgebühr: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS} T {HOURS} Std {MINUTES} Min {SECONDS} s"
+auction_time_ended: "&cBeendet"
+bid_confirm_title: "&6Gebot bestätigen"
+bid_confirm_name: "&aGebot bestätigen"
+bid_confirm_plot_line: "&7Grundstück: &f{PLOT}"
+bid_confirm_current_line: "&7Aktuelles Gebot: &e{AMOUNT}"
+bid_confirm_charge_line: "&7Ihr zahlt: &6{AMOUNT}"
+bid_confirm_time_line: "&7Restzeit: &f{TIME}"
+bid_confirm_cut_line: "&7Der Verkäufer erhält: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7Hausgebühr auf dieses Gebot: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aKlicken, um das oben gezeigte Gebot abzugeben"
 
 biome_badlands: '&cÖdland'
 

@@ -212,6 +212,9 @@ final class PlotSnapshotState {
             plot.setAuctionStartPrice(yaml.getDouble("economy.auction_start", 0D));
             plot.setAuctionEndTime(yaml.getLong("economy.auction_end", 0L));
             plot.setCurrentBid(0D, null);
+            // The bid is cleared (#116), so a restored listing starts its
+            // anti-snipe budget over. Do not reload a count captured mid-snipe.
+            plot.setAuctionExtensions(0);
         }
     }
 

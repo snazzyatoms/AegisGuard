@@ -3636,8 +3636,8 @@ wilderness_revert_end: '&7Wilderness-Rücksetzungsaufgabe abgeschlossen. Zurück
 'auction-already-highest': '&eSie sind bereits der Höchstbietende.'
 'auction-outbid': '&e{PLAYER} überbietet dich.'
 'auction-bid-success': '&a ✔ Gebot von &6{AMOUNT}&a angenommen. Sie sind jetzt der Höchstbietende.'
-'auction-sold': '&a✔ Ihre Forderung wurde an {PLAYER} für &6{AMOUNT}&a verkauft.'
-'auction-won': '&a ✔ Sie haben die Auktion für den Claim von {PLOT_OWNER}für &6{AMOUNT}&a gewonnen!'
+'auction-sold': "&a✔ Ihr Claim wurde an {PLAYER} für &6{AMOUNT}&a verkauft. Ihr erhaltet &6{CUT}&a. Hausgebühr: &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ Sie haben die Auktion für den Claim von {PLOT_OWNER} für &6{AMOUNT}&a gewonnen. Hausgebühr: &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eIhr Gebot stimmte mit dem Höchstgebot überein.'
 'auction-bid-too-low': '&c❌ Gebot zu niedrig. Mindesterhöhung: &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ Ihr Guthaben reicht nicht aus, um dieses Gebot abzugeben.'
@@ -4243,7 +4243,8 @@ arena_disabled: '&cDeaktiviert'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cUnbekannter Arena-Unterbefehl.'
 arena_players_only: '&cNur Spieler.'
-arena_no_permission: '&cKeine Berechtigung.'
+arena_no_permission: '&cKeine Berechtigung.'
+
 arena_main_world_only: '&cArenen können nur in &f{WORLD} &cgebaut werden.'
 arena_list_header: '&6Arenen:'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8aktiv={ACTIVE}'
@@ -5009,7 +5010,10 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eLinksklick: &7Zum Grundstück teleportieren.'
-- '&cRechts- oder Schleichklick: &7Bieten.'
+- "&cRechtsklick: &7Gebot prüfen und bestätigen."
+auction_item_lore_instant:
+- '&eLinksklick: &7Zum Grundstück teleportieren.'
+- "&cRechtsklick: &7Gebot abgeben."
 
 auction_item_name: '&6{PLOT}'
 
@@ -5076,6 +5080,25 @@ auction_create_lore:
 - '&7Versteigere eines deiner Grundstücke.'
 
 auction_no_auctions: '&7Keine aktiven Auktionen.'
+auction_lore_world: "&7Welt: &f{WORLD}"
+auction_lore_size: "&7Größe: &a{X}x{Z}"
+auction_current_bid: "&7Aktuelles Gebot: &e{AMOUNT}"
+auction_highest_bidder: "&7Höchstbietender: &f{PLAYER}"
+auction_lore_time: "&7Restzeit: &f{TIME}"
+auction_lore_next_bid: "&7Nächstes Gebot: &e{AMOUNT}"
+auction_lore_seller_cut: "&7Gewinnt das nächste Gebot, erhält der Verkäufer &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7Hausgebühr: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS} T {HOURS} Std {MINUTES} Min {SECONDS} s"
+auction_time_ended: "&cBeendet"
+bid_confirm_title: "&6Gebot bestätigen"
+bid_confirm_name: "&aGebot bestätigen"
+bid_confirm_plot_line: "&7Grundstück: &f{PLOT}"
+bid_confirm_current_line: "&7Aktuelles Gebot: &e{AMOUNT}"
+bid_confirm_charge_line: "&7Ihr zahlt: &6{AMOUNT}"
+bid_confirm_time_line: "&7Restzeit: &f{TIME}"
+bid_confirm_cut_line: "&7Der Verkäufer erhält: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7Hausgebühr auf dieses Gebot: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aKlicken, um das oben gezeigte Gebot abzugeben"
 
 biome_badlands: '&cÖdland'
 
@@ -6391,15 +6414,25 @@ admin_heir_cleared: '&aErbe des Grundstücks entfernt.'
 admin_heir_owner: '&eDer Grundstücksbesitzer kann nicht zugleich der Erbe sein.'
 admin_heir_set: '&aErbe des Grundstücks auf &f{PLAYER}&a gesetzt.'
 auction_disabled: '&cAuktionen sind auf diesem Server deaktiviert.'
-auction_start_usage: '&cVerwendung: /ag auction start <startgebot>'
+auction_start_usage: "&cVerwendung: /ag auction start <preis> [tage]"
 auction_not_listed: '&eDieses Grundstück wird nicht versteigert.'
-auction_cancelled: '&e✔ Auktion beendet; das höchste Gebot wurde erstattet.'
-auction_listed: '&a✔ Grundstück zur Auktion eingestellt: Startgebot &6{PRICE}&a, endet in &e{DAYS}&a Tag(en).'
+auction_cancelled: "&e✔ Auktion abgebrochen. Das hinterlegte Gebot von &6{AMOUNT}&e wurde erstattet."
+auction_listed: "&a✔ Grundstück zur Auktion eingestellt: Startgebot &6{PRICE}&a, endet in &e{DAYS}&a Tag(en). Ihr erhaltet &6{PERCENT}%&a (&6{CUT}&a). Hausgebühr: &6{FEE}&a."
 auction-ended: '&cDiese Auktion ist bereits beendet.'
 auction_escrow_refunded: '&aDein Auktionsgebot von &6{AMOUNT}&a wurde erstattet.'
 auction_escrow_queued: "&eDein Gebot von &6{AMOUNT}&e konnte nicht sofort zurückerstattet werden; es wurde deinem Abrechnungs-Posteingang hinzugefügt."
 auction_state_busy: "&eDiese Auktion ist gerade belegt; versuche es gleich erneut."
 auction_ended_no_bids: '&eDeine Grundstücksauktion ist ohne Gebote beendet.'
+auction_cancel_has_bids: "&cIhr könnt diese Auktion nicht abbrechen, nachdem ein Gebot liegt."
+auction_cancel_too_late: "&cIhr könnt diese Auktion nicht abbrechen, wenn weniger als {SECONDS} Sekunden bleiben."
+auction_days_invalid: "&cDie Auktionsdauer muss zwischen {MIN} und {MAX} Tagen liegen."
+auction_start_price_low: "&cDas Startgebot muss mindestens &6{AMOUNT}&c betragen."
+auction_bid_extended: "&eAnti-Snipe hat diese Auktion um {SECONDS} Sekunden verlängert. Noch {LEFT} Verlängerungen."
+auction_bid_changed: "&cDas nächste Gebot änderte sich von &6{OLD}&c auf &6{NEW}&c. Euch wurde nichts abgebucht."
+auction_confirm_expired: "&cDiese Gebotsbestätigung ist abgelaufen. Euch wurde nichts abgebucht."
+auction_confirm_cancelled: "&7Gebot abgebrochen. Euch wurde nichts abgebucht."
+auction_charge_rejected: "&cDie Zahlung konnte nicht eingezogen werden. Euch wurde nichts abgebucht. Versucht es erneut."
+auction_bid_failed: "&cDas Gebot konnte nicht gespeichert werden. Eure Zahlung wurde zurückgegeben."
 activity_detail_auction_settled: 'Auktion abgeschlossen: Der Höchstbietende besitzt nun das Grundstück.'
 activity_member_role: '{PLAYER} ist jetzt {ROLE}.'
 activity_member_removed: '{PLAYER} wurde entfernt.'

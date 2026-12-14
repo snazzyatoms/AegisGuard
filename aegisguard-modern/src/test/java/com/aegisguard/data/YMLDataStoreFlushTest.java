@@ -317,6 +317,7 @@ class YMLDataStoreFlushTest {
         plot.setAuctionEndTime(123456789L);
         plot.setForAuction(true);
         plot.setCurrentBid(150.0, bidder);
+        plot.setAuctionExtensions(3);
         store.savePlot(plot);
         runQueued();
 
@@ -327,6 +328,7 @@ class YMLDataStoreFlushTest {
         assertEquals(123456789L, back.getAuctionEndTime());
         assertEquals(150.0, back.getCurrentBid());
         assertEquals(bidder, back.getCurrentBidder());
+        assertEquals(3, back.getAuctionExtensions());
         assertTrue(loaded.getPlotsForAuction().contains(back),
                 "getPlotsForAuction lists live auctions");
     }

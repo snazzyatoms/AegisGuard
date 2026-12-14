@@ -3632,8 +3632,8 @@ wilderness_revert_end: '&7Zadanie przywracania stanu dzikiej przyrody zostało z
 'auction-already-highest': '&e Już jesteś licytantem oferującym najwyższą cenę.'
 'auction-outbid': '&e{PLAYER} przebija Cię.'
 'auction-bid-success': '&a✔ Oferta &6{AMOUNT}&a została zaakceptowana. Teraz licytujesz najwyższą cenę.'
-'auction-sold': '&a✔ Twoja działkę zostało sprzedane firmie {PLAYER} za &6{AMOUNT}&a.'
-'auction-won': '&a✔ Wygrałeś aukcję w ramach działki {PLOT_OWNER}na rzecz &6{AMOUNT}&a!'
+'auction-sold': "&a✔ Twoja działka została sprzedana graczowi {PLAYER} za &6{AMOUNT}&a. Otrzymujesz &6{CUT}&a. Opłata domu: &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ Wygrałeś aukcję działki gracza {PLOT_OWNER} za &6{AMOUNT}&a. Opłata domu: &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eTwoja oferta była zgodna z najwyższą ofertą.'
 'auction-bid-too-low': '&c❌ Oferta jest za niska. Minimalny wzrost: &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ Nie masz wystarczających środków, aby złożyć tę ofertę.'
@@ -4225,7 +4225,8 @@ arena_disabled: '&cWyłączona'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cNieznana podkomenda areny.'
 arena_players_only: '&cTylko gracze.'
-arena_no_permission: '&cBrak uprawnień.'
+arena_no_permission: '&cBrak uprawnień.'
+
 arena_main_world_only: '&cAreny można budować tylko w świecie &f{WORLD}&c.'
 arena_list_header: '&6Areny:'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8aktywne={ACTIVE}'
@@ -4990,7 +4991,10 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eLewy klik: &7Teleportuj na działkę.'
-- '&cPrawy lub skradany klik: &7Zalicytuj.'
+- "&cPrawy klik: &7Sprawdź i potwierdź ofertę."
+auction_item_lore_instant:
+- '&eLewy klik: &7Teleportuj na działkę.'
+- "&cPrawy klik: &7Złóż ofertę."
 
 auction_item_name: '&6{PLOT}'
 
@@ -5057,6 +5061,25 @@ auction_create_lore:
 - '&7Wystaw jedną ze swoich działek na aukcję.'
 
 auction_no_auctions: '&7Brak aktywnych aukcji.'
+auction_lore_world: "&7Świat: &f{WORLD}"
+auction_lore_size: "&7Rozmiar: &a{X}x{Z}"
+auction_current_bid: "&7Aktualna oferta: &e{AMOUNT}"
+auction_highest_bidder: "&7Najwyższy licytujący: &f{PLAYER}"
+auction_lore_time: "&7Pozostały czas: &f{TIME}"
+auction_lore_next_bid: "&7Następna oferta: &e{AMOUNT}"
+auction_lore_seller_cut: "&7Jeśli wygra następna oferta, sprzedający otrzymuje &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7Opłata domu: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS} d {HOURS} godz {MINUTES} min {SECONDS} s"
+auction_time_ended: "&cZakończona"
+bid_confirm_title: "&6Potwierdź ofertę"
+bid_confirm_name: "&aPotwierdź ofertę"
+bid_confirm_plot_line: "&7Działka: &f{PLOT}"
+bid_confirm_current_line: "&7Aktualna oferta: &e{AMOUNT}"
+bid_confirm_charge_line: "&7Zapłacisz: &6{AMOUNT}"
+bid_confirm_time_line: "&7Pozostały czas: &f{TIME}"
+bid_confirm_cut_line: "&7Sprzedający otrzymuje: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7Opłata domu od tej oferty: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aKliknij, aby złożyć ofertę pokazaną powyżej"
 
 biome_badlands: '&cPustkowia'
 
@@ -6371,15 +6394,25 @@ admin_heir_cleared: '&aSpadkobierca działki wyczyszczony.'
 admin_heir_owner: '&eWłaściciel działki nie może być jednocześnie spadkobiercą.'
 admin_heir_set: '&aSpadkobiercę działki ustawiono na &f{PLAYER}&a.'
 auction_disabled: '&cAukcje są wyłączone na tym serwerze.'
-auction_start_usage: '&cUżycie: /ag auction start <oferta startowa>'
+auction_start_usage: "&cUżycie: /ag auction start <cena> [dni]"
 auction_not_listed: '&eTa działka nie jest na aukcji.'
-auction_cancelled: '&e✔ Aukcja zakończona; najwyższa oferta została zwrócona.'
-auction_listed: '&a✔ Działka wystawiona na aukcję: oferta startowa &6{PRICE}&a, koniec za &e{DAYS}&a dni.'
+auction_cancelled: "&e✔ Aukcja anulowana. Zablokowana oferta &6{AMOUNT}&e została zwrócona."
+auction_listed: "&a✔ Działka wystawiona na aukcję: oferta startowa &6{PRICE}&a, koniec za &e{DAYS}&a dni. Otrzymujesz &6{PERCENT}%&a (&6{CUT}&a). Opłata domu: &6{FEE}&a."
 auction-ended: '&cTa aukcja już się zakończyła.'
 auction_escrow_refunded: '&aTwoja oferta aukcyjna w wysokości &6{AMOUNT}&a została zwrócona.'
 auction_escrow_queued: "&eTwojej oferty &6{AMOUNT}&e nie można było teraz zwrócić; dodano ją do skrzynki Rozliczeń."
 auction_state_busy: "&eTa aukcja jest teraz zajęta; spróbuj ponownie za chwilę."
 auction_ended_no_bids: '&eTwoja aukcja działki zakończyła się bez ofert.'
+auction_cancel_has_bids: "&cNie możesz anulować tej aukcji po złożeniu oferty."
+auction_cancel_too_late: "&cNie możesz anulować tej aukcji, gdy zostało mniej niż {SECONDS} sekund."
+auction_days_invalid: "&cCzas aukcji musi wynosić od {MIN} do {MAX} dni."
+auction_start_price_low: "&cOferta startowa musi wynosić co najmniej &6{AMOUNT}&c."
+auction_bid_extended: "&eAnty-snipe przedłużył tę aukcję o {SECONDS} sekund. Zostało {LEFT} przedłużeń."
+auction_bid_changed: "&cNastępna oferta zmieniła się z &6{OLD}&c na &6{NEW}&c. Nic nie pobrano."
+auction_confirm_expired: "&cTo potwierdzenie oferty wygasło. Nic nie pobrano."
+auction_confirm_cancelled: "&7Oferta anulowana. Nic nie pobrano."
+auction_charge_rejected: "&cNie udało się pobrać płatności. Nic nie pobrano. Spróbuj ponownie."
+auction_bid_failed: "&cOferty nie udało się zapisać. Płatność została zwrócona."
 activity_detail_auction_settled: 'Aukcja rozliczona: najwyższy licytujący jest teraz właścicielem działki.'
 activity_member_role: '{PLAYER} ma teraz rolę {ROLE}.'
 activity_member_removed: '{PLAYER} został usunięty.'

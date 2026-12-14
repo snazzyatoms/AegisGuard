@@ -4,8 +4,12 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.config.AGConfig;
 import com.aegisguard.data.IDataStore;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.ChargeMode;
+import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.economy.EconomyManager;
 import com.aegisguard.gui.PlotAuctionGUI;
+import com.aegisguard.gui.PlotAuctionGUI.BidResult;
+import com.aegisguard.market.PinnedQuote;
 import com.aegisguard.territory.TerritoryLifeService;
 import com.aegisguard.util.EffectUtil;
 import com.aegisguard.util.MessagesUtil;
@@ -18,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.UUID;
 
@@ -140,22 +143,51 @@ class AuctionDurabilityTest {
         when(bidder.getName()).thenReturn("Bidder");
         when(bidder.getWorld()).thenReturn(mock(org.bukkit.World.class));
 
+        when(store.getAllPlots()).thenReturn(List.of(plot));
         when(auctions.tryLockPlot(plot.getPlotId())).thenReturn(true);
         when(auctions.isEnded(plot)).thenReturn(false);
         when(auctions.minBidIncrease()).thenReturn(50.0);
         when(auctions.abortBidIfPlotDeleted(any(), any(), anyDouble())).thenReturn(false);
+        when(eco.has(any(org.bukkit.entity.Player.class), anyDouble(), any(CurrencyType.class), any(ChargeMode.class)))
+                .thenReturn(true);
         when(eco.withdraw(eq(bidder), eq(200.0), any(), any())).thenReturn(true);
 
         PlotAuctionGUI gui = new PlotAuctionGUI(plugin);
-        Method bid = PlotAuctionGUI.class.getDeclaredMethod("bidOnPlot", Player.class, Plot.class);
-        bid.setAccessible(true);
-        bid.invoke(gui, bidder, plot);
+        BidResult result = gui.confirmBid(bidder, plot,
+                PinnedQuote.live(plot.getPlotId(), bidderId),
+                plot.getCurrentBid(), plot.getCurrentBidder(), false, System.currentTimeMillis());
 
+        assertEquals(BidResult.ACCEPTED, result, () -> "bid stayed " + plot.getCurrentBid());
         assertEquals(200.0, plot.getCurrentBid());
         assertEquals(bidderId, plot.getCurrentBidder());
 
         InOrder order = inOrder(store, auctions);
         order.verify(store).savePlotSync(plot);
         order.verify(auctions).refundBidder(eq(oldBidder), eq(150.0), eq("Outbid refund"));
+    }
+
+    // ---------------------------------------------------------------
+    // #223 — the settled sale is durable before the seller is paid
+    // ---------------------------------------------------------------
+
+    @Test
+    void settleWritesTheSaleBeforePayingTheSeller() {
+        UUID seller = UUID.randomUUID();
+        UUID bidder = UUID.randomUUID();
+        Plot plot = auctionPlot(seller);
+        plot.setCurrentBid(200.0, bidder);
+        plot.setAuctionEndTime(System.currentTimeMillis() - 1_000L);
+        when(store.getAllPlots()).thenReturn(List.of(plot));
+        when(store.getPlots(any(UUID.class))).thenReturn(List.of());
+
+        PlotAuctionService real = new PlotAuctionService(plugin);
+        assertEquals(1, real.settleExpired());
+
+        // Vault is absent, so the seller's cut lands in the Settlements
+        // inbox — and it must queue only after the transfer hit disk.
+        InOrder order = inOrder(store, life);
+        order.verify(store).changePlotOwner(eq(plot), eq(bidder), anyString());
+        order.verify(store).savePlotSync(plot);
+        order.verify(life).addSettlement(eq(seller), anyDouble(), eq("Auction sale proceeds"));
     }
 }

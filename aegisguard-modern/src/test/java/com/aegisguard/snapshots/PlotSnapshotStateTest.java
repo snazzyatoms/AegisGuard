@@ -64,12 +64,14 @@ class PlotSnapshotStateTest {
         source.setAuctionStartPrice(40D);
         source.setCurrentBid(90D, bidder);
         source.setAuctionEndTime(12_345L);
+        source.setAuctionExtensions(4);
         String encoded = PlotSnapshotState.capture(source);
 
         Plot live = plot();
         live.setForSale(false);
         live.setForRent(false);
         live.setForAuction(false);
+        live.setAuctionExtensions(7);
         PlotSnapshotState.restore(live, encoded, EnumSet.of(RestoreScope.ECONOMY));
 
         assertTrue(live.isForSale());
@@ -83,6 +85,7 @@ class PlotSnapshotStateTest {
         assertEquals(12_345L, live.getAuctionEndTime());
         assertEquals(0D, live.getCurrentBid());
         assertNull(live.getCurrentBidder());
+        assertEquals(0, live.getAuctionExtensions());
     }
 
     @Test

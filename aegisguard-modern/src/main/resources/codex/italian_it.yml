@@ -3636,8 +3636,8 @@ wilderness_revert_end: '&7Attività di ripristino della natura selvaggia termina
 'auction-already-highest': '&eSei già il miglior offerente.'
 'auction-outbid': '&e{PLAYER} ha superato la tua offerta.'
 'auction-bid-success': '&a ✔ Offerta di &6{AMOUNT}&a accettata. Ora sei il miglior offerente.'
-'auction-sold': '&a ✔ Il tuo claim è stato venduto a {PLAYER} per &6{AMOUNT}&a.'
-'auction-won': '&a ✔ Hai vinto l''asta per il claim di {PLOT_OWNER}per &6{AMOUNT}&a!'
+'auction-sold': "&a✔ Il tuo lotto è stato venduto a {PLAYER} per &6{AMOUNT}&a. Ricevi &6{CUT}&a. Commissione: &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ Hai vinto l'asta per il lotto di {PLOT_OWNER} per &6{AMOUNT}&a. Commissione: &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eLa tua offerta corrisponde all''offerta più alta.'
 'auction-bid-too-low': '&c❌ Offerta troppo bassa. Incremento minimo: &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ Non disponi di fondi sufficienti per fare quell''offerta.'
@@ -4234,7 +4234,8 @@ arena_disabled: '&cDisabilitata'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cSottocomando arena sconosciuto.'
 arena_players_only: '&cSolo giocatori.'
-arena_no_permission: '&cNessun permesso.'
+arena_no_permission: '&cNessun permesso.'
+
 arena_main_world_only: '&cLe arene possono essere costruite solo in &f{WORLD}&c.'
 arena_list_header: '&6Arenas:'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8attive={ACTIVE}'
@@ -4998,7 +4999,10 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eClick sinistro: &7Teletrasporto al lotto.'
-- '&cClick destro o furtivo: &7Fai un''offerta.'
+- "&cClick destro: &7Controlla e conferma l'offerta."
+auction_item_lore_instant:
+- '&eClick sinistro: &7Teletrasporto al lotto.'
+- "&cClick destro: &7Fai un'offerta."
 
 auction_item_name: '&6{PLOT}'
 
@@ -5065,6 +5069,25 @@ auction_create_lore:
 - '&7Metti all''asta uno dei tuoi lotti.'
 
 auction_no_auctions: '&7Nessuna asta attiva.'
+auction_lore_world: "&7Mondo: &f{WORLD}"
+auction_lore_size: "&7Dimensione: &a{X}x{Z}"
+auction_current_bid: "&7Offerta attuale: &e{AMOUNT}"
+auction_highest_bidder: "&7Miglior offerente: &f{PLAYER}"
+auction_lore_time: "&7Tempo rimasto: &f{TIME}"
+auction_lore_next_bid: "&7Prossima offerta: &e{AMOUNT}"
+auction_lore_seller_cut: "&7Se vince la prossima offerta, il venditore riceve &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7Commissione: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS} g {HOURS} h {MINUTES} min {SECONDS} s"
+auction_time_ended: "&cTerminata"
+bid_confirm_title: "&6Conferma offerta"
+bid_confirm_name: "&aConferma offerta"
+bid_confirm_plot_line: "&7Lotto: &f{PLOT}"
+bid_confirm_current_line: "&7Offerta attuale: &e{AMOUNT}"
+bid_confirm_charge_line: "&7Pagherai: &6{AMOUNT}"
+bid_confirm_time_line: "&7Tempo rimasto: &f{TIME}"
+bid_confirm_cut_line: "&7Il venditore riceve: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7Commissione su questa offerta: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aClicca per fare l'offerta mostrata sopra"
 
 biome_badlands: '&cBadlands'
 
@@ -6379,15 +6402,25 @@ admin_heir_cleared: '&aErede del lotto rimosso.'
 admin_heir_owner: '&eIl proprietario del lotto non può essere anche l''erede.'
 admin_heir_set: '&aErede del lotto impostato su &f{PLAYER}&a.'
 auction_disabled: '&cLe aste sono disabilitate su questo server.'
-auction_start_usage: '&cUso: /ag auction start <offerta iniziale>'
+auction_start_usage: "&cUso: /ag auction start <prezzo> [giorni]"
 auction_not_listed: '&eQuesto lotto non è all''asta.'
-auction_cancelled: '&e✔ Asta terminata; l''offerta più alta è stata rimborsata.'
-auction_listed: '&a✔ Lotto messo all''asta: offerta iniziale &6{PRICE}&a, termina tra &e{DAYS}&a giorno/i.'
+auction_cancelled: "&e✔ Asta annullata. L'offerta vincolata di &6{AMOUNT}&e è stata rimborsata."
+auction_listed: "&a✔ Lotto messo all'asta: offerta iniziale &6{PRICE}&a, termina tra &e{DAYS}&a giorno/i. Ricevi il &6{PERCENT}%&a (&6{CUT}&a). Commissione: &6{FEE}&a."
 auction-ended: '&cQuest''asta è già terminata.'
 auction_escrow_refunded: '&aLa tua offerta d''asta di &6{AMOUNT}&a è stata rimborsata.'
 auction_escrow_queued: "&eLa tua offerta di &6{AMOUNT}&e non ha potuto essere restituita ora; è stata aggiunta alla tua casella Liquidazioni."
 auction_state_busy: "&eQuest'asta è occupata al momento; riprova tra un attimo."
 auction_ended_no_bids: '&eLa tua asta del lotto è terminata senza offerte.'
+auction_cancel_has_bids: "&cNon puoi annullare questa asta dopo che è stata fatta un'offerta."
+auction_cancel_too_late: "&cNon puoi annullare questa asta se restano meno di {SECONDS} secondi."
+auction_days_invalid: "&cLa durata dell'asta deve essere tra {MIN} e {MAX} giorni."
+auction_start_price_low: "&cL'offerta iniziale deve essere almeno &6{AMOUNT}&c."
+auction_bid_extended: "&eL'anti-snipe ha prolungato questa asta di {SECONDS} secondi. Restano {LEFT} prolungamenti."
+auction_bid_changed: "&cLa prossima offerta è cambiata da &6{OLD}&c a &6{NEW}&c. Non ti è stato addebitato nulla."
+auction_confirm_expired: "&cQuella conferma di offerta è scaduta. Non ti è stato addebitato nulla."
+auction_confirm_cancelled: "&7Offerta annullata. Non ti è stato addebitato nulla."
+auction_charge_rejected: "&cIl pagamento non è stato prelevato. Non ti è stato addebitato nulla. Riprova."
+auction_bid_failed: "&cL'offerta non è stata salvata. Il tuo pagamento è stato restituito."
 activity_detail_auction_settled: 'Asta conclusa: il miglior offerente ora possiede il lotto.'
 activity_member_role: '{PLAYER} ora è {ROLE}.'
 activity_member_removed: '{PLAYER} è stato rimosso.'

@@ -4087,7 +4087,10 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eLewy klik: &7Teleportuj na działkę.'
-- '&cPrawy lub skradany klik: &7Zalicytuj.'
+- "&cPrawy klik: &7Sprawdź i potwierdź ofertę."
+auction_item_lore_instant:
+- '&eLewy klik: &7Teleportuj na działkę.'
+- "&cPrawy klik: &7Złóż ofertę."
 
 auction_item_name: '&6{PLOT}'
 
@@ -4123,6 +4126,25 @@ auction_create_lore:
 - '&7Wystaw jedną ze swoich działek na aukcję.'
 
 auction_no_auctions: '&7Brak aktywnych aukcji.'
+auction_lore_world: "&7Świat: &f{WORLD}"
+auction_lore_size: "&7Rozmiar: &a{X}x{Z}"
+auction_current_bid: "&7Aktualna oferta: &e{AMOUNT}"
+auction_highest_bidder: "&7Najwyższy licytujący: &f{PLAYER}"
+auction_lore_time: "&7Pozostały czas: &f{TIME}"
+auction_lore_next_bid: "&7Następna oferta: &e{AMOUNT}"
+auction_lore_seller_cut: "&7Jeśli wygra następna oferta, sprzedający otrzymuje &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7Opłata domu: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS} d {HOURS} godz {MINUTES} min {SECONDS} s"
+auction_time_ended: "&cZakończona"
+bid_confirm_title: "&6Potwierdź ofertę"
+bid_confirm_name: "&aPotwierdź ofertę"
+bid_confirm_plot_line: "&7Działka: &f{PLOT}"
+bid_confirm_current_line: "&7Aktualna oferta: &e{AMOUNT}"
+bid_confirm_charge_line: "&7Zapłacisz: &6{AMOUNT}"
+bid_confirm_time_line: "&7Pozostały czas: &f{TIME}"
+bid_confirm_cut_line: "&7Sprzedający otrzymuje: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7Opłata domu od tej oferty: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aKliknij, aby złożyć ofertę pokazaną powyżej"
 
 biome_badlands: '&cPustkowia'
 

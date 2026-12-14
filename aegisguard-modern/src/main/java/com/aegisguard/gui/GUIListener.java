@@ -82,6 +82,7 @@ import com.aegisguard.gui.ZoneBrowseGUI.ZoneBrowseHolder;
 import com.aegisguard.gui.ZoneTenantGUI.ZoneTenantHolder;
 import com.aegisguard.gui.RentConfirmGUI.RentConfirmHolder;
 import com.aegisguard.gui.SaleConfirmGUI.SaleConfirmHolder;
+import com.aegisguard.gui.BidConfirmGUI.BidConfirmHolder;
 import com.aegisguard.gui.MyRentalsGUI.MyRentalsHolder;
 import com.aegisguard.gui.ModerationGUI.ModerationHolder;
 import com.aegisguard.gui.MyTenantsGUI.MyTenantsHolder;
@@ -192,6 +193,7 @@ public class GUIListener implements Listener {
                 || holder instanceof ZoneTenantHolder
                 || holder instanceof RentConfirmHolder
                 || holder instanceof SaleConfirmHolder
+                || holder instanceof BidConfirmHolder
                 || holder instanceof MyRentalsHolder
                 || holder instanceof ModerationHolder
                 || holder instanceof MyTenantsHolder
@@ -378,6 +380,11 @@ public class GUIListener implements Listener {
         }
         else if (holder instanceof SaleConfirmHolder castHolder) {
             plugin.gui().saleConfirm().handleClick(player, e, castHolder);
+        }
+        else if (holder instanceof BidConfirmHolder castHolder) {
+            if (plugin.gui().bidConfirm() != null) {
+                plugin.gui().bidConfirm().handleClick(player, e, castHolder);
+            }
         }
         else if (holder instanceof MyRentalsHolder castHolder) {
             plugin.gui().myRentals().handleClick(player, e, castHolder);
@@ -606,6 +613,11 @@ public class GUIListener implements Listener {
                 && plugin.gui().saleConfirm() != null) {
             plugin.gui().saleConfirm().onClose(closing, saleHolder);
         }
+        if (event.getPlayer() instanceof Player closingBid
+                && event.getInventory().getHolder() instanceof BidConfirmHolder bidHolder
+                && plugin.gui().bidConfirm() != null) {
+            plugin.gui().bidConfirm().onClose(closingBid, bidHolder);
+        }
     }
 
     @EventHandler
@@ -628,6 +640,9 @@ public class GUIListener implements Listener {
         }
         if (plugin.gui().saleConfirm() != null) {
             plugin.gui().saleConfirm().onQuit(playerId);
+        }
+        if (plugin.gui().bidConfirm() != null) {
+            plugin.gui().bidConfirm().onQuit(playerId);
         }
         com.aegisguard.guidance.DenialGuidance.evict(playerId);
         if (plugin.codex() != null) {
@@ -999,6 +1014,13 @@ public class GUIListener implements Listener {
         }
         if (holder instanceof PlotMarketHolder) {
             if (!safeInvokeOpen(plugin.gui().market(), player, page)) safeInvokeOpen(plugin.gui().market(), player);
+            return;
+        }
+        if (holder instanceof BidConfirmHolder castHolder) {
+            // Refresh must not pin a new bid. Return to the auction page.
+            if (!safeInvokeOpen(plugin.gui().auction(), player, castHolder.getReturnPage())) {
+                plugin.gui().openMain(player);
+            }
             return;
         }
         if (holder instanceof SaleConfirmHolder castHolder) {

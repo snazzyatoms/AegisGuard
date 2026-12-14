@@ -22,12 +22,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,6 +56,7 @@ class AuctionStartGuardTest {
         when(plugin.msg()).thenReturn(mock(MessagesUtil.class));
         when(plugin.effects()).thenReturn(mock(EffectUtil.class));
         when(auctions.durationMillis()).thenReturn(86_400_000L);
+        when(auctions.tryLockPlot(any())).thenReturn(true);
 
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(() -> Bukkit.getPlayer(any(UUID.class))).thenReturn(null);
@@ -75,11 +78,15 @@ class AuctionStartGuardTest {
         if (bukkit != null) bukkit.close();
     }
 
-    private void auctionStart() throws Exception {
+    private void auctionStart(String... tail) throws Exception {
         MarketCommands commands = new MarketCommands(plugin);
         Method m = MarketCommands.class.getDeclaredMethod("handleAuctionStart", Player.class, String[].class);
         m.setAccessible(true);
-        m.invoke(commands, owner, new String[]{"auction", "start", "100"});
+        String[] args = new String[2 + tail.length];
+        args[0] = "auction";
+        args[1] = "start";
+        System.arraycopy(tail, 0, args, 2, tail.length);
+        m.invoke(commands, owner, args);
     }
 
     @Test
@@ -87,7 +94,7 @@ class AuctionStartGuardTest {
         UUID stranded = UUID.randomUUID();
         plot.setCurrentBid(300.0, stranded);
 
-        auctionStart();
+        auctionStart("100");
 
         verify(auctions).refundBidder(eq(stranded), eq(300.0), eq("Recovered auction escrow"));
         assertTrue(plot.isForAuction());
@@ -97,10 +104,39 @@ class AuctionStartGuardTest {
 
     @Test
     void cleanPlotListsWithoutRefund() throws Exception {
-        auctionStart();
+        auctionStart("100");
 
         verify(auctions, never()).refundBidder(any(), anyDouble(), anyString());
         assertTrue(plot.isForAuction());
         assertEquals(100.0, plot.getAuctionStartPrice());
+        assertEquals(0, plot.getAuctionExtensions());
+    }
+
+    @Test
+    void daysOutsideTheRangeDoNotList() throws Exception {
+        clearInvocations(auctions);
+        auctionStart("100", "30");
+
+        assertFalse(plot.isForAuction());
+        verify(auctions, never()).tryLockPlot(any());
+    }
+
+    @Test
+    void explicitDaysSetTheEndInsideTheAllowedRange() throws Exception {
+        long before = System.currentTimeMillis();
+        auctionStart("100", "3");
+
+        assertTrue(plot.isForAuction());
+        long span = plot.getAuctionEndTime() - before;
+        assertTrue(span >= 3L * 86_400_000L - 5_000L && span <= 3L * 86_400_000L + 5_000L);
+    }
+
+    @Test
+    void openingBidBelowTheMinimumDoesNotList() throws Exception {
+        clearInvocations(auctions);
+        auctionStart("0.5");
+
+        assertFalse(plot.isForAuction());
+        verify(auctions, never()).tryLockPlot(any());
     }
 }

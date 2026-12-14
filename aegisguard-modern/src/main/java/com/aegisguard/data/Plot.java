@@ -169,6 +169,8 @@ public class Plot {
     private double currentBid;
     private UUID currentBidder;
     private long auctionEndTime;
+    /** How many anti-snipe extensions this listing has already used (#224). */
+    private int auctionExtensions;
 
     // --- LEVELING ---
     private int level = 1;
@@ -2230,6 +2232,7 @@ public class Plot {
             this.currentBid = 0.0;
             this.currentBidder = null;
             this.auctionEndTime = 0;
+            this.auctionExtensions = 0;
         }
     }
 
@@ -2260,6 +2263,15 @@ public class Plot {
 
     public void setAuctionEndTime(long auctionEndTime) {
         this.auctionEndTime = auctionEndTime;
+    }
+
+    /** Anti-snipe extensions already applied to this listing. Zero when it is not on auction. */
+    public int getAuctionExtensions() {
+        return Math.max(0, auctionExtensions);
+    }
+
+    public void setAuctionExtensions(int auctionExtensions) {
+        this.auctionExtensions = Math.max(0, auctionExtensions);
     }
 
     // ---------------------------------------------------------------------

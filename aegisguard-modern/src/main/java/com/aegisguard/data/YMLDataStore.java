@@ -197,6 +197,7 @@ public class YMLDataStore implements IDataStore {
                                 plot.setAuctionStartPrice(auction.getDouble("start-price", 0.0));
                                 plot.setAuctionEndTime(auction.getLong("end-time", 0L));
                                 plot.setForAuction(true);
+                                plot.setAuctionExtensions(auction.getInt("extensions", 0));
                             }
                             plot.setCurrentBid(bid, bidder);
                         }
@@ -669,6 +670,7 @@ public class YMLDataStore implements IDataStore {
         auction.set("active", plot.isForAuction());
         auction.set("start-price", plot.getAuctionStartPrice());
         auction.set("end-time", plot.getAuctionEndTime());
+        auction.set("extensions", plot.getAuctionExtensions());
         auction.set("current-bid", plot.getCurrentBid());
         UUID bidder = plot.getCurrentBidder();
         auction.set("current-bidder", bidder != null ? bidder.toString() : null);

@@ -247,8 +247,8 @@ wilderness_revert_end: '&7Tarefa de reversão da região selvagem concluída. Bl
 'auction-already-highest': '&eVocê já é o licitante com lance mais alto.'
 'auction-outbid': '&e{PLAYER} superou seu lance.'
 'auction-bid-success': '&a✔ Lance de &6{AMOUNT}&a aceito. Você agora é o licitante com lance mais alto.'
-'auction-sold': '&a✔ Sua parcela foi vendida para {PLAYER} por &6{AMOUNT}&a.'
-'auction-won': '&a✔ Você ganhou o leilão pela parcela de {PLOT_OWNER}sobre &6{AMOUNT}&a!'
+'auction-sold': "&a✔ Seu terreno foi vendido para {PLAYER} por &6{AMOUNT}&a. Você recebe &6{CUT}&a. Taxa da casa: &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ Você ganhou o leilão do terreno de {PLOT_OWNER} por &6{AMOUNT}&a. Taxa da casa: &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eSeu lance correspondeu ao lance mais alto.'
 'auction-bid-too-low': '&c❌ Lance muito baixo. Aumento mínimo: &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ Você não tem fundos suficientes para fazer esse lance.'
@@ -996,7 +996,8 @@ arena_disabled: '&cDesabilitada'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cSubcomando de arena desconhecido.'
 arena_players_only: '&cApenas jogadores.'
-arena_no_permission: '&cSem permissão.'
+arena_no_permission: '&cSem permissão.'
+
 arena_main_world_only: '&cArenas só podem ser construídas em &f{WORLD}&c.'
 arena_list_header: '&6Arenas:'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8ativas={ACTIVE}'
@@ -1504,7 +1505,8 @@ admin_network_offline: '&7Rede: &coffline&7. Ative &fnetwork.enabled&7 com um ba
 admin_network_header: '&6Rede &8- &f{SERVER} &7(&f{LABEL}&7)'
 admin_network_empty: '&7Nenhum servidor registrado ainda.'
 admin_network_entry: '{STATE} &f{SERVER} &8(&7{PLAYERS} online, v{VERSION}{SELF}&8)'
-admin_network_arrivals: '&7Chegadas pendentes: &f{COUNT}&7 - canais retransmitidos: alianca/grupo/staff.'
+admin_network_arrivals: '&7Chegadas pendentes: &f{COUNT}&7 - canais retransmitidos: alianca/grupo/staff.'
+
 admin_network_bus_lag: '&eAtraso do barramento de eventos: &f{LAG} &7eventos pendentes — um valor crescente indica que este backend está ficando para trás.'
 admin_help_network: '&e/agadmin network [find|broadcast] &8- Rede (BungeeCord)'
 
@@ -1734,15 +1736,25 @@ admin_heir_cleared: '&aHerdeiro do terreno removido.'
 admin_heir_owner: '&eO dono do terreno não pode ser também o herdeiro.'
 admin_heir_set: '&aHerdeiro do terreno definido como &f{PLAYER}&a.'
 auction_disabled: '&cLeilões estão desativados neste servidor.'
-auction_start_usage: '&cUso: /ag auction start <lance inicial>'
+auction_start_usage: "&cUso: /ag auction start <preco> [dias]"
 auction_not_listed: '&eEste terreno não está em leilão.'
-auction_cancelled: '&e✔ Leilão encerrado; o maior lance foi reembolsado.'
-auction_listed: '&a✔ Terreno colocado em leilão: lance inicial &6{PRICE}&a, termina em &e{DAYS}&a dia(s).'
+auction_cancelled: "&e✔ Leilão cancelado. O lance em garantia de &6{AMOUNT}&e foi reembolsado."
+auction_listed: "&a✔ Terreno colocado em leilão: lance inicial &6{PRICE}&a, termina em &e{DAYS}&a dia(s). Você recebe &6{PERCENT}%&a (&6{CUT}&a). Taxa da casa: &6{FEE}&a."
 auction-ended: '&cEsse leilão já terminou.'
 auction_escrow_refunded: '&aSeu lance de leilão de &6{AMOUNT}&a foi reembolsado.'
 auction_escrow_queued: "&eSeu lance de leilão de &6{AMOUNT}&e não pôde ser devolvido agora; foi adicionado à sua caixa de Liquidações."
 auction_state_busy: "&eEsse leilão está ocupado agora; tente novamente em instantes."
 auction_ended_no_bids: '&eSeu leilão do terreno terminou sem lances.'
+auction_cancel_has_bids: "&cVocê não pode cancelar este leilão depois que um lance foi feito."
+auction_cancel_too_late: "&cVocê não pode cancelar este leilão com menos de {SECONDS} segundos restantes."
+auction_days_invalid: "&cA duração do leilão deve ficar entre {MIN} e {MAX} dias."
+auction_start_price_low: "&cO lance inicial deve ser de pelo menos &6{AMOUNT}&c."
+auction_bid_extended: "&eO anti-snipe prolongou este leilão em {SECONDS} segundos. Restam {LEFT} prolongamentos."
+auction_bid_changed: "&cO próximo lance mudou de &6{OLD}&c para &6{NEW}&c. Você não foi cobrado."
+auction_confirm_expired: "&cEssa confirmação de lance expirou. Você não foi cobrado."
+auction_confirm_cancelled: "&7Lance cancelado. Você não foi cobrado."
+auction_charge_rejected: "&cO pagamento não pôde ser feito. Você não foi cobrado. Tente de novo."
+auction_bid_failed: "&cO lance não pôde ser salvo. Seu pagamento foi devolvido."
 activity_detail_auction_settled: 'Leilão concluído: o maior licitante agora é dono do terreno.'
 first_claim_too_large: '&cSeu primeiro terreno é grande demais para um terreno inicial.'
 claim_hint_first_claim: '&7Tente um primeiro terreno menor e expanda depois.'

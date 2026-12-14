@@ -64,7 +64,32 @@ class PlaceholderContractTest {
             Map.entry("sale_confirm_claims_line", List.of("AFTER", "MAX")),
             Map.entry("sale_confirm_claims_blocked_line", List.of("CURRENT", "MAX")),
             Map.entry("sale_confirm_blocks_line", List.of("AREA")),
-            Map.entry("sale_confirm_blocks_after_line", List.of("LEFT")));
+            Map.entry("sale_confirm_blocks_after_line", List.of("LEFT")),
+            // #224 — auction rules, fee disclosure, and the bid confirm
+            Map.entry("auction_listed", List.of("PRICE", "DAYS", "PERCENT", "CUT", "FEE")),
+            Map.entry("auction_cancelled", List.of("AMOUNT", "CUT", "FEE", "PERCENT")),
+            Map.entry("auction-sold", List.of("PLAYER", "AMOUNT", "CUT", "FEE", "PERCENT")),
+            Map.entry("auction-won", List.of("PLOT_OWNER", "AMOUNT", "FEE", "PERCENT")),
+            Map.entry("auction_cancel_too_late", List.of("SECONDS")),
+            Map.entry("auction_days_invalid", List.of("MIN", "MAX")),
+            Map.entry("auction_start_price_low", List.of("AMOUNT")),
+            Map.entry("auction_bid_extended", List.of("SECONDS", "LEFT")),
+            Map.entry("auction_bid_changed", List.of("OLD", "NEW")),
+            Map.entry("auction_lore_world", List.of("WORLD")),
+            Map.entry("auction_lore_size", List.of("X", "Z")),
+            Map.entry("auction_current_bid", List.of("AMOUNT")),
+            Map.entry("auction_highest_bidder", List.of("PLAYER")),
+            Map.entry("auction_lore_time", List.of("TIME")),
+            Map.entry("auction_lore_next_bid", List.of("AMOUNT")),
+            Map.entry("auction_lore_seller_cut", List.of("PERCENT", "CUT")),
+            Map.entry("auction_lore_house_fee", List.of("FEE", "FEE_PERCENT")),
+            Map.entry("auction_time_format", List.of("DAYS", "HOURS", "MINUTES", "SECONDS")),
+            Map.entry("bid_confirm_plot_line", List.of("PLOT")),
+            Map.entry("bid_confirm_current_line", List.of("AMOUNT")),
+            Map.entry("bid_confirm_charge_line", List.of("AMOUNT")),
+            Map.entry("bid_confirm_time_line", List.of("TIME")),
+            Map.entry("bid_confirm_cut_line", List.of("CUT", "PERCENT")),
+            Map.entry("bid_confirm_fee_line", List.of("FEE", "FEE_PERCENT")));
 
     @Test
     void tableAKeysRenderWithNoRawTokenInAnyPack() throws Exception {

@@ -2241,12 +2241,38 @@ market:
 auction:
   # Master switch for public plot auctions.
   enabled: true
-  # Default auction length (days) when a plot is listed.
+  # Default auction length (days) when /ag auction start omits [days].
+  # Clamped into min_days..max_days at list time.
   duration_days: 3
+  # Shortest and longest listing a player may choose with [days].
+  min_days: 1
+  max_days: 14
+  # Opening bid must be at least this much. 0 accepts any positive price.
+  min_start_price: 1.0
   # Minimum raise each new bid must add.
   min_bid_increase: 50.0
   # Share of the winning bid paid to the seller; the rest is the house fee.
+  # Shown on the listing, the bid confirm, and the sale messages.
   owner_cut_percent: 50
+  # Right-click opens a confirm screen that pins the next bid. The charge is
+  # refused when someone else bids before confirm. Set false to bid immediately
+  # at the next amount computed under the plot lock.
+  require_confirm: true
+  # Seconds the bid confirm stays valid. 0 waits until the player cancels.
+  confirm_timeout_seconds: 60
+  # A bid inside the last window_seconds pushes the end out by extend_seconds,
+  # up to max_extensions times. The count is saved with the auction.
+  anti_snipe:
+    enabled: true
+    window_seconds: 120
+    extend_seconds: 120
+    max_extensions: 10
+  # Owners cannot cancel once a bid exists, and cannot cancel when less than
+  # min_remaining_seconds is left (0 turns the clock check off). Admins can
+  # always cancel; the escrowed bid is refunded either way.
+  cancel:
+    allow_with_bids: false
+    min_remaining_seconds: 0
 
 
 # ==============================================================================

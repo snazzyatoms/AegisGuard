@@ -3629,8 +3629,8 @@ wilderness_revert_end: '&7Wilderness revert task finished. Blocks reverted: &f{A
 'auction-already-highest': '&eYou are already the highest bidder.'
 'auction-outbid': '&e{PLAYER} outbid you.'
 'auction-bid-success': '&a✔ Bid of &6{AMOUNT}&a accepted. You are now the highest bidder.'
-'auction-sold': '&a✔ Your claim was sold to {PLAYER} for &6{AMOUNT}&a.'
-'auction-won': '&a✔ You won the auction for {PLOT_OWNER}''s claim for &6{AMOUNT}&a!'
+'auction-sold': "&a✔ Your claim was sold to {PLAYER} for &6{AMOUNT}&a. You receive &6{CUT}&a. House fee: &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ You won the auction for {PLOT_OWNER}'s claim for &6{AMOUNT}&a. House fee: &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eYour bid matched the highest bid.'
 'auction-bid-too-low': '&c❌ Bid too low. Minimum increase: &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ You do not have enough funds to place that bid.'
@@ -4216,7 +4216,8 @@ arena_disabled: '&cArena module is disabled.'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cUnknown arena subcommand.'
 arena_players_only: '&cPlayers only.'
-arena_no_permission: '&cNo permission.'
+arena_no_permission: '&cNo permission.'
+
 arena_main_world_only: '&cArenas can only be built in &f{WORLD}&c.'
 arena_list_header: '&6Arenas:'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8active={ACTIVE}'
@@ -4952,7 +4953,10 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eLeft-click: &7Teleport to the plot.'
-- '&cRight-click or sneak-click: &7Place a bid.'
+- "&cRight-click: &7Review and confirm a bid."
+auction_item_lore_instant:
+- '&eLeft-click: &7Teleport to the plot.'
+- "&cRight-click: &7Place a bid."
 
 auction_item_name: '&6{PLOT}'
 
@@ -5019,6 +5023,25 @@ auction_create_lore:
 - '&7Auction one of your plots.'
 
 auction_no_auctions: '&7No active auctions.'
+auction_lore_world: "&7World: &f{WORLD}"
+auction_lore_size: "&7Size: &a{X}x{Z}"
+auction_current_bid: "&7Current Bid: &e{AMOUNT}"
+auction_highest_bidder: "&7Highest Bidder: &f{PLAYER}"
+auction_lore_time: "&7Time left: &f{TIME}"
+auction_lore_next_bid: "&7Next bid: &e{AMOUNT}"
+auction_lore_seller_cut: "&7If the next bid wins, seller receives &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7House fee: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS}d {HOURS}h {MINUTES}m {SECONDS}s"
+auction_time_ended: "&cEnded"
+bid_confirm_title: "&6Confirm Bid"
+bid_confirm_name: "&aConfirm Bid"
+bid_confirm_plot_line: "&7Plot: &f{PLOT}"
+bid_confirm_current_line: "&7Current bid: &e{AMOUNT}"
+bid_confirm_charge_line: "&7You will pay: &6{AMOUNT}"
+bid_confirm_time_line: "&7Time left: &f{TIME}"
+bid_confirm_cut_line: "&7Seller receives: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7House fee on this bid: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aClick to place the bid shown above"
 
 biome_badlands: '&cBadlands'
 
@@ -6331,15 +6354,25 @@ admin_heir_cleared: '&aCleared the plot''s heir.'
 admin_heir_owner: '&eThe plot owner cannot also be the heir.'
 admin_heir_set: '&aSet the plot''s heir to &f{PLAYER}&a.'
 auction_disabled: '&cAuctions are disabled on this server.'
-auction_start_usage: '&cUsage: /ag auction start <starting bid>'
+auction_start_usage: "&cUsage: /ag auction start <price> [days]"
 auction_not_listed: '&eThis claim is not on auction.'
-auction_cancelled: '&e✔ Auction ended; the highest bid was refunded.'
-auction_listed: '&a✔ Claim listed on auction: opening bid &6{PRICE}&a, ends in &e{DAYS}&a day(s).'
+auction_cancelled: "&e✔ Auction cancelled. The escrowed &6{AMOUNT}&e bid was refunded."
+auction_listed: "&a✔ Claim listed on auction: opening bid &6{PRICE}&a, ends in &e{DAYS}&a day(s). You receive &6{PERCENT}%&a (&6{CUT}&a). House fee: &6{FEE}&a."
 auction-ended: '&cThat auction has already ended.'
 auction_escrow_refunded: '&aYour auction bid of &6{AMOUNT}&a was refunded.'
 auction_escrow_queued: "&eYour auction bid of &6{AMOUNT}&e could not be returned right now; it was added to your Settlements inbox."
 auction_state_busy: "&eThat auction is busy right now; try again in a moment."
 auction_ended_no_bids: '&eYour plot auction ended with no bids.'
+auction_cancel_has_bids: "&cYou cannot cancel this auction after a bid has been placed."
+auction_cancel_too_late: "&cYou cannot cancel this auction with under {SECONDS} seconds left."
+auction_days_invalid: "&cAuction length must be between {MIN} and {MAX} days."
+auction_start_price_low: "&cOpening bid must be at least &6{AMOUNT}&c."
+auction_bid_extended: "&eAnti-snipe extended this auction by {SECONDS} seconds. {LEFT} extensions left."
+auction_bid_changed: "&cThe next bid changed from &6{OLD}&c to &6{NEW}&c. You were not charged."
+auction_confirm_expired: "&cThat bid confirmation expired. You were not charged."
+auction_confirm_cancelled: "&7Bid cancelled. You were not charged."
+auction_charge_rejected: "&cThe payment could not be taken. You were not charged. Try again."
+auction_bid_failed: "&cThe bid could not be saved. Your payment was returned."
 activity_detail_auction_settled: 'Auction settled: the winning bidder now owns the plot.'
 activity_member_role: '{PLAYER} is now {ROLE}.'
 activity_member_removed: '{PLAYER} was removed.'

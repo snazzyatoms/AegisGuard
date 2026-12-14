@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
 import com.aegisguard.market.PinnedQuote;
+import com.aegisguard.market.PlotAuctionService;
 import com.aegisguard.territory.TerritoryLifeService;
 import org.bukkit.entity.Player;
 import java.util.*;
@@ -167,63 +168,122 @@ final class MarketCommands extends CommandBase {
             sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
             return;
         }
-        if (plot.isServerZone() || plot.isGroupPlot() || plot.isForSale() || plot.isForRent() || plot.hasActiveRental()
-                || plot.isForAuction()
-                || plot.getZones().stream().anyMatch(zone -> zone.isRented() || zone.isListedForRent())) {
-            sendKey(p, "market-listing-conflict", "&cThis plot cannot be listed while another ownership or market state is active.");
-            return;
-        }
         if (args.length < 3) {
-            sendKey(p, "auction_start_usage", "&cUsage: /ag auction start <starting bid>");
+            sendKey(p, "auction_start_usage", "&cUsage: /ag auction start <price> [days]");
             return;
         }
         double startPrice;
         try {
             startPrice = Double.parseDouble(args[2]);
-            if (!Double.isFinite(startPrice) || startPrice <= 0) {
-                sendKey(p, "price_must_positive", "&cPrice must be positive.");
-                return;
-            }
         } catch (NumberFormatException e) {
             sendKey(p, "invalid_number", "&cInvalid number.");
             return;
         }
-        long endAt = System.currentTimeMillis() + plugin.auctions().durationMillis();
-        // A stranded bid from a listing that never persisted must be refunded
-        // before the reset — never overwritten (#222). Clear + persist it
-        // BEFORE paying out: a crash between the refund and the durable write
-        // would replay the refund at the next boot (#223).
-        if (plot.getCurrentBid() > 0 && plot.getCurrentBidder() != null) {
-            UUID strandedBidder = plot.getCurrentBidder();
-            double strandedBid = plot.getCurrentBid();
-            plot.setCurrentBid(0, null);
+        if (!Double.isFinite(startPrice) || startPrice <= 0) {
+            sendKey(p, "price_must_positive", "&cPrice must be positive.");
+            return;
+        }
+        double minPrice = PlotAuctionService.minStartPrice(plugin.getConfig());
+        if (startPrice < minPrice) {
+            sendKey(p, "auction_start_price_low", "&cOpening bid must be at least &6{AMOUNT}&c.",
+                    Vars.of("AMOUNT", PlotAuctionService.money(plugin, minPrice)));
+            return;
+        }
+        Integer requestedDays = null;
+        if (args.length >= 4) {
             try {
-                plugin.store().savePlotSync(plot);
-                plugin.store().setDirty(true);
-            } catch (RuntimeException writeFailed) {
-                plot.setCurrentBid(strandedBid, strandedBidder);
-                plugin.console().warning("log_auction_escrow_recover_failed",
-                        "Stranded-escrow recovery failed: {ERROR}",
-                        "ERROR", String.valueOf(writeFailed));
-                sendKey(p, "transaction_failed", "&c❌ Transaction failed. Please try again later.");
+                requestedDays = Integer.parseInt(args[3]);
+            } catch (NumberFormatException e) {
+                sendKey(p, "invalid_number", "&cInvalid number.");
                 return;
             }
-            plugin.auctions().refundBidder(strandedBidder, strandedBid,
-                    "Recovered auction escrow");
         }
-        plot.setAuctionStartPrice(startPrice);
-        plot.setCurrentBid(0, null);
-        plot.setAuctionEndTime(endAt);
-        plot.setForAuction(true);
-        plugin.store().savePlot(plot);
-        plugin.store().setDirty(true);
+        int days = PlotAuctionService.resolveDays(plugin.getConfig(), requestedDays,
+                plugin.auctions().durationMillis());
+        if (days < 1) {
+            sendKey(p, "auction_days_invalid", "&cAuction length must be between {MIN} and {MAX} days.",
+                    Vars.of("MIN", String.valueOf(PlotAuctionService.minDays(plugin.getConfig())),
+                            "MAX", String.valueOf(PlotAuctionService.maxDays(plugin.getConfig()))));
+            return;
+        }
+        long endAt = System.currentTimeMillis() + days * 86_400_000L;
 
-        String formatted = plugin.eco() != null && plugin.eco().isVaultEnabled()
-                ? plugin.eco().format(startPrice, CurrencyType.VAULT)
-                : String.valueOf(startPrice);
-        long days = Math.max(1L, (endAt - System.currentTimeMillis()) / 86_400_000L);
-        sendKey(p, "auction_listed", "&a✔ Claim listed on auction: opening bid &6{PRICE}&a, ends in &e{DAYS}&a day(s).",
-                Vars.of("PRICE", formatted, "DAYS", String.valueOf(days)));
+        final boolean[] applied = {false};
+        final String[] denial = {null};
+        // The same per-plot lock bids use, so a bid cannot land between the
+        // conflict check and the listing write.
+        if (!PinnedQuote.underPlotLock(plugin.auctions(), plot.getPlotId(), () -> {
+            if (!plot.isOwner(p)) {
+                denial[0] = "owner";
+                return;
+            }
+            if (auctionListingBlocked(plot)) {
+                denial[0] = "conflict";
+                return;
+            }
+            // A stranded bid from a listing that never persisted must be refunded
+            // before the reset — never overwritten (#222). Clear + persist it
+            // BEFORE paying out (#223).
+            if (plot.getCurrentBid() > 0 && plot.getCurrentBidder() != null) {
+                UUID strandedBidder = plot.getCurrentBidder();
+                double strandedBid = plot.getCurrentBid();
+                plot.setCurrentBid(0, null);
+                try {
+                    plugin.store().savePlotSync(plot);
+                    plugin.store().setDirty(true);
+                } catch (RuntimeException writeFailed) {
+                    plot.setCurrentBid(strandedBid, strandedBidder);
+                    if (plugin.console() != null) {
+                        plugin.console().warning("log_auction_escrow_recover_failed",
+                                "Stranded-escrow recovery failed: {ERROR}",
+                                "ERROR", String.valueOf(writeFailed));
+                    }
+                    denial[0] = "failed";
+                    return;
+                }
+                plugin.auctions().refundBidder(strandedBidder, strandedBid, "Recovered auction escrow");
+            }
+            plot.setAuctionStartPrice(startPrice);
+            plot.setCurrentBid(0, null);
+            plot.setAuctionEndTime(endAt);
+            plot.setAuctionExtensions(0);
+            plot.setForAuction(true);
+            plugin.store().savePlot(plot);
+            plugin.store().setDirty(true);
+            applied[0] = true;
+        })) {
+            sendKey(p, "auction_state_busy", "&eThat auction is busy right now; try again in a moment.");
+            return;
+        }
+        if ("owner".equals(denial[0])) {
+            sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
+            return;
+        }
+        if ("failed".equals(denial[0])) {
+            sendKey(p, "transaction_failed", "&c❌ Transaction failed. Please try again later.");
+            return;
+        }
+        if ("conflict".equals(denial[0]) || !applied[0]) {
+            sendKey(p, "market-listing-conflict",
+                    "&cThis plot cannot be listed while another ownership or market state is active.");
+            return;
+        }
+
+        double percent = PlotAuctionService.cutPercent(plugin.getConfig());
+        sendKey(p, "auction_listed",
+                "&a✔ Claim listed on auction: opening bid &6{PRICE}&a, ends in &e{DAYS}&a day(s). You receive &6{PERCENT}%&a (&6{CUT}&a). House fee: &6{FEE}&a.",
+                Vars.of(
+                        "PRICE", PlotAuctionService.money(plugin, startPrice),
+                        "DAYS", String.valueOf(days),
+                        "PERCENT", PlotAuctionService.percentText(percent),
+                        "CUT", PlotAuctionService.money(plugin, PlotAuctionService.sellerCut(startPrice, percent)),
+                        "FEE", PlotAuctionService.money(plugin, PlotAuctionService.houseFee(startPrice, percent))));
+    }
+
+    private boolean auctionListingBlocked(Plot plot) {
+        return plot.isServerZone() || plot.isGroupPlot() || plot.isForSale() || plot.isForRent()
+                || plot.hasActiveRental() || plot.isForAuction()
+                || plot.getZones().stream().anyMatch(zone -> zone.isRented() || zone.isListedForRent());
     }
 
     private void handleAuctionCancel(Player p) {
@@ -232,15 +292,31 @@ final class MarketCommands extends CommandBase {
             sendKey(p, "auction_not_listed", "&eThis claim is not on auction.");
             return;
         }
-        if (!plot.isOwner(p) && !plugin.isAdmin(p)) {
+        boolean admin = plugin.isAdmin(p);
+        if (!plot.isOwner(p) && !admin) {
             sendKey(p, "no_plot_here", "&c❌ You must be standing inside a plot you own to do that.");
             return;
         }
-        if (!plugin.auctions().cancelAuction(plot)) {
-            sendKey(p, "auction_state_busy", "&eThat auction is busy right now; try again in a moment.");
-            return;
+        PlotAuctionService.CancelOutcome outcome = plugin.auctions().cancel(plot, admin, System.currentTimeMillis());
+        switch (outcome.status) {
+            case HAS_BIDS -> sendKey(p, "auction_cancel_has_bids",
+                    "&cYou cannot cancel this auction after a bid has been placed.");
+            case TOO_LATE -> {
+                if (plugin.auctions().isEnded(plot)) {
+                    sendKey(p, "auction-ended", "&cThat auction has already ended.");
+                } else {
+                    sendKey(p, "auction_cancel_too_late",
+                            "&cYou cannot cancel this auction with under {SECONDS} seconds left.",
+                            Vars.of("SECONDS", String.valueOf(plugin.auctions().cancelMinRemainingSeconds())));
+                }
+            }
+            case BUSY -> sendKey(p, "auction_state_busy",
+                    "&eThat auction is busy right now; try again in a moment.");
+            case NOT_LISTED -> sendKey(p, "auction_not_listed", "&eThis claim is not on auction.");
+            case CLEARED -> sendKey(p, "auction_cancelled",
+                    "&e✔ Auction cancelled. The escrowed &6{AMOUNT}&e bid was refunded.",
+                    Vars.of("AMOUNT", PlotAuctionService.money(plugin, outcome.refunded)));
         }
-        sendKey(p, "auction_cancelled", "&e✔ Auction ended; the highest bid was refunded.");
     }
 
     void openMarketMenu(Player p, String[] args) {

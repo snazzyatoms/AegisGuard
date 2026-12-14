@@ -3632,8 +3632,8 @@ wilderness_revert_end: '&7Tarefa de reversão da região selvagem concluída. Bl
 'auction-already-highest': '&eVocê já é o licitante com lance mais alto.'
 'auction-outbid': '&e{PLAYER} superou seu lance.'
 'auction-bid-success': '&a✔ Lance de &6{AMOUNT}&a aceito. Você agora é o licitante com lance mais alto.'
-'auction-sold': '&a✔ Sua parcela foi vendida para {PLAYER} por &6{AMOUNT}&a.'
-'auction-won': '&a✔ Você ganhou o leilão pela parcela de {PLOT_OWNER}sobre &6{AMOUNT}&a!'
+'auction-sold': "&a✔ Seu terreno foi vendido para {PLAYER} por &6{AMOUNT}&a. Você recebe &6{CUT}&a. Taxa da casa: &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ Você ganhou o leilão do terreno de {PLOT_OWNER} por &6{AMOUNT}&a. Taxa da casa: &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eSeu lance correspondeu ao lance mais alto.'
 'auction-bid-too-low': '&c❌ Lance muito baixo. Aumento mínimo: &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ Você não tem fundos suficientes para fazer esse lance.'
@@ -4223,7 +4223,8 @@ arena_disabled: '&cDesabilitada'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cSubcomando de arena desconhecido.'
 arena_players_only: '&cApenas jogadores.'
-arena_no_permission: '&cSem permissão.'
+arena_no_permission: '&cSem permissão.'
+
 arena_main_world_only: '&cArenas só podem ser construídas em &f{WORLD}&c.'
 arena_list_header: '&6Arenas:'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8ativas={ACTIVE}'
@@ -4987,7 +4988,10 @@ admin_menu_lore:
 
 auction_item_lore:
 - '&eClique esquerdo: &7Teleportar para o terreno.'
-- '&cClique direito ou agachado: &7Dar um lance.'
+- "&cClique direito: &7Revise e confirme o lance."
+auction_item_lore_instant:
+- '&eClique esquerdo: &7Teleportar para o terreno.'
+- "&cClique direito: &7Faça um lance."
 
 auction_item_name: '&6{PLOT}'
 
@@ -5054,6 +5058,25 @@ auction_create_lore:
 - '&7Leiloe um dos seus terrenos.'
 
 auction_no_auctions: '&7Nenhum leilão ativo.'
+auction_lore_world: "&7Mundo: &f{WORLD}"
+auction_lore_size: "&7Tamanho: &a{X}x{Z}"
+auction_current_bid: "&7Lance atual: &e{AMOUNT}"
+auction_highest_bidder: "&7Maior licitante: &f{PLAYER}"
+auction_lore_time: "&7Tempo restante: &f{TIME}"
+auction_lore_next_bid: "&7Próximo lance: &e{AMOUNT}"
+auction_lore_seller_cut: "&7Se o próximo lance vencer, o vendedor recebe &a{PERCENT}% &7(&6{CUT}&7)"
+auction_lore_house_fee: "&7Taxa da casa: &c{FEE} &7({FEE_PERCENT}%)"
+auction_time_format: "{DAYS} d {HOURS} h {MINUTES} min {SECONDS} s"
+auction_time_ended: "&cEncerrado"
+bid_confirm_title: "&6Confirmar lance"
+bid_confirm_name: "&aConfirmar lance"
+bid_confirm_plot_line: "&7Terreno: &f{PLOT}"
+bid_confirm_current_line: "&7Lance atual: &e{AMOUNT}"
+bid_confirm_charge_line: "&7Você pagará: &6{AMOUNT}"
+bid_confirm_time_line: "&7Tempo restante: &f{TIME}"
+bid_confirm_cut_line: "&7O vendedor recebe: &a{CUT} &7({PERCENT}%)"
+bid_confirm_fee_line: "&7Taxa da casa neste lance: &c{FEE} &7({FEE_PERCENT}%)"
+bid_confirm_click_lore: "&aClique para dar o lance mostrado acima"
 
 biome_badlands: '&cTerras Áridas'
 
@@ -6369,15 +6392,25 @@ admin_heir_cleared: '&aHerdeiro do terreno removido.'
 admin_heir_owner: '&eO dono do terreno não pode ser também o herdeiro.'
 admin_heir_set: '&aHerdeiro do terreno definido como &f{PLAYER}&a.'
 auction_disabled: '&cLeilões estão desativados neste servidor.'
-auction_start_usage: '&cUso: /ag auction start <lance inicial>'
+auction_start_usage: "&cUso: /ag auction start <preco> [dias]"
 auction_not_listed: '&eEste terreno não está em leilão.'
-auction_cancelled: '&e✔ Leilão encerrado; o maior lance foi reembolsado.'
-auction_listed: '&a✔ Terreno colocado em leilão: lance inicial &6{PRICE}&a, termina em &e{DAYS}&a dia(s).'
+auction_cancelled: "&e✔ Leilão cancelado. O lance em garantia de &6{AMOUNT}&e foi reembolsado."
+auction_listed: "&a✔ Terreno colocado em leilão: lance inicial &6{PRICE}&a, termina em &e{DAYS}&a dia(s). Você recebe &6{PERCENT}%&a (&6{CUT}&a). Taxa da casa: &6{FEE}&a."
 auction-ended: '&cEsse leilão já terminou.'
 auction_escrow_refunded: '&aSeu lance de leilão de &6{AMOUNT}&a foi reembolsado.'
 auction_escrow_queued: "&eSeu lance de leilão de &6{AMOUNT}&e não pôde ser devolvido agora; foi adicionado à sua caixa de Liquidações."
 auction_state_busy: "&eEsse leilão está ocupado agora; tente novamente em instantes."
 auction_ended_no_bids: '&eSeu leilão do terreno terminou sem lances.'
+auction_cancel_has_bids: "&cVocê não pode cancelar este leilão depois que um lance foi feito."
+auction_cancel_too_late: "&cVocê não pode cancelar este leilão com menos de {SECONDS} segundos restantes."
+auction_days_invalid: "&cA duração do leilão deve ficar entre {MIN} e {MAX} dias."
+auction_start_price_low: "&cO lance inicial deve ser de pelo menos &6{AMOUNT}&c."
+auction_bid_extended: "&eO anti-snipe prolongou este leilão em {SECONDS} segundos. Restam {LEFT} prolongamentos."
+auction_bid_changed: "&cO próximo lance mudou de &6{OLD}&c para &6{NEW}&c. Você não foi cobrado."
+auction_confirm_expired: "&cEssa confirmação de lance expirou. Você não foi cobrado."
+auction_confirm_cancelled: "&7Lance cancelado. Você não foi cobrado."
+auction_charge_rejected: "&cO pagamento não pôde ser feito. Você não foi cobrado. Tente de novo."
+auction_bid_failed: "&cO lance não pôde ser salvo. Seu pagamento foi devolvido."
 activity_detail_auction_settled: 'Leilão concluído: o maior licitante agora é dono do terreno.'
 activity_member_role: '{PLAYER} agora é {ROLE}.'
 activity_member_removed: '{PLAYER} foi removido.'

@@ -133,7 +133,7 @@ class PlotPersistenceRoundTripTest {
         // #222 — the listing itself must persist: active flag, start price,
         // and end time beside the bid, with matching parse cases.
         String sql = Files.readString(JAVA.resolve("data/SQLDataStore.java"));
-        for (String key : new String[]{"auctionActive", "auctionStart", "auctionEnd"}) {
+        for (String key : new String[]{"auctionActive", "auctionStart", "auctionEnd", "auctionExtensions"}) {
             assertTrue(sql.contains("add.accept(\"" + key + "\""),
                     "settings blob missing " + key);
             assertTrue(sql.contains("case \"" + key + "\" ->"),

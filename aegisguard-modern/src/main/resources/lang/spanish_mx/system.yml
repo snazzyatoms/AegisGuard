@@ -352,8 +352,8 @@ price_must_positive: '&cEl precio debe ser positivo.'
 'auction-already-highest': '&eYa eres el mayor postor.'
 'auction-outbid': '&e{PLAYER} te superó la puja.'
 'auction-bid-success': '&a✔ Puja de &6{AMOUNT}&a aceptada. Ahora eres el mayor postor.'
-'auction-sold': '&a✔ Tu parcela fue vendida a {PLAYER} por &6{AMOUNT}&a.'
-'auction-won': '&a✔ ¡Ganaste la subasta de la parcela de {PLOT_OWNER} por &6{AMOUNT}&a!'
+'auction-sold': "&a✔ Tu terreno fue vendido a {PLAYER} por &6{AMOUNT}&a. Recibes &6{CUT}&a. Tarifa de la casa: &6{FEE}&a ({PERCENT}%)."
+'auction-won': "&a✔ Ganaste la subasta del terreno de {PLOT_OWNER} por &6{AMOUNT}&a. Tarifa de la casa: &6{FEE}&a ({PERCENT}%)."
 'auction-bid-tie': '&eTu puja igualó la puja más alta.'
 'auction-bid-too-low': '&c❌ Puja demasiado baja. Incremento mínimo: &6{AMOUNT}&c.'
 'auction-bid-failed-funds': '&c❌ No tienes suficientes fondos para realizar esa puja.'
@@ -1028,7 +1028,8 @@ arena_disabled: '&cDeshabilitada'
 arena_usage: '&e/ag arena <list|join|leave|party|stats|spectate|…>'
 arena_unknown_subcommand: '&cSubcomando de arena desconocido.'
 arena_players_only: '&cSolo jugadores.'
-arena_no_permission: '&cSin permiso.'
+arena_no_permission: '&cSin permiso.'
+
 arena_main_world_only: '&cLas arenas sólo pueden construirse en &f{WORLD}&c.'
 arena_list_header: '&6Arenas:'
 arena_list_entry: ' &7- &e{ID} &7({NAME}){STATUS} &8activas={ACTIVE}'
@@ -1506,7 +1507,8 @@ admin_network_offline: '&7Red: &cdesconectada&7. Activa &fnetwork.enabled&7 con 
 admin_network_header: '&6Red &8- &f{SERVER} &7(&f{LABEL}&7)'
 admin_network_empty: '&7Todavia no hay servidores registrados.'
 admin_network_entry: '{STATE} &f{SERVER} &8(&7{PLAYERS} en linea, v{VERSION}{SELF}&8)'
-admin_network_arrivals: '&7Llegadas pendientes: &f{COUNT}&7 - canales retransmitidos: alianza/grupo/staff.'
+admin_network_arrivals: '&7Llegadas pendientes: &f{COUNT}&7 - canales retransmitidos: alianza/grupo/staff.'
+
 admin_network_bus_lag: '&eRetraso del bus de eventos: &f{LAG} &7eventos pendientes — un valor creciente indica que este backend se está rezagando.'
 admin_help_network: '&e/agadmin network [find|broadcast] &8- Red (BungeeCord)'
 
@@ -1736,15 +1738,25 @@ admin_heir_cleared: '&aHeredero del terreno eliminado.'
 admin_heir_owner: '&eEl dueño del terreno no puede ser también el heredero.'
 admin_heir_set: '&aHeredero del terreno definido como &f{PLAYER}&a.'
 auction_disabled: '&cLas subastas están desactivadas en este servidor.'
-auction_start_usage: '&cUso: /ag auction start <oferta inicial>'
+auction_start_usage: "&cUso: /ag auction start <precio> [dias]"
 auction_not_listed: '&eEste terreno no está en subasta.'
-auction_cancelled: '&e✔ Subasta finalizada; la oferta más alta fue reembolsada.'
-auction_listed: '&a✔ Terreno puesto en subasta: oferta inicial &6{PRICE}&a, termina en &e{DAYS}&a día(s).'
+auction_cancelled: "&e✔ Subasta cancelada. La oferta de &6{AMOUNT}&e fue reembolsada."
+auction_listed: "&a✔ Terreno puesto en subasta: oferta inicial &6{PRICE}&a, termina en &e{DAYS}&a día(s). Recibes &6{PERCENT}%&a (&6{CUT}&a). Tarifa de la casa: &6{FEE}&a."
 auction-ended: '&cEsa subasta ya terminó.'
 auction_escrow_refunded: '&aTu oferta de subasta de &6{AMOUNT}&a fue reembolsada.'
 auction_escrow_queued: "&eNo se pudo devolver tu oferta de &6{AMOUNT}&e ahora; se agregó a tu bandeja de Liquidaciones."
 auction_state_busy: "&eEsa subasta está ocupada ahora; inténtalo de nuevo en un momento."
 auction_ended_no_bids: '&eTu subasta del terreno terminó sin ofertas.'
+auction_cancel_has_bids: "&cNo puedes cancelar esta subasta después de que hubo una puja."
+auction_cancel_too_late: "&cNo puedes cancelar esta subasta si quedan menos de {SECONDS} segundos."
+auction_days_invalid: "&cLa duración de la subasta debe estar entre {MIN} y {MAX} días."
+auction_start_price_low: "&cLa oferta inicial debe ser de al menos &6{AMOUNT}&c."
+auction_bid_extended: "&eEl anti-snipe alargó esta subasta {SECONDS} segundos. Quedan {LEFT} alargues."
+auction_bid_changed: "&cLa próxima puja cambió de &6{OLD}&c a &6{NEW}&c. No se te cobró."
+auction_confirm_expired: "&cEsa confirmación de puja venció. No se te cobró."
+auction_confirm_cancelled: "&7Puja cancelada. No se te cobró."
+auction_charge_rejected: "&cNo se pudo tomar el pago. No se te cobró. Intenta de nuevo."
+auction_bid_failed: "&cNo se pudo guardar la puja. Tu pago fue devuelto."
 activity_detail_auction_settled: 'Subasta liquidada: el mejor postor ahora es dueño del terreno.'
 first_claim_too_large: '&cTu primer terreno es demasiado grande para un terreno inicial.'
 claim_hint_first_claim: '&7Prueba un primer terreno más pequeño y expándelo después.'

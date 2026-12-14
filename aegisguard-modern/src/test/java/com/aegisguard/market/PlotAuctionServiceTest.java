@@ -189,8 +189,8 @@ class PlotAuctionServiceTest {
         Plot plot = listedPlot(30.0);
         when(vault.deposit(eq(bidder), eq(30.0))).thenReturn(true);
 
-        assertTrue(auctions.cancelAuction(plot));
-        assertTrue(auctions.cancelAuction(plot));
+        assertTrue(auctions.cancelAuction(plot, true));
+        assertTrue(auctions.cancelAuction(plot, true));
 
         verify(vault, times(1)).deposit(bidder, 30.0);
         assertFalse(plot.isForAuction());

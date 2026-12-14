@@ -275,19 +275,25 @@ final class RealmCommands extends CommandBase {
         }
         String action = args[1].toLowerCase(Locale.ROOT);
         if (action.equals("undo")) {
-            if (!plot.undoLastRoleChange()) {
-                sendKey(p, "roles_undo_empty", "&cNo recent role change to undo on this plot.");
-                plugin.effects().playError(p);
-                return;
+            switch (plugin.plotMutations().undoRoleChange(p, plot)) {
+                case OK -> {
+                    sendKey(p, "roles_undo_ok", "&aUndid the last role change on this plot.");
+                    plugin.effects().playConfirm(p);
+                }
+                case HIERARCHY_DENIED -> {
+                    sendKey(p, "roles_undo_hierarchy_denied",
+                            "&cYou can't undo a change made by or to someone ranked above you.");
+                    plugin.effects().playError(p);
+                }
+                case NO_PERMISSION -> {
+                    sendKey(p, "no_perm", "&cYou do not have permission.");
+                    plugin.effects().playError(p);
+                }
+                default -> {
+                    sendKey(p, "roles_undo_empty", "&cNo recent role change to undo on this plot.");
+                    plugin.effects().playError(p);
+                }
             }
-            plugin.store().savePlot(plot);
-            plugin.store().setDirty(true);
-            if (plugin.audit() != null) {
-                plugin.audit().record(com.aegisguard.audit.AuditCategory.ROLE_CHANGE, p,
-                        plot.getPlotName(), "Undid last role change");
-            }
-            sendKey(p, "roles_undo_ok", "&aUndid the last role change on this plot.");
-            plugin.effects().playConfirm(p);
             return;
         }
         if (!action.equals("lock") && !action.equals("unlock")) {

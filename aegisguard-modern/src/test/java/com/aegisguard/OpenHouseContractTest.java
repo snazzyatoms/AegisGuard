@@ -79,7 +79,8 @@ class OpenHouseContractTest {
         String mutations = Files.readString(JAVA.resolve("claim/PlotMutationService.java"));
         assertTrue(mutations.contains("lockMember"));
         assertTrue(mutations.contains("unlockMember"));
-        assertTrue(mutations.contains("undoLastRoleChange"));
+        assertTrue(mutations.contains("peekLastRoleChange"));
+        assertTrue(mutations.contains("dropRoleChange"));
         String pluginYml = Files.readString(RESOURCES.resolve("plugin.yml"));
         assertTrue(pluginYml.contains("aegis.gathering"));
     }

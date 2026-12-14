@@ -1086,6 +1086,12 @@ public class RolesGUI implements Listener {
         if (slot == 43) {
             if (!canManagePlot(player, plot)) { plugin.effects().playError(player); return; }
             var undoOutcome = plugin.plotMutations().undoRoleChange(player, plot);
+            if (undoOutcome == com.aegisguard.claim.PlotMutationService.Outcome.HIERARCHY_DENIED) {
+                player.sendMessage(GUIManager.color(t(player, "roles_undo_hierarchy_denied",
+                        "&cYou can't undo a change made by or to someone ranked above you.")));
+                plugin.effects().playError(player);
+                return;
+            }
             if (undoOutcome == com.aegisguard.claim.PlotMutationService.Outcome.NO_CHANGE) {
                 player.sendMessage(GUIManager.color(t(player, "roles_undo_empty",
                         "&cNo recent role change to undo on this plot.")));

@@ -86,6 +86,10 @@ public class Plot {
     private final Map<UUID, String> roleNicknames = new ConcurrentHashMap<>();
     private final Set<UUID> lockedMembers = ConcurrentHashMap.newKeySet();
     private final ArrayDeque<RoleChange> roleHistory = new ArrayDeque<>();
+    // Attribution hint consumed by the next recorded change (#241) — the role
+    // mutation service tags who pressed the button so undo can rank-check them.
+    private volatile UUID roleChangeActor;
+    private volatile int roleChangeActorRank = ACTOR_RANK_UNKNOWN;
     private static final int ROLE_HISTORY_LIMIT = 16;
     private final List<UUID> bannedPlayers = new CopyOnWriteArrayList<>();
     private final Map<UUID, UUID> banIssuers = new ConcurrentHashMap<>();
@@ -542,13 +546,35 @@ public class Plot {
         return roleHistory.peekLast();
     }
 
+    /**
+     * Tags the actor behind the next recorded role change (rank captured at tag
+     * time). Consumed by the next {@link #recordRoleChange} — untagged rows keep
+     * {@link #ACTOR_RANK_UNKNOWN}, which {@code undoRoleChange} treats as
+     * owner-level provenance.
+     */
+    public void tagRoleChangeActor(UUID actorId, int actorRank) {
+        roleChangeActor = actorId;
+        roleChangeActorRank = actorRank;
+    }
+
+    /** Drops a consumed history entry (undo bookkeeping) — no-op when absent. */
+    public void dropRoleChange(RoleChange change) {
+        if (change != null) roleHistory.remove(change);
+    }
+
     private void recordRoleChange(UUID target, String previous, String next) {
         if (Objects.equals(previous, next)) return;
-        roleHistory.addLast(new RoleChange(target, previous, next));
+        roleHistory.addLast(new RoleChange(target, previous, next,
+                roleChangeActor, roleChangeActorRank));
+        roleChangeActor = null;
+        roleChangeActorRank = ACTOR_RANK_UNKNOWN;
         while (roleHistory.size() > ROLE_HISTORY_LIMIT) roleHistory.pollFirst();
     }
 
-    public record RoleChange(UUID target, String previous, String next) {}
+    /** Rank marker for history rows with no recorded actor — staff-level floor. */
+    public static final int ACTOR_RANK_UNKNOWN = -1;
+
+    public record RoleChange(UUID target, String previous, String next, UUID actor, int actorRank) {}
 
     public Map<UUID, String> getRoleNicknames() {
         return roleNicknames;

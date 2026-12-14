@@ -8,6 +8,7 @@ import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.ClaimPricingCalculator;  // ✅ NEW: Fair Pricing Calculator
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
 import com.aegisguard.economy.Payouts;
+import com.aegisguard.selection.QuickClaimSizing;
 import com.aegisguard.util.Safe;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -147,9 +148,17 @@ final class ClaimsCommands extends CommandBase {
                 return;
             }
 
-            // First claim limit check
-            if (!blocks.getOrCreate(uuid).hasClaimedStarter() && !p.hasPermission("aegis.admin.bypass-limits")) {
+            // First claim limit check — honour the same enabled toggle
+            // SelectionService checks, so disabled really lifts the cap (#227).
+            if (plugin.cfg().isFirstClaimLimitEnabled()
+                    && !blocks.getOrCreate(uuid).hasClaimedStarter()
+                    && !p.hasPermission("aegis.admin.bypass-limits")) {
                 long maxStarter = plugin.cfg().getFirstClaimLimitMaxArea();
+                // The cap cannot demand a claim below the world's minimum
+                // radius — SelectionService applies the same floor (#227).
+                int minRadius = Math.max(1, plugin.cfg().getWorldMinRadius(p.getWorld()));
+                long minArea = (2L * minRadius + 1L) * (2L * minRadius + 1L);
+                maxStarter = Math.max(maxStarter, minArea);
                 if (area > maxStarter) {
                     sendKey(p, "claim_blocks_first_claim_limit",
                             "&c❌ First claim limit: max area &6{MAX}&c.",
@@ -227,7 +236,8 @@ final class ClaimsCommands extends CommandBase {
             return;
         }
         int radius = Math.max(1, defRadius);
-        if (args.length >= 2) {
+        boolean defaulted = args.length < 2;
+        if (!defaulted) {
             try {
                 radius = Integer.parseInt(args[1]);
             } catch (NumberFormatException ex) {
@@ -246,6 +256,20 @@ final class ClaimsCommands extends CommandBase {
             sendKey(p, "quickclaim_radius_capped", "&eRadius capped at {MAX}.",
                     Vars.of("MAX", String.valueOf(cap)));
             radius = cap;
+        }
+        if (defaulted) {
+            // Only a defaulted radius shrinks to what the player may actually
+            // claim; an explicit radius keeps the normal denial messages (#227).
+            QuickClaimSizing.Result sized = new QuickClaimSizing(plugin).effectiveRadius(p, radius);
+            if (sized.reduced()) {
+                String reason = plugin.msg() == null ? null : plugin.msg().get(p, sized.reasonKey());
+                sendKey(p, "quickclaim_radius_reduced",
+                        "&eQuick-Claim radius reduced to &6{RADIUS}&e ({AREA} blocks): {REASON}",
+                        Vars.of("RADIUS", String.valueOf(sized.radius()),
+                                "AREA", String.valueOf(sized.area()),
+                                "REASON", reason == null ? "" : reason));
+                radius = sized.radius();
+            }
         }
         plugin.selection().setSelectionAround(p, radius);
         handleClaim(p);

@@ -771,18 +771,16 @@ public class PlayerGUI {
         boolean enabled = Safe.get(() -> plugin.cfg() == null
                 || plugin.cfg().raw().getBoolean("claims.quick_claim.enabled", true),
                 true, "PlayerGUI.quickClaimEnabled");
-        int radius = Safe.get(() -> plugin.cfg() != null
-                ? plugin.cfg().raw().getInt("claims.quick_claim.default_radius", 5) : 5,
-                5, "PlayerGUI.quickClaimRadius");
         if (!enabled) {
             send(player, "quickclaim_disabled", "&cQuick-Claim is disabled on this server.");
             if (plugin.effects() != null) plugin.effects().playError(player);
             return true;
         }
         player.closeInventory();
-        plugin.selection().setSelectionAround(player, Math.max(1, radius));
+        // Route through the command path so the menu button gets the same
+        // effective-radius sizing as /ag quickclaim (#227).
         if (plugin.playerCommand() != null) {
-            plugin.playerCommand().runClaim(player);
+            plugin.playerCommand().runQuickClaim(player);
         } else {
             plugin.selection().confirmClaim(player);
         }

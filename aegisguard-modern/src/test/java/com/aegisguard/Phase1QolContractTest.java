@@ -88,7 +88,9 @@ class Phase1QolContractTest {
         String player = Files.readString(JAVA.resolve("gui/PlayerGUI.java"));
         assertTrue(player.contains("showQuickClaim"));
         assertTrue(player.contains("handleQuickClaimClick"));
-        assertTrue(player.contains("playerCommand().runClaim"));
+        // #227: the menu button reuses the command path so the default radius
+        // shrinks to what the player can actually claim.
+        assertTrue(player.contains("playerCommand().runQuickClaim"));
         assertTrue(player.contains("button_quick_claim"));
     }
 

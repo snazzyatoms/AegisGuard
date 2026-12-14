@@ -1325,10 +1325,12 @@ public class AegisGuard extends JavaPlugin {
                     restartRecurringTasks();
                     if (refreshGuis) closeAllAegisGUIs();
                     refreshAllHearthVoice();
-                    if (onApplied != null) {
-                        Safe.run(onApplied, "reloadAegisGuard.onApplied");
-                    }
                     if (reloadFailure == null) {
+                        // Success-only follow-ups (admin notify, transition report,
+                        // GUI reopens) must not fire when the reload failed.
+                        if (onApplied != null) {
+                            Safe.run(onApplied, "reloadAegisGuard.onApplied");
+                        }
                         console().info("log_reloaded", "AegisGuard reloaded successfully.");
                         if (feedbackTo != null) {
                             Safe.run(() -> msg().send(feedbackTo, "reload_done",

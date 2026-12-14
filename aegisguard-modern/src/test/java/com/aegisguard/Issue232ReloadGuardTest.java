@@ -76,6 +76,32 @@ class Issue232ReloadGuardTest {
     }
 
     @Test
+    void successCallbacksOnlyRunWhenTheReloadSucceeded() throws Exception {
+        String method = reloadMethod();
+        // onApplied (admin notify, transition report, GUI reopen) must sit inside
+        // the success branch — a failed reload must never announce success.
+        int applied = method.indexOf("onApplied, \"reloadAegisGuard.onApplied\"");
+        int successBranch = method.indexOf("if (reloadFailure == null)");
+        int failBranch = method.indexOf("} else {", successBranch);
+        assertTrue(applied > successBranch && (failBranch < 0 || applied < failBranch),
+                "onApplied must run inside the reloadFailure == null branch only");
+        assertTrue(method.contains("log_reload_failed"),
+                "a failed reload must log the failure");
+    }
+
+    @Test
+    void pricingReadsAPublishedSnapshot() throws Exception {
+        String calc = Files.readString(
+                Path.of("src/main/java/com/aegisguard/economy/ClaimPricingCalculator.java"));
+        assertTrue(calc.contains("private volatile PricingSettings settings"),
+                "pricing must publish one volatile snapshot, not mutate live fields");
+        assertTrue(calc.contains("this.settings = new PricingSettings("),
+                "reload must build the whole settings object before publishing it");
+        assertFalse(calc.contains("this.baseCost =") || calc.contains("this.baseArea ="),
+                "field-at-a-time mutation lets a claim price from mixed old/new settings");
+    }
+
+    @Test
     void everyEntryPointRoutesThroughTheGuardedOverload() throws Exception {
         for (Path caller : new Path[]{ADMIN_CMD, AEGIS_CMD, GUI_LISTENER, ADMIN_GUI}) {
             String src = Files.readString(caller);

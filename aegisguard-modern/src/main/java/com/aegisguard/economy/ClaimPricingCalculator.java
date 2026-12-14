@@ -29,13 +29,20 @@ public class ClaimPricingCalculator {
 
     private final AegisGuard plugin;
 
-    // Cached config values
-    private boolean fairPricingEnabled;
-    private double baseCost;
-    private long baseArea;
-    private double expansionRatePerBlock;
-    private boolean scaleBaseWithArea;
-    private double minimumCost;
+    /**
+     * Cached config values, published as one immutable snapshot. Readers take a
+     * single volatile read so a reload on the async worker can never leave a
+     * claim priced from a mix of old and new settings (#232 Codex).
+     */
+    private volatile PricingSettings settings;
+
+    private record PricingSettings(
+            boolean fairPricingEnabled,
+            double baseCost,
+            long baseArea,
+            double expansionRatePerBlock,
+            boolean scaleBaseWithArea,
+            double minimumCost) {}
 
     public ClaimPricingCalculator(AegisGuard plugin) {
         this.plugin = plugin;
@@ -49,28 +56,18 @@ public class ClaimPricingCalculator {
     public void reload() {
         FileConfiguration cfg = plugin.cfg().raw();
 
-        // Fair pricing toggle (new system)
-        this.fairPricingEnabled = cfg.getBoolean("economy.fair_pricing.enabled", true);
-
-        // Base cost (covers base_area blocks)
-        this.baseCost = cfg.getDouble("economy.fair_pricing.base_cost", 
+        boolean fair = cfg.getBoolean("economy.fair_pricing.enabled", true);
+        double base = cfg.getDouble("economy.fair_pricing.base_cost",
                 cfg.getDouble("economy.claim_cost", 100.0));
-
-        // Base area covered by base cost (default: 1 chunk = 256 blocks)
-        this.baseArea = cfg.getLong("economy.fair_pricing.base_area", DEFAULT_BASE_AREA);
-        if (this.baseArea <= 0) this.baseArea = DEFAULT_BASE_AREA;
-
-        // Cost per additional block beyond base area
-        this.expansionRatePerBlock = cfg.getDouble("economy.fair_pricing.expansion_rate_per_block",
+        long area = cfg.getLong("economy.fair_pricing.base_area", DEFAULT_BASE_AREA);
+        if (area <= 0) area = DEFAULT_BASE_AREA;
+        double rate = cfg.getDouble("economy.fair_pricing.expansion_rate_per_block",
                 cfg.getDouble("economy.expansion_cost_per_block",
                         cfg.getDouble("economy.resize_cost_per_block", 10.0)));
+        boolean scale = cfg.getBoolean("economy.fair_pricing.scale_base_with_area", false);
+        double min = cfg.getDouble("economy.fair_pricing.minimum_cost", 10.0);
 
-        // If true, claims smaller than base_area still pay proportional base cost
-        // If false, any claim pays at least baseCost (default: false = always pay base)
-        this.scaleBaseWithArea = cfg.getBoolean("economy.fair_pricing.scale_base_with_area", false);
-
-        // Minimum cost floor (prevents $0 claims if scale_base_with_area is true)
-        this.minimumCost = cfg.getDouble("economy.fair_pricing.minimum_cost", 10.0);
+        this.settings = new PricingSettings(fair, base, area, rate, scale, min);
     }
 
     // -------------------------------------------------------------------------
@@ -81,7 +78,7 @@ public class ClaimPricingCalculator {
      * Check if fair pricing is enabled.
      */
     public boolean isEnabled() {
-        return fairPricingEnabled;
+        return settings.fairPricingEnabled;
     }
 
     /**
@@ -91,7 +88,8 @@ public class ClaimPricingCalculator {
      * @return The monetary cost for this claim
      */
     public double calculateClaimCost(long area) {
-        if (!fairPricingEnabled) {
+        PricingSettings s = settings;
+        if (!s.fairPricingEnabled) {
             // Legacy flat cost mode
             return plugin.cfg().raw().getDouble("economy.claim_cost", 100.0);
         }
@@ -100,24 +98,24 @@ public class ClaimPricingCalculator {
 
         double cost;
 
-        if (area <= baseArea) {
+        if (area <= s.baseArea) {
             // Claim is at or under base threshold
-            if (scaleBaseWithArea) {
+            if (s.scaleBaseWithArea) {
                 // Proportional: (area / baseArea) * baseCost
-                cost = ((double) area / baseArea) * baseCost;
+                cost = ((double) area / s.baseArea) * s.baseCost;
             } else {
                 // Fixed: always pay full base cost
-                cost = baseCost;
+                cost = s.baseCost;
             }
         } else {
             // Claim exceeds base threshold
             // baseCost + (extraBlocks * expansionRate)
-            long extraBlocks = area - baseArea;
-            cost = baseCost + (extraBlocks * expansionRatePerBlock);
+            long extraBlocks = area - s.baseArea;
+            cost = s.baseCost + (extraBlocks * s.expansionRatePerBlock);
         }
 
         // Apply minimum floor
-        return Math.max(cost, minimumCost);
+        return Math.max(cost, s.minimumCost);
     }
 
     /**
@@ -129,7 +127,7 @@ public class ClaimPricingCalculator {
      */
     public double calculateExpansionCost(long additionalBlocks) {
         if (additionalBlocks <= 0) return 0;
-        return additionalBlocks * expansionRatePerBlock;
+        return additionalBlocks * settings.expansionRatePerBlock;
     }
 
     /**
@@ -146,7 +144,7 @@ public class ClaimPricingCalculator {
         if (removedBlocks <= 0 || refundPercent <= 0) return 0;
 
         // Refund based on expansion rate (not base cost)
-        double fullValue = removedBlocks * expansionRatePerBlock;
+        double fullValue = removedBlocks * settings.expansionRatePerBlock;
         return fullValue * (refundPercent / 100.0);
     }
 
@@ -158,7 +156,8 @@ public class ClaimPricingCalculator {
      * @return The claim block cost
      */
     public long calculateClaimBlockCost(long area) {
-        if (!fairPricingEnabled) {
+        PricingSettings s = settings;
+        if (!s.fairPricingEnabled) {
             // Legacy: 1:1 area to claim blocks
             return area;
         }
@@ -168,15 +167,15 @@ public class ClaimPricingCalculator {
         double multiplier = plugin.cfg().raw().getDouble(
                 "economy.fair_pricing.claimblock_multiplier", 1.0);
 
-        if (multiplier <= 1.0 || area <= baseArea) {
+        if (multiplier <= 1.0 || area <= s.baseArea) {
             // No multiplier or under threshold
             return area;
         }
 
         // Apply multiplier only to excess blocks
-        long extraBlocks = area - baseArea;
+        long extraBlocks = area - s.baseArea;
         long extraCost = (long) Math.ceil(extraBlocks * multiplier);
-        return baseArea + extraCost;
+        return s.baseArea + extraCost;
     }
 
     // -------------------------------------------------------------------------
@@ -187,23 +186,24 @@ public class ClaimPricingCalculator {
      * Get a detailed cost breakdown for displaying to players.
      */
     public CostBreakdown getBreakdown(long area) {
-        if (!fairPricingEnabled) {
+        PricingSettings s = settings;
+        if (!s.fairPricingEnabled) {
             double flatCost = plugin.cfg().raw().getDouble("economy.claim_cost", 100.0);
             return new CostBreakdown(area, 0, flatCost, 0, flatCost, false);
         }
 
-        long baseBlocks = Math.min(area, baseArea);
-        long extraBlocks = Math.max(0, area - baseArea);
+        long baseBlocks = Math.min(area, s.baseArea);
+        long extraBlocks = Math.max(0, area - s.baseArea);
 
         double basePortionCost;
-        if (scaleBaseWithArea && area < baseArea) {
-            basePortionCost = ((double) area / baseArea) * baseCost;
+        if (s.scaleBaseWithArea && area < s.baseArea) {
+            basePortionCost = ((double) area / s.baseArea) * s.baseCost;
         } else {
-            basePortionCost = baseCost;
+            basePortionCost = s.baseCost;
         }
 
-        double extraCost = extraBlocks * expansionRatePerBlock;
-        double totalCost = Math.max(basePortionCost + extraCost, minimumCost);
+        double extraCost = extraBlocks * s.expansionRatePerBlock;
+        double totalCost = Math.max(basePortionCost + extraCost, s.minimumCost);
 
         return new CostBreakdown(baseBlocks, extraBlocks, basePortionCost, extraCost, totalCost, true);
     }
@@ -233,22 +233,22 @@ public class ClaimPricingCalculator {
     // -------------------------------------------------------------------------
 
     public double getBaseCost() {
-        return baseCost;
+        return settings.baseCost;
     }
 
     public long getBaseArea() {
-        return baseArea;
+        return settings.baseArea;
     }
 
     public double getExpansionRatePerBlock() {
-        return expansionRatePerBlock;
+        return settings.expansionRatePerBlock;
     }
 
     public double getMinimumCost() {
-        return minimumCost;
+        return settings.minimumCost;
     }
 
     public int getBaseAreaInChunks() {
-        return (int) Math.ceil((double) baseArea / (CHUNK_SIZE * CHUNK_SIZE));
+        return (int) Math.ceil((double) settings.baseArea / (CHUNK_SIZE * CHUNK_SIZE));
     }
 }

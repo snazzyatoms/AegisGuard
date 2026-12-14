@@ -429,9 +429,12 @@ class Issue224AuctionRulesTest {
 
         String lore = String.join("\n", gui.listingLore(bidder, plot, NOW, "Ada"));
 
-        assertTrue(lore.contains("150.0"), lore);
+        // #231: money renders without the raw-double ".0" tail.
+        assertTrue(lore.contains("150"), lore);
         assertTrue(lore.contains("50%"), lore);
-        assertTrue(lore.contains("75.0"), lore);
+        assertTrue(lore.contains("75"), lore);
+        assertTrue(!lore.contains("150.0"), lore);
+        assertTrue(!lore.contains("75.0"), lore);
         assertTrue(lore.contains("1d"), lore);
         assertTrue(lore.contains("1h"), lore);
         assertTrue(lore.contains("1m"), lore);

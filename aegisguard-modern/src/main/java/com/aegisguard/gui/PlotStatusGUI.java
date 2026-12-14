@@ -309,8 +309,11 @@ public class PlotStatusGUI {
                     plugin.territoryLife().logKey(upkeepPlot.getPlotId(), player.getUniqueId(), "UPKEEP_PAID_EARLY",
                             "activity_detail_upkeep_paid",
                             "Early upkeep payment collected.",
-                            Vars.of("AMOUNT", String.valueOf(plugin.getConfig().getDouble("upkeep.cost_per_plot",
-                                    plugin.getConfig().getDouble("economy.upkeep.cost", 0.0D)))));
+                            Vars.of("AMOUNT", plugin.eco() != null
+                                    ? plugin.eco().formatMoney(plugin.getConfig().getDouble("upkeep.cost_per_plot",
+                                            plugin.getConfig().getDouble("economy.upkeep.cost", 0.0D)))
+                                    : String.valueOf(plugin.getConfig().getDouble("upkeep.cost_per_plot",
+                                            plugin.getConfig().getDouble("economy.upkeep.cost", 0.0D)))));
                     sendSystem(player, "upkeep_pay_success", null, "&aUpkeep payment collected.");
                     plugin.effects().playConfirm(player);
                     open(player, upkeepPlot, holder.getReturnWalkthroughPage());

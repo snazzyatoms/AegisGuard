@@ -53,6 +53,13 @@ public final class FakeEconomy {
                 .thenAnswer(inv -> deposit((OfflinePlayer) inv.getArgument(0), (double) inv.getArgument(1)));
         when(eco.getBalance(any(Player.class), any(CurrencyType.class)))
                 .thenAnswer(inv -> balance((Player) inv.getArgument(0)));
+        // formatMoney delegates to a stubbed format(...) when a test provides
+        // one, else the plain fallback — it never returns blank in prod (#231).
+        when(eco.formatMoney(anyDouble())).thenAnswer(inv -> {
+            Object formatted = eco.format((double) inv.getArgument(0), CurrencyType.VAULT);
+            return formatted != null ? formatted
+                    : EconomyManager.formatPlain((double) inv.getArgument(0));
+        });
         when(eco.balance(any(Player.class), any(CurrencyType.class)))
                 .thenAnswer(inv -> balance((Player) inv.getArgument(0)));
     }

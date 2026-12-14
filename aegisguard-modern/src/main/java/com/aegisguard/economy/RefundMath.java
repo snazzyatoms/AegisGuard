@@ -52,7 +52,7 @@ public final class RefundMath {
                     : CurrencyType.valueOf(currency);
             return plugin.eco().format(amount, type);
         } catch (RuntimeException e) {
-            return String.valueOf(amount);
+            return EconomyManager.formatPlain(amount);
         }
     }
 }

@@ -192,8 +192,8 @@ public final class PlotDeletionService {
                 "Unclaim refund");
         log.fine("log_unclaim_refund_paid",
                 "Unclaim refund paid: {AMOUNT} to owner of {PLOT} ({PERCENT}% of {PRICE})",
-                "AMOUNT", String.valueOf(amount), "PLOT", String.valueOf(plot.getPlotId()),
-                "PERCENT", String.valueOf(percent), "PRICE", String.valueOf(price));
+                "AMOUNT", formatRefund(amount, currency), "PLOT", String.valueOf(plot.getPlotId()),
+                "PERCENT", String.valueOf(percent), "PRICE", formatRefund(price, currency));
 
         if (actor != null && plugin.territoryLife() != null) {
             plugin.territoryLife().queueNoticeKey(actor, "unclaim_refund_paid",

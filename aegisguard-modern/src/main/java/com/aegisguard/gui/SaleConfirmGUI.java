@@ -328,9 +328,8 @@ public class SaleConfirmGUI {
     }
 
     private String formatPrice(double price) {
-        if (plugin.eco() == null) return String.valueOf(price);
-        String formatted = plugin.eco().format(price, CurrencyType.VAULT);
-        return formatted == null || formatted.isBlank() ? String.valueOf(price) : formatted;
+        if (plugin.eco() == null) return com.aegisguard.economy.EconomyManager.formatPlain(price);
+        return plugin.eco().formatMoney(price);
     }
 
     private String ownerName(Plot plot) {

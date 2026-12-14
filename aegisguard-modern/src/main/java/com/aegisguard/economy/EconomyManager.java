@@ -11,7 +11,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.lang.reflect.Method;
+import java.text.NumberFormat;
 import java.util.HashMap;
+import java.util.Locale;
 
 /**
  * EconomyManager
@@ -202,11 +204,34 @@ public class EconomyManager {
         return getBalance(p, type);
     }
 
+    /**
+     * Vault-money text for player-facing messages (#231): the provider's
+     * formatting when Vault is present, otherwise a plain number that never
+     * renders in scientific notation. Prefer this over {@code String.valueOf}
+     * anywhere a double money amount reaches a message or log.
+     */
+    public String formatMoney(double amount) {
+        return format(amount, CurrencyType.VAULT);
+    }
+
+    /**
+     * Locale-neutral plain money text with no scientific notation and no
+     * grouping separators — the shared fallback when no provider formats.
+     */
+    public static String formatPlain(double amount) {
+        if (!Double.isFinite(amount)) return String.valueOf(amount);
+        NumberFormat format = NumberFormat.getNumberInstance(Locale.ROOT);
+        format.setGroupingUsed(false);
+        format.setMinimumFractionDigits(0);
+        format.setMaximumFractionDigits(2);
+        return format.format(amount);
+    }
+
     public String format(double amount, CurrencyType type) {
-        if (type == null) return String.valueOf(amount);
+        if (type == null) return formatPlain(amount);
 
         return switch (type) {
-            case VAULT -> plugin.vault() != null ? plugin.vault().format(amount) : String.valueOf(amount);
+            case VAULT -> plugin.vault() != null ? plugin.vault().format(amount) : formatPlain(amount);
             case EXP -> toIntAmount(amount) + " XP";
             case LEVEL -> toIntAmount(amount) + " Levels";
             case ITEM -> {
@@ -221,7 +246,7 @@ public class EconomyManager {
                 yield amt + " " + name;
             }
             case CLAIM_BLOCKS -> toLongAmount(amount) + " Claim Blocks";
-            default -> String.valueOf(amount);
+            default -> formatPlain(amount);
         };
     }
 
@@ -357,7 +382,7 @@ public class EconomyManager {
         String who = p == null || p.getUniqueId() == null ? "unknown" : p.getUniqueId().toString();
         log.warn("log_economy_deposit_failed",
                 "Deposit failed: {AMOUNT} {TYPE} to {PLAYER} was rejected by the provider and was not delivered.",
-                "AMOUNT", String.valueOf(amount), "TYPE", String.valueOf(type), "PLAYER", who);
+                "AMOUNT", formatPlain(amount), "TYPE", String.valueOf(type), "PLAYER", who);
     }
 
     /** Costs should never be fractional; round UP to prevent paying 0 for 0.1, etc. */

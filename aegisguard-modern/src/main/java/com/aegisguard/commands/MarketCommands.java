@@ -3,7 +3,6 @@ package com.aegisguard.commands;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
-import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
 import com.aegisguard.market.PinnedQuote;
 import com.aegisguard.market.PlotAuctionService;
 import com.aegisguard.territory.TerritoryLifeService;
@@ -77,12 +76,9 @@ final class MarketCommands extends CommandBase {
         return;
     }
 
-    String formatted;
-    if (plugin.eco() != null && plugin.eco().isVaultEnabled()) {
-        formatted = plugin.eco().format(price, CurrencyType.VAULT);
-    } else {
-        formatted = String.valueOf(price);
-    }
+    String formatted = plugin.eco() != null
+            ? plugin.eco().formatMoney(price)
+            : com.aegisguard.economy.EconomyManager.formatPlain(price);
 
     sendKey(p, "market-for-sale", "&a✔ Claim listed for &6{PRICE}&a.",
             Vars.of("PRICE", formatted));
@@ -413,15 +409,15 @@ final class MarketCommands extends CommandBase {
         plugin.territoryLife().setOffer(plot.getPlotId(), price, deposit, days);
         plugin.store().savePlot(plot);
         sendKey(p, "market-for-rent", "&a✔ Claim listed for rent at &6{PRICE}&a per term.", Vars.of(
-                "PRICE", plugin.eco().format(price, CurrencyType.VAULT)));
+                "PRICE", plugin.eco().formatMoney(price)));
         sendKey(p, "market_rent_term_line",
                 "&7Term: &b{DAYS} day(s) &8| &7Deposit: &6{DEPOSIT}",
                 Vars.of("DAYS", String.valueOf(days),
-                        "DEPOSIT", plugin.eco().format(deposit, CurrencyType.VAULT)));
+                        "DEPOSIT", plugin.eco().formatMoney(deposit)));
         plugin.territoryLife().logKey(plot.getPlotId(), p.getUniqueId(), "RENTAL_LISTED",
                 "activity_detail_rental_listed",
                 "Listed for " + price + ", deposit=" + deposit + ", term=" + days + " day(s).",
-                Vars.of("PRICE", String.valueOf(price), "DEPOSIT", String.valueOf(deposit), "DAYS", String.valueOf(days)));
+                Vars.of("PRICE", plugin.eco().formatMoney(price), "DEPOSIT", plugin.eco().formatMoney(deposit), "DAYS", String.valueOf(days)));
     }
 
     void handleUnrent(Player p) {

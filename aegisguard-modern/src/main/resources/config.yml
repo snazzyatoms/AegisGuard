@@ -1928,6 +1928,12 @@ visual_presence:
 visualization:
   # Particle used for claim borders when ProtocolLib is absent or disabled.
   particle: FLAME
+  # Particle-fallback borders only draw within this horizontal distance of the
+  # wand holder (blocks). Lower values save packets on very large claims.
+  max_distance: 32
+  # Hard cap on border particle packets sent per 1-second draw. For large
+  # claims the spacing widens automatically so the cap always holds.
+  max_particles_per_tick: 200
   protocol_lib:
     # Send fake block-change packets so the wand holder sees a solid border.
     enabled: true

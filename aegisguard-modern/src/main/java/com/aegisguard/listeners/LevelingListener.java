@@ -54,12 +54,21 @@ public final class LevelingListener implements Listener {
         Player player = event.getPlayer();
         int newLevel = event.getNewLevel();
 
+        // Rewards must be idempotent per player (#239): levels live on a
+        // disposable plot, so unclaiming and re-claiming would otherwise re-buy
+        // the same level bonus forever. The ledger keys rewards to the player.
         if (plugin.cfg().raw().getBoolean("claim_blocks.earn.level_up.enabled", true)) {
             int amount = Math.max(0, plugin.cfg().raw().getInt("claim_blocks.earn.level_up.per_level", 500));
             if (amount > 0 && plugin.getClaimBlockManager() != null) {
-                plugin.getClaimBlockManager().getOrCreate(player.getUniqueId()).addEarnedBlocks(amount);
-                send(player, "claim_blocks_earned_level", "&dAscension Bonus: &e+{AMOUNT} ClaimBlocks", Vars.of(
-                        "AMOUNT", String.valueOf(amount), "LEVEL", String.valueOf(newLevel)));
+                if (bonusAlreadyPaid(player.getUniqueId(), newLevel)) {
+                    send(player, "claim_blocks_earned_level_already",
+                            "&7Ascension bonus for level {LEVEL} was already granted to you.",
+                            Vars.of("LEVEL", String.valueOf(newLevel)));
+                } else {
+                    creditLevelBonus(player, amount);
+                    send(player, "claim_blocks_earned_level", "&dAscension Bonus: &e+{AMOUNT} ClaimBlocks", Vars.of(
+                            "AMOUNT", String.valueOf(amount), "LEVEL", String.valueOf(newLevel)));
+                }
             }
         }
 
@@ -138,8 +147,9 @@ public final class LevelingListener implements Listener {
         if (reward.startsWith("CLAIM_BLOCKS:")) {
             try {
                 int amount = Math.max(0, Integer.parseInt(reward.substring("CLAIM_BLOCKS:".length()).trim()));
-                if (amount > 0 && plugin.getClaimBlockManager() != null) {
-                    plugin.getClaimBlockManager().getOrCreate(player.getUniqueId()).addEarnedBlocks(amount);
+                if (amount > 0 && plugin.getClaimBlockManager() != null
+                        && !bonusAlreadyPaid(player.getUniqueId(), plot.getLevel())) {
+                    creditLevelBonus(player, amount);
                 }
             } catch (NumberFormatException ignored) {}
             return;
@@ -224,6 +234,32 @@ public final class LevelingListener implements Listener {
 
     private boolean isAllowed(Player player, Plot plot) {
         return plot.isOwner(player) || plot.isTrusted(player);
+    }
+
+    /**
+     * Whether this level's ClaimBlock bonus was already paid to the player.
+     * Records the level when the ledger flag is on — a {@code false} return
+     * means "this call just claimed the payout" (#239).
+     */
+    private boolean bonusAlreadyPaid(UUID playerId, int level) {
+        if (!plugin.cfg().raw().getBoolean("claim_blocks.earn.level_up.once_per_player_level", true)
+                || plugin.levelBonusLedger() == null) {
+            return false;
+        }
+        return !plugin.levelBonusLedger().recordPaid(playerId, level);
+    }
+
+    /**
+     * Credits an ascension bonus. With {@code claim_blocks.earn.level_up.sellable}
+     * off (default) the blocks land in the gifted bucket — usable for land but
+     * never sellable — so level rewards can't feed the exchange (#238/#239).
+     */
+    private void creditLevelBonus(Player player, int amount) {
+        if (plugin.cfg().raw().getBoolean("claim_blocks.earn.level_up.sellable", false)) {
+            plugin.getClaimBlockManager().getOrCreate(player.getUniqueId()).addEarnedBlocks(amount);
+        } else {
+            plugin.getClaimBlockManager().addGifted(player.getUniqueId(), amount);
+        }
     }
 
     private void send(Player player, String key, String fallback, Map<String, String> replacements) {

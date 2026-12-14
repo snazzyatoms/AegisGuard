@@ -118,6 +118,7 @@ class ArchitectureRulesTest {
             "com.aegisguard.caravans.CaravanStore",
             "com.aegisguard.claimblocks.ClaimBlockExchangeService",
             "com.aegisguard.claimblocks.ClaimBlockManager",
+            "com.aegisguard.claimblocks.LevelBonusLedger", // #239 reward ledger owns level-bonus-ledger.yml
             "com.aegisguard.expansions.ExpansionRequestManager",
             "com.aegisguard.groups.GroupManager",
             "com.aegisguard.groups.PartyRosterStore",

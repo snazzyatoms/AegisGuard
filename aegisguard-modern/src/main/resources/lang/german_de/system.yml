@@ -1570,6 +1570,7 @@ caravan_same_pad: '&cEine Karawane kann nicht von einem Landeplatz zu sich selbs
 caravan_too_late: '&cDiese Karawane ist schon zu weit unterwegs, um zurückgerufen zu werden.'
 caravan_unavailable: '&cKarawanen sind nicht verfügbar.'
 claim_blocks_earned_level: '&dAufstiegsbonus: &e+{AMOUNT} ClaimBlocks'
+claim_blocks_earned_level_already: '&7Der Aufstiegsbonus für Stufe {LEVEL} wurde dir bereits gewährt.'
 claim_blocks_earnings_disabled: '&ePassive Claim-Block-Verdienste deaktiviert.'
 claim_blocks_earnings_enabled: '&aPassive Claim-Block-Verdienste aktiviert.'
 claim_blocks_earnings_server_disabled: '&cPassive Claim-Block-Verdienste sind auf diesem Server deaktiviert.'

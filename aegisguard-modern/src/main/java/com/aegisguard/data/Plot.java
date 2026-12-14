@@ -180,6 +180,7 @@ public class Plot {
     private int horizonRank;
     private int horizonExpansionRank;
     private long horizonRenown;
+    private long horizonExpansionHighWater;
     private String horizonClimate = "NATURAL";
     private String ascensionFocus = "UNCHOSEN";
     private long ascensionFocusChangedAt;
@@ -2325,6 +2326,17 @@ public class Plot {
     public void addHorizonRenown(long amount) {
         if (amount <= 0L) return;
         horizonRenown = horizonRenown > Long.MAX_VALUE - amount ? Long.MAX_VALUE : horizonRenown + amount;
+    }
+
+    /**
+     * Highest plot area (in blocks) that expansion renown has already been paid
+     * for (#239). Shrinking and re-expanding to a size already rewarded pays
+     * nothing — only genuinely new area earns.
+     */
+    public long getHorizonExpansionHighWater() { return Math.max(0L, horizonExpansionHighWater); }
+    public void setHorizonExpansionHighWater(long area) { this.horizonExpansionHighWater = Math.max(0L, area); }
+    public void raiseHorizonExpansionHighWater(long area) {
+        this.horizonExpansionHighWater = Math.max(this.horizonExpansionHighWater, Math.max(0L, area));
     }
 
     public String getHorizonClimate() {

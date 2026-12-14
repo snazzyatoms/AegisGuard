@@ -111,6 +111,7 @@ public class AegisGuard extends JavaPlugin {
 
     // Claim Block Manager (1.2.4+)
     private ClaimBlockManager claimBlockManager;
+    private com.aegisguard.claimblocks.LevelBonusLedger levelBonusLedger;
 
     // Claim Block Exchange Service (1.2.5+)
     private ClaimBlockExchangeService claimBlockExchange;
@@ -256,6 +257,9 @@ public class AegisGuard extends JavaPlugin {
      * Alias for getClaimBlockManager() - compatibility method
      */
     public ClaimBlockManager claimBlocks() { return claimBlockManager; }
+
+    /** #239: per-player ledger of ascension levels whose bonus was already paid. */
+    public com.aegisguard.claimblocks.LevelBonusLedger levelBonusLedger() { return levelBonusLedger; }
 
     // Exchange service getter
     public ClaimBlockExchangeService exchange() { return claimBlockExchange; }
@@ -539,6 +543,7 @@ public class AegisGuard extends JavaPlugin {
         // ClaimBlocks (1.2.4+)
         claimBlockManager = new ClaimBlockManager(this);
         claimBlockExchange = new ClaimBlockExchangeService(this);
+        levelBonusLedger = new com.aegisguard.claimblocks.LevelBonusLedger(this);
 
         // --- HOOKS ---
         protectionHooks = new ProtectionHookManager(this);

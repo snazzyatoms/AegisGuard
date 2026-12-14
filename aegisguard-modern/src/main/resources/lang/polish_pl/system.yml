@@ -1555,6 +1555,7 @@ caravan_same_pad: '&cKarawana nie może podróżować z platformy do niej samej.
 caravan_too_late: '&cTa karawana jest już zbyt daleko w drodze, by ją odwołać.'
 caravan_unavailable: '&cKarawany są niedostępne.'
 claim_blocks_earned_level: '&dBonus wniebowstąpienia: &e+{AMOUNT} ClaimBlocks'
+claim_blocks_earned_level_already: '&7Bonus wstąpienia za poziom {LEVEL} został już przyznany.'
 claim_blocks_earnings_disabled: '&ePasywne zdobywanie Claim Blocks wyłączone.'
 claim_blocks_earnings_enabled: '&aPasywne zdobywanie Claim Blocks włączone.'
 claim_blocks_earnings_server_disabled: '&cPasywne zdobywanie Claim Blocks jest wyłączone na tym serwerze.'

@@ -1552,6 +1552,7 @@ caravan_same_pad: '&cUma caravana não pode viajar de uma plataforma para ela me
 caravan_too_late: '&cEssa caravana já está longe demais na estrada para ser cancelada.'
 caravan_unavailable: '&cAs caravanas estão indisponíveis.'
 claim_blocks_earned_level: '&dBônus de Ascensão: &e+{AMOUNT} ClaimBlocks'
+claim_blocks_earned_level_already: '&7O bônus de ascensão do nível {LEVEL} já foi concedido a você.'
 claim_blocks_earnings_disabled: '&eGanhos passivos de Claim Blocks desativados.'
 claim_blocks_earnings_enabled: '&aGanhos passivos de Claim Blocks ativados.'
 claim_blocks_earnings_server_disabled: '&cOs ganhos passivos de Claim Blocks estão desativados pelo servidor.'

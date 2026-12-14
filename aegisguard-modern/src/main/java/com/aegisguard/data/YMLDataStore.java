@@ -140,6 +140,7 @@ public class YMLDataStore implements IDataStore {
                     plot.setHorizonRank(sec.getInt("horizons.rank", 0));
                     plot.setHorizonExpansionRank(sec.getInt("horizons.expansion-rank", 0));
                     plot.setHorizonRenown(sec.getLong("horizons.renown", 0L));
+                    plot.setHorizonExpansionHighWater(sec.getLong("horizons.expansion-high-water", 0L));
                     plot.setHorizonClimate(sec.getString("horizons.climate", "NATURAL"));
                     plot.setAscensionFocus(sec.getString("ascension.focus", "UNCHOSEN"));
                     plot.setAscensionFocusChangedAt(sec.getLong("ascension.focus-changed-at", 0L));
@@ -641,6 +642,7 @@ public class YMLDataStore implements IDataStore {
         sec.set("horizons.rank", plot.getHorizonRank());
         sec.set("horizons.expansion-rank", plot.getHorizonExpansionRank());
         sec.set("horizons.renown", plot.getHorizonRenown());
+        sec.set("horizons.expansion-high-water", plot.getHorizonExpansionHighWater());
         sec.set("horizons.climate", plot.getHorizonClimate());
         sec.set("ascension.focus", plot.getAscensionFocus());
         sec.set("ascension.focus-changed-at", plot.getAscensionFocusChangedAt());

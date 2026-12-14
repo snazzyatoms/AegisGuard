@@ -4124,6 +4124,7 @@ claim_blocks_insufficient: '&c❌ Bloqueios de parcela insuficientes. &7Necessá
 claim_blocks_first_claim_limit: '&c❌ Limite da primeira reclamação: área máxima &6{MAX}&c.'
 claim_blocks_earn_notify: '&7(+{AMOUNT} Bloqueios de parcela) &8Saldo: &f{BALANCE}'
 claim_blocks_earned_levelup: '&d✦ Recompensa de subida de nível: &b+{AMOUNT}&d Bloqueios de parcela! &7Total: &e{TOTAL}&7.'
+claim_blocks_earned_level_already: '&7O bônus de ascensão do nível {LEVEL} já foi concedido a você.'
 claim_blocks_received_starter: '&b✦ Starter Ledger: &a+{AMOUNT}&b Bloqueios de parcela concedidos. &7Total: &e{TOTAL}&7.'
 claim_blocks_received_bonus: '&d✦ Bônus concedido: &b+{AMOUNT}&d Bloqueios de parcela. &7Total: &e{TOTAL}&7.'
 claim_blocks_purchased: '&6✦ Compra concluída: &b+{AMOUNT}&6 Bloqueios de parcela. &7Total: &e{TOTAL}&7.'

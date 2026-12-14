@@ -991,6 +991,13 @@ claim_blocks:
       # Grant blocks whenever a player's plot levels up.
       enabled: true
       per_level: 600
+      # Pay each level's bonus only once per player. Levels live on the plot,
+      # so without this an owner could unclaim/re-claim to re-buy the same
+      # bonus forever.
+      once_per_player_level: true
+      # When false, level-up blocks land in the gifted bucket — usable for
+      # land but not sellable through the exchange.
+      sellable: false
 
     # Players may opt out of passive playtime ClaimBlock rewards.
     player_opt_out_allowed: true
@@ -2121,7 +2128,8 @@ leveling:
   # Master switch for plot level progression.
   enabled: true
 
-  # Vault cost for level 2; each further level multiplies the previous price.
+  # Vault cost for level N is base_cost * (N * cost_multiplier) — linear
+  # scaling, not exponential. Level 2 costs base_cost * 2 * multiplier.
   base_cost: 1000.0
   cost_multiplier: 1.5
   # Level cap. Level 30 unlocks Horizon renown progression (expansions.horizons).

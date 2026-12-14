@@ -52,6 +52,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -519,6 +520,45 @@ class Issue224AuctionRulesTest {
         assertEquals(180, back.getCurrentBid());
         assertEquals(high, back.getCurrentBidder());
         assertEquals(4, back.getAuctionExtensions());
+    }
+
+    @Test
+    void listingWithNoEndTimeCountsAsEndedAndSettles() {
+        Plot plot = auction(0L);
+        store.addPlot(plot);
+
+        assertTrue(auctions.isEnded(plot),
+                "a listing with no end time counts as ended — no more bids");
+        assertEquals(1, auctions.settleExpired(), "the sweep settles it");
+        assertFalse(plot.isForAuction());
+    }
+
+    @Test
+    void sweepRechecksTheEndTimeUnderThePlotLock() {
+        // An anti-snipe extension landing between the sweep's check and the
+        // lock must keep its extra time: the end is past on the first read
+        // and in the future once the plot is locked.
+        Plot plot = spy(auction(System.currentTimeMillis() - 1_000L));
+        plot.setCurrentBid(50.0, bidderId);
+        when(plot.getAuctionEndTime()).thenReturn(
+                System.currentTimeMillis() - 1_000L,
+                System.currentTimeMillis() + 120_000L);
+        store.addPlot(plot);
+
+        assertEquals(0, auctions.settleExpired(),
+                "the extended end must not settle at the old time");
+        assertTrue(plot.isForAuction());
+    }
+
+    @Test
+    void sellerCutRoundsToCentsAndTheFeeTakesTheRest() {
+        // 33.33 at 50% produces a fractional cent — the cut is rounded and
+        // the fee is whatever is left, so the two displayed amounts always
+        // sum exactly to the winning bid.
+        double cut = PlotAuctionService.sellerCut(33.33, 50);
+        double fee = PlotAuctionService.houseFee(33.33, 50);
+        assertEquals(Math.round(cut * 100.0) / 100.0, cut, 0.0, "cut is cent-aligned");
+        assertEquals(33.33, cut + fee, 1e-9, "cut + fee equals the hammer");
     }
 
     private Plot auction(long end) {

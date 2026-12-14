@@ -1740,7 +1740,7 @@ admin_heir_set: '&aHeredero del terreno definido como &f{PLAYER}&a.'
 auction_disabled: '&cLas subastas están desactivadas en este servidor.'
 auction_start_usage: "&cUso: /ag auction start <precio> [dias]"
 auction_not_listed: '&eEste terreno no está en subasta.'
-auction_cancelled: "&e✔ Subasta cancelada. Reembolsado &6{AMOUNT}&e. Recibirías &6{CUT}&e ({PERCENT}%). Tarifa de la casa: &6{FEE}&e."
+auction_cancelled: "&e✔ Subasta cancelada. La oferta de &6{AMOUNT}&e fue reembolsada."
 auction_listed: "&a✔ Terreno puesto en subasta: oferta inicial &6{PRICE}&a, termina en &e{DAYS}&a día(s). Recibes &6{PERCENT}%&a (&6{CUT}&a). Tarifa de la casa: &6{FEE}&a."
 auction-ended: '&cEsa subasta ya terminó.'
 auction_escrow_refunded: '&aTu oferta de subasta de &6{AMOUNT}&a fue reembolsada.'

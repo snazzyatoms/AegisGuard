@@ -4086,6 +4086,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eClick sinistro: &7Teletrasporto al lotto.'
 - "&cClick destro: &7Controlla e conferma l'offerta."
+auction_item_lore_instant:
+- '&eClick sinistro: &7Teletrasporto al lotto.'
+- "&cClick destro: &7Fai un'offerta."
 
 auction_item_name: '&6{PLOT}'
 

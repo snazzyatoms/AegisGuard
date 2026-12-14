@@ -4989,6 +4989,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eClique esquerdo: &7Teleportar para o terreno.'
 - "&cClique direito: &7Revise e confirme o lance."
+auction_item_lore_instant:
+- '&eClique esquerdo: &7Teleportar para o terreno.'
+- "&cClique direito: &7Faça um lance."
 
 auction_item_name: '&6{PLOT}'
 
@@ -6391,7 +6394,7 @@ admin_heir_set: '&aHerdeiro do terreno definido como &f{PLAYER}&a.'
 auction_disabled: '&cLeilões estão desativados neste servidor.'
 auction_start_usage: "&cUso: /ag auction start <preco> [dias]"
 auction_not_listed: '&eEste terreno não está em leilão.'
-auction_cancelled: "&e✔ Leilão cancelado. Reembolsado &6{AMOUNT}&e. Você receberia &6{CUT}&e ({PERCENT}%). Taxa da casa: &6{FEE}&e."
+auction_cancelled: "&e✔ Leilão cancelado. O lance em garantia de &6{AMOUNT}&e foi reembolsado."
 auction_listed: "&a✔ Terreno colocado em leilão: lance inicial &6{PRICE}&a, termina em &e{DAYS}&a dia(s). Você recebe &6{PERCENT}%&a (&6{CUT}&a). Taxa da casa: &6{FEE}&a."
 auction-ended: '&cEsse leilão já terminou.'
 auction_escrow_refunded: '&aSeu lance de leilão de &6{AMOUNT}&a foi reembolsado.'

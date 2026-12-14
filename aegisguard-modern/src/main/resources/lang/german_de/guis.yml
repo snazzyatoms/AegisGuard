@@ -4089,6 +4089,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eLinksklick: &7Zum Grundstück teleportieren.'
 - "&cRechtsklick: &7Gebot prüfen und bestätigen."
+auction_item_lore_instant:
+- '&eLinksklick: &7Zum Grundstück teleportieren.'
+- "&cRechtsklick: &7Gebot abgeben."
 
 auction_item_name: '&6{PLOT}'
 

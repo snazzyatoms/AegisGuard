@@ -233,11 +233,11 @@ public final class PlotAuctionService {
         return Math.max(0.0D, Math.min(100.0D, value));
     }
 
-    /** Seller's share of a hammer price at {@code percent} (already 0-100). */
+    /** Seller's share of a hammer price at {@code percent} (already 0-100), in whole cents. */
     public static double sellerCut(double hammer, double percent) {
         if (!(hammer > 0.0D) || !Double.isFinite(hammer)) return 0.0D;
         double pct = Math.max(0.0D, Math.min(100.0D, percent));
-        double pay = hammer * (pct / 100.0D);
+        double pay = Math.round(hammer * (pct / 100.0D) * 100.0D) / 100.0D;
         return (pay > 0.0D && Double.isFinite(pay)) ? pay : 0.0D;
     }
 
@@ -289,11 +289,16 @@ public final class PlotAuctionService {
         }
     }
 
-    /** True when the auction timer has run out and the sweep may settle it. */
+    /**
+     * True when the auction timer has run out and the sweep may settle it.
+     * A listing with no end time (e.g. restored from an old snapshot) counts
+     * as ended — otherwise it would sit listed forever, still taking bids
+     * that can never pay out.
+     */
     public boolean isEnded(Plot plot) {
         if (plot == null || !plot.isForAuction()) return false;
         long end = plot.getAuctionEndTime();
-        return end > 0L && end <= System.currentTimeMillis();
+        return end <= 0L || end <= System.currentTimeMillis();
     }
 
     /**
@@ -593,11 +598,17 @@ public final class PlotAuctionService {
         for (Plot plot : plugin.store().getAllPlots()) {
             if (plot == null || !plot.isForAuction()) continue;
             long end = plot.getAuctionEndTime();
-            if (end <= 0L || end > now) continue;
+            if (end > now) continue;
             // A locked plot has a bid in flight — leave it for the next pass
             // rather than settling underneath the bidder (#104).
             if (!tryLockPlot(plot.getPlotId())) continue;
             try {
+                // Re-check under the lock: an anti-snipe extension landing in
+                // the gap between the sweep check and the lock must keep its
+                // extra time, and a cleared listing must not settle twice.
+                if (!plot.isForAuction()) continue;
+                long recheckedEnd = plot.getAuctionEndTime();
+                if (recheckedEnd > System.currentTimeMillis()) continue;
                 if (settlePlot(plot)) settled++;
             } finally {
                 unlockPlot(plot.getPlotId());

@@ -5011,6 +5011,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eLinksklick: &7Zum Grundstück teleportieren.'
 - "&cRechtsklick: &7Gebot prüfen und bestätigen."
+auction_item_lore_instant:
+- '&eLinksklick: &7Zum Grundstück teleportieren.'
+- "&cRechtsklick: &7Gebot abgeben."
 
 auction_item_name: '&6{PLOT}'
 
@@ -6413,7 +6416,7 @@ admin_heir_set: '&aErbe des Grundstücks auf &f{PLAYER}&a gesetzt.'
 auction_disabled: '&cAuktionen sind auf diesem Server deaktiviert.'
 auction_start_usage: "&cVerwendung: /ag auction start <preis> [tage]"
 auction_not_listed: '&eDieses Grundstück wird nicht versteigert.'
-auction_cancelled: "&e✔ Auktion abgebrochen. Erstattet &6{AMOUNT}&e. Ihr hättet &6{CUT}&e erhalten ({PERCENT}%). Hausgebühr: &6{FEE}&e."
+auction_cancelled: "&e✔ Auktion abgebrochen. Das hinterlegte Gebot von &6{AMOUNT}&e wurde erstattet."
 auction_listed: "&a✔ Grundstück zur Auktion eingestellt: Startgebot &6{PRICE}&a, endet in &e{DAYS}&a Tag(en). Ihr erhaltet &6{PERCENT}%&a (&6{CUT}&a). Hausgebühr: &6{FEE}&a."
 auction-ended: '&cDiese Auktion ist bereits beendet.'
 auction_escrow_refunded: '&aDein Auktionsgebot von &6{AMOUNT}&a wurde erstattet.'

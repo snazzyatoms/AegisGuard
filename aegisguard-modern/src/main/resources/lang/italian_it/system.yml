@@ -1747,7 +1747,7 @@ admin_heir_set: '&aErede del lotto impostato su &f{PLAYER}&a.'
 auction_disabled: '&cLe aste sono disabilitate su questo server.'
 auction_start_usage: "&cUso: /ag auction start <prezzo> [giorni]"
 auction_not_listed: '&eQuesto lotto non è all''asta.'
-auction_cancelled: "&e✔ Asta annullata. Rimborsati &6{AMOUNT}&e. Avresti ricevuto &6{CUT}&e ({PERCENT}%). Commissione: &6{FEE}&e."
+auction_cancelled: "&e✔ Asta annullata. L'offerta vincolata di &6{AMOUNT}&e è stata rimborsata."
 auction_listed: "&a✔ Lotto messo all'asta: offerta iniziale &6{PRICE}&a, termina tra &e{DAYS}&a giorno/i. Ricevi il &6{PERCENT}%&a (&6{CUT}&a). Commissione: &6{FEE}&a."
 auction-ended: '&cQuest''asta è già terminata.'
 auction_escrow_refunded: '&aLa tua offerta d''asta di &6{AMOUNT}&a è stata rimborsata.'

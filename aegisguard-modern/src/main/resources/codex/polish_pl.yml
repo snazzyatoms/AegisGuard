@@ -4992,6 +4992,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eLewy klik: &7Teleportuj na działkę.'
 - "&cPrawy klik: &7Sprawdź i potwierdź ofertę."
+auction_item_lore_instant:
+- '&eLewy klik: &7Teleportuj na działkę.'
+- "&cPrawy klik: &7Złóż ofertę."
 
 auction_item_name: '&6{PLOT}'
 
@@ -6393,7 +6396,7 @@ admin_heir_set: '&aSpadkobiercę działki ustawiono na &f{PLAYER}&a.'
 auction_disabled: '&cAukcje są wyłączone na tym serwerze.'
 auction_start_usage: "&cUżycie: /ag auction start <cena> [dni]"
 auction_not_listed: '&eTa działka nie jest na aukcji.'
-auction_cancelled: "&e✔ Aukcja anulowana. Zwrócono &6{AMOUNT}&e. Otrzymałbyś &6{CUT}&e ({PERCENT}%). Opłata domu: &6{FEE}&e."
+auction_cancelled: "&e✔ Aukcja anulowana. Zablokowana oferta &6{AMOUNT}&e została zwrócona."
 auction_listed: "&a✔ Działka wystawiona na aukcję: oferta startowa &6{PRICE}&a, koniec za &e{DAYS}&a dni. Otrzymujesz &6{PERCENT}%&a (&6{CUT}&a). Opłata domu: &6{FEE}&a."
 auction-ended: '&cTa aukcja już się zakończyła.'
 auction_escrow_refunded: '&aTwoja oferta aukcyjna w wysokości &6{AMOUNT}&a została zwrócona.'

@@ -4088,6 +4088,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eLewy klik: &7Teleportuj na działkę.'
 - "&cPrawy klik: &7Sprawdź i potwierdź ofertę."
+auction_item_lore_instant:
+- '&eLewy klik: &7Teleportuj na działkę.'
+- "&cPrawy klik: &7Złóż ofertę."
 
 auction_item_name: '&6{PLOT}'
 

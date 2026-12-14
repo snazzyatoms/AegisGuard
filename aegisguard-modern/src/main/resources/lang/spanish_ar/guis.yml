@@ -699,6 +699,9 @@ auction_item_name: '&6{PLOT}'
 auction_item_lore:
 - '&eClic izquierdo: &7Teletransporte al terreno.'
 - "&cClic derecho: &7Revisá y confirmá la puja."
+auction_item_lore_instant:
+- '&eClic izquierdo: &7Teletransporte al terreno.'
+- "&cClic derecho: &7Hacé una oferta."
 auction_create_button: '&a➕ Crear Subasta'
 auction_create_lore:
 - '&7Subastá una de tus parcelas.'

@@ -301,19 +301,21 @@ final class MarketCommands extends CommandBase {
         switch (outcome.status) {
             case HAS_BIDS -> sendKey(p, "auction_cancel_has_bids",
                     "&cYou cannot cancel this auction after a bid has been placed.");
-            case TOO_LATE -> sendKey(p, "auction_cancel_too_late",
-                    "&cYou cannot cancel this auction with under {SECONDS} seconds left.",
-                    Vars.of("SECONDS", String.valueOf(plugin.auctions().cancelMinRemainingSeconds())));
+            case TOO_LATE -> {
+                if (plugin.auctions().isEnded(plot)) {
+                    sendKey(p, "auction-ended", "&cThat auction has already ended.");
+                } else {
+                    sendKey(p, "auction_cancel_too_late",
+                            "&cYou cannot cancel this auction with under {SECONDS} seconds left.",
+                            Vars.of("SECONDS", String.valueOf(plugin.auctions().cancelMinRemainingSeconds())));
+                }
+            }
             case BUSY -> sendKey(p, "auction_state_busy",
                     "&eThat auction is busy right now; try again in a moment.");
             case NOT_LISTED -> sendKey(p, "auction_not_listed", "&eThis claim is not on auction.");
             case CLEARED -> sendKey(p, "auction_cancelled",
-                    "&e✔ Auction cancelled. Refunded &6{AMOUNT}&e. You would receive &6{CUT}&e ({PERCENT}%). House fee: &6{FEE}&e.",
-                    Vars.of(
-                            "AMOUNT", PlotAuctionService.money(plugin, outcome.refunded),
-                            "CUT", PlotAuctionService.money(plugin, outcome.sellerCut),
-                            "FEE", PlotAuctionService.money(plugin, outcome.houseFee),
-                            "PERCENT", outcome.percent));
+                    "&e✔ Auction cancelled. The escrowed &6{AMOUNT}&e bid was refunded.",
+                    Vars.of("AMOUNT", PlotAuctionService.money(plugin, outcome.refunded)));
         }
     }
 

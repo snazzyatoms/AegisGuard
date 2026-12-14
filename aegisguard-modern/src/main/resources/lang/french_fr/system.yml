@@ -1748,7 +1748,7 @@ admin_heir_set: '&aHéritier de la parcelle défini sur &f{PLAYER}&a.'
 auction_disabled: '&cLes enchères sont désactivées sur ce serveur.'
 auction_start_usage: "&cUtilisation : /ag auction start <prix> [jours]"
 auction_not_listed: '&eCette parcelle n''est pas aux enchères.'
-auction_cancelled: "&e✔ Enchère annulée. Remboursé &6{AMOUNT}&e. Vous auriez reçu &6{CUT}&e ({PERCENT}%). Frais de la maison : &6{FEE}&e."
+auction_cancelled: "&e✔ Enchère annulée. L'enchère de &6{AMOUNT}&e a été remboursée."
 auction_listed: "&a✔ Parcelle mise aux enchères : mise de départ &6{PRICE}&a, fin dans &e{DAYS}&a jour(s). Vous recevez &6{PERCENT}%&a (&6{CUT}&a). Frais de la maison : &6{FEE}&a."
 auction-ended: '&cCette enchère est déjà terminée.'
 auction_escrow_refunded: '&aVotre offre d''enchère de &6{AMOUNT}&a a été remboursée.'

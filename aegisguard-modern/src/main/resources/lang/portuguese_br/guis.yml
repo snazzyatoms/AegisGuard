@@ -4085,6 +4085,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eClique esquerdo: &7Teleportar para o terreno.'
 - "&cClique direito: &7Revise e confirme o lance."
+auction_item_lore_instant:
+- '&eClique esquerdo: &7Teleportar para o terreno.'
+- "&cClique direito: &7Faça um lance."
 
 auction_item_name: '&6{PLOT}'
 

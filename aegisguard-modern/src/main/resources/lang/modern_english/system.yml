@@ -1735,7 +1735,7 @@ admin_heir_set: '&aSet the plot''s heir to &f{PLAYER}&a.'
 auction_disabled: '&cAuctions are disabled on this server.'
 auction_start_usage: "&cUsage: /ag auction start <price> [days]"
 auction_not_listed: '&eThis claim is not on auction.'
-auction_cancelled: "&e✔ Auction cancelled. Refunded &6{AMOUNT}&e. You would receive &6{CUT}&e ({PERCENT}%). House fee: &6{FEE}&e."
+auction_cancelled: "&e✔ Auction cancelled. The escrowed &6{AMOUNT}&e bid was refunded."
 auction_listed: "&a✔ Claim listed on auction: opening bid &6{PRICE}&a, ends in &e{DAYS}&a day(s). You receive &6{PERCENT}%&a (&6{CUT}&a). House fee: &6{FEE}&a."
 auction-ended: '&cThat auction has already ended.'
 auction_escrow_refunded: '&aYour auction bid of &6{AMOUNT}&a was refunded.'

@@ -4083,6 +4083,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eLeft-click: &7Teleport to the plot.'
 - "&cRight-click: &7Review and confirm a bid."
+auction_item_lore_instant:
+- '&eLeft-click: &7Teleport to the plot.'
+- "&cRight-click: &7Place a bid."
 
 auction_item_name: '&6{PLOT}'
 

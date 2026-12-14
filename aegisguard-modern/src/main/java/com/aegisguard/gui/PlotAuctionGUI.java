@@ -130,12 +130,17 @@ public class PlotAuctionGUI {
                 List<String> lore = listingLore(player, plot, System.currentTimeMillis(), bidderName);
                 lore.add(" ");
 
-                // Action hints
+                // Action hints — the right-click line must match reality:
+                // with require_confirm off, the click bids immediately.
+                boolean confirm = plugin.auctions() == null
+                        || plugin.auctions().requireConfirm();
                 lore.addAll(lines(player,
-                        "auction_item_lore",
+                        confirm ? "auction_item_lore" : "auction_item_lore_instant",
                         List.of(
                                 "&eLeft-click: &7Teleport to the plot.",
-                                "&cRight-click: &7Review and confirm a bid."
+                                confirm
+                                        ? "&cRight-click: &7Review and confirm a bid."
+                                        : "&cRight-click: &7Place a bid."
                         )
                 ));
 

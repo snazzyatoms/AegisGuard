@@ -4090,6 +4090,9 @@ admin_menu_lore:
 auction_item_lore:
 - '&eClic gauche : &7Téléportation au claim.'
 - "&cClic droit : &7Vérifier et confirmer l'enchère."
+auction_item_lore_instant:
+- '&eClic gauche : &7Téléportation au claim.'
+- "&cClic droit : &7Placer une enchère."
 
 auction_item_name: '&6{PLOT}'
 

@@ -301,6 +301,17 @@ public class PlotStatusGUI {
                             Vars.of("TIME", formatPlayerTime(player, plugin.upkeepPrepay().paidThrough(upkeepPlot))));
                     plugin.effects().playError(player);
                 }
+                case ARREARS_DUE -> {
+                    long periods = plugin.upkeepPrepay().arrearsPeriods(upkeepPlot, now);
+                    double owed = periods * plugin.getConfig().getDouble("upkeep.cost_per_plot",
+                            plugin.getConfig().getDouble("economy.upkeep.cost", 0.0D));
+                    sendSystem(player, "upkeep_arrears_due", null,
+                            "&cThis plot owes &6{AMOUNT}&c in back upkeep ({PERIODS} period(s)).",
+                            Vars.of("AMOUNT", plugin.eco() != null
+                                            ? plugin.eco().formatMoney(owed) : String.valueOf(owed),
+                                    "PERIODS", String.valueOf(periods)));
+                    plugin.effects().playError(player);
+                }
                 case CHARGE_FAILED -> {
                     sendSystem(player, "upkeep_pay_failed", null, "&cUnable to collect upkeep payment.");
                     plugin.effects().playError(player);

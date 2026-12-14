@@ -550,6 +550,7 @@ notify_group_plot_created: '&a{PLAYER} creó la parcela grupal para &e{GROUP}&a.
 notify_group_disbanded: '&c{PLAYER} disolvió el grupo &6{GROUP}&c.'
 notify_plot_renamed: '&e{PLAYER} renombró {OLD_NAME} a &b{NEW_NAME}&e.'
 notify_upkeep_due: '&cEl mantenimiento está pendiente para {CLAIM}. Cantidad requerida: &6{AMOUNT}&c.'
+upkeep_arrears_due: '&cEsta parcela debe &6{AMOUNT}&c de mantenimiento atrasado ({PERIODS} período(s)).'
 notify_group_upkeep_due: '&e{CLAIM} tiene mantenimiento sin pagar. Cantidad requerida: &6{AMOUNT}&e.'
 market_stall_created: '&aTradeStall creado. Los visitantes lo ven desde el letrero o el menú del cofre; no pueden sacar objetos del cofre.'
 market_stall_removed: '&eTradeStall eliminado.'

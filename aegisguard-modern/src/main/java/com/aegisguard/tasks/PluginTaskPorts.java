@@ -43,6 +43,16 @@ public final class PluginTaskPorts {
                 return plugin.getConfig().getBoolean("upkeep.unclaim_on_fail",
                         plugin.getConfig().getBoolean("economy.upkeep.unclaim_on_fail", false));
             }
+            @Override public int maxArrearsPeriods() {
+                int configured = plugin.getConfig().getInt("upkeep.max_arrears_periods", -1);
+                if (configured >= 0) return configured;
+                long interval = intervalMs();
+                long grace = graceMs();
+                return interval <= 0L ? 1 : (int) Math.min(Integer.MAX_VALUE, (grace / interval) + 1);
+            }
+            @Override public boolean forgiveArrears() {
+                return plugin.getConfig().getBoolean("upkeep.forgive_arrears", false);
+            }
         };
     }
 
@@ -57,6 +67,9 @@ public final class PluginTaskPorts {
             }
             @Override public void notifyDue(Plot plot, double amount) {
                 notifyUpkeepDue(plugin, plot, amount);
+            }
+            @Override public void notifyArrears(Plot plot, double totalDue, long periods) {
+                notifyUpkeepArrears(plugin, plot, totalDue, periods);
             }
             @Override public void unclaim(Plot plot) {
                 plugin.plotDeletion().delete(plot, PlotDeletionService.DeletionReason.UPKEEP, null);
@@ -74,6 +87,26 @@ public final class PluginTaskPorts {
                         "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }
         };
+    }
+
+    /** Arrears variant of {@link #notifyUpkeepDue} — names the back-due total and period count (#243). */
+    private static void notifyUpkeepArrears(AegisGuard plugin, Plot plot, double totalDue, long periods) {
+        if (plot == null || plugin.notifications() == null) return;
+        if (!plugin.getConfig().getBoolean("upkeep.notifications.enabled", true)) return;
+
+        String formatted = plugin.eco() != null && plugin.eco().isVaultReady()
+                ? plugin.eco().format(totalDue, com.aegisguard.economy.CurrencyType.VAULT)
+                : String.format(Locale.US, "%.2f", totalDue);
+
+        plugin.notifications().notifyPlayer(
+                plot.getOwner(),
+                "notify_upkeep_title",
+                "&cUpkeep Due",
+                "upkeep_arrears_due",
+                "&cThis plot owes &6{AMOUNT}&c in back upkeep ({PERIODS} period(s)).",
+                Vars.of("AMOUNT", formatted, "PERIODS", String.valueOf(periods),
+                        "CLAIM", resolveNotifyClaimName(plot))
+        );
     }
 
     /** Moved verbatim from {@code AegisGuard.notifyUpkeepDue}. */

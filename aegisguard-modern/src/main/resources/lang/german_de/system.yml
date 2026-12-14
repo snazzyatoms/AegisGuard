@@ -572,6 +572,7 @@ notify_group_plot_created: '&a{PLAYER} hat den Gruppenplot für &e{GROUP}&a erst
 notify_group_disbanded: '&c{PLAYER} löste die Gruppe &6{GROUP}&c auf.'
 notify_plot_renamed: '&e{PLAYER} wurde in {OLD_NAME}&e umbenannt in &b{NEW_NAME}&e.'
 notify_upkeep_due: '&cDie Wartung ist für {CLAIM}fällig. Benötigter Betrag: &6{AMOUNT}&c.'
+upkeep_arrears_due: '&cDieses Grundstück schuldet &6{AMOUNT}&c rückständige Wartung ({PERIODS} Zeitraum/-räume).'
 notify_group_upkeep_due: '&e{CLAIM} hat unbezahlten Unterhalt. Benötigter Betrag: &6{AMOUNT}&e.'
 claims_disabled_in_world: '&cNeue Claims sind in dieser Welt deaktiviert.'
 guest_pass_disabled: '&cGastpässe sind auf diesem Server deaktiviert.'

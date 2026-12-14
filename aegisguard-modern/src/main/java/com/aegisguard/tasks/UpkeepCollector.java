@@ -27,12 +27,20 @@ public final class UpkeepCollector {
         long intervalMs();
         long graceMs();
         boolean unclaimOnFail();
+        /** Cap on missed periods charged in one scan (#243); production bounds it to the grace window. */
+        default int maxArrearsPeriods() { return 1; }
+        /** Opt-in: charge one period and reset the clock — the pre-#243 forgiveness behaviour. */
+        default boolean forgiveArrears() { return false; }
     }
 
     public interface Ports {
         boolean vaultReady();
         boolean charge(UUID owner, double amount);
         void notifyDue(Plot plot, double amount);
+        /** Owner notice when more than one period is outstanding (#243). */
+        default void notifyArrears(Plot plot, double totalDue, long periods) {
+            notifyDue(plot, totalDue);
+        }
         void unclaim(Plot plot);
         void warnUnclaim(Plot plot);
         void warnPlotError(@Nullable Plot plot, Throwable t);
@@ -83,24 +91,41 @@ public final class UpkeepCollector {
                 long overdueMs = now - lastPaid;
                 if (overdueMs < intervalMs) continue; // not due yet
 
-                boolean paid = ports.charge(plot.getOwner(), upkeep);
+                // The clock is a paid-through date, not "time of last
+                // payment": every missed period is owed, capped per scan so
+                // the worst-case charge stays bounded (#243).
+                long missed = overdueMs / intervalMs;
+                if (settings.forgiveArrears()) {
+                    missed = 1;
+                } else {
+                    missed = Math.min(missed, Math.max(1, settings.maxArrearsPeriods()));
+                }
 
-                if (paid) {
-                    plot.setLastUpkeepPayment(now);
+                long paidPeriods = 0;
+                while (paidPeriods < missed && ports.charge(plot.getOwner(), upkeep)) {
+                    paidPeriods++;
+                }
+                if (paidPeriods > 0) {
+                    plot.setLastUpkeepPayment(settings.forgiveArrears()
+                            ? now : lastPaid + paidPeriods * intervalMs);
                     store.savePlot(plot);
                     charged++;
-                    continue;
                 }
-
-                // Failed charge — warn the owner, but only enforce the
+                // Still behind — warn the owner, but only enforce the
                 // penalty once payments have been missed longer than the
                 // grace window (missed time counts from the due date).
+                long remaining = (now - plot.getLastUpkeepPayment()) / intervalMs;
+                if (remaining <= 0) continue; // paid through the current period
                 if (!lastNoticeAt.isCooling(plot.getId(), intervalMs)) {
                     lastNoticeAt.mark(plot.getId());
-                    ports.notifyDue(plot, upkeep);
+                    if (remaining > 1) {
+                        ports.notifyArrears(plot, remaining * upkeep, remaining);
+                    } else {
+                        ports.notifyDue(plot, upkeep);
+                    }
                 }
 
-                if (unclaim && overdueMs - intervalMs >= graceMs) {
+                if (unclaim && now - plot.getLastUpkeepPayment() - intervalMs >= graceMs) {
                     ports.warnUnclaim(plot);
                     ports.unclaim(plot);
                 }

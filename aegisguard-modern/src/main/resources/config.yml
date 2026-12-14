@@ -2270,6 +2270,13 @@ upkeep:
   max_prepaid_periods: 1
   # Days a plot may miss payments before penalties apply.
   grace_period_days: 7
+  # Missed periods are real debt: the collector charges up to this many
+  # back-periods per scan and advances the paid-through date per period paid.
+  # Default (-1) caps arrears at the grace window's worth of periods.
+  max_arrears_periods: -1
+  # true restores the old behaviour: one charge resets the clock and erases
+  # every missed period. Leave false so skipping payments saves nothing.
+  forgive_arrears: false
 
   # If true, plots can be unclaimed automatically after failed payments and grace.
   unclaim_on_fail: false

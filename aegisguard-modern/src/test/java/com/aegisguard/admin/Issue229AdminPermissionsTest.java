@@ -191,5 +191,26 @@ class Issue229AdminPermissionsTest {
             assertEquals(Boolean.TRUE, adminChildren.get(leaf),
                     leaf + " is an aegis.admin child");
         }
+
+        // Pre-existing leaf nodes that map to subcommands must also grant
+        // aegis.admin.access, or a moderator holding only that leaf could not
+        // get past the command gate (Codex P1 on #229).
+        String[] legacyLeaves = {"aegis.admin.audit", "aegis.admin.migrate",
+                "aegis.admin.rentals", "aegis.admin.discovery",
+                "aegis.admin.activity", "aegis.admin.restorequeue",
+                "aegis.admin.season", "aegis.admin.skill",
+                "aegis.admin.staffchat", "aegis.admin.discord",
+                "aegis.admin.wand", "aegis.admin.bypass", "aegis.admin.merge",
+                "aegis.admin.manage", "aegis.serverzone.manage", "aegis.convert",
+                "aegis.admin.blocks.view", "aegis.admin.blocks.manage",
+                "aegis.admin.doctor.repair", "aegis.admin.broadcast"};
+        for (String leaf : legacyLeaves) {
+            var node = (java.util.Map<String, Object>) perms.get(leaf);
+            assertTrue(node != null, leaf + " is declared");
+            var children = (java.util.Map<String, Object>) node.get("children");
+            assertTrue(children != null
+                            && children.get("aegis.admin.access") == Boolean.TRUE,
+                    leaf + " grants aegis.admin.access");
+        }
     }
 }

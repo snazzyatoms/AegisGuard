@@ -270,6 +270,8 @@ permissions:
   aegis.admin.manage:
     description: Manage plots owned by other players.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.world:
     description: Manage per-world claiming and default plot protection rules.
@@ -278,6 +280,8 @@ permissions:
   aegis.admin.bypass:
     description: Toggle runtime bypass mode for protection checks.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.bypass:
     description: Bypass build and interaction protection checks entirely.
@@ -286,6 +290,8 @@ permissions:
   aegis.serverzone.manage:
     description: Manage server zones and other staff-owned protected areas.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.market.manage:
     description: Manage public market or utility plots without full admin access.
@@ -313,50 +319,74 @@ permissions:
   aegis.convert:
     description: Convert or seize a plot into a server-controlled zone.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.wand:
     description: Access the administrative wand tools (/aegisadmin wand).
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.migrate:
     description: Open claim migration (GriefPrevention/GriefDefender/Lands/PlotSquared) and YML↔SQL storage migration tools.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.blocks.view:
     description: View another player's ClaimBlock balance.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.blocks.manage:
     description: Add, remove, or set another player's available ClaimBlocks.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.merge:
     description: Merge perfectly aligned adjacent server zones.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.doctor.repair:
     description: Apply confirmation-gated deterministic Doctor repairs.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.rentals:
     description: Cancel rental contracts and retry pending settlements.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.discovery:
     description: Feature or hide plots in public discovery.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.activity:
     description: View activity history for any territory.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.audit:
     description: View the staff Audit Ledger (snapshot restores, Doctor repairs, migrations, admin bypass toggles, and ClaimBlock adjustments).
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.restorequeue:
     description: List, approve, and deny owner restore requests filed while self_backup.restore_mode is staff.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.routes:
     description: Create and edit exploration routes with ordered checkpoints.
@@ -365,10 +395,14 @@ permissions:
   aegis.admin.season:
     description: Set the staff season title and featured Atlas/Route pins.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.skill:
     description: Grant or revoke temporary flight skills.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.fly:
     description: Allow this staff member survival flight when flight_skill.staff_always is true.
@@ -381,14 +415,20 @@ permissions:
   aegis.admin.staffchat:
     description: Use staff chat (/ag staff, /agadmin staffchat).
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.discord:
     description: Link, unlink, and inspect Discord account links for players.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.broadcast:
     description: Send a network-wide broadcast through the cross-server event bus.
     default: op
+    children:
+      aegis.admin.access: true
 
   aegis.admin.alerts:
     description: Receive rate-limited staff alerts for repeated claim-protection denials.

@@ -1563,6 +1563,8 @@ stewardship_rollback_ok: '&aThe passing of ownership was undone.'
 succession_assume_denied: '&cThou canst not claim this plot. Thou must be the named heir, and the owner must be long absent.'
 succession_disabled: '&cSuccession is stayed.'
 succession_rollback_denied: '&cNo late transfer remaineth to be undone.'
+succession_rollback_staff_only: '&cOnly the staff may undo a gifted plot.'
+succession_rollback_recipient_notice: '&e{PLAYER} hath undone the gifting of &f{PLOT}&e; thou ownest it no longer.'
 transfer_cooldown: '&cTarry {SECONDS}s ere thou transferest this plot anew.'
 
 # ======================================

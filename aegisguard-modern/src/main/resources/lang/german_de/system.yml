@@ -1618,6 +1618,8 @@ stewardship_rollback_ok: '&aDie Besitzübertragung wurde rückgängig gemacht.'
 succession_assume_denied: '&cDu kannst dieses Grundstück nicht übernehmen. Du musst der Erbe sein und der Besitzer muss inaktiv sein.'
 succession_disabled: '&cErbfolge ist deaktiviert.'
 succession_rollback_denied: '&cKeine kürzliche Übertragung kann rückgängig gemacht werden.'
+succession_rollback_staff_only: '&cNur Teammitglieder können eine Grundstücksschenkung rückgängig machen.'
+succession_rollback_recipient_notice: '&e{PLAYER} hat die Übertragung von &f{PLOT}&e rückgängig gemacht; es gehört dir nicht mehr.'
 transfer_cooldown: '&cWarte {SECONDS}s, bevor du dieses Grundstück erneut überträgst.'
 
 # ======================================

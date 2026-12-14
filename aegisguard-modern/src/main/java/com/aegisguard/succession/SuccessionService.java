@@ -3,6 +3,7 @@ package com.aegisguard.succession;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
+import com.aegisguard.territory.OwnershipChange;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -16,8 +17,14 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class SuccessionService {
 
+    /** Why a rollback row exists — the two flows share the window but not the rule (#240). */
+    public enum Kind { GIFT, SUCCESSION }
+
+    /** assume()/rollback() outcome so callers can send the right denial key. */
+    public enum Outcome { DONE, DENIED, STAFF_ONLY, BUSY }
+
     public record PendingRollback(UUID plotId, UUID previousOwner, String previousOwnerName,
-                                  UUID newOwner, long completedAtMs) {}
+                                  UUID newOwner, long completedAtMs, Kind kind) {}
 
     private final AegisGuard plugin;
     private final com.aegisguard.util.CooldownMap<UUID> lastTransferAt = new com.aegisguard.util.CooldownMap<>();
@@ -64,12 +71,14 @@ public final class SuccessionService {
         return remainingTransferCooldown(plot.getPlotId()) <= 0L;
     }
 
-    public void recordTransfer(Plot plot, UUID previousOwner, String previousName, UUID newOwner, Player actor) {
+    public void recordTransfer(Plot plot, UUID previousOwner, String previousName, UUID newOwner,
+                               Player actor, Kind kind) {
         if (plot == null || newOwner == null) return;
         long now = System.currentTimeMillis();
         lastTransferAt.mark(plot.getPlotId());
         pending.put(plot.getPlotId(), new PendingRollback(plot.getPlotId(), previousOwner,
-                previousName == null ? "Unknown" : previousName, newOwner, now));
+                previousName == null ? "Unknown" : previousName, newOwner, now,
+                kind == null ? Kind.GIFT : kind));
         if (plugin.audit() != null && actor != null) {
             plugin.audit().record(AuditCategory.OWNERSHIP_TRANSFER, actor, plot.getPlotName(),
                     "Transferred to " + newOwner);
@@ -86,20 +95,60 @@ public final class SuccessionService {
         return row;
     }
 
-    public boolean rollback(Player actor, Plot plot) {
-        if (!enabled() || actor == null || plot == null) return false;
+    /** The window exists so staff can undo a bad handoff — a gifter is not staff (#240). */
+    private boolean allowPreviousOwnerOnGift() {
+        return plugin.getConfig().getBoolean("succession.rollback.allow_previous_owner_on_gift", false);
+    }
+
+    private boolean keepBansOnAssume() {
+        return plugin.getConfig().getBoolean("succession.keep_bans_on_assume", true);
+    }
+
+    private boolean keepMembersOnAssume() {
+        return plugin.getConfig().getBoolean("succession.keep_members_on_assume", false);
+    }
+
+    /** Who may undo a recorded transfer — pinned by the kind matrix test. */
+    public static boolean mayRollback(Kind kind, boolean isStaff, boolean isPreviousOwner,
+                                      boolean allowPreviousOwnerOnGift) {
+        if (kind == Kind.GIFT) {
+            return isStaff || (allowPreviousOwnerOnGift && isPreviousOwner);
+        }
+        return isPreviousOwner || isStaff;
+    }
+
+    private boolean mayRollback(UUID actorId, PendingRollback row, boolean isStaff) {
+        return row != null && actorId != null
+                && mayRollback(row.kind(), isStaff, actorId.equals(row.previousOwner()),
+                        allowPreviousOwnerOnGift());
+    }
+
+    public Outcome rollback(Player actor, Plot plot) {
+        if (!enabled() || actor == null || plot == null) return Outcome.DENIED;
         PendingRollback row = pendingRollback(plot.getPlotId());
-        if (row == null) return false;
-        if (!actor.getUniqueId().equals(row.previousOwner()) && !plugin.isAdmin(actor)) return false;
+        if (row == null) return Outcome.DENIED;
+        boolean staff = plugin.isAdmin(actor) || actor.hasPermission("aegis.admin.succession.rollback");
+        if (!mayRollback(actor.getUniqueId(), row, staff)) {
+            return row.kind() == Kind.GIFT ? Outcome.STAFF_ONLY : Outcome.DENIED;
+        }
         // The rollback window only protects the immediate transfer — if the plot
         // has already moved on to a third party (a resale), undoing now would
         // claw it back from an uninvolved owner.
         if (!row.newOwner().equals(plot.getOwner())) {
             pending.remove(plot.getPlotId());
-            return false;
+            return Outcome.DENIED;
         }
-        plugin.store().changePlotOwner(plot, row.previousOwner(), row.previousOwnerName());
-        plugin.store().savePlot(plot);
+        OwnershipChange.Result res = plugin.ownershipChange() == null ? OwnershipChange.Result.BUSY
+                : plugin.ownershipChange().change(plot, row.previousOwner(), row.previousOwnerName(),
+                        actor.getUniqueId(),
+                        row.kind() == Kind.GIFT ? OwnershipChange.Reason.GIFT : OwnershipChange.Reason.SUCCESSION,
+                        new OwnershipChange.Options(keepBansOnAssume(), keepMembersOnAssume()));
+        if (res != OwnershipChange.Result.DONE) return Outcome.BUSY;
+        if (plugin.territoryLife() != null) {
+            plugin.territoryLife().queueNoticeKey(row.newOwner(), "succession_rollback_recipient_notice",
+                    "&e{PLAYER} rolled back the transfer of &f{PLOT}&e; you no longer own it.",
+                    com.aegisguard.util.Vars.of("PLAYER", actor.getName(), "PLOT", plot.getPlotName()));
+        }
         if (plugin.territoryLife() != null) {
             // The refund-payer migration reads this handoff evidence (#212).
             plugin.territoryLife().logKey(plot.getPlotId(), actor.getUniqueId(),
@@ -113,7 +162,7 @@ public final class SuccessionService {
             plugin.audit().record(AuditCategory.OWNERSHIP_TRANSFER, actor, plot.getPlotName(),
                     "Rolled back ownership transfer");
         }
-        return true;
+        return Outcome.DONE;
     }
 
     public boolean ownerInactive(Plot plot) {
@@ -132,11 +181,15 @@ public final class SuccessionService {
         return ownerInactive(plot);
     }
 
-    public boolean assume(Player player, Plot plot) {
-        if (!canAssume(player, plot)) return false;
+    public Outcome assume(Player player, Plot plot) {
+        if (!canAssume(player, plot)) return Outcome.DENIED;
         UUID previous = plot.getOwner();
         String previousName = plot.getOwnerName();
-        plugin.store().changePlotOwner(plot, player.getUniqueId(), player.getName());
+        OwnershipChange.Result res = plugin.ownershipChange() == null ? OwnershipChange.Result.BUSY
+                : plugin.ownershipChange().change(plot, player.getUniqueId(), player.getName(),
+                        player.getUniqueId(), OwnershipChange.Reason.SUCCESSION,
+                        new OwnershipChange.Options(keepBansOnAssume(), keepMembersOnAssume()));
+        if (res != OwnershipChange.Result.DONE) return Outcome.BUSY;
         if (previous != null) {
             plot.setRole(previous, "co_owner", true);
             plot.lockMember(previous);
@@ -151,7 +204,7 @@ public final class SuccessionService {
                     "Heir " + player.getName() + " assumed ownership from " + previousName + ".",
                     com.aegisguard.util.Vars.of());
         }
-        recordTransfer(plot, previous, previousName, player.getUniqueId(), player);
-        return true;
+        recordTransfer(plot, previous, previousName, player.getUniqueId(), player, Kind.SUCCESSION);
+        return Outcome.DONE;
     }
 }

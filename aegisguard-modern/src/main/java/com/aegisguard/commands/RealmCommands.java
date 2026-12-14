@@ -547,21 +547,31 @@ final class RealmCommands extends CommandBase {
         String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "menu";
         switch (action) {
             case "assume" -> {
-                if (plugin.succession().assume(player, plot)) {
-                    sendKey(player, "stewardship_assume_ok", "&aYou are now the owner of this plot.");
-                } else {
-                    sendKey(player, "succession_assume_denied",
-                            "&cYou cannot assume this plot. You must be the heir and the owner must be inactive.");
-                    plugin.effects().playError(player);
+                switch (plugin.succession().assume(player, plot)) {
+                    case DONE -> sendKey(player, "stewardship_assume_ok",
+                            "&aYou are now the owner of this plot.");
+                    case BUSY -> sendKey(player, "auction_state_busy",
+                            "&eThat auction is busy right now; try again in a moment.");
+                    default -> {
+                        sendKey(player, "succession_assume_denied",
+                                "&cYou cannot assume this plot. You must be the heir and the owner must be inactive.");
+                        plugin.effects().playError(player);
+                    }
                 }
             }
             case "rollback" -> {
-                if (plugin.succession().rollback(player, plot)) {
-                    sendKey(player, "stewardship_rollback_ok", "&aOwnership transfer was rolled back.");
-                } else {
-                    sendKey(player, "succession_rollback_denied",
-                            "&cNo recent transfer is available to roll back.");
-                    plugin.effects().playError(player);
+                switch (plugin.succession().rollback(player, plot)) {
+                    case DONE -> sendKey(player, "stewardship_rollback_ok",
+                            "&aOwnership transfer was rolled back.");
+                    case STAFF_ONLY -> sendKey(player, "succession_rollback_staff_only",
+                            "&cOnly staff can undo a plot gift.");
+                    case BUSY -> sendKey(player, "auction_state_busy",
+                            "&eThat auction is busy right now; try again in a moment.");
+                    default -> {
+                        sendKey(player, "succession_rollback_denied",
+                                "&cNo recent transfer is available to roll back.");
+                        plugin.effects().playError(player);
+                    }
                 }
             }
             default -> plugin.gui().stewardship().open(player, plot);

@@ -119,4 +119,54 @@ class Issue232ReloadGuardTest {
             assertTrue(calls >= 1, caller.getFileName() + " must call reloadAegisGuard");
         }
     }
+
+    @Test
+    void playerFeedbackSoundsDispatchOnTheEntityRegion() throws Exception {
+        String compact = reloadMethod().replaceAll("\\s+", " ");
+        int success = compact.indexOf("if (reloadFailure == null)");
+        int fail = compact.indexOf("} else {", success);
+        assertTrue(success > 0 && fail > success);
+        String successBlock = compact.substring(success, fail);
+        String failBlock = compact.substring(fail);
+        assertTrue(successBlock.contains(
+                        "scheduler().runEntity(fp, () -> Safe.run(() -> effects().playConfirm(fp), \"reloadAegisGuard.playConfirm\"), null)"),
+                "confirm must be scheduled on the player entity scheduler, not played on the global callback");
+        assertEquals(1, count(successBlock, "effects().playConfirm(fp)"));
+        assertFalse(successBlock.contains("effects().playError"));
+        assertFalse(successBlock.contains("runMain("));
+        assertTrue(failBlock.contains(
+                        "scheduler().runEntity(fp, () -> Safe.run(() -> effects().playError(fp), \"reloadAegisGuard.playError\"), null)"),
+                "error must be scheduled on the player entity scheduler, not played on the global callback");
+        assertEquals(1, count(failBlock, "effects().playError(fp)"));
+        assertFalse(failBlock.contains("effects().playConfirm"));
+        assertFalse(failBlock.contains("runMain("));
+    }
+
+    @Test
+    void rejectedSchedulingReleasesTheReloadGate() throws Exception {
+        String method = reloadMethod();
+        String compact = method.replaceAll("\\s+", " ");
+        assertTrue(compact.contains("Safe.note(\"reloadAegisGuard.runAsync\""),
+                "a throwing async dispatch must be caught where the gate can release");
+        assertTrue(compact.contains("Safe.note(\"reloadAegisGuard.runGlobal\""),
+                "a throwing global dispatch must be caught where the gate can release");
+        assertTrue(compact.contains("!queued.accepted()"),
+                "a rejected async DispatchResult must release the gate");
+        assertTrue(compact.contains("applied.accepted()"),
+                "a rejected global DispatchResult must not count as handed off");
+        assertTrue(count(method, "reloading.set(false)") >= 3,
+                "the gate releases when apply finishes and when either dispatch fails");
+    }
+
+    private static int count(String haystack, String needle) {
+        int found = 0;
+        int from = 0;
+        while (from <= haystack.length() - needle.length()) {
+            int at = haystack.indexOf(needle, from);
+            if (at < 0) break;
+            found++;
+            from = at + needle.length();
+        }
+        return found;
+    }
 }

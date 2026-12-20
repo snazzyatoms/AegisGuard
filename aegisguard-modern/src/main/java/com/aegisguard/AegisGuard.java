@@ -1099,6 +1099,9 @@ public class AegisGuard extends JavaPlugin {
                     "ERROR", t.getMessage() == null ? "" : t.getMessage());
         }
 
+        // Synchronous ledger flush. recordVisit/recordLike only mark the ledger
+        // dirty; their coalesced async flush is dropped once the scheduler is
+        // shut down, so pending visit/like rows must be written here (#247).
         try {
             if (horizonService != null) horizonService.save();
         } catch (Exception t) {
@@ -1448,6 +1451,8 @@ public class AegisGuard extends JavaPlugin {
                 if (allianceManager != null && allianceManager.isDirty()) allianceManager.save();
                 if (notificationManager != null && notificationManager.isDirty()) notificationManager.saveData();
                 if (territoryLifeService != null && territoryLifeService.isDirty()) territoryLifeService.save();
+                // save() no-ops when clean, and prunes expired visits when it flushes (#247).
+                if (horizonService != null) horizonService.save();
             } catch (Exception t) {
                 console().warning("log_autosave_error", "Auto-save error: {ERROR}", "ERROR", t.getMessage() == null ? "" : t.getMessage());
             }

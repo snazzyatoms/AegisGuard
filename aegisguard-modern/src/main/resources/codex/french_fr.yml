@@ -6133,6 +6133,7 @@ backup_restore_queued: "&aDemande de restauration envoyée pour &f{PLOT}&a. Le s
 backup_restore_replaced: "&eVotre demande précédente pour &f{PLOT}&e a été remplacée. Le staff va relire &f{ID}&e."
 backup_restore_duplicate: "&eCe point attend déjà le staff. Id &f{ID}&e."
 backup_restore_cannot_afford: "&cApprouver cette restauration coûte &f{AMOUNT}&c, et ce solde n'est pas disponible."
+backup_restore_request_cannot_afford: "&cUne demande de restauration coûte &f{AMOUNT}&c."
 backup_restore_no_economy: "&cCette restauration a un coût de &f{AMOUNT}&c, mais l'économie est indisponible."
 backup_restore_charged: "&7&f{AMOUNT}&7 ont été prélevés pour la restauration approuvée."
 backup_restore_charge_failed: "&cLa restauration est finie, mais les &f{AMOUNT}&c n'ont pas pu être prélevés."

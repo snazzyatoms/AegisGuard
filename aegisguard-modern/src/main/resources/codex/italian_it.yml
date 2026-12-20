@@ -6131,6 +6131,7 @@ backup_restore_queued: "&aRichiesta di ripristino inviata per &f{PLOT}&a. Lo sta
 backup_restore_replaced: "&eLa tua richiesta precedente per &f{PLOT}&e è stata sostituita. Lo staff esaminerà &f{ID}&e."
 backup_restore_duplicate: "&eQuel punto è già in attesa dello staff. Id &f{ID}&e."
 backup_restore_cannot_afford: "&cApprovare questo ripristino costa &f{AMOUNT}&c, e quel saldo non è disponibile."
+backup_restore_request_cannot_afford: "&cUna richiesta di ripristino costa &f{AMOUNT}&c."
 backup_restore_no_economy: "&cQuesto ripristino ha un costo di &f{AMOUNT}&c, ma l'economia non è disponibile."
 backup_restore_charged: "&7Addebitati &f{AMOUNT}&7 per il ripristino approvato."
 backup_restore_charge_failed: "&cIl ripristino è finito, ma il costo di &f{AMOUNT}&c non è stato riscosso."

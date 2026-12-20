@@ -31,7 +31,7 @@ public final class RestoreRequest {
     private final long snapshotTimestamp;
     private final long createdAt;
     private final long expiresAt;
-    /** Vault taken for this ticket. Stays 0 until a successful approved restore is charged. */
+    /** Vault held for this ticket. Stays 0 until the fee is withdrawn, then 0 again once that hold is refunded. */
     private double costCharged;
     private Status status;
     private UUID decidedBy;
@@ -78,7 +78,7 @@ public final class RestoreRequest {
     public long expiresAt() { return expiresAt; }
     public double costCharged() { return costCharged; }
 
-    /** Records the fee actually withdrawn after a successful approved restore. */
+    /** Records the fee withdrawn for this ticket, or {@code 0} once that hold has been released. */
     public void recordCharge(double amount) {
         this.costCharged = Math.max(0.0D, amount);
     }

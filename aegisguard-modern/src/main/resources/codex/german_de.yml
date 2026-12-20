@@ -6143,6 +6143,7 @@ backup_restore_queued: "&aWiederherstellungsanfrage für &f{PLOT}&a gesendet. Da
 backup_restore_replaced: "&eDeine frühere Anfrage für &f{PLOT}&e wurde ersetzt. Das Team prüft &f{ID}&e."
 backup_restore_duplicate: "&eDieser Punkt wartet schon auf das Team. Id &f{ID}&e."
 backup_restore_cannot_afford: "&cDiese Wiederherstellung kostet &f{AMOUNT}&c, und dieses Guthaben fehlt."
+backup_restore_request_cannot_afford: "&cEine Wiederherstellungsanfrage kostet &f{AMOUNT}&c."
 backup_restore_no_economy: "&cDiese Wiederherstellung kostet &f{AMOUNT}&c, aber die Wirtschaft ist nicht verfügbar."
 backup_restore_charged: "&7&f{AMOUNT}&7 für die genehmigte Wiederherstellung abgebucht."
 backup_restore_charge_failed: "&cDie Wiederherstellung ist fertig, aber die Gebühr von &f{AMOUNT}&c konnte nicht eingezogen werden."

@@ -6021,6 +6021,7 @@ backup_restore_queued: "&aA plea to restore &f{PLOT}&a is filed. The staff shall
 backup_restore_replaced: "&eThy earlier plea for &f{PLOT}&e is replaced. The staff shall review &f{ID}&e."
 backup_restore_duplicate: "&eThat point already awaiteth the staff. Id &f{ID}&e."
 backup_restore_cannot_afford: "&cApproving this restore costs &f{AMOUNT}&c, and that purse is too light."
+backup_restore_request_cannot_afford: "&cA restore request costs &f{AMOUNT}&c."
 backup_restore_no_economy: "&cThis restore hath a fee of &f{AMOUNT}&c, but no economy is at hand."
 backup_restore_charged: "&7Took &f{AMOUNT}&7 for the approved restore."
 backup_restore_charge_failed: "&cThe restore finished, yet the fee of &f{AMOUNT}&c could not be taken."

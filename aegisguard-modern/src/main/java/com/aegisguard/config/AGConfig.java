@@ -210,6 +210,10 @@ public class AGConfig {
         config.addDefault("visualization.max_particles_per_tick", 200);
         config.addDefault("debug.thread_checks", false);
 
+        // Staff-mode restore fee. true holds the fee when the request is filed
+        // (#244). false keeps charge-after-success for servers that want it.
+        config.addDefault("self_backup.staff_requests.charge_on_request", true);
+
         // -------------------------------
         // Tiny migration helper
         // -------------------------------

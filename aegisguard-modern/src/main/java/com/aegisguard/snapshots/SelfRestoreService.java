@@ -39,6 +39,11 @@ public final class SelfRestoreService {
         record Duplicate(RestoreRequest existing) implements Attempt {}
         record Cooldown(long remainingMillis) implements Attempt {}
         record Unavailable() implements Attempt {}
+        /**
+         * The filing fee could not be held, so no request was stored.
+         * {@link RestoreRequestService} already told the player why.
+         */
+        record FeeRejected() implements Attempt {}
     }
 
     private final AegisGuard plugin;
@@ -143,6 +148,9 @@ public final class SelfRestoreService {
                     Vars.of("MINUTES", String.valueOf(Math.max(1L, cooldown.remainingMillis() / 60_000L))));
             case Attempt.Unavailable ignored -> sendKey(player, "backup_restore_unavailable",
                     "&cRestore requests are unavailable right now.");
+            case Attempt.FeeRejected ignored -> {
+                // RestoreRequestService already sent the fee refusal.
+            }
         }
     }
 

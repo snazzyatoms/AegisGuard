@@ -6084,6 +6084,7 @@ backup_restore_queued: "&aRestore request filed for &f{PLOT}&a. Staff will revie
 backup_restore_replaced: "&eReplaced your earlier request for &f{PLOT}&e. Staff will review &f{ID}&e."
 backup_restore_duplicate: "&eA restore of that point is already waiting for staff. Id &f{ID}&e."
 backup_restore_cannot_afford: "&cApproving this restore costs &f{AMOUNT}&c, and that balance is not available."
+backup_restore_request_cannot_afford: "&cA restore request costs &f{AMOUNT}&c."
 backup_restore_no_economy: "&cThis restore has a fee of &f{AMOUNT}&c, but the economy is unavailable."
 backup_restore_charged: "&7Charged &f{AMOUNT}&7 for the approved restore."
 backup_restore_charge_failed: "&cThe restore finished, but the fee of &f{AMOUNT}&c could not be collected."

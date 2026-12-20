@@ -62,9 +62,17 @@ public final class LevelBonusLedger {
      */
     public boolean recordPaid(UUID uuid, int level) {
         if (uuid == null || level <= 0) return false;
-        int before = maxRewardedLevel(uuid);
-        if (level <= before) return false;
-        maxRewarded.put(uuid, level);
+        // Atomic high-water update, same shape as absorb(). A check-then-put
+        // lets two level-up payouts both observe the old mark and both return
+        // true (#274).
+        boolean[] advanced = {false};
+        maxRewarded.compute(uuid, (id, current) -> {
+            int base = current == null ? seedFromPlots(id) : current;
+            if (level <= base) return base;
+            advanced[0] = true;
+            return level;
+        });
+        if (!advanced[0]) return false;
         dirty = true;
         saveAsync();
         // Mirror the marker into the shared player-data row so a plot leveled

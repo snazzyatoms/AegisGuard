@@ -13,11 +13,22 @@ import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 
+import java.lang.reflect.Field;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -154,6 +165,99 @@ class Issue239LevelBonusTest {
 
         levelUp(plotAt(2), 2);
         assertEquals(750L, blocks.getOrCreate(player.getUniqueId()).getGiftedBlocks());
+    }
+
+    /**
+     * #274 — concurrent payouts of the same level may advance the ledger once.
+     * A second wave against that mark must not pay again.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void issue274ConcurrentRecordPaidAdvancesOnce() throws Exception {
+        GatedLedgerMap map = installGatedLedgerMap();
+        UUID id = player.getUniqueId();
+        assertEquals(1, countConcurrentRecordPaid(map, id, 4, 24));
+        assertEquals(4, ledger.maxRewardedLevel(id));
+        assertEquals(4, ledger.peekMaxRewarded(id));
+        assertEquals(0, countConcurrentRecordPaid(map, id, 4, 12));
+        assertEquals(4, ledger.peekMaxRewarded(id));
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void issue274ConcurrentRecordPaidRespectsPlotSeed() throws Exception {
+        TestPlugin.store(plugin).addPlot(plotAt(6));
+        GatedLedgerMap map = installGatedLedgerMap();
+        UUID id = player.getUniqueId();
+        assertEquals(0, countConcurrentRecordPaid(map, id, 6, 16));
+        assertEquals(1, countConcurrentRecordPaid(map, id, 7, 16));
+        assertEquals(7, ledger.peekMaxRewarded(id));
+        assertEquals(0, countConcurrentRecordPaid(map, id, 7, 8));
+    }
+
+    /**
+     * The pre-fix {@code recordPaid} read the mark with {@code computeIfAbsent}
+     * and then {@code put} it. That gap is only a few instructions, so a plain
+     * barrier start loses the race most of the time. Holding every caller
+     * inside {@code computeIfAbsent} until the whole wave has observed the old
+     * mark forces the stale check to show up. The fixed method updates the
+     * mark with {@code compute} and never enters this gate.
+     */
+    private GatedLedgerMap installGatedLedgerMap() throws Exception {
+        GatedLedgerMap map = new GatedLedgerMap();
+        Field field = LevelBonusLedger.class.getDeclaredField("maxRewarded");
+        field.setAccessible(true);
+        field.set(ledger, map);
+        return map;
+    }
+
+    private int countConcurrentRecordPaid(GatedLedgerMap map, UUID id, int level, int threads) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CyclicBarrier start = new CyclicBarrier(threads);
+        map.arm(new CyclicBarrier(threads));
+        List<Future<Boolean>> futures = new ArrayList<>();
+        try {
+            for (int i = 0; i < threads; i++) {
+                futures.add(pool.submit(() -> {
+                    start.await(5, TimeUnit.SECONDS);
+                    return ledger.recordPaid(id, level);
+                }));
+            }
+            int wins = 0;
+            for (Future<Boolean> future : futures) {
+                if (future.get(5, TimeUnit.SECONDS)) wins++;
+            }
+            return wins;
+        } finally {
+            map.disarm();
+            pool.shutdownNow();
+        }
+    }
+
+    private static final class GatedLedgerMap extends ConcurrentHashMap<UUID, Integer> {
+        private volatile CyclicBarrier barrier;
+
+        void arm(CyclicBarrier barrier) {
+            this.barrier = barrier;
+        }
+
+        void disarm() {
+            this.barrier = null;
+        }
+
+        @Override
+        public Integer computeIfAbsent(UUID key, Function<? super UUID, ? extends Integer> mappingFunction) {
+            Integer value = super.computeIfAbsent(key, mappingFunction);
+            CyclicBarrier gate = barrier;
+            if (gate != null) {
+                try {
+                    gate.await(5, TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            return value;
+        }
     }
 
     @Test

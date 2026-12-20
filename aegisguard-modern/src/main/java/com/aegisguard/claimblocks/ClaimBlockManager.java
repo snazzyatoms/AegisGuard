@@ -223,11 +223,21 @@ public class ClaimBlockManager {
         String path = "gifts." + sender.getUniqueId() + "." + day;
         long dailyLimit = Math.max(0L, plugin.cfg().raw().getLong("claim_blocks.gift.daily_limit", 5000L));
         synchronized (ioLock) {
+            // The unlocked pre-check can go stale: another gift, spend, or sell
+            // may drain the wallet before this thread enters ioLock. Re-check
+            // both gates before any bucket change so we never clamp the
+            // transfer and spend() the starter grant (#274).
+            UUID senderId = sender.getUniqueId();
+            if (getAvailableBlocks(senderId) < amount) {
+                return new GiftResult(false, "insufficient_blocks");
+            }
+            if (!allowStarter && nonStarterAvailable(senderId) < amount) {
+                return new GiftResult(false, "starter_not_giftable");
+            }
             long giftedToday = data == null ? 0L : data.getLong(path, 0L);
             if (dailyLimit > 0 && giftedToday + amount > dailyLimit) {
                 return new GiftResult(false, "daily_limit");
             }
-            UUID senderId = sender.getUniqueId();
             long targetAvailable = getAvailableBlocks(senderId) - amount;
             long after = setAvailableBlocks(senderId, targetAvailable);
             // Starter blocks are virtual (config amount, no stored lot), so

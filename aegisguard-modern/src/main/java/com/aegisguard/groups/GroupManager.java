@@ -123,6 +123,18 @@ public class GroupManager {
                             }
                         }
 
+                        ConfigurationSection contribSec = sec.getConfigurationSection("contributions");
+                        if (contribSec != null) {
+                            for (String contribKey : contribSec.getKeys(false)) {
+                                try {
+                                    group.addContribution(UUID.fromString(contribKey), contribSec.getDouble(contribKey, 0.0D));
+                                } catch (IllegalArgumentException ignored) {}
+                            }
+                        }
+                        // A balance saved before the ledger existed is real money.
+                        // Name it to the leader so a later refund cannot drop it.
+                        group.attributeLegacyTreasuryGap();
+
                         loadedGroups.put(groupId, group);
                     } catch (Exception ex) {
                         log.warn("log_groups_load_failed", "Failed to load group {KEY}: {ERROR}", ex, "KEY", key);
@@ -213,6 +225,10 @@ public class GroupManager {
                     if (invite.getKey() != null) {
                         data.set(path + ".invites." + invite.getKey(), invite.getValue());
                     }
+                }
+
+                for (Map.Entry<UUID, Double> share : group.copyContributions().entrySet()) {
+                    data.set(path + ".contributions." + share.getKey(), share.getValue());
                 }
             }
 

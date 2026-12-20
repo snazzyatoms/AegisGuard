@@ -5,6 +5,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;  // ✅ NEW: Currency Type enum
+import com.aegisguard.economy.EconomyManager;
 import com.aegisguard.groups.PlotGroup;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -83,6 +84,13 @@ final class SocialCommands extends CommandBase {
                         Vars.of("AMOUNT", plugin.eco() != null && plugin.eco().isVaultEnabled()
                                 ? plugin.eco().format(treasury, CurrencyType.VAULT)
                                 : String.format(Locale.US, "%.2f", treasury)));
+                if (group.contributionTotal() > 0.0001D) {
+                    for (Map.Entry<UUID, Double> share : group.copyContributions().entrySet()) {
+                        sendKey(p, "group_status_share", "&7{PLAYER}: &e{AMOUNT}",
+                                Vars.of("PLAYER", plugin.groups().getMemberName(share.getKey()),
+                                        "AMOUNT", formatGroupMoney(share.getValue())));
+                    }
+                }
                 sendKey(p, "group_status_linked_plot", "&7Linked Plot: {STATE}",
                         Vars.of("STATE", linkedPlot == null ? "&cNone" : "&aYes"));
                 sendKey(p, "group_status_eligible_members", "&7Starter-eligible members: &e{COUNT}",
@@ -279,7 +287,9 @@ final class SocialCommands extends CommandBase {
                 Plot linkedPlot = getLinkedGroupPlot(group);
                 if (linkedPlot != null) {
                     linkedPlot.addTreasuryFunds(amount);
+                    group.recordPoolDeposit(p.getUniqueId(), amount, linkedPlot.getTreasuryBalance());
                     plugin.store().savePlot(linkedPlot);
+                    plugin.groups().saveAsync();
                     String newBalance = plugin.eco().format(linkedPlot.getTreasuryBalance(), CurrencyType.VAULT);
                     sendKey(p, "group_deposit_success",
                             "&aDeposited &e{AMOUNT} &ainto the group treasury. New balance: &e{BALANCE}",
@@ -301,7 +311,7 @@ final class SocialCommands extends CommandBase {
                     );
                     notifyLowTreasuryIfNeeded(group, linkedPlot, null);
                 } else {
-                    group.addTreasuryFunds(amount);
+                    group.deposit(p.getUniqueId(), amount);
                     plugin.groups().saveAsync();
                     String newBalance = plugin.eco().format(group.getTreasuryBalance(), CurrencyType.VAULT);
                     sendKey(p, "group_deposit_success",
@@ -324,6 +334,7 @@ final class SocialCommands extends CommandBase {
                     );
                     notifyLowTreasuryIfNeeded(group, null, null);
                 }
+                sendDepositPolicyNote(p);
             }
             case "claim" -> {
                 if (group == null) {
@@ -355,6 +366,7 @@ final class SocialCommands extends CommandBase {
 
                 boolean freeStarter = plugin.groups().qualifiesForFreeStarterClaim(group, (int) area);
                 double charged = 0.0D;
+                Map<UUID, Double> ledgerSnapshot = null;
                 if (!freeStarter) {
                     if (plugin.eco() == null || !plugin.eco().isVaultReady()) {
                         sendKey(p, "group_claim_requires_vault", "&cA Vault economy is required for paid group claims.");
@@ -367,7 +379,8 @@ final class SocialCommands extends CommandBase {
                                 Vars.of("AMOUNT", plugin.eco().format(cost - group.getTreasuryBalance(), CurrencyType.VAULT)));
                         return;
                     }
-                    if (!group.withdrawTreasuryFunds(cost)) {
+                    ledgerSnapshot = group.copyContributions();
+                    if (!group.spendTreasury(cost)) {
                         sendKey(p, "group_claim_not_enough_treasury",
                                 "&cYour group treasury needs &e{AMOUNT} &cmore before this plot can be claimed.",
                                 Vars.of("AMOUNT", plugin.eco().format(cost - group.getTreasuryBalance(), CurrencyType.VAULT)));
@@ -381,6 +394,8 @@ final class SocialCommands extends CommandBase {
                 if (newPlot == null) {
                     if (charged > 0.0D) {
                         group.addTreasuryFunds(charged);
+                        group.replaceContributions(ledgerSnapshot);
+                        group.reconcileTo(group.getTreasuryBalance());
                         plugin.groups().saveAsync();
                     }
                     return;
@@ -398,8 +413,7 @@ final class SocialCommands extends CommandBase {
                 }
 
                 plugin.groups().attachPlot(group, newPlot);
-                newPlot.setTreasuryBalance(group.getTreasuryBalance());
-                group.setTreasuryBalance(0.0D);
+                newPlot.setTreasuryBalance(group.releaseBalanceToLinkedPlot());
                 plugin.groups().saveAsync();
                 plugin.store().savePlot(newPlot);
                 notifyGroup(
@@ -429,9 +443,8 @@ final class SocialCommands extends CommandBase {
                         && !(args.length > 2 && "confirm".equalsIgnoreCase(args[2]))) {
                     sendKey(p, "group_disband_treasury_confirm",
                             "&eThe group treasury holds &6{AMOUNT}&e. It is paid to the leader on disband — run &f/ag group disband confirm &eto proceed.",
-                            Vars.of("AMOUNT", plugin.eco() == null
-                                    ? String.valueOf(group.getTreasuryBalance())
-                                    : plugin.eco().format(group.getTreasuryBalance(), CurrencyType.VAULT)));
+                            Vars.of("AMOUNT", formatGroupMoney(group.getTreasuryBalance())));
+                    sendDepositPolicyNote(p);
                     return;
                 }
                 plugin.groupTreasury().settleOnDisband(group);
@@ -639,6 +652,38 @@ final class SocialCommands extends CommandBase {
             }
             plugin.gui().transferConfirm().open(player, plot, recipient);
         });
+    }
+
+    private String formatGroupMoney(double amount) {
+        if (plugin.eco() != null) return plugin.eco().formatMoney(amount);
+        return EconomyManager.formatPlain(amount);
+    }
+
+    private void sendDepositPolicyNote(Player p) {
+        if (plugin.groupTreasury() == null) return;
+        String policyKey;
+        String policyFallback;
+        switch (plugin.groupTreasury().dissolvePolicy()) {
+            case REFUND_CONTRIBUTORS -> {
+                policyKey = "group_treasury_policy_refund_contributors";
+                policyFallback = "&freturned to each contributor";
+            }
+            case DESTROY -> {
+                policyKey = "group_treasury_policy_destroy";
+                policyFallback = "&fdestroyed";
+            }
+            case RETURN_TO_GROUP -> {
+                policyKey = "group_treasury_policy_return_to_group";
+                policyFallback = "&freturned to the group when it still exists, otherwise paid to the leader";
+            }
+            default -> {
+                policyKey = "group_treasury_policy_refund_leader";
+                policyFallback = "&fpaid to the leader";
+            }
+        }
+        sendKey(p, "group_deposit_policy_note",
+                "&7On disband this treasury is {POLICY}.",
+                Vars.of("POLICY", tr(p, policyKey, policyFallback)));
     }
 
     private Plot getLinkedGroupPlot(PlotGroup group) {

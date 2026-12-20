@@ -11,7 +11,9 @@ import com.aegisguard.util.Vars;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -21,13 +23,14 @@ import java.util.UUID;
  * absorptions all settle through here.
  *
  * Policy lives at {@code group_plots.treasury.on_dissolve}
- * ({@code REFUND_LEADER} default, {@code RETURN_TO_GROUP}, {@code DESTROY}
- * for the legacy drop).
+ * ({@code REFUND_LEADER} default, {@code REFUND_CONTRIBUTORS},
+ * {@code RETURN_TO_GROUP}, {@code DESTROY} for the legacy drop).
  */
 public final class GroupTreasury {
 
     public enum DissolvePolicy {
         REFUND_LEADER,
+        REFUND_CONTRIBUTORS,
         RETURN_TO_GROUP,
         DESTROY;
 
@@ -64,21 +67,30 @@ public final class GroupTreasury {
     public double settleOnDisband(PlotGroup group) {
         if (group == null) return 0.0D;
         double balance = group.getTreasuryBalance();
-        if (balance <= 0.0D) return 0.0D;
+        if (balance <= 0.0D) {
+            if (!group.hasLinkedPlot()) group.clearContributions();
+            return 0.0D;
+        }
 
-        group.setTreasuryBalance(0.0D);
+        DissolvePolicy policy = dissolvePolicy();
+        Map<UUID, Double> shares = policy == DissolvePolicy.REFUND_CONTRIBUTORS
+                ? group.payoutShares(balance) : Map.of();
+        group.clearTreasuryLedger();
         if (plugin.groups() != null) plugin.groups().saveAsync();
 
-        if (dissolvePolicy() == DissolvePolicy.DESTROY) {
-            log.warn("log_groups_treasury_destroyed_disband",
+        switch (policy) {
+            case DESTROY -> log.warn("log_groups_treasury_destroyed_disband",
                     "Destroyed group treasury of {AMOUNT} for {GROUP} on disband (group_plots.treasury.on_dissolve=DESTROY).",
                     "AMOUNT", format(balance), "GROUP", group.getName());
-        } else {
-            // REFUND_LEADER, and RETURN_TO_GROUP which has nowhere to return
-            // to once the group is gone — the leader receives it either way.
-            Payouts.payOrQueue(plugin, group.getLeader(), balance, "Group treasury refund on disband");
-            notifyOnline(group.getLeader(), "group_treasury_refunded",
-                    Vars.of("AMOUNT", format(balance), "GROUP", group.getName()));
+            case REFUND_CONTRIBUTORS -> refundShares(group, shares, balance,
+                    "Group treasury refund on disband");
+            case REFUND_LEADER, RETURN_TO_GROUP -> {
+                // RETURN_TO_GROUP has nowhere to return to once the group is
+                // gone — the leader receives it, same as REFUND_LEADER.
+                Payouts.payOrQueue(plugin, group.getLeader(), balance, "Group treasury refund on disband");
+                notifyOnline(group.getLeader(), "group_treasury_refunded",
+                        Vars.of("AMOUNT", format(balance), "GROUP", group.getName()));
+            }
         }
         return balance;
     }
@@ -102,6 +114,7 @@ public final class GroupTreasury {
             Plot survivor = survivorPlot(group, plot);
             if (survivor != null) {
                 survivor.addTreasuryFunds(balance);
+                group.recordPoolCredit(survivor.getTreasuryBalance());
                 if (plugin.store() != null) plugin.store().savePlot(survivor);
                 if (mirrorCleared) plugin.groups().saveAsync();
                 notifyOnline(group.getLeader(), "group_treasury_moved",
@@ -114,6 +127,7 @@ public final class GroupTreasury {
             case RETURN_TO_GROUP -> {
                 if (group != null) {
                     group.addTreasuryFunds(balance);
+                    group.reconcileTo(group.getTreasuryBalance());
                     mirrorCleared = false;
                     plugin.groups().saveAsync();
                     notifyOnline(group.getLeader(), "group_treasury_moved",
@@ -122,14 +136,27 @@ public final class GroupTreasury {
                     refund(plot.getOwner(), balance, "Group treasury refund (plot removed)", null);
                 }
             }
-            case DESTROY -> log.warn("log_groups_treasury_destroyed_plot",
-                    "Destroyed group treasury of {AMOUNT} on group plot {PLOT} ({REASON}) per group_plots.treasury.on_dissolve=DESTROY.",
-                    "AMOUNT", format(balance), "PLOT", String.valueOf(plot.getPlotId()),
-                    "REASON", String.valueOf(reason));
+            case DESTROY -> {
+                if (group != null) group.clearContributions();
+                log.warn("log_groups_treasury_destroyed_plot",
+                        "Destroyed group treasury of {AMOUNT} on group plot {PLOT} ({REASON}) per group_plots.treasury.on_dissolve=DESTROY.",
+                        "AMOUNT", format(balance), "PLOT", String.valueOf(plot.getPlotId()),
+                        "REASON", String.valueOf(reason));
+            }
+            case REFUND_CONTRIBUTORS -> {
+                if (group == null) {
+                    refund(plot.getOwner(), balance, "Group treasury refund (plot removed)", null);
+                } else {
+                    refundShares(group, group.payoutShares(balance), balance,
+                            "Group treasury refund (plot removed)");
+                    group.clearContributions();
+                }
+            }
             case REFUND_LEADER -> {
                 UUID payee = group != null && group.getLeader() != null ? group.getLeader() : plot.getOwner();
                 refund(payee, balance, "Group treasury refund (plot removed)",
                         group == null ? null : group.getName());
+                if (group != null) group.clearContributions();
             }
         }
         if (mirrorCleared && plugin.groups() != null) plugin.groups().saveAsync();
@@ -161,6 +188,39 @@ public final class GroupTreasury {
             return null;
         }
         return survivor;
+    }
+
+    /**
+     * Pays each contributor their share. A shortfall (rounding dust the map
+     * did not absorb, or a balance with no named contributors) is added to
+     * the leader's payment so the total leaving the treasury equals
+     * {@code balance}.
+     */
+    private void refundShares(PlotGroup group, Map<UUID, Double> shares, double balance, String reason) {
+        Map<UUID, Double> paying = new LinkedHashMap<>();
+        if (shares != null) {
+            for (Map.Entry<UUID, Double> entry : shares.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null && entry.getValue() > 0.0D) {
+                    paying.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        double paid = 0.0D;
+        for (double value : paying.values()) paid += value;
+        double shortfall = balance - paid;
+        if (shortfall > 0.0001D && group != null && group.getLeader() != null) {
+            paying.merge(group.getLeader(), shortfall, Double::sum);
+        }
+        String groupName = group == null ? null : group.getName();
+        for (Map.Entry<UUID, Double> entry : paying.entrySet()) {
+            double amount = entry.getValue();
+            if (!(amount > 0.0D) || !Double.isFinite(amount)) continue;
+            Payouts.payOrQueue(plugin, entry.getKey(), amount, reason);
+            notifyOnline(entry.getKey(), "group_treasury_refunded_share",
+                    Vars.of("AMOUNT", format(amount),
+                            "GROUP", groupName == null || groupName.isBlank()
+                                    ? groupNameUnknown(entry.getKey()) : groupName));
+        }
     }
 
     private void refund(UUID payee, double amount, String reason, String groupName) {

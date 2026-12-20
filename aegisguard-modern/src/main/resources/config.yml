@@ -1246,6 +1246,10 @@ group_plots:
     #   REFUND_LEADER  - pay it back to the group leader (queued via
     #                    Settlements when they are offline). Default; money is
     #                    never deleted silently.
+    #   REFUND_CONTRIBUTORS - pay each depositor their share of what remains.
+    #                    Expenses shrink every share pro-rata. Rounding dust,
+    #                    and any balance from before the contributor ledger
+    #                    existed, is paid to the leader.
     #   RETURN_TO_GROUP - on plot deletion, move it back onto the group when
     #                    the group still exists; otherwise refund the leader.
     #   DESTROY        - drop it (the legacy behavior). Not recommended.

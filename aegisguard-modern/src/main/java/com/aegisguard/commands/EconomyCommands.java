@@ -4,6 +4,7 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockExchangeService;
 import com.aegisguard.claimblocks.ClaimBlockManager;
+import com.aegisguard.claimblocks.ExchangeMessages;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
@@ -67,10 +68,7 @@ final class EconomyCommands extends CommandBase {
                 sendMsg(p, "&8&m------------------------");
             }
 
-            case "rates", "rate", "prices", "price" -> {
-                List<String> lines = exchange.getRatesLines(p);
-                for (String line : lines) sendMsg(p, line);
-            }
+            case "rates", "rate", "prices", "price" -> ExchangeMessages.sendRates(plugin, p);
 
             case "buy" -> {
                 if (args.length < 3) {
@@ -83,15 +81,13 @@ final class EconomyCommands extends CommandBase {
                     return;
                 }
 
-                ClaimBlockExchangeService.ExchangeResult res = exchange.buy(p, amount);
-                if (!res.success()) {
-                    sendMsg(p, res.message());
+                ClaimBlockExchangeService.Result res = exchange.buyTrade(p, amount);
+                ExchangeMessages.send(plugin, p, res);
+                if (res.type() == ClaimBlockExchangeService.ResultType.OK) {
+                    plugin.effects().playConfirm(p);
+                } else {
                     plugin.effects().playError(p);
-                    return;
                 }
-
-                sendMsg(p, res.message());
-                plugin.effects().playConfirm(p);
             }
 
             case "sell" -> {
@@ -105,15 +101,13 @@ final class EconomyCommands extends CommandBase {
                     return;
                 }
 
-                ClaimBlockExchangeService.ExchangeResult res = exchange.sell(p, amount);
-                if (!res.success()) {
-                    sendMsg(p, res.message());
+                ClaimBlockExchangeService.Result res = exchange.sellTrade(p, amount);
+                ExchangeMessages.send(plugin, p, res);
+                if (res.type() == ClaimBlockExchangeService.ResultType.OK) {
+                    plugin.effects().playConfirm(p);
+                } else {
                     plugin.effects().playError(p);
-                    return;
                 }
-
-                sendMsg(p, res.message());
-                plugin.effects().playConfirm(p);
             }
 
             case "earnings", "earning", "passive" -> handleBlockEarnings(p, args);

@@ -5,6 +5,7 @@ import com.aegisguard.util.Safe;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.claimblocks.ClaimBlockExchangeService;
 import com.aegisguard.claimblocks.ClaimBlockManager;
+import com.aegisguard.claimblocks.ExchangeMessages;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -523,57 +524,13 @@ public class ClaimBlockExchangeGUI {
     // ------------------------------------------------------------
 
     private void handleResult(Player p, ClaimBlockExchangeService.Result res) {
+        ExchangeMessages.send(plugin, p, res);
         switch (res.type()) {
-            case OK -> {
-                send(p, "claimblocks_exchange_success", "&a[OK] Exchange complete: &f{MESSAGE}",
-                        Vars.of("MESSAGE", safe(res.message())));
-                trySound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.25f);
-            }
-            case NO_PERMISSION -> {
-                send(p, "claimblocks_exchange_no_permission", "&cYou do not have permission to use the exchange.");
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
-            }
-            case VAULT_UNAVAILABLE -> {
-                send(p, "claimblocks_exchange_vault_unavailable", "&cVault economy is not available.");
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
-            }
-            case WORLD_BLOCKED -> {
-                send(p, "claimblocks_exchange_world_blocked", "&cExchange is not allowed in this world.");
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
-            }
-            case COOLDOWN -> {
-                send(p, "claimblocks_exchange_cooldown", "&eCooldown: wait &6{SECONDS}s&e.",
-                        Vars.of("SECONDS", String.valueOf(res.longA())));
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.9f);
-            }
-            case DAILY_CAP -> {
-                send(p, "claimblocks_exchange_daily_cap", "&eDaily cap reached. &7Remaining today: &6{REMAINING}&e.",
-                        Vars.of("REMAINING", String.valueOf(res.longA())));
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.9f);
-            }
-            case INSUFFICIENT_FUNDS -> {
-                send(p, "claimblocks_exchange_insufficient_funds", "&cInsufficient funds. Need: &e{AMOUNT}",
-                        Vars.of("AMOUNT", money(res.dblA())));
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.85f);
-            }
-            case INSUFFICIENT_BLOCKS -> {
-                send(p, "claimblocks_exchange_insufficient_blocks", "&cNot enough ClaimBlocks to sell.");
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.85f);
-            }
-            case GIFTED_NOT_SELLABLE -> {
-                send(p, "claimblocks_exchange_gifted_not_sellable",
-                        "&eGifted ClaimBlocks can be used for land but not sold.");
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.85f);
-            }
-            case SELL_LOCKED -> {
-                send(p, "claimblocks_exchange_sell_locked", "&eSome purchased blocks are locked. Try again later.");
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.9f);
-            }
-            default -> {
-                send(p, "claimblocks_exchange_trade_failed", "&cExchange failed: &7{REASON}",
-                        Vars.of("REASON", safe(res.message())));
-                trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
-            }
+            case OK -> trySound(p, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.25f);
+            case COOLDOWN, DAILY_CAP, SELL_LOCKED -> trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.9f);
+            case INSUFFICIENT_FUNDS, INSUFFICIENT_BLOCKS, GIFTED_NOT_SELLABLE ->
+                    trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.85f);
+            default -> trySound(p, Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.8f);
         }
     }
 
@@ -665,13 +622,8 @@ public class ClaimBlockExchangeGUI {
         p.sendMessage(GUIManager.color(prefix + msg));
     }
 
-    private String safe(String s) {
-        return (s == null || s.isBlank()) ? "Unknown" : s;
-    }
-
     private String money(double amt) {
-        if (plugin.vault() != null) return plugin.vault().format(amt);
-        return String.format("$%,.2f", amt);
+        return ExchangeMessages.formatMoney(plugin, amt);
     }
 
     private void trySound(Player p, Sound s, float v, float pitch) {

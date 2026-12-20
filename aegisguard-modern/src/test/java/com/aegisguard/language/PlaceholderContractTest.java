@@ -92,7 +92,31 @@ class PlaceholderContractTest {
             Map.entry("bid_confirm_charge_line", List.of("AMOUNT")),
             Map.entry("bid_confirm_time_line", List.of("TIME")),
             Map.entry("bid_confirm_cut_line", List.of("CUT", "PERCENT")),
-            Map.entry("bid_confirm_fee_line", List.of("FEE", "FEE_PERCENT")));
+            Map.entry("bid_confirm_fee_line", List.of("FEE", "FEE_PERCENT")),
+            // #245 — claim-block exchange command and service
+            Map.entry("claimblocks_exchange_bought", List.of("BLOCKS", "AMOUNT", "AVAILABLE")),
+            Map.entry("claimblocks_exchange_sold", List.of("BLOCKS", "AMOUNT", "AVAILABLE")),
+            Map.entry("claimblocks_exchange_sellable_left", List.of("AMOUNT")),
+            Map.entry("claimblocks_exchange_min_buy", List.of("AMOUNT")),
+            Map.entry("claimblocks_exchange_max_buy", List.of("AMOUNT")),
+            Map.entry("claimblocks_exchange_min_sell", List.of("AMOUNT")),
+            Map.entry("claimblocks_exchange_max_sell", List.of("AMOUNT")),
+            Map.entry("claimblocks_exchange_cooldown", List.of("SECONDS")),
+            Map.entry("claimblocks_exchange_daily_cap", List.of("REMAINING")),
+            Map.entry("claimblocks_exchange_insufficient_funds", List.of("AMOUNT")),
+            Map.entry("claimblocks_rates_buy", List.of("PRICE")),
+            Map.entry("claimblocks_rates_buy_fee", List.of("FEE")),
+            Map.entry("claimblocks_rates_sell", List.of("PRICE")),
+            Map.entry("claimblocks_rates_sell_fee", List.of("FEE")),
+            Map.entry("claimblocks_rates_min", List.of("BUY_MIN", "SELL_MIN")),
+            Map.entry("claimblocks_rates_max_trade", List.of("BUY_MAX", "SELL_MAX")),
+            Map.entry("claimblocks_rates_daily", List.of("BUY_CAP", "SELL_CAP")),
+            Map.entry("claimblocks_rates_bought", List.of("AMOUNT")),
+            Map.entry("claimblocks_rates_sold", List.of("AMOUNT")),
+            Map.entry("claimblocks_rates_buy_left", List.of("AMOUNT")),
+            Map.entry("claimblocks_rates_sell_left", List.of("AMOUNT")),
+            Map.entry("claimblocks_rates_cooldown", List.of("SECONDS")),
+            Map.entry("claimblocks_rates_sell_lock", List.of("MINUTES")));
 
     @Test
     void tableAKeysRenderWithNoRawTokenInAnyPack() throws Exception {

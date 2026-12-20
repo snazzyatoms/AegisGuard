@@ -3,7 +3,6 @@ package com.aegisguard.claimblocks;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.util.Log;
 import com.aegisguard.util.Safe;
-import org.bukkit.ChatColor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -17,12 +16,15 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ClaimBlockExchangeService {
 
-    // ---- Backwards-compatible legacy return ----
-    public record ExchangeResult(boolean success, String message) {}
+    /**
+     * Which side of the exchange produced an {@link ResultType#OK} (or a
+     * min/max rejection). Presentation lives in {@link ExchangeMessages}.
+     */
+    public enum Side { BUY, SELL }
 
-    // ---- New GUI-friendly return ----
     public enum ResultType {
         OK,
+        SHUTTING_DOWN,
         DISABLED,
         NO_PERMISSION,
         VAULT_UNAVAILABLE,
@@ -34,14 +36,45 @@ public class ClaimBlockExchangeService {
         INSUFFICIENT_BLOCKS,
         GIFTED_NOT_SELLABLE,
         SELL_LOCKED,
+        BELOW_MINIMUM,
+        ABOVE_MAXIMUM,
+        SYSTEM_UNAVAILABLE,
+        STORAGE_LIMIT,
+        INVALID_TOTAL,
+        PAYMENT_FAILED,
+        PAYOUT_FAILED,
         ERROR
     }
 
-    public record Result(ResultType type, String message, long longA, double dblA) {
-        public static Result ok(String msg) { return new Result(ResultType.OK, msg, 0, 0); }
-        public static Result err(ResultType t, String msg) { return new Result(t, msg, 0, 0); }
-        public static Result withLong(ResultType t, String msg, long a) { return new Result(t, msg, a, 0); }
-        public static Result withDbl(ResultType t, String msg, double a) { return new Result(t, msg, 0, a); }
+    /**
+     * Typed outcome only — no player-facing text. {@code blocks} is the traded
+     * amount (or the min/max limit), {@code total} is money, {@code available}
+     * is the balance or cap remainder, and {@code seconds} is a wait.
+     */
+    public record Result(ResultType type, Side side, long blocks, double total, long available, long seconds) {
+        public static Result of(ResultType type) {
+            return new Result(type, null, 0L, 0.0, 0L, 0L);
+        }
+
+        public static Result ok(Side side, long blocks, double total, long available) {
+            return new Result(ResultType.OK, side, blocks, total, available, 0L);
+        }
+
+        public static Result limit(ResultType type, Side side, long amount) {
+            return new Result(type, side, amount, 0.0, 0L, 0L);
+        }
+
+        public static Result remaining(ResultType type, long available) {
+            return new Result(type, null, 0L, 0.0, available, 0L);
+        }
+
+        public static Result money(ResultType type, double total) {
+            return new Result(type, null, 0L, total, 0L, 0L);
+        }
+
+        public static Result seconds(ResultType type, long seconds) {
+            return new Result(type, null, 0L, 0.0, 0L, seconds);
+        }
     }
 
     public record Quote(long blocks, double unitPrice, double subtotal, double fee, double totalOrPayout) {}
@@ -62,7 +95,10 @@ public class ClaimBlockExchangeService {
             int tradesRemainingThisHour,
             long cooldownRemainingSeconds,
             boolean sellLockEnabled,
-            int sellLockMinutes
+            int sellLockMinutes,
+            boolean enabled,
+            long boughtToday,
+            long soldToday
     ) {}
 
     private final AegisGuard plugin;
@@ -177,167 +213,38 @@ public class ClaimBlockExchangeService {
                 tradesRemaining,
                 cooldown,
                 s.sellLockEnabled,
-                s.sellLockHoldMinutes
+                s.sellLockHoldMinutes,
+                s.enabled,
+                state.boughtTodayBlocks,
+                state.soldTodayBlocks
         );
     }
 
-    // -------------------------------------------------------------------------
-    // Rate Information (for GUIs and commands)
-    // -------------------------------------------------------------------------
-
-    /**
-     * Returns formatted lines showing the current exchange rates for display in GUIs/commands.
-     * Optionally personalized for a player (e.g., showing their daily limits remaining).
-     *
-     * @param player The player to personalize for (can be null for generic rates)
-     * @return List of formatted strings describing current exchange rates
-     */
-    public List<String> getRatesLines(Player player) {
-        List<String> lines = new ArrayList<>();
-        ExchangeSettings s = resolveSettings(player);
-
-        if (!s.enabled) {
-            lines.add(color("&cExchange is currently disabled."));
-            return lines;
-        }
-
-        // Header
-        lines.add(color("&6&lClaim Block Exchange Rates"));
-        lines.add(color("&7─────────────────────────"));
-
-        // Buy rates
-        lines.add(color("&a▸ Buy Price: &f" + formatMoney(s.buyPricePerBlock) + " &7per block"));
-        if (s.buyFeePercent > 0 || s.buyFeeFlat > 0) {
-            String feeStr = "";
-            if (s.buyFeePercent > 0) feeStr += String.format("%.1f%%", s.buyFeePercent);
-            if (s.buyFeeFlat > 0) {
-                if (!feeStr.isEmpty()) feeStr += " + ";
-                feeStr += formatMoney(s.buyFeeFlat) + " flat";
-            }
-            lines.add(color("  &7Buy Fee: &f" + feeStr));
-        }
-
-        // Sell rates
-        lines.add(color("&c▸ Sell Price: &f" + formatMoney(s.sellPricePerBlock) + " &7per block"));
-        if (s.sellFeePercent > 0 || s.sellFeeFlat > 0) {
-            String feeStr = "";
-            if (s.sellFeePercent > 0) feeStr += String.format("%.1f%%", s.sellFeePercent);
-            if (s.sellFeeFlat > 0) {
-                if (!feeStr.isEmpty()) feeStr += " + ";
-                feeStr += formatMoney(s.sellFeeFlat) + " flat";
-            }
-            lines.add(color("  &7Sell Fee: &f" + feeStr));
-        }
-
-        // Limits section
-        lines.add(color("&7─────────────────────────"));
-        lines.add(color("&e&lLimits"));
-
-        if (s.buyMin > 1 || s.sellMin > 1) {
-            lines.add(color("&7Min Buy: &f" + s.buyMin + " &7| Min Sell: &f" + s.sellMin));
-        }
-        if (s.buyMaxPerTrade > 0 || s.sellMaxPerTrade > 0) {
-            lines.add(color("&7Max/Trade: Buy &f" + (s.buyMaxPerTrade > 0 ? s.buyMaxPerTrade : "∞")
-                    + " &7| Sell &f" + (s.sellMaxPerTrade > 0 ? s.sellMaxPerTrade : "∞")));
-        }
-        if (s.buyDailyCapBlocks > 0 || s.sellDailyCapBlocks > 0) {
-            lines.add(color("&7Daily Cap: Buy &f" + (s.buyDailyCapBlocks > 0 ? s.buyDailyCapBlocks : "∞")
-                    + " &7| Sell &f" + (s.sellDailyCapBlocks > 0 ? s.sellDailyCapBlocks : "∞")));
-        }
-
-        // Player-specific info
-        if (player != null) {
-            PlayerState st = getState(player.getUniqueId());
-            normalizeWindows(st);
-
-            lines.add(color("&7─────────────────────────"));
-            lines.add(color("&b&lYour Status Today"));
-            lines.add(color("&7Bought: &a" + st.boughtTodayBlocks + " &7blocks"));
-            lines.add(color("&7Sold: &c" + st.soldTodayBlocks + " &7blocks"));
-
-            if (s.buyDailyCapBlocks > 0) {
-                long remaining = Math.max(0, s.buyDailyCapBlocks - st.boughtTodayBlocks);
-                lines.add(color("&7Buy remaining: &a" + remaining + " &7blocks"));
-            }
-            if (s.sellDailyCapBlocks > 0) {
-                long remaining = Math.max(0, s.sellDailyCapBlocks - st.soldTodayBlocks);
-                lines.add(color("&7Sell remaining: &c" + remaining + " &7blocks"));
-            }
-
-            if (s.cooldownSeconds > 0) {
-                long cdRemaining = cooldownRemainingSeconds(st, System.currentTimeMillis(), s.cooldownSeconds);
-                if (cdRemaining > 0) {
-                    lines.add(color("&7Cooldown: &e" + cdRemaining + "s"));
-                }
-            }
-        }
-
-        // Sell-lock info
-        if (s.sellLockEnabled) {
-            lines.add(color("&7─────────────────────────"));
-            lines.add(color("&d⚠ Sell-Lock: &f" + s.sellLockHoldMinutes + " min hold"));
-        }
-
-        return lines;
-    }
-
-    /**
-     * Convenience overload without player context.
-     */
-    public List<String> getRatesLines() {
-        return getRatesLines(null);
-    }
-
-    /**
-     * Formats money amount using Vault if available, otherwise simple format.
-     */
-    private String formatMoney(double amount) {
-        if (plugin.vault() != null) {
-            String v = Safe.get(() -> plugin.vault().format(amount), null, "ClaimBlockExchangeService.formatMoney");
-            if (v != null) return v;
-        }
-        return String.format("$%.2f", amount);
-    }
+    // Player-facing rates and trade text live in ExchangeMessages (#245).
 
     // -------------------------------------------------------------------------
-    // Legacy API (kept so older code still compiles)
-    // -------------------------------------------------------------------------
-
-    public ExchangeResult buy(Player p, long blocks) {
-        if (shuttingDown) return new ExchangeResult(false, color("&cExchange is shutting down."));
-        Result r = buyTrade(p, blocks);
-        return new ExchangeResult(r.type() == ResultType.OK, color(r.message()));
-    }
-
-    public ExchangeResult sell(Player p, long blocks) {
-        if (shuttingDown) return new ExchangeResult(false, color("&cExchange is shutting down."));
-        Result r = sellTrade(p, blocks);
-        return new ExchangeResult(r.type() == ResultType.OK, color(r.message()));
-    }
-
-    // -------------------------------------------------------------------------
-    // New GUI-friendly API
+    // Trade API
     // -------------------------------------------------------------------------
 
     public Result buyTrade(Player p, long blocks) {
-        if (shuttingDown) return Result.err(ResultType.DISABLED, "&cExchange is shutting down.");
+        if (shuttingDown) return Result.of(ResultType.SHUTTING_DOWN);
 
         ExchangeSettings s = resolveSettings(p);
 
-        if (!s.enabled) return Result.err(ResultType.DISABLED, "&cExchange is disabled.");
-        if (!isWorldAllowed(p, s)) return Result.err(ResultType.WORLD_BLOCKED, "&cExchange is not allowed in this world.");
-        if (!isVaultReady(s)) return Result.err(ResultType.VAULT_UNAVAILABLE, "&cVault economy is not available.");
-        if (!hasPerm(p, s.exchangePerm)) return Result.err(ResultType.NO_PERMISSION, "&cNo permission (exchange).");
-        if (!hasPerm(p, s.buyPerm)) return Result.err(ResultType.NO_PERMISSION, "&cNo permission (buy).");
+        if (!s.enabled) return Result.of(ResultType.DISABLED);
+        if (!isWorldAllowed(p, s)) return Result.of(ResultType.WORLD_BLOCKED);
+        if (!isVaultReady(s)) return Result.of(ResultType.VAULT_UNAVAILABLE);
+        if (!hasPerm(p, s.exchangePerm)) return Result.of(ResultType.NO_PERMISSION);
+        if (!hasPerm(p, s.buyPerm)) return Result.of(ResultType.NO_PERMISSION);
 
-        if (blocks < s.buyMin) return Result.err(ResultType.ERROR, "&cMinimum buy amount is &e" + s.buyMin + "&c.");
-        if (s.buyMaxPerTrade > 0 && blocks > s.buyMaxPerTrade) return Result.err(ResultType.ERROR, "&cMaximum buy per trade is &e" + s.buyMaxPerTrade + "&c.");
+        if (blocks < s.buyMin) return Result.limit(ResultType.BELOW_MINIMUM, Side.BUY, s.buyMin);
+        if (s.buyMaxPerTrade > 0 && blocks > s.buyMaxPerTrade) return Result.limit(ResultType.ABOVE_MAXIMUM, Side.BUY, s.buyMaxPerTrade);
 
         ClaimBlockManager mgr = plugin.getClaimBlockManager();
-        if (mgr == null) return Result.err(ResultType.ERROR, "&cClaimBlocks system is not available.");
+        if (mgr == null) return Result.of(ResultType.SYSTEM_UNAVAILABLE);
         ClaimBlockData blockData = mgr.getOrCreate(p.getUniqueId());
         if (blocks > Long.MAX_VALUE - blockData.getBoughtBlocks()) {
-            return Result.err(ResultType.ERROR, "&cThis purchase would exceed the ClaimBlock storage limit.");
+            return Result.of(ResultType.STORAGE_LIMIT);
         }
 
         boolean bypass = p != null && p.hasPermission(s.bypassPerm);
@@ -349,15 +256,15 @@ public class ClaimBlockExchangeService {
 
         if (!bypass) {
             long remainingCd = cooldownRemainingSeconds(st, now, s.cooldownSeconds);
-            if (remainingCd > 0) return Result.withLong(ResultType.COOLDOWN, "&cCooldown active.", remainingCd);
+            if (remainingCd > 0) return Result.seconds(ResultType.COOLDOWN, remainingCd);
 
             if (s.maxTradesPerHour > 0 && st.tradesThisHour >= s.maxTradesPerHour) {
-                return Result.err(ResultType.HOURLY_CAP, "&cHourly trade limit reached.");
+                return Result.of(ResultType.HOURLY_CAP);
             }
 
             if (s.buyDailyCapBlocks > 0 && st.boughtTodayBlocks + blocks > s.buyDailyCapBlocks) {
                 long left = Math.max(0, s.buyDailyCapBlocks - st.boughtTodayBlocks);
-                return Result.withLong(ResultType.DAILY_CAP, "&cDaily buy cap reached.", left);
+                return Result.remaining(ResultType.DAILY_CAP, left);
             }
         }
 
@@ -366,21 +273,21 @@ public class ClaimBlockExchangeService {
         double total = baseCost + fee;
 
         if (!Double.isFinite(total) || total <= 0.0) {
-            return Result.err(ResultType.ERROR, "&cInvalid buy total. Check exchange rates/fees.");
+            return Result.of(ResultType.INVALID_TOTAL);
         }
 
         if (!bypass && s.buyDailyCapMoney > 0.0 && (st.moneySpentToday + total) > s.buyDailyCapMoney) {
             double left = Math.max(0.0, s.buyDailyCapMoney - st.moneySpentToday);
-            return Result.withLong(ResultType.DAILY_CAP, "&cDaily buy money cap reached.", (long) Math.floor(left));
+            return Result.remaining(ResultType.DAILY_CAP, (long) Math.floor(left));
         }
 
         if (!plugin.vault().has(p, total)) {
             double needed = total;
-            return Result.withDbl(ResultType.INSUFFICIENT_FUNDS, "&cNot enough money.", needed);
+            return Result.money(ResultType.INSUFFICIENT_FUNDS, needed);
         }
 
         if (!plugin.vault().charge(p, total)) {
-            return Result.err(ResultType.ERROR, "&cPayment failed. Please try again.");
+            return Result.of(ResultType.PAYMENT_FAILED);
         }
 
         mgr.addBoughtFromExchange(p.getUniqueId(), blocks);
@@ -398,29 +305,28 @@ public class ClaimBlockExchangeService {
         audit(s, p, "BUY", blocks, total);
 
         long newAvail = mgr.getAvailableBlocks(p.getUniqueId());
-        return Result.ok("&aPurchased &e" + blocks + " &aClaimBlocks for &6" + plugin.vault().format(total)
-                + "&a. &7(Available: &a" + newAvail + "&7)");
+        return Result.ok(Side.BUY, blocks, total, newAvail);
     }
 
     public Result sellTrade(Player p, long blocks) {
-        if (shuttingDown) return Result.err(ResultType.DISABLED, "&cExchange is shutting down.");
+        if (shuttingDown) return Result.of(ResultType.SHUTTING_DOWN);
 
         ExchangeSettings s = resolveSettings(p);
 
-        if (!s.enabled) return Result.err(ResultType.DISABLED, "&cExchange is disabled.");
-        if (!isWorldAllowed(p, s)) return Result.err(ResultType.WORLD_BLOCKED, "&cExchange is not allowed in this world.");
-        if (!isVaultReady(s)) return Result.err(ResultType.VAULT_UNAVAILABLE, "&cVault economy is not available.");
-        if (!hasPerm(p, s.exchangePerm)) return Result.err(ResultType.NO_PERMISSION, "&cNo permission (exchange).");
+        if (!s.enabled) return Result.of(ResultType.DISABLED);
+        if (!isWorldAllowed(p, s)) return Result.of(ResultType.WORLD_BLOCKED);
+        if (!isVaultReady(s)) return Result.of(ResultType.VAULT_UNAVAILABLE);
+        if (!hasPerm(p, s.exchangePerm)) return Result.of(ResultType.NO_PERMISSION);
 
         if (s.sellRequiresPermission && !hasPerm(p, s.sellPerm)) {
-            return Result.err(ResultType.NO_PERMISSION, "&cNo permission (sell).");
+            return Result.of(ResultType.NO_PERMISSION);
         }
 
-        if (blocks < s.sellMin) return Result.err(ResultType.ERROR, "&cMinimum sell amount is &e" + s.sellMin + "&c.");
-        if (s.sellMaxPerTrade > 0 && blocks > s.sellMaxPerTrade) return Result.err(ResultType.ERROR, "&cMaximum sell per trade is &e" + s.sellMaxPerTrade + "&c.");
+        if (blocks < s.sellMin) return Result.limit(ResultType.BELOW_MINIMUM, Side.SELL, s.sellMin);
+        if (s.sellMaxPerTrade > 0 && blocks > s.sellMaxPerTrade) return Result.limit(ResultType.ABOVE_MAXIMUM, Side.SELL, s.sellMaxPerTrade);
 
         ClaimBlockManager mgr = plugin.getClaimBlockManager();
-        if (mgr == null) return Result.err(ResultType.ERROR, "&cClaimBlocks system is not available.");
+        if (mgr == null) return Result.of(ResultType.SYSTEM_UNAVAILABLE);
 
         boolean bypass = p != null && p.hasPermission(s.bypassPerm);
         boolean bypassLock = p != null && (p.hasPermission(s.bypassSellLockPerm) || bypass);
@@ -432,15 +338,15 @@ public class ClaimBlockExchangeService {
 
         if (!bypass) {
             long remainingCd = cooldownRemainingSeconds(st, now, s.cooldownSeconds);
-            if (remainingCd > 0) return Result.withLong(ResultType.COOLDOWN, "&cCooldown active.", remainingCd);
+            if (remainingCd > 0) return Result.seconds(ResultType.COOLDOWN, remainingCd);
 
             if (s.maxTradesPerHour > 0 && st.tradesThisHour >= s.maxTradesPerHour) {
-                return Result.err(ResultType.HOURLY_CAP, "&cHourly trade limit reached.");
+                return Result.of(ResultType.HOURLY_CAP);
             }
 
             if (s.sellDailyCapBlocks > 0 && st.soldTodayBlocks + blocks > s.sellDailyCapBlocks) {
                 long left = Math.max(0, s.sellDailyCapBlocks - st.soldTodayBlocks);
-                return Result.withLong(ResultType.DAILY_CAP, "&cDaily sell cap reached.", left);
+                return Result.remaining(ResultType.DAILY_CAP, left);
             }
         }
 
@@ -461,11 +367,9 @@ public class ClaimBlockExchangeService {
             long giftedRemaining = Math.max(0L, cbd.getGiftedBlocks()
                     - Math.max(0L, nonStarterConsumed - nonStarterTotal));
             if (nonStarterRemaining + giftedRemaining >= blocks) {
-                return Result.err(ResultType.GIFTED_NOT_SELLABLE,
-                        "&eGifted ClaimBlocks can be used for land but not sold.");
+                return Result.of(ResultType.GIFTED_NOT_SELLABLE);
             }
-            return Result.err(ResultType.INSUFFICIENT_BLOCKS,
-                    "&cYou only have &e" + nonStarterRemaining + " &csellable ClaimBlocks (starter blocks cannot be sold).");
+            return Result.remaining(ResultType.INSUFFICIENT_BLOCKS, nonStarterRemaining);
         }
 
         if (s.sellLockEnabled && !bypassLock) {
@@ -474,7 +378,7 @@ public class ClaimBlockExchangeService {
                 long until = st.lastAnyGainMillis + holdMs;
                 if (now < until) {
                     long secs = Math.max(1, (until - now + 999) / 1000);
-                    return Result.withLong(ResultType.SELL_LOCKED, "&cSell-lock active.", secs);
+                    return Result.seconds(ResultType.SELL_LOCKED, secs);
                 }
             } else {
                 pruneLots(st, now, s.sellLockHoldMinutes);
@@ -490,7 +394,7 @@ public class ClaimBlockExchangeService {
                 if (blocks > allowed) {
                     long next = nextUnlockSeconds(st, now, s.sellLockHoldMinutes);
                     if (next <= 0) next = (s.sellLockHoldMinutes * 60L);
-                    return Result.withLong(ResultType.SELL_LOCKED, "&cSell-lock active.", next);
+                    return Result.seconds(ResultType.SELL_LOCKED, next);
                 }
             }
         }
@@ -500,19 +404,19 @@ public class ClaimBlockExchangeService {
         double payout = Math.max(0.0, base - fee);
 
         if (!Double.isFinite(payout) || payout <= 0.0) {
-            return Result.err(ResultType.ERROR, "&cSell payout is invalid. Check exchange prices/fees.");
+            return Result.of(ResultType.INVALID_TOTAL);
         }
 
         if (!bypass && s.sellDailyCapMoney > 0.0 && (st.moneyEarnedToday + payout) > s.sellDailyCapMoney) {
             double left = Math.max(0.0, s.sellDailyCapMoney - st.moneyEarnedToday);
-            return Result.withLong(ResultType.DAILY_CAP, "&cDaily sell money cap reached.", (long) Math.floor(left));
+            return Result.remaining(ResultType.DAILY_CAP, (long) Math.floor(left));
         }
 
         long earnedBefore = cbd.getEarnedBlocks();
         long bonusBefore = cbd.getBonusBlocks();
         long boughtBefore = cbd.getBoughtBlocks();
         if (!deductForSell(cbd, blocks, starter, used, spent, s, st)) {
-            return Result.err(ResultType.SELL_LOCKED, "&cUnable to process sell due to sell-lock/balance rules.");
+            return Result.of(ResultType.SELL_LOCKED);
         }
 
         if (!plugin.vault().deposit(p, payout)) {
@@ -520,8 +424,7 @@ public class ClaimBlockExchangeService {
             cbd.setBonusBlocks(bonusBefore);
             cbd.setBoughtBlocks(boughtBefore);
             mgr.saveAsync();
-            return Result.err(ResultType.ERROR,
-                    "&cEconomy payout failed. Your ClaimBlocks were restored; please try again.");
+            return Result.of(ResultType.PAYOUT_FAILED);
         }
 
         mgr.saveAsync();
@@ -536,8 +439,7 @@ public class ClaimBlockExchangeService {
         audit(s, p, "SELL", blocks, payout);
 
         long newAvail = mgr.getAvailableBlocks(uuid);
-        return Result.ok("&aSold &e" + blocks + " &aClaimBlocks for &6" + plugin.vault().format(payout)
-                + "&a. &7(Available: &a" + newAvail + "&7)");
+        return Result.ok(Side.SELL, blocks, payout, newAvail);
     }
 
     // -------------------------------------------------------------------------
@@ -990,13 +892,9 @@ public class ClaimBlockExchangeService {
                     "{SIDE} {BLOCKS} blocks by {PLAYER} ({UUID}) money={MONEY} world={WORLD}",
                     "SIDE", side, "BLOCKS", String.valueOf(blocks), "PLAYER", p.getName(),
                     "UUID", String.valueOf(p.getUniqueId()),
-                    "MONEY", String.format(Locale.ROOT, "%.2f", money),
+                    "MONEY", ExchangeMessages.formatMoney(plugin, money),
                     "WORLD", p.getWorld() != null ? p.getWorld().getName() : "unknown"),
                 "ClaimBlockExchangeService.logExchange");
-    }
-
-    private String color(String s) {
-        return ChatColor.translateAlternateColorCodes('&', s == null ? "" : s);
     }
 
     // -------------------------------------------------------------------------

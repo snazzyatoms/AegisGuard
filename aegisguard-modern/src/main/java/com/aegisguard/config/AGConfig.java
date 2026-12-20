@@ -168,6 +168,9 @@ public class AGConfig {
         config.addDefault("group_plots.starter.member_age_minutes", 30L);
         config.addDefault("group_plots.starter.removal_lock_minutes", 120L);
         config.addDefault("group_plots.economy.cost_per_block", 1.0D);
+        // REFUND_LEADER stays the default so existing servers keep paying the
+        // leader. REFUND_CONTRIBUTORS is opt-in (see config.yml).
+        config.addDefault("group_plots.treasury.on_dissolve", "REFUND_LEADER");
 
         // Local market hub / external shop bridges
         config.addDefault("market_hub.prefer_local_when_in_plot", true);

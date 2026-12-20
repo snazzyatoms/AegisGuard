@@ -4,6 +4,7 @@ import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
+import com.aegisguard.groups.PlotGroup;
 import com.aegisguard.economy.ChargeMode;
 import com.aegisguard.economy.CurrencyType;
 import com.aegisguard.economy.Payouts;
@@ -764,6 +765,7 @@ public class ExpansionRequestManager {
 
     private ExpansionChargeSource chargeExpansionCost(Plot plot, OfflinePlayer requester, Player onlinePlayer, double amount, CurrencyType type) {
         if (plot != null && plot.isGroupPlot() && plot.withdrawTreasuryFunds(amount)) {
+            recordGroupPoolSpend(plot, amount);
             plugin.store().savePlot(plot);
             warnIfTreasuryLow(plot);
             return ExpansionChargeSource.TREASURY;
@@ -782,12 +784,32 @@ public class ExpansionRequestManager {
                                      CurrencyType type, ExpansionChargeSource source) {
         if (source == ExpansionChargeSource.TREASURY && plot != null) {
             plot.addTreasuryFunds(amount);
+            recordGroupPoolRefund(plot);
             plugin.store().savePlot(plot);
             return;
         }
         if (source == ExpansionChargeSource.PLAYER) {
             refund(requester, onlinePlayer, amount, type);
         }
+    }
+
+    private PlotGroup groupOf(Plot plot) {
+        if (plot == null || plot.getGroupId() == null || plugin.groups() == null) return null;
+        return plugin.groups().getGroup(plot.getGroupId());
+    }
+
+    private void recordGroupPoolSpend(Plot plot, double spent) {
+        PlotGroup group = groupOf(plot);
+        if (group == null) return;
+        group.recordPoolSpend(spent, plot.getTreasuryBalance());
+        plugin.groups().saveAsync();
+    }
+
+    private void recordGroupPoolRefund(Plot plot) {
+        PlotGroup group = groupOf(plot);
+        if (group == null) return;
+        group.recordPoolRefund(plot.getTreasuryBalance());
+        plugin.groups().saveAsync();
     }
 
     private void warnIfTreasuryLow(Plot plot) {

@@ -381,8 +381,16 @@ public class ZoneBrowseGUI {
         if (plot.isGroupPlot()) {
             // One pool: the group treasury lives on the linked plot. Crediting
             // the group too would mint the same rent twice — once here, once
-            // when the group balance is later settled or withdrawn.
+            // when the group balance is later settled or withdrawn. Rent is
+            // not a member deposit, so the unattributed gap stays with the leader.
             plot.addTreasuryFunds(amount);
+            if (plugin.groups() != null && plot.getGroupId() != null) {
+                PlotGroup group = plugin.groups().getGroup(plot.getGroupId());
+                if (group != null) {
+                    group.recordPoolCredit(plot.getTreasuryBalance());
+                    plugin.groups().saveAsync();
+                }
+            }
             return true;
         }
 

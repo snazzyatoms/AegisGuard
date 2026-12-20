@@ -69,6 +69,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class AegisGuard extends JavaPlugin {
     private Log log;
@@ -82,8 +83,7 @@ public class AegisGuard extends JavaPlugin {
 
     // --- MANAGERS ---
     private volatile AGConfig configMgr;
-    private final java.util.concurrent.atomic.AtomicBoolean reloading =
-            new java.util.concurrent.atomic.AtomicBoolean();
+    private final AtomicBoolean reloading = new AtomicBoolean();
     private ConfigMigrationService configMigration;
     private IDataStore plotStore;
     private GUIManager gui;
@@ -1291,7 +1291,11 @@ public class AegisGuard extends JavaPlugin {
      * run on the global region so Folia regions never observe a half-applied
      * reload. The {@link AGConfig} instance is rebuilt and published with a
      * single volatile swap — readers always see a whole old or a whole new
-     * configuration, never a mix.
+     * configuration, never a mix. Player feedback sounds hop to that player's
+     * entity region (#275): {@code playSound} reads {@code player.getLocation()}
+     * and is not legal on the global region thread. If async or global
+     * scheduling throws or is rejected, the reload gate releases instead of
+     * staying closed until restart.
      *
      * @param onApplied optional callback on the global thread after the reload
      *                  is applied (GUI reopens, follow-up reads of new config)
@@ -1307,83 +1311,115 @@ public class AegisGuard extends JavaPlugin {
             return;
         }
         final long start = System.currentTimeMillis();
-        scheduler().runAsync(() -> {
-            Exception failure = null;
-            try {
-                // File I/O off the caller's tick/region thread.
-                if (configMigration != null) configMigration.migrate();
-                reloadConfig();
-                ensureLocalizationFiles();
-                configMgr = new AGConfig(this);
-                applyThreadChecks();
-                if (codex != null) codex.reload();
-                if (worldRules != null) worldRules.reload();
-                if (messages != null) messages.reload();
-                if (pricingCalculator != null) pricingCalculator.reload();
-                if (claimBlockExchange != null) claimBlockExchange.reload();
-                if (safeTravelService != null) safeTravelService.reload();
-                if (webAdminService != null) webAdminService.reload();
-                if (discordLinkManager != null) discordLinkManager.reload();
-                if (groupManager != null) {
-                    // Flush-then-load on a worker thread: reload drops nothing
-                    // and does no file I/O on a tick/region thread.
-                    groupManager.reloadPreservingChanges();
-                }
+        // Set only if the worker actually starts. A scheduler that both runs the
+        // task and then reports rejection must not clear a newer reload's gate.
+        final AtomicBoolean asyncEntered = new AtomicBoolean();
+        final AegisScheduler.DispatchResult queued;
+        try {
+            queued = scheduler().runAsync(() -> {
+                asyncEntered.set(true);
+                final AtomicBoolean globalEntered = new AtomicBoolean();
+                boolean handedOff = false;
                 try {
-                    if (this.notificationManager == null) {
-                        this.notificationManager = new NotificationManager(this);
-                    } else {
-                        this.notificationManager.reload();
+                    Exception failure = null;
+                    try {
+                        // File I/O off the caller's tick/region thread.
+                        if (configMigration != null) configMigration.migrate();
+                        reloadConfig();
+                        ensureLocalizationFiles();
+                        configMgr = new AGConfig(this);
+                        applyThreadChecks();
+                        if (codex != null) codex.reload();
+                        if (worldRules != null) worldRules.reload();
+                        if (messages != null) messages.reload();
+                        if (pricingCalculator != null) pricingCalculator.reload();
+                        if (claimBlockExchange != null) claimBlockExchange.reload();
+                        if (safeTravelService != null) safeTravelService.reload();
+                        if (webAdminService != null) webAdminService.reload();
+                        if (discordLinkManager != null) discordLinkManager.reload();
+                        if (groupManager != null) {
+                            // Flush-then-load on a worker thread: reload drops nothing
+                            // and does no file I/O on a tick/region thread.
+                            groupManager.reloadPreservingChanges();
+                        }
+                        try {
+                            if (this.notificationManager == null) {
+                                this.notificationManager = new NotificationManager(this);
+                            } else {
+                                this.notificationManager.reload();
+                            }
+                        } catch (Exception t) {
+                            this.notificationManager = null;
+                        }
+                    } catch (Exception t) {
+                        failure = t;
                     }
-                } catch (Exception t) {
-                    this.notificationManager = null;
-                }
-            } catch (Exception t) {
-                failure = t;
-            }
-            final Exception reloadFailure = failure;
-            scheduler().runGlobal(() -> {
-                try {
-                    com.aegisguard.hooks.BedrockClients.bind(this);
-                    refreshCoreProtectHook();
-                    // Task handles belong to the global region — restart here.
-                    restartRecurringTasks();
-                    if (refreshGuis) closeAllAegisGUIs();
-                    refreshAllHearthVoice();
-                    if (reloadFailure == null) {
-                        // Success-only follow-ups (admin notify, transition report,
-                        // GUI reopens) must not fire when the reload failed.
-                        if (onApplied != null) {
-                            Safe.run(onApplied, "reloadAegisGuard.onApplied");
+                    final Exception reloadFailure = failure;
+                    AegisScheduler.DispatchResult applied = scheduler().runGlobal(() -> {
+                        try {
+                            com.aegisguard.hooks.BedrockClients.bind(this);
+                            refreshCoreProtectHook();
+                            // Task handles belong to the global region — restart here.
+                            restartRecurringTasks();
+                            if (refreshGuis) closeAllAegisGUIs();
+                            refreshAllHearthVoice();
+                            if (reloadFailure == null) {
+                                // Success-only follow-ups (admin notify, transition report,
+                                // GUI reopens) must not fire when the reload failed.
+                                if (onApplied != null) {
+                                    Safe.run(onApplied, "reloadAegisGuard.onApplied");
+                                }
+                                console().info("log_reloaded", "AegisGuard reloaded successfully.");
+                                if (feedbackTo != null) {
+                                    Safe.run(() -> msg().send(feedbackTo, "reload_done",
+                                            com.aegisguard.util.Vars.of("MS",
+                                                    String.valueOf(System.currentTimeMillis() - start))),
+                                            "reloadAegisGuard.done");
+                                }
+                                if (feedbackTo instanceof org.bukkit.entity.Player fp) {
+                                    // #275: getLocation/playSound belong to the player's region.
+                                    // scheduler().runEntity is the non-deprecated form of runMain.
+                                    scheduler().runEntity(fp, () -> Safe.run(() -> effects().playConfirm(fp),
+                                            "reloadAegisGuard.playConfirm"), null);
+                                }
+                            } else {
+                                String err = reloadFailure.getMessage() == null
+                                        ? String.valueOf(reloadFailure) : reloadFailure.getMessage();
+                                console().warning("log_reload_failed", "Reload failed: {ERROR}", "ERROR", err);
+                                if (feedbackTo != null) {
+                                    Safe.run(() -> msg().send(feedbackTo, "reload_failed",
+                                            com.aegisguard.util.Vars.of("ERROR", err)),
+                                            "reloadAegisGuard.failed");
+                                }
+                                if (feedbackTo instanceof org.bukkit.entity.Player fp) {
+                                    scheduler().runEntity(fp, () -> Safe.run(() -> effects().playError(fp),
+                                            "reloadAegisGuard.playError"), null);
+                                }
+                            }
+                        } finally {
+                            globalEntered.set(true);
+                            reloading.set(false);
                         }
-                        console().info("log_reloaded", "AegisGuard reloaded successfully.");
-                        if (feedbackTo != null) {
-                            Safe.run(() -> msg().send(feedbackTo, "reload_done",
-                                    com.aegisguard.util.Vars.of("MS",
-                                            String.valueOf(System.currentTimeMillis() - start))),
-                                    "reloadAegisGuard.done");
-                        }
-                        if (feedbackTo instanceof org.bukkit.entity.Player fp) {
-                            Safe.run(() -> effects().playConfirm(fp), "reloadAegisGuard.playConfirm");
-                        }
-                    } else {
-                        String err = reloadFailure.getMessage() == null
-                                ? String.valueOf(reloadFailure) : reloadFailure.getMessage();
-                        console().warning("log_reload_failed", "Reload failed: {ERROR}", "ERROR", err);
-                        if (feedbackTo != null) {
-                            Safe.run(() -> msg().send(feedbackTo, "reload_failed",
-                                    com.aegisguard.util.Vars.of("ERROR", err)),
-                                    "reloadAegisGuard.failed");
-                        }
-                        if (feedbackTo instanceof org.bukkit.entity.Player fp) {
-                            Safe.run(() -> effects().playError(fp), "reloadAegisGuard.playError");
-                        }
-                    }
+                    });
+                    handedOff = applied != null && applied.accepted();
+                } catch (RuntimeException | LinkageError error) {
+                    Safe.note("reloadAegisGuard.runGlobal", error);
                 } finally {
-                    reloading.set(false);
+                    if (!handedOff && !globalEntered.get()) {
+                        reloading.set(false);
+                    }
                 }
             });
-        });
+        } catch (RuntimeException | LinkageError error) {
+            if (!asyncEntered.get()) {
+                reloading.set(false);
+            }
+            Safe.note("reloadAegisGuard.runAsync", error);
+            return;
+        }
+        if ((queued == null || !queued.accepted()) && !asyncEntered.get()) {
+            reloading.set(false);
+        }
     }
 
     // ---------------------------------------------------------------------

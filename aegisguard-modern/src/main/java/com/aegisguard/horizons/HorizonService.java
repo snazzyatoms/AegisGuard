@@ -44,13 +44,15 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongSupplier;
 
 public final class HorizonService implements Listener {
     private static final long COMBAT_LOCK_MILLIS = 15_000L;
@@ -63,14 +65,31 @@ public final class HorizonService implements Listener {
     private final NamespacedKey ownerKey;
     private final NamespacedKey rankKey;
     private final File rewardFile;
+    private final RewardLedgerWriter rewardWriter;
+    private final LongSupplier clock;
+    /** Guards {@link #visitRewards}, {@link #likeRewards}, and the revision counters. */
+    private final Object stateLock = new Object();
+    /** Serializes temp-file writes so an autosave and a shutdown flush cannot race. */
+    private final Object ioLock = new Object();
+    private final AtomicBoolean flushScheduled = new AtomicBoolean();
+    /** Test seam. Runs after a snapshot is built and before the disk lock is taken. */
+    private volatile Runnable beforeDiskWrite;
     private final Map<String, Long> visitRewards = new ConcurrentHashMap<>();
     private final Set<String> likeRewards = ConcurrentHashMap.newKeySet();
+    private long revision;
+    private long writtenRevision = -1L;
+    private volatile boolean dirty;
     private final com.aegisguard.util.CooldownMap<UUID> recentCombat = new com.aegisguard.util.CooldownMap<>(256, 60_000L);
     private final com.aegisguard.util.CooldownMap<UUID> heartCooldowns = new com.aegisguard.util.CooldownMap<>(256, 0L);
     private final com.aegisguard.util.CooldownMap<UUID> pulseCooldowns = new com.aegisguard.util.CooldownMap<>(256, 0L);
     private final Map<UUID, UUID> appliedClimate = new ConcurrentHashMap<>();
 
     public HorizonService(AegisGuard plugin) {
+        this(plugin, HorizonService::writeAtomically, System::currentTimeMillis);
+    }
+
+    /** Package seam so tests can record disk writes and move the ledger clock. */
+    HorizonService(AegisGuard plugin, RewardLedgerWriter writer, LongSupplier clock) {
         this.plugin = plugin;
         this.log = Log.of(plugin, "Horizons");
         this.sigilKey = new NamespacedKey(plugin, "horizon_sigil");
@@ -78,6 +97,8 @@ public final class HorizonService implements Listener {
         this.ownerKey = new NamespacedKey(plugin, "horizon_owner");
         this.rankKey = new NamespacedKey(plugin, "horizon_rank");
         this.rewardFile = new File(plugin.getDataFolder(), "horizon-rewards.yml");
+        this.rewardWriter = writer == null ? HorizonService::writeAtomically : writer;
+        this.clock = clock == null ? System::currentTimeMillis : clock;
         loadRewardLedger();
     }
 
@@ -210,21 +231,27 @@ public final class HorizonService implements Listener {
     public void recordVisit(Plot plot, UUID visitorId) {
         if (!isEligiblePlot(plot) || visitorId == null || plot.getOwner().equals(visitorId)
                 || plot.getPlayerRoles().containsKey(visitorId)) return;
-        long cooldownDays = Math.max(1L, plugin.getConfig().getLong("expansions.horizons.renown.unique_visit_cooldown_days", 7L));
-        String key = plot.getPlotId() + ":" + visitorId;
-        long now = System.currentTimeMillis();
-        if (now - visitRewards.getOrDefault(key, 0L) < cooldownDays * 86_400_000L) return;
-        visitRewards.put(key, now);
+        long cooldownMillis = visitCooldownMillis();
+        String key = rewardKey(plot.getPlotId(), visitorId);
+        long now = clock.getAsLong();
+        synchronized (stateLock) {
+            if (now - visitRewards.getOrDefault(key, 0L) < cooldownMillis) return;
+            visitRewards.put(key, now);
+            markDirtyLocked();
+        }
         addRenown(plot, Math.max(0L, plugin.getConfig().getLong("expansions.horizons.renown.unique_visit", 15L)));
-        saveRewardLedger();
+        saveRewardLedgerAsync();
     }
 
     public void recordLike(Plot plot, UUID playerId) {
         if (!isEligiblePlot(plot) || playerId == null || plot.getOwner().equals(playerId)) return;
-        String key = plot.getPlotId() + ":" + playerId;
-        if (!likeRewards.add(key)) return;
+        String key = rewardKey(plot.getPlotId(), playerId);
+        synchronized (stateLock) {
+            if (!likeRewards.add(key)) return;
+            markDirtyLocked();
+        }
         addRenown(plot, Math.max(0L, plugin.getConfig().getLong("expansions.horizons.renown.unique_like", 75L)));
-        saveRewardLedger();
+        saveRewardLedgerAsync();
     }
 
     public String cycleClimate(Player player, Plot plot) {
@@ -406,8 +433,36 @@ public final class HorizonService implements Listener {
         }
     }
 
+    /**
+     * Synchronous flush for autosave and shutdown. Runtime mutations only mark
+     * the ledger dirty and schedule {@link #saveRewardLedgerAsync()}.
+     */
     public void save() {
-        saveRewardLedger();
+        try {
+            flushRewardLedger();
+        } catch (RuntimeException error) {
+            log.warn("log_horizon_ledger_save_failed", "Could not save Horizon reward ledger: {ERROR}", error);
+        }
+    }
+
+    public boolean isDirty() {
+        return dirty;
+    }
+
+    /**
+     * Drops visit and like entries for a plot that has just been deleted.
+     * Called from {@code PlotDeletionService} after the store removal commits.
+     */
+    public void removePlot(UUID plotId) {
+        if (plotId == null) return;
+        String prefix = plotId + ":";
+        boolean changed;
+        synchronized (stateLock) {
+            changed = visitRewards.keySet().removeIf(key -> key != null && key.startsWith(prefix));
+            changed |= likeRewards.removeIf(key -> key != null && key.startsWith(prefix));
+            if (changed) markDirtyLocked();
+        }
+        if (changed) saveRewardLedgerAsync();
     }
 
     public void completeMatchingExpansion(Plot plot, int oldRadius, int newRadius) {
@@ -558,35 +613,234 @@ public final class HorizonService implements Listener {
     private String color(String value) { return GUIManager.color(value); }
     private List<String> color(List<String> values) { return values.stream().map(GUIManager::color).toList(); }
 
-    private synchronized void loadRewardLedger() {
-        visitRewards.clear();
-        likeRewards.clear();
-        if (!rewardFile.exists()) return;
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(rewardFile);
-        ConfigurationSection visits = yaml.getConfigurationSection("visit-rewards");
-        if (visits != null) for (String key : visits.getKeys(false)) visitRewards.put(key, visits.getLong(key));
-        likeRewards.addAll(yaml.getStringList("like-rewards"));
+    private void loadRewardLedger() {
+        boolean schedule;
+        synchronized (stateLock) {
+            visitRewards.clear();
+            likeRewards.clear();
+            dirty = false;
+            if (rewardFile.exists()) {
+                YamlConfiguration yaml = YamlConfiguration.loadConfiguration(rewardFile);
+                ConfigurationSection visits = yaml.getConfigurationSection("visit-rewards");
+                if (visits != null) {
+                    for (String key : visits.getKeys(false)) visitRewards.put(key, visits.getLong(key));
+                }
+                likeRewards.addAll(yaml.getStringList("like-rewards"));
+            }
+            boolean pruned = pruneExpiredVisitsLocked(clock.getAsLong());
+            // Only a confirmed-complete plot index may drop entries. A partial
+            // load would make every plot look deleted (#247).
+            pruned |= pruneDeletedPlotsLocked();
+            if (pruned) {
+                revision++;
+                dirty = true;
+                writtenRevision = revision - 1;
+            } else {
+                writtenRevision = revision;
+            }
+            schedule = dirty;
+        }
+        if (schedule) saveRewardLedgerAsync();
     }
 
-    private synchronized void saveRewardLedger() {
+    /**
+     * Coalesced async flush. One scheduled write absorbs every mutation that
+     * arrives before it runs; a mutation that lands during the write schedules
+     * a follow-up. Disk I/O never runs on the caller. A crash inside that
+     * window can drop the latest rows; {@link #save()} on shutdown does not.
+     */
+    public void saveRewardLedgerAsync() {
+        if (!dirty) return;
+        if (!flushScheduled.compareAndSet(false, true)) return;
+        com.aegisguard.scheduler.AegisScheduler scheduler = plugin.scheduler();
+        if (scheduler == null) {
+            flushScheduled.set(false);
+            return;
+        }
+        boolean accepted = false;
+        try {
+            com.aegisguard.scheduler.AegisScheduler.DispatchResult result = scheduler.runAsync(() -> {
+                FlushOutcome outcome = FlushOutcome.FAILED;
+                try {
+                    outcome = flushRewardLedger();
+                } catch (RuntimeException error) {
+                    log.warn("log_horizon_ledger_save_failed",
+                            "Could not save Horizon reward ledger: {ERROR}", error);
+                } finally {
+                    flushScheduled.set(false);
+                }
+                if (dirty && outcome != FlushOutcome.FAILED) saveRewardLedgerAsync();
+            });
+            accepted = result != null && result.accepted();
+        } catch (RuntimeException | LinkageError error) {
+            log.warn("log_horizon_ledger_save_failed",
+                    "Could not save Horizon reward ledger: {ERROR}", error);
+        } finally {
+            if (!accepted) flushScheduled.set(false);
+        }
+    }
+
+    private FlushOutcome flushRewardLedger() {
+        RewardSnapshot snap = captureSnapshot();
+        if (snap == null) return FlushOutcome.IDLE;
         YamlConfiguration yaml = new YamlConfiguration();
-        visitRewards.forEach((key, value) -> yaml.set("visit-rewards." + key, value));
-        yaml.set("like-rewards", new HashSet<>(likeRewards).stream().sorted().toList());
-        File temporary = new File(rewardFile.getParentFile(), rewardFile.getName() + ".tmp");
+        for (Map.Entry<String, Long> entry : snap.visits().entrySet()) {
+            yaml.set("visit-rewards." + entry.getKey(), entry.getValue());
+        }
+        yaml.set("like-rewards", snap.likes());
+        Runnable hook = beforeDiskWrite;
+        if (hook != null) hook.run();
+        synchronized (ioLock) {
+            if (snap.revision() < writtenRevision) return FlushOutcome.STALE;
+            try {
+                rewardWriter.write(yaml, rewardFile);
+            } catch (IOException error) {
+                log.warn("log_horizon_ledger_save_failed",
+                        "Could not save Horizon reward ledger: {ERROR}", error);
+                return FlushOutcome.FAILED;
+            }
+            synchronized (stateLock) {
+                if (snap.revision() >= writtenRevision) writtenRevision = snap.revision();
+                if (revision == snap.revision()) dirty = false;
+            }
+        }
+        return FlushOutcome.WROTE;
+    }
+
+    /** Copy the maps under {@link #stateLock}, then let the caller do YAML and disk I/O. */
+    private RewardSnapshot captureSnapshot() {
+        synchronized (stateLock) {
+            if (pruneExpiredVisitsLocked(clock.getAsLong())) markDirtyLocked();
+            if (!dirty) return null;
+            Map<String, Long> visits = Map.copyOf(visitRewards);
+            List<String> likes = likeRewards.stream().sorted().toList();
+            return new RewardSnapshot(visits, likes, revision);
+        }
+    }
+
+    private void markDirtyLocked() {
+        revision++;
+        dirty = true;
+    }
+
+    private boolean pruneExpiredVisitsLocked(long now) {
+        long cooldown = visitCooldownMillis();
+        boolean removed = false;
+        Iterator<Map.Entry<String, Long>> iterator = visitRewards.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<String, Long> entry = iterator.next();
+            long at = entry.getValue() == null ? 0L : entry.getValue();
+            if (now - at >= cooldown) {
+                iterator.remove();
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
+    /**
+     * Drops ledger rows whose plot is gone. No-op unless the store has confirmed
+     * a complete plot index — a failed load must not wipe the ledger.
+     */
+    private boolean pruneDeletedPlotsLocked() {
+        if (plugin.store() == null || !plugin.store().isPlotIndexComplete()) return false;
+        Map<UUID, Boolean> live = new HashMap<>();
+        boolean removed = false;
+        Iterator<Map.Entry<String, Long>> visits = visitRewards.entrySet().iterator();
+        while (visits.hasNext()) {
+            if (isDeletedPlotKey(visits.next().getKey(), live)) {
+                visits.remove();
+                removed = true;
+            }
+        }
+        Iterator<String> likes = likeRewards.iterator();
+        while (likes.hasNext()) {
+            if (isDeletedPlotKey(likes.next(), live)) {
+                likes.remove();
+                removed = true;
+            }
+        }
+        return removed;
+    }
+
+    private boolean isDeletedPlotKey(String key, Map<UUID, Boolean> live) {
+        UUID plotId = plotIdOf(key);
+        if (plotId == null) return false;
+        Boolean exists = live.get(plotId);
+        if (exists == null) {
+            exists = plugin.store().getPlotById(plotId) != null;
+            live.put(plotId, exists);
+        }
+        return !exists;
+    }
+
+    private long visitCooldownMillis() {
+        long days = Math.max(1L, plugin.getConfig().getLong(
+                "expansions.horizons.renown.unique_visit_cooldown_days", 7L));
+        return days * 86_400_000L;
+    }
+
+    private static String rewardKey(UUID plotId, UUID playerId) {
+        return plotId + ":" + playerId;
+    }
+
+    private static UUID plotIdOf(String key) {
+        if (key == null) return null;
+        int split = key.indexOf(':');
+        if (split <= 0) return null;
+        try {
+            return UUID.fromString(key.substring(0, split));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    void setBeforeDiskWrite(Runnable hook) {
+        this.beforeDiskWrite = hook;
+    }
+
+    boolean containsVisit(UUID plotId, UUID visitorId) {
+        if (plotId == null || visitorId == null) return false;
+        synchronized (stateLock) {
+            return visitRewards.containsKey(rewardKey(plotId, visitorId));
+        }
+    }
+
+    boolean containsLike(UUID plotId, UUID playerId) {
+        if (plotId == null || playerId == null) return false;
+        synchronized (stateLock) {
+            return likeRewards.contains(rewardKey(plotId, playerId));
+        }
+    }
+
+    /** Default writer: temp file, then atomic replace of {@code horizon-rewards.yml}. */
+    static void writeAtomically(YamlConfiguration yaml, File destination) throws IOException {
+        File parent = destination.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs() && !parent.isDirectory()) {
+            throw new IOException("Could not create " + parent);
+        }
+        File temporary = new File(parent == null ? new File(".") : parent, destination.getName() + ".tmp");
         try {
             yaml.save(temporary);
             try {
-                Files.move(temporary.toPath(), rewardFile.toPath(), StandardCopyOption.REPLACE_EXISTING,
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING,
                         StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(temporary.toPath(), rewardFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (IOException error) {
-            log.warn("log_horizon_ledger_save_failed", "Could not save Horizon reward ledger: {ERROR}", error);
         } finally {
             if (temporary.exists() && !temporary.delete()) temporary.deleteOnExit();
         }
     }
 
+    private enum FlushOutcome { WROTE, STALE, FAILED, IDLE }
+
+    private record RewardSnapshot(Map<String, Long> visits, List<String> likes, long revision) {}
+
     private record SigilData(UUID plotId, UUID ownerId, int rank) {}
+}
+
+/** The only path from {@link HorizonService} to {@code horizon-rewards.yml}. Tests inject a recorder. */
+interface RewardLedgerWriter {
+    void write(YamlConfiguration yaml, File destination) throws IOException;
 }

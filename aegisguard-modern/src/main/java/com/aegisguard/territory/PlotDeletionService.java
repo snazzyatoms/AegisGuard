@@ -153,6 +153,13 @@ public final class PlotDeletionService {
                     "ERROR", error);
             return new Result(false, t);
         }
+        // Visit/like rows are keyed by plot id and otherwise live until cooldown
+        // expiry. Drop them with the plot so a deleted id cannot keep growing
+        // the ledger (#247).
+        if (plugin.horizons() != null) {
+            Safe.run(() -> plugin.horizons().removePlot(plot.getPlotId()),
+                    "PlotDeletionService.horizonLedger");
+        }
         if (reason.invalidateOwnerClaimBlocks()
                 && !plot.isServerZone()
                 && plugin.cfg() != null

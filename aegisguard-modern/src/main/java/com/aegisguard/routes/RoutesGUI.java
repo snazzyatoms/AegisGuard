@@ -2,6 +2,7 @@ package com.aegisguard.routes;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.economy.EconomyManager;
 import com.aegisguard.gui.GUIManager;
 import com.aegisguard.gui.HubOriginHolder;
 import com.aegisguard.util.Safe;
@@ -185,7 +186,7 @@ public class RoutesGUI {
         }
         if (route.getRewardMoney() > 0 || route.getRewardClaimBlocks() > 0) {
             lore.add(GUIManager.color(t(player, "routes_reward_line",
-                    Vars.of("MONEY", String.valueOf(route.getRewardMoney()),
+                    Vars.of("MONEY", formatMoney(route.getRewardMoney()),
                             "BLOCKS", String.valueOf(route.getRewardClaimBlocks())),
                     "&7Reward: &6{MONEY} &7+ &b{BLOCKS} blocks")));
         }
@@ -228,7 +229,7 @@ public class RoutesGUI {
         }
         if (route.getRewardMoney() > 0 || route.getRewardClaimBlocks() > 0) {
             header.add(GUIManager.color(t(player, "routes_reward_line",
-                    Vars.of("MONEY", String.valueOf(route.getRewardMoney()),
+                    Vars.of("MONEY", formatMoney(route.getRewardMoney()),
                             "BLOCKS", String.valueOf(route.getRewardClaimBlocks())),
                     "&7Reward: &6{MONEY} &7+ &b{BLOCKS} blocks")));
         }
@@ -328,6 +329,11 @@ public class RoutesGUI {
             player.closeInventory();
             plugin.msg().send(player, "routes_teleported", Vars.of("NAME", next.getName()));
         }
+    }
+
+    /** #231 / #276 — player-facing Vault money, plain when no economy manager is wired. */
+    private String formatMoney(double amount) {
+        return plugin.eco() != null ? plugin.eco().formatMoney(amount) : EconomyManager.formatPlain(amount);
     }
 
     private void glow(ItemStack item) {

@@ -76,12 +76,8 @@ final class MarketCommands extends CommandBase {
         return;
     }
 
-    String formatted = plugin.eco() != null
-            ? plugin.eco().formatMoney(price)
-            : com.aegisguard.economy.EconomyManager.formatPlain(price);
-
     sendKey(p, "market-for-sale", "&a✔ Claim listed for &6{PRICE}&a.",
-            Vars.of("PRICE", formatted));
+            Vars.of("PRICE", formatMoney(price)));
     }
 
     void handleUnsell(Player p) {
@@ -380,7 +376,7 @@ final class MarketCommands extends CommandBase {
         double maximum = Math.max(minimum, plugin.cfg().raw().getDouble("full_plot_renting.maximum_price", 1_000_000_000.0));
         if (!Double.isFinite(price) || price < minimum || price > maximum) {
             sendKey(p, "rent_price_range", "&cRent must be between {MIN} and {MAX}.", Vars.of(
-                    "MIN", String.valueOf(minimum), "MAX", String.valueOf(maximum)));
+                    "MIN", formatMoney(minimum), "MAX", formatMoney(maximum)));
             return;
         }
 
@@ -401,7 +397,7 @@ final class MarketCommands extends CommandBase {
             sendKey(p, "market_rent_term_invalid",
                     "&cDays must be 1-{MAX_DAYS} and deposit must be 0-{MAX_DEPOSIT}.",
                     Vars.of("MAX_DAYS", String.valueOf(maximumDays),
-                            "MAX_DEPOSIT", String.valueOf(maximumDeposit)));
+                            "MAX_DEPOSIT", formatMoney(maximumDeposit)));
             return;
         }
 
@@ -409,15 +405,15 @@ final class MarketCommands extends CommandBase {
         plugin.territoryLife().setOffer(plot.getPlotId(), price, deposit, days);
         plugin.store().savePlot(plot);
         sendKey(p, "market-for-rent", "&a✔ Claim listed for rent at &6{PRICE}&a per term.", Vars.of(
-                "PRICE", plugin.eco().formatMoney(price)));
+                "PRICE", formatMoney(price)));
         sendKey(p, "market_rent_term_line",
                 "&7Term: &b{DAYS} day(s) &8| &7Deposit: &6{DEPOSIT}",
                 Vars.of("DAYS", String.valueOf(days),
-                        "DEPOSIT", plugin.eco().formatMoney(deposit)));
+                        "DEPOSIT", formatMoney(deposit)));
         plugin.territoryLife().logKey(plot.getPlotId(), p.getUniqueId(), "RENTAL_LISTED",
                 "activity_detail_rental_listed",
-                "Listed for " + price + ", deposit=" + deposit + ", term=" + days + " day(s).",
-                Vars.of("PRICE", plugin.eco().formatMoney(price), "DEPOSIT", plugin.eco().formatMoney(deposit), "DAYS", String.valueOf(days)));
+                "Listed for " + formatMoney(price) + ", deposit=" + formatMoney(deposit) + ", term=" + days + " day(s).",
+                Vars.of("PRICE", formatMoney(price), "DEPOSIT", formatMoney(deposit), "DAYS", String.valueOf(days)));
     }
 
     void handleUnrent(Player p) {
@@ -665,6 +661,13 @@ final class MarketCommands extends CommandBase {
 
         plugin.store().savePlot(plot);
         plugin.store().setDirty(true);
+    }
+
+    /** #231 / #276 — player-facing Vault money, plain when no economy manager is wired. */
+    private String formatMoney(double amount) {
+        return plugin.eco() != null
+                ? plugin.eco().formatMoney(amount)
+                : com.aegisguard.economy.EconomyManager.formatPlain(amount);
     }
 
 }

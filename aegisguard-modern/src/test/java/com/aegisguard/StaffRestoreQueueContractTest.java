@@ -16,8 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Staff-mode restore requests are a real queue: the shared self-restore service
- * reads restore_mode, approvals stay on the safe scope, and the fee is charged
- * only after a successful restore.
+ * reads restore_mode, approvals stay on the safe scope, and the request fee
+ * is configured on the staff queue. Behavior of the hold lives in
+ * {@code Issue244RestoreRequestFeeHoldTest}.
  */
 class StaffRestoreQueueContractTest {
 
@@ -43,15 +44,10 @@ class StaffRestoreQueueContractTest {
     }
 
     @Test
-    void approvedRestoresChargeOnSuccessAndRefundWithDeposit() throws Exception {
+    void staffRequestFeeConfigIsWired() throws Exception {
         String service = read("java/com/aegisguard/snapshots/RestoreRequestService.java");
-        int success = service.indexOf("result.dataRestored()");
-        int charge = service.indexOf(".charge(");
-        int refund = service.indexOf(".deposit(");
-        assertTrue(success > 0 && charge > success,
-                "the request fee is withdrawn only after dataRestored()");
-        assertTrue(refund > 0, "a recorded fee is returned with VaultHook.deposit");
         assertTrue(service.contains("self_backup.staff_requests.cost"));
+        assertTrue(service.contains("self_backup.staff_requests.charge_on_request"));
         assertTrue(service.contains("self_backup.request_expiry_hours"));
         assertTrue(service.contains("AuditCategory.RESTORE_REQUEST"));
         assertFalse(service.contains("Bukkit.getScheduler"));
@@ -68,6 +64,7 @@ class StaffRestoreQueueContractTest {
         assertEquals(72, ((Number) selfBackup.get("request_expiry_hours")).intValue());
         Map<String, Object> staff = (Map<String, Object>) selfBackup.get("staff_requests");
         assertEquals(0, ((Number) staff.get("cost")).intValue());
+        assertEquals(Boolean.TRUE, staff.get("charge_on_request"));
         assertEquals(Boolean.TRUE, staff.get("notify_staff"));
         assertEquals(5, ((Number) staff.get("sweep_minutes")).intValue());
 

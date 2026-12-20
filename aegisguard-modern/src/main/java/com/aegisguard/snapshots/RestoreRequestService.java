@@ -5,6 +5,8 @@ import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.audit.AuditCategory;
 import com.aegisguard.data.Plot;
+import com.aegisguard.economy.EconomyManager;
+import com.aegisguard.economy.Payouts;
 import com.aegisguard.scheduler.AegisScheduler;
 import com.aegisguard.util.Safe;
 import org.bukkit.Bukkit;
@@ -37,14 +39,19 @@ import java.util.UUID;
  * pruned after 14 days.
  *
  * <p><b>Cost.</b> {@code self_backup.cost} is the snapshot-creation fee and is not
- * touched here. {@code self_backup.staff_requests.cost} (default 0) is charged from
- * the requester only after an approved restore reports {@code dataRestored()}
- * (charge-on-success). Filing, denying, withdrawing, expiring, or a failed restore
- * does not keep a fee. If a fee was recorded and the restore is then marked failed,
- * it is returned with {@code VaultHook.deposit}. Approval also refuses to start
- * when the fee is above zero and Vault is missing or the balance is short; the
- * ticket stays pending and nothing is withdrawn. The self-restore cooldown is
- * checked again at approval and stamped only on success inside {@link SelfRestoreService}.
+ * touched here. {@code self_backup.staff_requests.cost} (default 0) is the restore
+ * fee. When {@code self_backup.staff_requests.charge_on_request} is true (the
+ * default), that fee is withdrawn when the request is filed and stored on the
+ * ticket with {@link RestoreRequest#recordCharge(double)} so a restart still
+ * knows the hold exists. Deny, withdraw, expiry, a newer request, or a failed
+ * restore returns it through {@link Payouts#payOrQueue} — a direct deposit that
+ * the provider rejects, or an offline requester, is queued instead of dropped.
+ * The hold is released once; a repeated terminal transition does not pay it
+ * again. Setting {@code charge_on_request} to false keeps the older path: the
+ * balance is checked at approval and the fee is taken only after the restore
+ * reports {@code dataRestored()}. A ticket that already has a recorded charge
+ * is never charged a second time. The self-restore cooldown is checked again
+ * at approval and stamped only on success inside {@link SelfRestoreService}.
  */
 public final class RestoreRequestService {
 
@@ -72,10 +79,28 @@ public final class RestoreRequestService {
         return queue.pending();
     }
 
-    /** Files a staff-mode request. Does not restore and does not charge. */
+    /**
+     * Files a staff-mode request. Does not restore. When
+     * {@code charge_on_request} is on and the fee is above zero, the fee is
+     * held before the ticket is accepted. A charge that does not land, or a
+     * submit that does not accept the ticket, leaves no request and no hold.
+     */
     public SelfRestoreService.Attempt file(Player player, Plot plot, ClaimSnapshot snapshot) {
         long remaining = plugin.snapshots().selfRestore().cooldownRemainingMillis(player.getUniqueId());
         if (remaining > 0L) return new SelfRestoreService.Attempt.Cooldown(remaining);
+
+        RestoreRequest existing = queue.pendingForPlot(plot.getPlotId());
+        if (existing != null && snapshot.getSnapshotId() != null
+                && snapshot.getSnapshotId().equals(existing.snapshotId())) {
+            return new SelfRestoreService.Attempt.Duplicate(existing);
+        }
+
+        double cost = requestCost();
+        boolean hold = cost > 0.0D && chargeOnRequest();
+        if (hold) {
+            SelfRestoreService.Attempt rejected = holdFee(player, cost);
+            if (rejected != null) return rejected;
+        }
 
         long now = System.currentTimeMillis();
         long expiry = expiryMillis();
@@ -89,9 +114,17 @@ public final class RestoreRequestService {
                 snapshot.getTimestamp(),
                 now,
                 expiry <= 0L ? 0L : now + expiry,
-                0.0D);
-        RestoreRequestQueue.SubmitResult result = queue.submit(incoming);
+                hold ? cost : 0.0D);
+        RestoreRequestQueue.SubmitResult result;
+        try {
+            result = queue.submit(incoming);
+        } catch (RuntimeException ex) {
+            if (hold) refundRecorded(incoming);
+            throw ex;
+        }
         if (result.kind() == RestoreRequestQueue.SubmitKind.DUPLICATE) {
+            // The same snapshot won the race after the hold was taken.
+            if (hold) refundRecorded(incoming);
             return new SelfRestoreService.Attempt.Duplicate(result.current());
         }
         if (result.replaced() != null) {
@@ -104,6 +137,11 @@ public final class RestoreRequestService {
         }
         dirty = true;
         save();
+        if (hold) {
+            sendKey(player, "backup_restore_charged",
+                    "&7Charged &f{AMOUNT}&7 for the approved restore.",
+                    Vars.of("AMOUNT", money(cost)));
+        }
         audit(player, result.current(), ledger("audit_restore_filed",
                 "Filed restore request {ID}", Vars.of("ID", result.current().shortId())));
         notifyStaff(result.current());
@@ -156,14 +194,18 @@ public final class RestoreRequestService {
             return;
         }
         double cost = requestCost();
-        if (cost > 0.0D && !economyReady()) {
+        // An upfront hold is already on the ticket. Checking the live balance
+        // again would refuse the restore after the player spent what was left,
+        // or charge them a second time once the restore finishes.
+        boolean chargeLater = !chargeOnRequest() && request.costCharged() <= 0.0D;
+        if (chargeLater && cost > 0.0D && !economyReady()) {
             sendKey(staff, "backup_restore_no_economy",
                     "&cThis restore has a fee of &f{AMOUNT}&c, but the economy is unavailable.",
                     Vars.of("AMOUNT", money(cost)));
             return;
         }
         OfflinePlayer payer = Bukkit.getOfflinePlayer(request.requesterId());
-        if (cost > 0.0D && (plugin.vault() == null || !plugin.vault().has(payer, cost))) {
+        if (chargeLater && cost > 0.0D && (plugin.vault() == null || !plugin.vault().has(payer, cost))) {
             sendKey(staff, "backup_restore_cannot_afford",
                     "&cApproving this restore costs &f{AMOUNT}&c, and that balance is not available.",
                     Vars.of("AMOUNT", money(cost)));
@@ -376,9 +418,9 @@ public final class RestoreRequestService {
             }
             return;
         }
-        // Charge only after the safe restore applied. A recorded fee is refunded
-        // above if a later failure marks the ticket failed.
-        if (cost > 0.0D) {
+        // Legacy charge-on-approval. A fee already recorded at filing (or by an
+        // earlier pass through here) is not taken again.
+        if (cost > 0.0D && request.costCharged() <= 0.0D && !chargeOnRequest()) {
             OfflinePlayer payer = Bukkit.getOfflinePlayer(request.requesterId());
             if (plugin.vault() != null && plugin.vault().charge(payer, cost)) {
                 request.recordCharge(cost);
@@ -439,24 +481,49 @@ public final class RestoreRequestService {
                 Vars.of("PLOT", request.plotName()));
     }
 
-    /** Returns a recorded fee. No-op when charge-on-success never withdrew anything. */
+    /**
+     * Returns a recorded fee exactly once. The hold is cleared before the
+     * payout so a repeated or overlapping terminal transition cannot pay it
+     * twice. {@link Payouts#payOrQueue} deposits when it can and otherwise
+     * queues a settlement, including when the requester is offline or the
+     * provider rejects the deposit.
+     */
     private void refundRecorded(RestoreRequest request) {
-        if (request == null || request.costCharged() <= 0.0D) return;
-        if (plugin.vault() == null || !plugin.vault().isEnabled()) {
-            log.warn("log_restorereq_refund_no_vault", "Could not refund {AMOUNT} to {PLAYER} because Vault is unavailable.", "AMOUNT", money(request.costCharged()), "PLAYER", request.requesterName());
-            return;
+        if (request == null) return;
+        double amount;
+        synchronized (request) {
+            amount = request.costCharged();
+            if (!(amount > 0.0D) || !Double.isFinite(amount)) return;
+            request.recordCharge(0.0D);
         }
-        double amount = request.costCharged();
-        OfflinePlayer payer = Bukkit.getOfflinePlayer(request.requesterId());
-        if (!plugin.vault().deposit(payer, amount)) {
-            log.warn("log_restorereq_refund_failed", "Vault deposit failed for restore refund {AMOUNT} to {PLAYER}", "AMOUNT", money(amount), "PLAYER", String.valueOf(request.requesterId()));
-            return;
-        }
-        request.recordCharge(0.0D);
         dirty = true;
-        noticeRequester(request, "backup_restore_refunded",
-                "&7Refunded &f{AMOUNT}&7 because the restore did not finish.",
-                Vars.of("AMOUNT", money(amount)));
+        boolean paid = Payouts.payOrQueue(plugin, request.requesterId(), amount, "Restore request refund");
+        if (paid || plugin.territoryLife() != null) {
+            noticeRequester(request, "backup_restore_refunded",
+                    "&7Refunded &f{AMOUNT}&7 because the restore did not finish.",
+                    Vars.of("AMOUNT", money(amount)));
+        }
+    }
+
+    /**
+     * Takes the filing fee or refuses the request. A false {@code charge}
+     * does not withdraw, so a refusal here leaves no partial hold and no ticket.
+     */
+    private SelfRestoreService.Attempt holdFee(Player player, double cost) {
+        if (!economyReady()) {
+            sendKey(player, "backup_restore_no_economy",
+                    "&cThis restore has a fee of &f{AMOUNT}&c, but the economy is unavailable.",
+                    Vars.of("AMOUNT", money(cost)));
+            return new SelfRestoreService.Attempt.FeeRejected();
+        }
+        OfflinePlayer payer = Bukkit.getOfflinePlayer(player.getUniqueId());
+        if (plugin.vault() == null || !plugin.vault().has(payer, cost) || !plugin.vault().charge(payer, cost)) {
+            sendKey(player, "backup_restore_request_cannot_afford",
+                    "&cA restore request costs &f{AMOUNT}&c.",
+                    Vars.of("AMOUNT", money(cost)));
+            return new SelfRestoreService.Attempt.FeeRejected();
+        }
+        return null;
     }
 
     private void notifyStaff(RestoreRequest request) {
@@ -514,6 +581,11 @@ public final class RestoreRequestService {
         return Math.max(0.0D, plugin.getConfig().getDouble("self_backup.staff_requests.cost", 0.0D));
     }
 
+    /** {@code false} keeps the legacy charge-after-success path. */
+    private boolean chargeOnRequest() {
+        return plugin.getConfig().getBoolean("self_backup.staff_requests.charge_on_request", true);
+    }
+
     private long expiryMillis() {
         long hours = plugin.getConfig().getLong("self_backup.request_expiry_hours", 72L);
         if (hours <= 0L) return 0L;
@@ -525,8 +597,12 @@ public final class RestoreRequestService {
         return name == null || name.isBlank() ? "plot" : name;
     }
 
-    private static String money(double amount) {
-        return String.format(Locale.US, "%.2f", amount);
+    private String money(double amount) {
+        if (plugin.eco() != null) {
+            String formatted = plugin.eco().formatMoney(amount);
+            if (formatted != null && !formatted.isBlank()) return formatted;
+        }
+        return EconomyManager.formatPlain(amount);
     }
 
     private void sendKey(CommandSender sender, String key, String fallback) {

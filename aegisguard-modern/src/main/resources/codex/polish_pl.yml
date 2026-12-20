@@ -6124,6 +6124,7 @@ backup_restore_queued: "&aProśba o przywrócenie &f{PLOT}&a została wysłana. 
 backup_restore_replaced: "&eTwoja wcześniejsza prośba o &f{PLOT}&e została zastąpiona. Administracja sprawdzi &f{ID}&e."
 backup_restore_duplicate: "&eTen punkt już czeka na administrację. Id &f{ID}&e."
 backup_restore_cannot_afford: "&cZatwierdzenie tego przywrócenia kosztuje &f{AMOUNT}&c, a tych środków nie ma."
+backup_restore_request_cannot_afford: "&cProśba o przywrócenie kosztuje &f{AMOUNT}&c."
 backup_restore_no_economy: "&cTo przywrócenie ma opłatę &f{AMOUNT}&c, ale ekonomia jest niedostępna."
 backup_restore_charged: "&7Pobrano &f{AMOUNT}&7 za zatwierdzone przywrócenie."
 backup_restore_charge_failed: "&cPrzywrócenie się skończyło, ale opłaty &f{AMOUNT}&c nie udało się pobrać."

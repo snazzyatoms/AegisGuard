@@ -1637,6 +1637,7 @@ backup_restore_queued: "&aPedido de restauración enviado para &f{PLOT}&a. El st
 backup_restore_replaced: "&eReemplazaste tu pedido anterior de &f{PLOT}&e. El staff va a revisar &f{ID}&e."
 backup_restore_duplicate: "&eEse punto ya está esperando al staff. Id &f{ID}&e."
 backup_restore_cannot_afford: "&cAprobar esta restauración cuesta &f{AMOUNT}&c, y ese saldo no está disponible."
+backup_restore_request_cannot_afford: "&cUna solicitud de restauración cuesta &f{AMOUNT}&c."
 backup_restore_no_economy: "&cEsta restauración tiene una tarifa de &f{AMOUNT}&c, pero la economía no está disponible."
 backup_restore_charged: "&7Se cobró &f{AMOUNT}&7 por la restauración aprobada."
 backup_restore_charge_failed: "&cLa restauración terminó, pero no se pudo cobrar la tarifa de &f{AMOUNT}&c."

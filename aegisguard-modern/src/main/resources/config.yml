@@ -344,12 +344,16 @@ self_backup:
   staff_requests:
     # Minutes between expiry sweeps (Folia-safe global task).
     sweep_minutes: 5
-    # Vault fee for an approved restore (0 = free). Charged from the requester
-    # only after the restore succeeds. Nothing is taken when the request is
-    # filed, denied, withdrawn, or expired. If a fee was collected and the
-    # restore is then marked failed, it is deposited back. Approval refuses to
-    # start when this is above zero and Vault is missing or the balance is short.
+    # Vault fee for a staff-mode restore (0 = free). With charge_on_request
+    # left on, this is taken when the request is filed and held until staff
+    # approve. Deny, withdraw, expiry, a replacement request, or a failed
+    # restore returns it. Set charge_on_request to false to keep the older
+    # behavior: the balance is checked at approval and the fee is taken only
+    # after the restore succeeds.
     cost: 0
+    # true: hold the fee as soon as the request is filed.
+    # false: charge only after an approved restore succeeds (legacy).
+    charge_on_request: true
     # Tell online reviewers when a request is filed.
     notify_staff: true
 

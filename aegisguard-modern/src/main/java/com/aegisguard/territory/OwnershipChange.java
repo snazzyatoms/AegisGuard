@@ -4,6 +4,7 @@ import com.aegisguard.AegisGuard;
 import com.aegisguard.data.Plot;
 import com.aegisguard.guestpass.GuestPass;
 import com.aegisguard.flags.TriState;
+import com.aegisguard.market.PlotAuctionService;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,6 +21,11 @@ import java.util.UUID;
  * rollback skipped all of it, leaving live auctions, sale listings and renters
  * on an inherited plot, and wiping the old owner's bans on the way through
  * {@code changePlotOwner}.
+ *
+ * <p>The handoff holds {@code PlotAuctionService#tryLockPlot} from settlement
+ * through {@code savePlot} and releases that one hold in a {@code finally}.
+ * Escrow's own lock is re-entrant, so the {@code unlockPlot} inside
+ * {@code PlotEscrow} drops only the hold it took.
  *
  * <p>Callers that settle under their own lock (market sale, auction
  * settlement, server-zone conversion) keep their existing sequence; an
@@ -43,9 +49,13 @@ public final class OwnershipChange {
     }
 
     /**
-     * Settles escrow (auction lock + bid refunds + tenant evictions), closes
-     * listings and offers, then swaps the owner. Returns {@link Result#BUSY}
-     * without mutating when the auction lock is not obtained.
+     * Holds the per-plot auction lock across the whole handoff: escrow
+     * settlement (the lock is re-entrant, so {@code PlotEscrow} and
+     * {@code clearAuction} only add and drop their own holds), listing and
+     * offer cleanup, the owner swap, access restore, and the save.
+     * Returns {@link Result#BUSY} without mutating when that lock is not
+     * obtained. One {@code unlockPlot} in {@code finally} matches the single
+     * {@code tryLockPlot} taken here.
      */
     public Result change(Plot plot, UUID newOwner, String newOwnerName,
                          UUID actor, Reason reason, Options opts) {
@@ -53,22 +63,33 @@ public final class OwnershipChange {
         Options o = opts == null ? Options.none() : opts;
         Reason r = reason == null ? Reason.SYSTEM : reason;
 
-        PlotEscrow escrow = plugin.plotEscrow();
-        if (escrow != null
-                && escrow.settleBeforeOwnershipChange(plot, actor, settleReason(r))
-                        == PlotEscrow.Result.BUSY) {
-            return Result.BUSY;
+        PlotAuctionService auctions = plugin.auctions();
+        UUID plotId = plot.getPlotId();
+        boolean locked = false;
+        if (auctions != null) {
+            if (!auctions.tryLockPlot(plotId)) return Result.BUSY;
+            locked = true;
         }
-        plot.setForSale(false, 0);
-        plot.setForRent(false, 0);
-        plot.clearRenter();
-        if (plugin.territoryLife() != null) plugin.territoryLife().clearOffer(plot.getPlotId());
+        try {
+            PlotEscrow escrow = plugin.plotEscrow();
+            if (escrow != null
+                    && escrow.settleBeforeOwnershipChange(plot, actor, settleReason(r))
+                            == PlotEscrow.Result.BUSY) {
+                return Result.BUSY;
+            }
+            plot.setForSale(false, 0);
+            plot.setForRent(false, 0);
+            plot.clearRenter();
+            if (plugin.territoryLife() != null) plugin.territoryLife().clearOffer(plotId);
 
-        AccessSnapshot snap = AccessSnapshot.capture(plot, o);
-        plugin.store().changePlotOwner(plot, newOwner, newOwnerName);
-        snap.restore(plot);
-        plugin.store().savePlot(plot);
-        return Result.DONE;
+            AccessSnapshot snap = AccessSnapshot.capture(plot, o);
+            plugin.store().changePlotOwner(plot, newOwner, newOwnerName);
+            snap.restore(plot);
+            plugin.store().savePlot(plot);
+            return Result.DONE;
+        } finally {
+            if (locked) auctions.unlockPlot(plotId);
+        }
     }
 
     private static String settleReason(Reason reason) {
@@ -101,8 +122,17 @@ public final class OwnershipChange {
         }
 
         void restore(Plot plot) {
-            bans.forEach(u -> { if (!plot.getBannedPlayers().contains(u)) plot.getBannedPlayers().add(u); });
-            plot.getBanIssuers().putAll(banIssuers);
+            // changePlotOwner already swapped the owner and wiped access.
+            // The incoming owner may have been banned (heir, or the previous
+            // owner on a staff rollback); putting them back would ban the
+            // person who now owns the plot.
+            bans.forEach(u -> {
+                if (plot.isOwner(u) || plot.getBannedPlayers().contains(u)) return;
+                plot.getBannedPlayers().add(u);
+            });
+            banIssuers.forEach((u, issuer) -> {
+                if (!plot.isOwner(u)) plot.getBanIssuers().put(u, issuer);
+            });
             roles.forEach((u, role) -> plot.setRole(u, role, true));
             locked.forEach(plot::lockMember);
             roleFlags.forEach((role, m) -> m.forEach((f, s) -> plot.setRoleFlagState(role, f, s)));

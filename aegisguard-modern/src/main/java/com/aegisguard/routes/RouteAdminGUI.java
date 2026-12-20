@@ -2,6 +2,7 @@ package com.aegisguard.routes;
 
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.economy.EconomyManager;
 import com.aegisguard.gui.GUIManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -159,7 +160,7 @@ public class RouteAdminGUI {
 
         inv.setItem(14, GUIManager.createItem(Material.GOLD_INGOT,
                 t(player, "routes_admin_reward_money_name",
-                        Vars.of("AMOUNT", String.valueOf(route.getRewardMoney())),
+                        Vars.of("AMOUNT", formatMoney(route.getRewardMoney())),
                         "&6Money Reward: {AMOUNT}"),
                 tl(player, "routes_admin_reward_money_lore", List.of(
                         "&7Click to cycle: 0 → 10 → 25 → 50 → 100."))));
@@ -275,6 +276,11 @@ public class RouteAdminGUI {
             plugin.effects().playConfirm(player);
             open(player);
         }
+    }
+
+    /** #231 / #276 — player-facing Vault money, plain when no economy manager is wired. */
+    private String formatMoney(double amount) {
+        return plugin.eco() != null ? plugin.eco().formatMoney(amount) : EconomyManager.formatPlain(amount);
     }
 
     private static double cycleMoney(double current) {

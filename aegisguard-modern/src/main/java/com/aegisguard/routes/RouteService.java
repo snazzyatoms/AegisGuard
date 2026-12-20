@@ -3,6 +3,7 @@ package com.aegisguard.routes;
 import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.economy.EconomyManager;
 import com.aegisguard.economy.Payouts;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -211,7 +212,7 @@ public class RouteService {
         if (any) {
             plugin.msg().send(player, "route_completed_rewarded", Vars.of(
                     "ROUTE", route.getName(),
-                    "MONEY", String.valueOf(route.getRewardMoney()),
+                    "MONEY", formatMoney(route.getRewardMoney()),
                     "BLOCKS", String.valueOf(route.getRewardClaimBlocks())));
         } else {
             plugin.msg().send(player, "route_completed", Vars.of("ROUTE", route.getName()));
@@ -437,6 +438,11 @@ public class RouteService {
                     error, "FILE", file.getName());
             return false;
         }
+    }
+
+    /** #231 / #276 — player-facing Vault money, plain when no economy manager is wired. */
+    private String formatMoney(double amount) {
+        return plugin.eco() != null ? plugin.eco().formatMoney(amount) : EconomyManager.formatPlain(amount);
     }
 
     private static String key(UUID playerId, UUID routeId) {

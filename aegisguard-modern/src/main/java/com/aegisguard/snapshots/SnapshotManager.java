@@ -3,6 +3,7 @@ package com.aegisguard.snapshots;
 import com.aegisguard.util.Log;
 import com.aegisguard.util.Vars;
 import com.aegisguard.AegisGuard;
+import com.aegisguard.economy.EconomyManager;
 import com.aegisguard.data.Plot;
 import com.aegisguard.flags.TriState;
 import com.aegisguard.market.PlotAuctionService;
@@ -696,8 +697,8 @@ public class SnapshotManager {
                         && Math.abs(snapshot.getTreasuryBalance() - liveTreasury) > 0.0001D) {
                     log.info("log_restore_treasury_kept",
                             "Restore kept the live treasury balance ({LIVE}); the snapshot held {SNAPSHOT}.",
-                            "LIVE", String.valueOf(liveTreasury),
-                            "SNAPSHOT", String.valueOf(snapshot.getTreasuryBalance()));
+                            "LIVE", formatMoney(liveTreasury),
+                            "SNAPSHOT", formatMoney(snapshot.getTreasuryBalance()));
                 }
                 restoreTerritoryState(plot, snapshot, operation.scopes());
                 plugin.store().reindexPlot(plot);
@@ -1759,6 +1760,11 @@ public class SnapshotManager {
     public boolean isDirty() { return isDirty; }
     public void setDirty(boolean dirty) { this.isDirty = dirty; }
     public void saveSync() { save(); }
+
+    /** #231 / #276 — staff-visible treasury amounts, plain when no economy manager is wired. */
+    private String formatMoney(double amount) {
+        return plugin.eco() != null ? plugin.eco().formatMoney(amount) : EconomyManager.formatPlain(amount);
+    }
 
     private UUID parseUuid(String raw) {
         if (raw == null || raw.isBlank()) return null;

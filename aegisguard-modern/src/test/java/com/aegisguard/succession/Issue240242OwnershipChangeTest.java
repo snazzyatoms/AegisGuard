@@ -3,12 +3,14 @@ package com.aegisguard.succession;
 import com.aegisguard.AegisGuard;
 import com.aegisguard.config.Modules;
 import com.aegisguard.data.Plot;
+import com.aegisguard.market.PlotAuctionService;
 import com.aegisguard.succession.SuccessionService.Kind;
 import com.aegisguard.succession.SuccessionService.Outcome;
 import com.aegisguard.succession.SuccessionService.PendingRollback;
 import com.aegisguard.territory.OwnershipChange;
 import com.aegisguard.territory.PlotEscrow;
 import com.aegisguard.territory.TerritoryLifeService;
+import com.aegisguard.testkit.FakeDataStore;
 import com.aegisguard.testkit.TestPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -22,8 +24,15 @@ import org.mockito.MockedStatic;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,8 +41,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -202,6 +213,197 @@ class Issue240242OwnershipChangeTest {
         assertEquals(seller, plot.getOwner());
         assertFalse(plot.isForSale());
         assertTrue(plot.isBanned(banned));
+    }
+
+    // ----- #273: plot lock spans the handoff; restore never re-bans the owner --
+
+    @Test
+    void issue273PlotLockStaysHeldAcrossTheFullHandoff() throws Exception {
+        PlotAuctionService auctions = new PlotAuctionService(plugin);
+        when(plugin.auctions()).thenReturn(auctions);
+        when(plugin.plotEscrow()).thenReturn(new PlotEscrow(plugin));
+
+        List<String> leaks = new ArrayList<>();
+        AtomicBoolean swapStarted = new AtomicBoolean();
+        AtomicInteger savesAfterSwap = new AtomicInteger();
+        AtomicBoolean settled = new AtomicBoolean();
+        FakeDataStore probing = new FakeDataStore() {
+            @Override
+            public void changePlotOwner(Plot target, UUID newOwner, String newOwnerName) {
+                probeHeld(leaks, "changePlotOwner", auctions, plot.getPlotId());
+                swapStarted.set(true);
+                super.changePlotOwner(target, newOwner, newOwnerName);
+            }
+
+            @Override
+            public void savePlot(Plot target) {
+                probeHeld(leaks, "savePlot", auctions, plot.getPlotId());
+                if (swapStarted.get()) savesAfterSwap.incrementAndGet();
+                super.savePlot(target);
+            }
+        };
+        when(plugin.store()).thenReturn(probing);
+        doAnswer(invocation -> {
+            settled.set(true);
+            probeHeld(leaks, "settleTenants", auctions, plot.getPlotId());
+            return null;
+        }).when(life).settleTenants(any(), any());
+
+        plot.setForSale(true, 80.0);
+        plot.setForAuction(true);
+
+        OwnershipChange.Result res = new OwnershipChange(plugin).change(
+                plot, buyer, "Buyer", seller,
+                OwnershipChange.Reason.GIFT, OwnershipChange.Options.none());
+
+        assertEquals(OwnershipChange.Result.DONE, res);
+        assertEquals(List.of(), leaks, "a second thread must not take the plot lock during the handoff");
+        assertTrue(settled.get(), "escrow settlement runs while the outer hold is still taken");
+        assertTrue(swapStarted.get());
+        assertTrue(savesAfterSwap.get() >= 2,
+                "changePlotOwner and the final savePlot both run under the held lock");
+        assertEquals(buyer, plot.getOwner());
+        assertFalse(plot.isForSale());
+        assertFalse(plot.isForAuction(), "re-entrant clearAuction must run under the same hold");
+        assertTrue(otherThreadAcquired(auctions, plot.getPlotId()),
+                "the finally unlock must release the hold change() took");
+    }
+
+    @Test
+    void issue273BusyPlotLockRefusesWithoutMutation() throws Exception {
+        PlotAuctionService auctions = new PlotAuctionService(plugin);
+        when(plugin.auctions()).thenReturn(auctions);
+        PlotEscrow escrow = mock(PlotEscrow.class);
+        when(escrow.settleBeforeOwnershipChange(any(), any(), anyString()))
+                .thenReturn(PlotEscrow.Result.SETTLED);
+        when(plugin.plotEscrow()).thenReturn(escrow);
+
+        UUID renter = UUID.randomUUID();
+        UUID banned = UUID.randomUUID();
+        plot.setForSale(true, 80.0);
+        plot.setForRent(true, 12.0);
+        plot.setRenter(renter, System.currentTimeMillis() + 86_400_000L);
+        plot.setForAuction(true);
+        plot.addBan(banned, seller);
+        int saves = TestPlugin.store(plugin).saved().size();
+
+        CountDownLatch held = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean holderLocked = new AtomicBoolean();
+        Thread holder = new Thread(() -> {
+            holderLocked.set(auctions.tryLockPlot(plot.getPlotId()));
+            held.countDown();
+            try {
+                release.await(15, TimeUnit.SECONDS);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            } finally {
+                if (holderLocked.get()) auctions.unlockPlot(plot.getPlotId());
+            }
+        }, "plot-lock-holder");
+        holder.start();
+        assertTrue(held.await(5, TimeUnit.SECONDS));
+        assertTrue(holderLocked.get());
+
+        OwnershipChange.Result res;
+        try {
+            res = new OwnershipChange(plugin).change(
+                    plot, buyer, "Buyer", seller,
+                    OwnershipChange.Reason.GIFT, new OwnershipChange.Options(true, true));
+        } finally {
+            release.countDown();
+            holder.join(5_000);
+        }
+
+        assertEquals(OwnershipChange.Result.BUSY, res);
+        assertFalse(holder.isAlive(), "the holder must release the plot lock");
+        assertEquals(seller, plot.getOwner());
+        assertTrue(plot.isForSale());
+        assertEquals(80.0, plot.getSalePrice());
+        assertTrue(plot.isForRent());
+        assertEquals(renter, plot.getCurrentRenter());
+        assertTrue(plot.isForAuction());
+        assertTrue(plot.isBanned(banned));
+        assertEquals(seller, plot.getBanIssuers().get(banned));
+        assertEquals(saves, TestPlugin.store(plugin).saved().size(), "a busy lock must not save the plot");
+        verify(escrow, never()).settleBeforeOwnershipChange(any(), any(), anyString());
+        verify(life, never()).clearOffer(any());
+    }
+
+    @Test
+    void issue273KeepBansDoesNotRebanTheNewOwner() {
+        PlotAuctionService auctions = new PlotAuctionService(plugin);
+        when(plugin.auctions()).thenReturn(auctions);
+        when(plugin.plotEscrow()).thenReturn(new PlotEscrow(plugin));
+
+        UUID other = UUID.randomUUID();
+        UUID bystander = UUID.randomUUID();
+        // Incoming owner was banned, and is also the issuer of someone else's ban.
+        plot.addBan(buyer, seller);
+        plot.addBan(other, buyer);
+        plot.addBan(bystander, seller);
+        plot.setForSale(true, 15.0);
+
+        OwnershipChange.Result res = new OwnershipChange(plugin).change(
+                plot, buyer, "Buyer", seller,
+                OwnershipChange.Reason.SUCCESSION, new OwnershipChange.Options(true, false));
+
+        assertEquals(OwnershipChange.Result.DONE, res);
+        assertEquals(buyer, plot.getOwner());
+        assertFalse(plot.isBanned(buyer), "keepBans must not put the new owner back on the ban list");
+        assertFalse(plot.getBanIssuers().containsKey(buyer),
+                "keepBans must not restore a ban-issuer entry for the new owner");
+        assertTrue(plot.isBanned(other));
+        assertEquals(buyer, plot.getBanIssuers().get(other),
+                "an issuer who is the new owner still stands for everyone else");
+        assertTrue(plot.isBanned(bystander));
+        assertEquals(seller, plot.getBanIssuers().get(bystander));
+        assertFalse(plot.isForSale());
+        assertTrue(otherThreadAcquiredQuietly(auctions, plot.getPlotId()));
+    }
+
+    /** @return true when a different thread acquired {@code plotId}'s lock */
+    private static boolean otherThreadAcquired(PlotAuctionService auctions, UUID plotId)
+            throws InterruptedException {
+        AtomicBoolean acquired = new AtomicBoolean();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread probe = new Thread(() -> {
+            try {
+                if (auctions.tryLockPlot(plotId)) {
+                    acquired.set(true);
+                    auctions.unlockPlot(plotId);
+                }
+            } catch (Throwable t) {
+                failure.set(t);
+            }
+        }, "plot-lock-probe");
+        probe.start();
+        probe.join(5_000);
+        if (probe.isAlive()) {
+            probe.interrupt();
+            throw new AssertionError("plot lock probe blocked");
+        }
+        if (failure.get() != null) throw new AssertionError(failure.get());
+        return acquired.get();
+    }
+
+    private static void probeHeld(List<String> leaks, String phase,
+                                  PlotAuctionService auctions, UUID plotId) {
+        try {
+            if (otherThreadAcquired(auctions, plotId)) leaks.add(phase);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            leaks.add(phase + ":interrupted");
+        }
+    }
+
+    private static boolean otherThreadAcquiredQuietly(PlotAuctionService auctions, UUID plotId) {
+        try {
+            return otherThreadAcquired(auctions, plotId);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     // ----- recurrence guard -------------------------------------------------

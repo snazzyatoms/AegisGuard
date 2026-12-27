@@ -556,6 +556,10 @@ permissions:
     description: Host an Open House on a plot you manage (/ag gathering).
     default: true
 
+  aegis.onboarding.skip:
+    description: Skip the first-join welcome and onboarding messages.
+    default: false
+
 
   # ---------------------------------------------------------------------------
   # ClaimBlocks gift and exchange permissions

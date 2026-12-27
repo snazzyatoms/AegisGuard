@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/In_development-1.4.5-e67e22?style=for-the-badge" alt="1.4.5 in development" />
+  <img src="https://img.shields.io/badge/Version-1.4.5-d9a441?style=for-the-badge" alt="Version 1.4.5" />
   <img src="https://img.shields.io/badge/Minecraft-1.20%2B-56a64b?style=for-the-badge" alt="Minecraft 1.20 or newer" />
   <img src="https://img.shields.io/badge/Java-21%2B-e76f00?style=for-the-badge" alt="Java 21 or newer" />
   <img src="https://img.shields.io/badge/Folia-Supported-2d7ff9?style=for-the-badge" alt="Folia supported" />
@@ -30,11 +30,11 @@
 
 **AegisGuard** is a Minecraft land-protection plugin that turns claims into a living territory. Players secure land, develop plots, manage roles and rentals, run local markets, host events, and pursue long-term progression — while the territory lifecycle underneath stays alive on its own: upkeep, rentals, auctions, settlements, and deposits collect, expire, and refund themselves in the background. Staff get recovery snapshots, migration tools, diagnostics, world controls, and an audit trail for high-impact actions. **For developers, AegisGuard is a first-class Bukkit service** — `AegisGuardAPI` registers with the `ServicesManager` on enable, ships a complete dev-api JAR, and fires documented events for role, flag, and guest-pass changes.
 
-It runs on **Paper, Purpur, Spigot, and Folia** with **Java 21+**. **1.4.0** is the current public release; this branch builds **1.4.5**. Existing `1.2.7` and `1.3.x` data and configuration remain valid through automatic schema migration.
+It runs on **Paper, Purpur, Spigot, and Folia** with **Java 21+**. **1.4.5** is the current public release. Existing `1.2.7` and `1.3.x` data and configuration remain valid through automatic schema migration.
 
-> Downloads live on the [1.4.0 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0) page. This README describes the in-development 1.4.5 line — see [`UPCOMING.md`](aegisguard-modern/UPCOMING.md) for the full roadmap.
+> Downloads live on the [1.4.5 GitHub Release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.5) page. See [`UPCOMING.md`](aegisguard-modern/UPCOMING.md) for the roadmap beyond this line.
 
-## Coming In 1.4.5 — The Tempered Patch
+## Highlights In 1.4.5 — The Tempered Patch
 
 1.4.0 connected the servers. 1.4.5 hardened them. **The Tempered Patch** is a release-wide audit of everything that already shipped — every open issue on the tracker resolved, every previously-closed fix re-verified against the live code, and the follow-up defects that audit surfaced fixed the same week. **77 issues closed** in one pass.
 
@@ -124,8 +124,8 @@ See the [Wiki](https://github.com/snazzyatoms/AegisGuard/wiki) for detailed comm
 
 | Place | What it is |
 |---|---|
-| [`1.4.5`](https://github.com/snazzyatoms/AegisGuard/tree/1.4.5) | Next point release — The Tempered Patch, in development |
-| [`V1.4.0`](https://github.com/snazzyatoms/AegisGuard/tree/V1.4.0) | Current release line — GitHub Release **1.4.0** |
+| [`1.4.5`](https://github.com/snazzyatoms/AegisGuard/tree/1.4.5) | Current release line — The Tempered Patch, GitHub Release **1.4.5** |
+| [`V1.4.0`](https://github.com/snazzyatoms/AegisGuard/tree/V1.4.0) | Previous public line — GitHub Release **1.4.0** |
 | [`V1.3.5`](https://github.com/snazzyatoms/AegisGuard/tree/V1.3.5) | Previous public line — GitHub Release **1.3.5** |
 | [`V1.3.0`](https://github.com/snazzyatoms/AegisGuard/tree/V1.3.0) | Earlier public 1.3.0 line |
 | [`aegisguard-modern/`](aegisguard-modern/) | Plugin source (Maven, Java 21) |
@@ -137,7 +137,7 @@ See the [Wiki](https://github.com/snazzyatoms/AegisGuard/wiki) for detailed comm
 
 ## For Developers
 
-`AegisGuard-1.4.5-dev-api.jar` ships with each [release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.0) as a compile-time dependency — it does not belong in a server's `plugins` folder. Public events and service accessors live under `com.aegisguard.api` with Javadocs.
+`AegisGuard-1.4.5-dev-api.jar` ships with each [release](https://github.com/snazzyatoms/AegisGuard/releases/tag/1.4.5) as a compile-time dependency — it does not belong in a server's `plugins` folder. Public events and service accessors live under `com.aegisguard.api` with Javadocs.
 
 ---
 

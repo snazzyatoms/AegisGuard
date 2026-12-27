@@ -139,7 +139,7 @@ public final class RestoreRequestService {
         save();
         if (hold) {
             sendKey(player, "backup_restore_charged",
-                    "&7Charged &f{AMOUNT}&7 for the approved restore.",
+                    "&7Charged &f{AMOUNT}&7 when the restore request was filed.",
                     Vars.of("AMOUNT", money(cost)));
         }
         audit(player, result.current(), ledger("audit_restore_filed",
